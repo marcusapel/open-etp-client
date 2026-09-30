@@ -675,7 +675,7 @@ export const createManifest = async (
     >();
     for (const dataspace in dataspaceObjects) {
       const tmpUris = [...dataspaceObjects[dataspace]];
-      let resolvedObjects: (IResqmlDataObject | null)[] = [];
+      const resolvedObjects: (IResqmlDataObject | null)[] = [];
 
       const t0 = Date.now();
       // Batch size: use larger batches to minimize ETP round-trips.
@@ -1567,12 +1567,12 @@ export const createManifest = async (
     };
     let schemaCompatDiag:
       | {
-          masterData: { remap: number; drop: number };
-          referenceData: { remap: number; drop: number };
-          workProductComponents: { remap: number; drop: number };
-          suppressed: boolean;
-          skipped: boolean;
-        }
+        masterData: { remap: number; drop: number };
+        referenceData: { remap: number; drop: number };
+        workProductComponents: { remap: number; drop: number };
+        suppressed: boolean;
+        skipped: boolean;
+      }
       | undefined;
     // OFF BY DEFAULT (M26 behaviour): the schema-compatibility pass probes every
     // DISTINCT record kind against the target schema service. Results are cached
@@ -1588,8 +1588,8 @@ export const createManifest = async (
       process.env.MANIFEST_SCHEMA_COMPAT_MAX_RECORDS;
     const schemaCompatMaxRecords =
       schemaCompatMaxRecordsRaw !== undefined &&
-      schemaCompatMaxRecordsRaw !== "" &&
-      Number.isFinite(Number(schemaCompatMaxRecordsRaw))
+        schemaCompatMaxRecordsRaw !== "" &&
+        Number.isFinite(Number(schemaCompatMaxRecordsRaw))
         ? Math.max(0, Number(schemaCompatMaxRecordsRaw))
         : 500;
     const assembledTotal =
@@ -1761,8 +1761,8 @@ export const createManifest = async (
         if (inN > 0 && res.kept.length === 0) {
           logger.warn(
             `[schema-compat] ${label}: normalize would drop ALL ${inN} record(s) ` +
-              `- schema service at '${osduUrl}' likely unreachable/misconfigured; ` +
-              `KEEPING originals to avoid an empty manifest`
+            `- schema service at '${osduUrl}' likely unreachable/misconfigured; ` +
+            `KEEPING originals to avoid an empty manifest`
           );
           schemaCompatSuppressed = true;
           return input as any[];

@@ -368,7 +368,7 @@
             "description": "ODATA Pagination: Index of first item returned. [0..100000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 0,
               "maximum": 100000
             }
@@ -380,7 +380,7 @@
             "description": "ODATA Pagination: Maximum number of items returned. [1..10000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 10000
             }
@@ -3280,7 +3280,7 @@
             "description": "ODATA Pagination: Index of first item returned. [0..100000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 0,
               "maximum": 100000
             }
@@ -3292,7 +3292,7 @@
             "description": "ODATA Pagination: Maximum number of items returned. [1..10000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 10000
             }
@@ -3338,7 +3338,7 @@
             "description": "If present, indicate the number of recursive levels when looking for relations",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 1000
             }
@@ -3430,14 +3430,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -3529,14 +3529,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -3628,14 +3628,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -3727,14 +3727,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -3826,14 +3826,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -3925,14 +3925,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -4819,7 +4819,7 @@
             "description": "ODATA Pagination: Index of first item returned. [0..100000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 0,
               "maximum": 100000
             }
@@ -4831,7 +4831,7 @@
             "description": "ODATA Pagination: Maximum number of items returned. [1..10000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 10000
             }
@@ -4868,7 +4868,7 @@
                       },
                       "count": {
                         "type": "number",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 1,
                         "maximum": 1000000,
                         "example": 2
@@ -5200,7 +5200,7 @@
             "description": "ODATA Pagination: Index of first item returned. [0..100000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 0,
               "maximum": 100000
             }
@@ -5212,7 +5212,7 @@
             "description": "ODATA Pagination: Maximum number of items returned. [1..10000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 10000
             }
@@ -5301,14 +5301,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -6496,7 +6496,7 @@
             "description": "ODATA Pagination: Index of first item returned. [0..100000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 0,
               "maximum": 100000
             }
@@ -6508,7 +6508,7 @@
             "description": "ODATA Pagination: Maximum number of items returned. [1..10000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 10000
             }
@@ -6554,7 +6554,7 @@
             "description": "If present, indicate the number of recursive levels when looking for relations",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 1000
             }
@@ -6640,14 +6640,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -7045,7 +7045,7 @@
             "description": "ODATA Pagination: Index of first item returned. [0..100000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 0,
               "maximum": 100000
             }
@@ -7057,7 +7057,7 @@
             "description": "ODATA Pagination: Maximum number of items returned. [1..10000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 10000
             }
@@ -7103,7 +7103,7 @@
             "description": "If present, indicate the number of recursive levels when looking for relations",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 1000
             }
@@ -7189,14 +7189,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -7594,7 +7594,7 @@
             "description": "If present, indicate the number of recursive levels when looking for relations",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 1000
             }
@@ -10223,7 +10223,7 @@
             "description": "ODATA Pagination: Index of first item returned. [0..100000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 0,
               "maximum": 100000
             }
@@ -10235,7 +10235,7 @@
             "description": "ODATA Pagination: Maximum number of items returned. [1..10000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 10000
             }
@@ -10281,7 +10281,7 @@
             "description": "If present, indicate the number of recursive levels when looking for relations",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 1000
             }
@@ -10363,14 +10363,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -10462,14 +10462,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -10561,14 +10561,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -10660,14 +10660,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -10759,14 +10759,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -10858,14 +10858,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -11264,7 +11264,7 @@
             "description": "ODATA Pagination: Index of first item returned. [0..100000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 0,
               "maximum": 100000
             }
@@ -11276,7 +11276,7 @@
             "description": "ODATA Pagination: Maximum number of items returned. [1..10000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 10000
             }
@@ -11322,7 +11322,7 @@
             "description": "If present, indicate the number of recursive levels when looking for relations",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 1000
             }
@@ -11398,14 +11398,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -11804,7 +11804,7 @@
             "description": "ODATA Pagination: Index of first item returned. [0..100000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 0,
               "maximum": 100000
             }
@@ -11816,7 +11816,7 @@
             "description": "ODATA Pagination: Maximum number of items returned. [1..10000]",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 10000
             }
@@ -11862,7 +11862,7 @@
             "description": "If present, indicate the number of recursive levels when looking for relations",
             "schema": {
               "type": "number",
-              "format": "integer",
+              "format": "int32",
               "minimum": 1,
               "maximum": 1000
             }
@@ -11938,14 +11938,14 @@
                       "sourceCount": {
                         "type": "number",
                         "description": "Number of objects referencing the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
                       "targetCount": {
                         "type": "number",
                         "description": "Number of objects referenced by the resource",
-                        "format": "integer",
+                        "format": "int32",
                         "minimum": 0,
                         "maximum": 1000000
                       },
@@ -14311,7 +14311,7 @@
                           "additionalProperties": false,
                           "items": {
                             "type": "number",
-                            "format": "integer",
+                            "format": "int32",
                             "minimum": 0,
                             "maximum": 1000000
                           }
@@ -14331,7 +14331,7 @@
                       "type": "array",
                       "items": {
                         "type": "number",
-                        "format": "integer",
+                        "format": "int32",
                         "maximum": 1000000,
                         "minimum": 0
                       }
@@ -14343,7 +14343,7 @@
                       "type": "array",
                       "items": {
                         "type": "number",
-                        "format": "integer",
+                        "format": "int32",
                         "maximum": 1000000,
                         "minimum": 0
                       }
@@ -18026,6 +18026,169 @@
           "Metrics"
         ]
       }
+    },
+    "/pwls/hierarchy": {
+      "get": {
+        "description": "Resolves a mnemonic or property to its PWLS v4 ancestry chain (self first, up towards the abstract 'property' root). Depth is variable - PWLS v4 is a recursive tree, not a fixed 3-tier taxonomy. Provide either 'mnemonic' or 'property'.",
+        "operationId": "PwlsController_hierarchy",
+        "parameters": [
+          {
+            "name": "mnemonic",
+            "required": false,
+            "in": "query",
+            "description": "Curve mnemonic to resolve first (e.g. RHOB, NPHI)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "property",
+            "required": false,
+            "in": "query",
+            "description": "PWLS property name (e.g. 'bulk density')",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vendor-neutral property ancestry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PwlsHierarchyResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 404,
+                      "maximum": 404,
+                      "example": 404
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not acceptable response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 406,
+                      "maximum": 406,
+                      "example": 406
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 429,
+                      "maximum": 429,
+                      "example": 429
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "summary": "Get the property ancestry (vendor-neutral tree)",
+        "tags": [
+          "PWLS"
+        ]
+      }
     }
   },
   "info": {
@@ -18303,6 +18466,16 @@
             "type": "string",
             "example": "uuid-string"
           },
+          "parent": {
+            "type": "string",
+            "example": "density",
+            "description": "Immediate parent PWLS property (v4 recursive tree)"
+          },
+          "parentPropertyTypeId": {
+            "type": "string",
+            "example": "fd8a4e2e-63d7-43d9-926a-a23da337dc6c",
+            "description": "OSDU PropertyType UUID of the parent"
+          },
           "resolved": {
             "type": "boolean",
             "example": true
@@ -18310,6 +18483,58 @@
         },
         "required": [
           "mnemonic",
+          "resolved"
+        ]
+      },
+      "PwlsHierarchyNodeDto": {
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string",
+            "example": "bulk density"
+          },
+          "propertyTypeId": {
+            "type": "string",
+            "example": "8cf38da3-e98e-4134-a186-1c6f562d6430"
+          },
+          "quantityClass": {
+            "type": "string",
+            "example": "mass per volume"
+          }
+        },
+        "required": [
+          "property",
+          "quantityClass"
+        ]
+      },
+      "PwlsHierarchyResultDto": {
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string",
+            "example": "bulk density"
+          },
+          "depth": {
+            "type": "number",
+            "example": 2,
+            "description": "Number of levels in the ancestry chain"
+          },
+          "hierarchy": {
+            "description": "Ancestry from the property itself up towards the root (abstract 'property' root omitted)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PwlsHierarchyNodeDto"
+            }
+          },
+          "resolved": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "property",
+          "depth",
+          "hierarchy",
           "resolved"
         ]
       },
