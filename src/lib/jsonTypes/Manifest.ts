@@ -31,6 +31,7 @@ import {
 import { isKnownPwlsProperty } from "./PwlsCurveCatalog";
 
 import { ErrorCode, EtpError } from "../common/EtpTypes";
+import { concurrency } from "../common/Util";
 
 /**
  * S4: Namespace UUID for deterministic dataspace → collaboration UUID mapping.
@@ -806,7 +807,7 @@ export const createManifest = async (
       // For large models (e.g. demo/Volve, ~3300 objects => ~67 batches) the
       // previous one-at-a-time loop serialised that latency and dominated the
       // whole build; running ~8 in flight collapses it into a handful of waves.
-      const FETCH_CONCURRENCY = 8;
+      const FETCH_CONCURRENCY = concurrency.list;
       const fetchBatches: string[][] = [];
       for (let i = 0; i < tmpUris.length; i += BATCH_SIZE) {
         fetchBatches.push(tmpUris.slice(i, i + BATCH_SIZE));
@@ -935,7 +936,7 @@ export const createManifest = async (
               IResqmlDataObject
             >();
             const IDX_BATCH = 50;
-            const IDX_CONCURRENCY = 8;
+            const IDX_CONCURRENCY = concurrency.index;
             const idxBatches: string[][] = [];
             for (let i = 0; i < propUris.length; i += IDX_BATCH) {
               idxBatches.push(propUris.slice(i, i + IDX_BATCH));
@@ -1029,7 +1030,7 @@ export const createManifest = async (
       // that latency. Node is single-threaded, so overlapping the awaits is
       // safe for the synchronous Map/Set mutations on the shared context while
       // still cutting wall-clock time dramatically on large models.
-      const CONVERT_CONCURRENCY = 32;
+      const CONVERT_CONCURRENCY = concurrency.convert;
       // Precompile the exclude patterns once so the per-property
       // supporting-representation check below is a cheap regex test rather than
       // a recompile per object. Empty/undefined -> no suppression.
@@ -1075,7 +1076,7 @@ export const createManifest = async (
             const targetType = new EtpUri(target).dataObjectType;
             if (
               targetType &&
-              compiledExcludeForSupport.some((p) => targetType.match(p))
+              compiledExcludeForSupport.some(p => targetType.match(p))
             ) {
               supportExcluded = true;
               break;
@@ -1099,7 +1100,12 @@ export const createManifest = async (
         let res: OSDUResourceType | undefined;
         try {
           const tObj = Date.now();
-          res = await c.convert(etpUri.uri, resolvedObjects[i], context, client);
+          res = await c.convert(
+            etpUri.uri,
+            resolvedObjects[i],
+            context,
+            client
+          );
           const convertMs = Date.now() - tObj;
           if (convertMs > 200) {
             logger.warn(
@@ -1111,8 +1117,8 @@ export const createManifest = async (
           // silently, so a systemic convert-time failure is diagnosable.
           bumpSkip(convertFailed, etpUri.dataObjectType);
           logger.warn(
-            `[convert] Converter threw for ${etpUri.dataObjectType} (${resObj.Uuid}); no record produced: ${convErr?.message ?? convErr
-            }`
+            `[convert] Converter threw for ${etpUri.dataObjectType} (${resObj.Uuid
+            }); no record produced: ${convErr?.message ?? convErr}`
           );
           return;
         }
@@ -1145,8 +1151,8 @@ export const createManifest = async (
           }
         } catch (kindErr: any) {
           logger.warn(
-            `[enrich] Kind resolution failed for ${etpUri.dataObjectType} (${resObj.Uuid}); keeping converter default kind: ${kindErr?.message ?? kindErr
-            }`
+            `[enrich] Kind resolution failed for ${etpUri.dataObjectType} (${resObj.Uuid
+            }); keeping converter default kind: ${kindErr?.message ?? kindErr}`
           );
         }
 
@@ -1204,7 +1210,8 @@ export const createManifest = async (
             }
           } catch (osduErr: any) {
             logger.warn(
-              `[enrich] OSDU reconciliation failed for ${res.id}; emitting freshly converted record: ${osduErr?.message ?? osduErr
+              `[enrich] OSDU reconciliation failed for ${res.id
+              }; emitting freshly converted record: ${osduErr?.message ?? osduErr
               }`
             );
           }
@@ -1368,7 +1375,7 @@ export const createManifest = async (
         //    Well/log-heavy dataspace can need ~20+ batches per wave, and the
         //    old sequential loop paid every ETP round-trip end to end.
         const FETCH_BATCH = 50;
-        const FETCH_CONCURRENCY = 16;
+        const FETCH_CONCURRENCY = concurrency.fetch;
         if (toResolve.length > 0) {
           const t0 = Date.now();
           const batches: string[][] = [];
@@ -1382,12 +1389,17 @@ export const createManifest = async (
               try {
                 await client.getResolvedObjects(batchUris, objects, false);
               } catch (e: any) {
-                logger.warn(`[perf] Batch ETP fetch failed: ${e?.message ?? e}`);
+                logger.warn(
+                  `[perf] Batch ETP fetch failed: ${e?.message ?? e}`
+                );
               }
             }
           };
           await Promise.all(
-            Array.from({ length: Math.min(FETCH_CONCURRENCY, batches.length) }, () => worker())
+            Array.from(
+              { length: Math.min(FETCH_CONCURRENCY, batches.length) },
+              () => worker()
+            )
           );
           logger.info(
             `[perf] Fetched ${toResolve.length} objects in ${Date.now() - t0}ms`
@@ -1930,9 +1942,9 @@ export const createManifest = async (
           // suppressed) so the WorkProduct-centric DAG ingestion stays consistent.
           if (manifests.Data?.WorkProduct?.data) {
             manifests.Data.WorkProduct.data.Components =
-              manifests.Data.WorkProductComponents
-                .filter(rec => typeof (rec as { id?: unknown }).id === "string")
-                .map(rec => `${(rec as { id: string }).id}:`);
+              manifests.Data.WorkProductComponents.filter(
+                rec => typeof (rec as { id?: unknown }).id === "string"
+              ).map(rec => `${(rec as { id: string }).id}:`);
           }
         }
         schemaCompatDiag = {
@@ -1974,7 +1986,9 @@ export const createManifest = async (
         `converter-skipped=${sumMap(skippedConverterUndefined)} [${fmtMap(
           skippedConverterUndefined
         )}] ` +
-        `convert-failed=${sumMap(convertFailed)} [${fmtMap(convertFailed)}] ` +
+        `convert-failed=${sumMap(convertFailed)} [${fmtMap(
+          convertFailed
+        )}] ` +
         `excluded-support=${sumMap(suppressedExcludedSupport)} [${fmtMap(
           suppressedExcludedSupport
         )}]`
@@ -2065,8 +2079,8 @@ export const createManifest = async (
       });
       if (dedupedWpcs.length !== originalCount) {
         logger.warn(
-          `[dedup] Dropped ${originalCount -
-          dedupedWpcs.length} duplicate WorkProductComponent id(s) from manifest`
+          `[dedup] Dropped ${originalCount - dedupedWpcs.length
+          } duplicate WorkProductComponent id(s) from manifest`
         );
         manifests.Data.WorkProductComponents = dedupedWpcs;
         if (manifests.Data?.WorkProduct?.data) {

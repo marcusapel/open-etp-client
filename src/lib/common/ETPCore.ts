@@ -18,7 +18,7 @@ import { EventEmitter } from "events";
 import { w3cwebsocket } from "websocket";
 
 import { EtpSessionTerminatedError, MessageFlags } from "./EtpTypes";
-import { SchemaCache } from "./Util";
+import { SchemaCache, socketHighWaterMark } from "./Util";
 import { Energistics, Integer64 } from "./Etp12";
 
 import { BaseHandler } from "./BaseHandler";
@@ -359,6 +359,54 @@ export class ETPCore extends EventEmitter {
     this.stats.messagesSent++;
     this.connection?.send(data);
     return id;
+  }
+
+  /**
+   * Resolve once the outbound WebSocket send buffer has drained below
+   * `highWaterMark` bytes. This is an additive backpressure hook: callers that
+   * emit large frames (bulk `DataArray` writes) await it before sending so a
+   * fast producer cannot balloon the socket send buffer / process memory.
+   *
+   * Safety / no-op conditions (never deadlocks a send):
+   *  * no connection, or the transport exposes no numeric `bufferedAmount`;
+   *  * `highWaterMark <= 0` (backpressure disabled);
+   *  * socket is CLOSING/CLOSED - returns immediately so `sendData` can raise
+   *    its own typed terminated-session error;
+   *  * `maxWaitMs` elapsed - returns so a stuck drain cannot hang forever.
+   *
+   * @param highWaterMark drain threshold in bytes (default `socketHighWaterMark()`)
+   * @param pollMs poll interval while waiting (default 5 ms)
+   * @param maxWaitMs hard cap on total wait (default 30 s)
+   */
+  public async awaitWritable(
+    highWaterMark = socketHighWaterMark(),
+    pollMs = 5,
+    maxWaitMs = 30000
+  ): Promise<void> {
+    const conn = this.connection as {
+      bufferedAmount?: number;
+      readyState?: number;
+    } | null;
+    if (
+      !conn ||
+      typeof conn.bufferedAmount !== "number" ||
+      highWaterMark <= 0
+    ) {
+      return;
+    }
+    const deadline = Date.now() + maxWaitMs;
+    while (conn.bufferedAmount > highWaterMark) {
+      if (
+        conn.readyState === w3cwebsocket.CLOSED ||
+        conn.readyState === w3cwebsocket.CLOSING
+      ) {
+        return;
+      }
+      if (Date.now() >= deadline) {
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, pollMs));
+    }
   }
 
   /// Send an exception, either direction

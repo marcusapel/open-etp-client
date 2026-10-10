@@ -222,7 +222,6 @@ export interface IArrayMultiWhereResult {
   bck?: number;
 }
 
-
 /** Extract a numeric scalar from an ETP {@link DataValue} union, if present. */
 function dataValueToNumber(dv?: DataValue): number | undefined {
   const item = dv?.item as
@@ -1174,7 +1173,9 @@ export default class ArrayCustomer extends BaseHandler {
     const cid =
       range !== undefined
         ? wantHist
-          ? `${STATS_CID}|${range.lo}|${range.hi}|${Math.floor(histogramBins as number)}`
+          ? `${STATS_CID}|${range.lo}|${range.hi}|${Math.floor(
+            histogramBins as number
+          )}`
           : `${STATS_CID}|${range.lo}|${range.hi}`
         : STATS_CID;
 
@@ -1380,7 +1381,8 @@ export default class ArrayCustomer extends BaseHandler {
     // The store returns the single AND result under the FIRST predicate's cid.
     let firstCid = "";
     predicates.forEach((p, idx) => {
-      const cid = `${WHEREN_CID}|${String(idx).padStart(3, "0")}|${p.range.lo}|${p.range.hi}`;
+      const cid = `${WHEREN_CID}|${String(idx).padStart(3, "0")}|${p.range.lo
+        }|${p.range.hi}`;
       if (idx === 0) {
         firstCid = cid;
       }
@@ -1407,7 +1409,7 @@ export default class ArrayCustomer extends BaseHandler {
     return parseArrayMultiWhere(results.length === 1 ? results[0] : null);
   }
 
-  public put(
+  public async put(
     dataArrays: Energistics.Etp.v12.Datatypes.DataArrayTypes.PutDataArraysType[]
   ): Promise<ErrorInfo[]> {
     dataArrays.forEach(d =>
@@ -1436,6 +1438,9 @@ export default class ArrayCustomer extends BaseHandler {
     });
     this.logTrace(`Sending DataArray.PutDataArrays ${header.messageId}.`);
 
+    // Backpressure: drain the socket send buffer before emitting this bulk
+    // array frame so a fast producer cannot balloon memory / latency.
+    await this.sessionManager.awaitWritable();
     return this.successResolve.waitForRequest(
       this.sessionManager.send(header, putDataArray),
       keys
@@ -1483,7 +1488,7 @@ export default class ArrayCustomer extends BaseHandler {
     return this.dataSubarrayResolve.waitForRequest(requestId, keys);
   }
 
-  public putSubarrays(
+  public async putSubarrays(
     slices: Energistics.Etp.v12.Datatypes.DataArrayTypes.PutDataSubarraysType[]
   ): Promise<ErrorInfo[]> {
     slices.forEach(d =>
@@ -1512,6 +1517,7 @@ export default class ArrayCustomer extends BaseHandler {
     });
 
     this.logTrace(`Sending DataArray.PutDataSubarrays ${header.messageId}.`);
+    await this.sessionManager.awaitWritable();
     return this.successResolve.waitForRequest(
       this.sessionManager.send(header, putDataSubarray),
       keys
