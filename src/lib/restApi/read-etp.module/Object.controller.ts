@@ -89,6 +89,7 @@ import type { QueryInput } from "../ControllerUtils";
 
 import { bigIntToString } from "../../mlTypes/XmlJsonUtil";
 
+
 import logging from "../../common/Logging";
 
 const logger = logging.getLogger("EtpClient");
@@ -232,7 +233,7 @@ export class EmlCitationDto {
   @ApiProperty({
     name: "Title",
     pattern: patternString(validNamePattern),
-    example: `My Grid`,
+    example: `Drogon Depth Ijk Grid`,
     description: "User friendly name of the object.",
     maxLength: 2048
   })
@@ -241,7 +242,7 @@ export class EmlCitationDto {
   @ApiProperty({
     name: "Originator",
     pattern: patternString(validNamePattern),
-    example: `me`,
+    example: `open-etp-client`,
     description: "Creator of the object.",
     maxLength: 2048
   })
@@ -259,7 +260,7 @@ export class EmlCitationDto {
   @ApiProperty({
     name: "Format",
     pattern: patternString(validNamePattern),
-    example: `[Vendor:Software:version]`,
+    example: `SenecaOil:open-etp-client:1.3.0`,
     description: "Identify the software that produces the object.",
     maxLength: 2048
   })

@@ -99,7 +99,7 @@ export class DataspaceDto {
     name: "DataspaceId",
     description: "Name of dataspace",
     type: "string",
-    example: "demo/Volve",
+    example: "demo/drogon",
     maxLength: 2048,
     pattern: patternString(dataspaceNamePattern)
   })
@@ -113,7 +113,7 @@ export class DataspaceDto {
     name: "Path",
     description: "Path of dataspace",
     type: "string",
-    example: "demo/Volve",
+    example: "demo/drogon",
     maxLength: 2048,
     required: false,
     pattern: patternString(dataspacePathPattern)
@@ -127,7 +127,7 @@ export class DataspaceDto {
   @ApiProperty({
     name: "CustomData",
     description: "Additional data",
-    example: { key: "value" },
+    example: { project: "Drogon", discipline: "Reservoir" },
     type: "object",
     required: false,
     additionalProperties: alphaSpaceSchema

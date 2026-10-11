@@ -511,6 +511,48 @@ export const visitDoubleValues = async (
 };
 
 /**
+ * Resolve the store-side array reference (object uri + path in resource) for
+ * the server-backed variants of an AbstractFloatingPointArray, mirroring the
+ * HDF5 / external branches of {@link visitDoubleValues}. Returns undefined for
+ * inline arrays (constant / lattice / xml) that carry no store array — the
+ * caller should then fall back to a client-side reduction.
+ *
+ * @param {string} dataspaceUri
+ * @param {SimpleJson<resqml20.AbstractDoubleArray|eml23.AbstractFloatingPointArray>} array
+ * @returns {({ uri: string; pathInResource: string } | undefined)}
+ */
+export const resolveDoubleArrayRef = (
+  dataspaceUri: string,
+  array: SimpleJson<
+    resqml20.AbstractDoubleArray | eml23.AbstractFloatingPointArray
+  >
+): { uri: string; pathInResource: string } | undefined => {
+  if (array.$type === DBL_HDF_ARRAY) {
+    const hdfArray = array as resqml20.DoubleHdf5Array;
+    const etpType = new EtpContentType(hdfArray.Values.HdfProxy.ContentType)
+      .dataType;
+    const uri = `${dataspaceUri}/eml20.${etpType}(${hdfArray.Values.HdfProxy.UUID})`;
+    return { uri, pathInResource: hdfArray.Values.PathInHdfFile };
+  } else if (array.$type === DBL_HDF_ARRAY22) {
+    const hdfArray = array as eml23.FloatingPointExternalArray;
+    const etpDataspaceUri = new EtpUri(dataspaceUri).dataSpace;
+    const etpUri = new EtpUri(hdfArray.Values.ExternalDataArrayPart[0].URI);
+    const uri = EtpUri.createTypedObjectUri(
+      etpDataspaceUri,
+      etpUri.dataObjectType,
+      etpUri.uuid,
+      etpUri.version
+    ).uri;
+    return {
+      uri,
+      pathInResource:
+        hdfArray.Values.ExternalDataArrayPart[0].PathInExternalFile
+    };
+  }
+  return undefined;
+};
+
+/**
  * Apply a visitor function to all values of a generic Point3dHdf5Array
  *
  * @param {string} dataspaceUri

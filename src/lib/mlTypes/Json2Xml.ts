@@ -11,6 +11,16 @@ import { parseJSON } from "./XmlJsonUtil";
 
 import { EtpQualifiedType } from "../common/EtpQualifiedType";
 
+/**
+ * SimpleType enumerations whose xsi:type must NOT be emitted on the element.
+ * ResqmlPropertyKind is a simpleType enumeration used as the declared type of
+ * the <Kind> element inside StandardPropertyKind; strict RESQML consumers such
+ * as fesapi/gSOAP reject an xsi:type naming it ("type mismatch
+ * resqml20:ResqmlPropertyKind in element 'resqml20:Kind'"), and real RESQML
+ * files omit it entirely.
+ */
+const SUPPRESSED_XSI_TYPES = new Set<string>(["ResqmlPropertyKind"]);
+
 /*
  * Options for the XMLBuilder
  */
@@ -106,7 +116,11 @@ export class XMLBuilder {
     this.reverseNamespace.set("2.1", new Map([...rMap, ...witsml21Map]));
     this.reverseNamespace.set(
       "2.3",
-      new Map([...rMap, [eml23.document._namespace, "eml23"]])
+      new Map([
+        ...rMap,
+        [resqml22.document._namespace, "resqml22"],
+        [eml23.document._namespace, "eml23"]
+      ])
     );
 
     this.attributeNamePrefix = options?.attributeNamePrefix ?? "_";
@@ -303,6 +317,9 @@ export class XMLBuilder {
         }
         return `xsd:${typename}`;
       }
+      if (SUPPRESSED_XSI_TYPES.has(typename)) {
+        return "";
+      }
       return `${this.findPrefix(namespace, "2.0")}:${typename}`;
     }
     if (!curType.rule) {
@@ -317,6 +334,9 @@ export class XMLBuilder {
       }
       return `xsd:${curType.rule.primitiveType}`;
     } else {
+      if (SUPPRESSED_XSI_TYPES.has(curType.name)) {
+        return "";
+      }
       return `${this.findPrefix(curType.rule.namespace.name, version)}:${curType.name
         }`;
     }
