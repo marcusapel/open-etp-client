@@ -680,7 +680,7 @@ describe("FluidModel (PRODML) converter", () => {
       Kind: "Black Oil",
       IntendedUsage: "reservoir simulation",
       Remark: "High GOR fluid system",
-      ApplicationTarget: "Eclipse",
+      ApplicationTarget: "OPM Flow",
       FluidComponentCatalog: { Component: [] },
       Model: [
         { Name: "Model1" },
@@ -704,7 +704,7 @@ describe("FluidModel (PRODML) converter", () => {
     expect(result.data.HasVariableDepthFluidProperties).toBe(true);
 
     // ExtensionProperties for round-trip
-    expect(result.data.ExtensionProperties?.ApplicationTarget).toEqual("Eclipse");
+    expect(result.data.ExtensionProperties?.ApplicationTarget).toEqual("OPM Flow");
     expect(result.data.ExtensionProperties?.ModelCount).toBe(2);
     expect(result.data.ExtensionProperties?.ModelNames).toEqual(["Model1", "Model2"]);
     expect(result.data.ExtensionProperties?.HasFluidComponentCatalog).toBe(true);
@@ -842,5 +842,57 @@ describe("MilestoneKinds reservoir entries", () => {
   it("has ReservoirSegment master-data", () => {
     expect(isKindAvailable("ReservoirSegment")).toBe(true);
     expect(getKind("ReservoirSegment")).toContain("master-data--ReservoirSegment:");
+  });
+});
+
+// ============================================================================
+// Fault-seal projection (P1.2/P2): RESQML 2.0.2 SealState → OSDU IsSealed +
+// ExtensionProperties fallback (valid against every registered kind version
+// until a seal-aware schema is defined in the Schema/Search service).
+// ============================================================================
+describe("FaultInterpretation seal projection", () => {
+  const { FaultInterpretationOSDU } = require("../lib/jsonTypes/FaultInterpretation");
+  const context = new OSDUContext("test-partition", "test-rddms");
+  const project = (xml: any) =>
+    (new FaultInterpretationOSDU(
+      { Citation: { Title: "F", Originator: "t", Creation: new Date() }, ...xml },
+      context
+    ) as any).faultSeal(xml);
+
+  it("omits seal when the object has no SealState (2.0.1)", () => {
+    const r = project({ Uuid: "u" });
+    expect(r.IsSealed).toBeUndefined();
+    expect(r.ExtensionProperties).toBeUndefined();
+  });
+
+  it("maps 'sealed' → IsSealed true and OSDU code under ExtensionProperties", () => {
+    const r = project({
+      SealState: "sealed",
+      TransmissibilityMultiplier: 0,
+      SealMechanism: "cementation"
+    });
+    expect(r.IsSealed).toBe(true);
+    expect(r.ExtensionProperties.SealState).toBe("sealed");
+    expect(r.ExtensionProperties.DefaultTransmissibilityMultiplier).toBe(0);
+    expect(r.ExtensionProperties.SealMechanism).toBe("cementation");
+  });
+
+  it("maps the space form 'partially sealed' → code 'partially_sealed', IsSealed false", () => {
+    const r = project({ SealState: "partially sealed", TransmissibilityMultiplier: 0.25 });
+    expect(r.ExtensionProperties.SealState).toBe("partially_sealed");
+    expect(r.IsSealed).toBe(false);
+    expect(r.ExtensionProperties.DefaultTransmissibilityMultiplier).toBe(0.25);
+  });
+
+  it("maps 'unknown' → IsSealed undefined (not false)", () => {
+    const r = project({ SealState: "unknown" });
+    expect(r.IsSealed).toBeUndefined();
+    expect(r.ExtensionProperties.SealState).toBe("unknown");
+  });
+
+  it("unwraps a measure-wrapped TransmissibilityMultiplier", () => {
+    const r = project({ SealState: "leaking", TransmissibilityMultiplier: { _: 0.5, Uom: "Euc" } });
+    expect(r.ExtensionProperties.DefaultTransmissibilityMultiplier).toBe(0.5);
+    expect(r.IsSealed).toBe(false);
   });
 });

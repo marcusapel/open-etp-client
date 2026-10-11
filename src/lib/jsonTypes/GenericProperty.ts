@@ -7,6 +7,7 @@ import { IDataSubarray } from "../common/EtpTypes";
 import { OSDUContext } from "./OsduContext";
 import {
   ResqmlWorkProductComponent,
+  resolveDoubleArrayRef,
   visitDoubleValues,
   visitIntegerValues
 } from "./WorkProductComponent";
@@ -26,6 +27,55 @@ export class GenericPropertyOSDU
   implements GenericProperty {
   public data: Data = {};
   public meta?: FrameOfReferenceMetaDataItem[];
+
+  /**
+   * Try to obtain the property's statistics from the store instead of
+   * downloading the array. Restricted to the single-patch, server-backed
+   * continuous case (NaN-null semantics, which matches the store's NaN
+   * skipping); returns undefined for inline / multi-patch arrays or when the
+   * connected store does not support the STATS extension, so the caller falls
+   * back to the client-side reduction.
+   */
+  private async tryServerContinuousStats(
+    dataspaceUri: string,
+    patches: { Values: Parameters<typeof resolveDoubleArrayRef>[1] }[],
+    client: ResqmlClient
+  ): Promise<
+    | {
+      MinValue: number | undefined;
+      MaxValue: number | undefined;
+      MeanValue: number | undefined;
+      StdDeviation: number | undefined;
+      ValueCount: number | undefined;
+    }
+    | undefined
+  > {
+    if (!patches || patches.length !== 1) {
+      return undefined;
+    }
+    if (typeof client.getDataArrayStats !== "function") {
+      return undefined;
+    }
+    const ref = resolveDoubleArrayRef(dataspaceUri, patches[0].Values);
+    if (!ref) {
+      return undefined;
+    }
+    try {
+      const s = await client.getDataArrayStats(ref.uri, ref.pathInResource);
+      if (!s || !s.valid) {
+        return undefined;
+      }
+      return {
+        MinValue: s.minimum,
+        MaxValue: s.maximum,
+        MeanValue: s.mean,
+        StdDeviation: s.stddev,
+        ValueCount: s.count
+      };
+    } catch {
+      return undefined;
+    }
+  }
 
   private async computeStats(
     ReservoirDMSUrl: string,
@@ -76,7 +126,21 @@ export class GenericPropertyOSDU
     };
 
     if (continuous !== undefined) {
-      for await (const patch of xml.PatchOfValues) {
+      const patches = xml.PatchOfValues as {
+        Values: Parameters<typeof resolveDoubleArrayRef>[1];
+      }[];
+      // Fast path: let the store fold a single server-backed array into its
+      // summary (no bulk transfer). Falls back to the client reduction below
+      // for inline / multi-patch arrays or stores without the STATS extension.
+      const serverStats = await this.tryServerContinuousStats(
+        dataspaceUri.uri,
+        patches,
+        client
+      );
+      if (serverStats !== undefined) {
+        return serverStats;
+      }
+      for await (const patch of patches) {
         await visitDoubleValues(
           dataspaceUri.uri,
           patch.Values,
