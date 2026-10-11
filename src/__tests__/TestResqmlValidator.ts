@@ -393,12 +393,17 @@ describe("fesapi Compatibility", () => {
 describe("validateEpc (end-to-end)", () => {
     it("validates a well-formed EPC", () => {
         const uuid = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+        const interpUuid = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
         const xml = makeResqml201Xml("TriangulatedSetRepresentation", uuid, "Surface",
-            "<TrianglePatch><NodeCount>3</NodeCount></TrianglePatch>");
-        const epcPath = buildEpc([{ typeName: "obj_TriangulatedSetRepresentation", uuid, xml }]);
+            `<RepresentedInterpretation><ContentType>application/x-resqml+xml;version=2.0;type=obj_HorizonInterpretation</ContentType><Title>H</Title><UUID>${interpUuid}</UUID></RepresentedInterpretation><TrianglePatch><NodeCount>3</NodeCount></TrianglePatch>`);
+        const interpXml = makeResqml201Xml("HorizonInterpretation", interpUuid, "H");
+        const epcPath = buildEpc([
+            { typeName: "obj_TriangulatedSetRepresentation", uuid, xml },
+            { typeName: "obj_HorizonInterpretation", uuid: interpUuid, xml: interpXml },
+        ]);
         try {
             const report = validateEpc(epcPath, { skip_xsd: true });
-            expect(report.object_count).toBe(1);
+            expect(report.object_count).toBe(2);
             expect(report.version).toBe("2.0.1");
             // May have warnings (xsi:type, fesapi, rddms etc.) but no structural/business/DOR errors
             const structErrors = report.errors.filter(

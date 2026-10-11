@@ -46,8 +46,11 @@ import {
   loadVendorCatalog,
   hasVendorCatalog,
   getLoadedVendors,
-  getLoadedMnemonicCount
+  getLoadedMnemonicCount,
+  getMnemonicMatch
 } from "../../jsonTypes/PwlsCurveCatalog";
+import type { MnemonicMatchVia } from "../../jsonTypes/PwlsCurveCatalog";
+import { normalizeUnit } from "../../jsonTypes/PwlsUnits";
 import {
   RDF_MIME_JSONLD,
   RDF_MIME_NTRIPLES,
@@ -66,7 +69,7 @@ class PwlsStatusDto {
   @ApiProperty({ example: 30201 })
   mnemonics!: number;
 
-  @ApiProperty({ example: ["ExampleVendorA"] })
+  @ApiProperty({ example: ["Schlumberger"] })
   vendors!: string[];
 }
 
@@ -88,6 +91,16 @@ class PwlsResolveResultDto {
 
   @ApiPropertyOptional({ example: "fd8a4e2e-63d7-43d9-926a-a23da337dc6c", description: "OSDU PropertyType UUID of the parent" })
   parentPropertyTypeId?: string;
+
+  @ApiPropertyOptional({
+    example: "alias",
+    enum: ["vendor", "vendor-ci", "alias", "property", "none"],
+    description: "Which lookup tier produced the match (audit trail for §6.4 alias coverage)"
+  })
+  matchedVia?: MnemonicMatchVia;
+
+  @ApiPropertyOptional({ example: "INC", description: "The intuitive-alias key that matched (only when matchedVia === 'alias')" })
+  alias?: string;
 
   @ApiProperty({ example: true })
   resolved!: boolean;
@@ -152,6 +165,25 @@ class CurveValidationResultEntry {
   mnemonicResolved!: boolean;
 
   @ApiPropertyOptional({
+    example: "alias",
+    enum: ["vendor", "vendor-ci", "alias", "property", "none"],
+    description: "Which lookup tier produced the match"
+  })
+  matchedVia?: MnemonicMatchVia;
+
+  @ApiPropertyOptional({ example: "INC", description: "The intuitive-alias key that matched" })
+  alias?: string;
+
+  @ApiPropertyOptional({ example: "gAPI", description: "Canonical Energistics UoM for the resolved QuantityClass" })
+  canonicalUom?: string;
+
+  @ApiPropertyOptional({ example: true, description: "Whether the supplied UoM is dimensionally compatible with the QuantityClass" })
+  unitCompatible?: boolean;
+
+  @ApiPropertyOptional({ example: 0.3048, description: "Linear factor to convert the supplied UoM to canonical (value*factor + offset)" })
+  conversionFactor?: number;
+
+  @ApiPropertyOptional({
     example: ["UOM 'gAPI' provided but QuantityClass is 'API gamma ray' - verify compatibility"],
     description: "Validation warnings"
   })
@@ -202,7 +234,7 @@ class VendorCatalogUploadDto {
   "Company Code"!: number;
 
   @Allow()
-  @ApiProperty({ example: "Example Vendor" })
+  @ApiProperty({ example: "Halliburton" })
   "Company Name"!: string;
 
   @Allow()
@@ -277,8 +309,9 @@ export default class PwlsController {
       throw new BadRequestException("Query parameter 'mnemonic' is required");
     }
 
-    const property = getPropertyFromMnemonic(mnemonic);
-    if (property) {
+    const match = getMnemonicMatch(mnemonic);
+    if (match.property) {
+      const property = match.property;
       return {
         mnemonic,
         property,
@@ -286,24 +319,13 @@ export default class PwlsController {
         propertyTypeId: getPropertyTypeIdForProperty(property),
         parent: getParentProperty(property),
         parentPropertyTypeId: getParentPropertyTypeId(property),
+        matchedVia: match.matchedVia,
+        alias: match.alias,
         resolved: true
       };
     }
 
-    // Fallback: check if it's already a PWLS property name
-    if (isKnownPwlsProperty(mnemonic)) {
-      return {
-        mnemonic,
-        property: mnemonic.toLowerCase(),
-        quantityClass: getQuantityClassForProperty(mnemonic),
-        propertyTypeId: getPropertyTypeIdForProperty(mnemonic),
-        parent: getParentProperty(mnemonic),
-        parentPropertyTypeId: getParentPropertyTypeId(mnemonic),
-        resolved: true
-      };
-    }
-
-    return { mnemonic, resolved: false };
+    return { mnemonic, matchedVia: "none", resolved: false };
   }
 
   /**
@@ -388,32 +410,39 @@ export default class PwlsController {
         mnemonicResolved: false
       };
 
-      // Try vendor catalog resolution
-      const property = getPropertyFromMnemonic(entry.mnemonic);
-      if (property) {
-        result.mnemonicResolved = true;
+      // Resolve mnemonic + record which lookup tier matched (§6.4 audit trail)
+      const match = getMnemonicMatch(entry.mnemonic);
+      if (match.property) {
+        const property = match.property;
+        result.mnemonicResolved = match.matchedVia === "vendor" || match.matchedVia === "vendor-ci" || match.matchedVia === "alias";
         result.property = property;
         result.quantityClass = getQuantityClassForProperty(property);
         result.propertyTypeId = getPropertyTypeIdForProperty(property);
         result.knownProperty = isKnownPwlsProperty(property);
-      } else if (isKnownPwlsProperty(entry.mnemonic)) {
-        // The mnemonic itself is a PWLS property name
-        result.knownProperty = true;
-        result.property = entry.mnemonic.toLowerCase();
-        result.quantityClass = getQuantityClassForProperty(entry.mnemonic);
-        result.propertyTypeId = getPropertyTypeIdForProperty(entry.mnemonic);
+        result.matchedVia = match.matchedVia;
+        result.alias = match.alias;
+      } else {
+        result.matchedVia = "none";
       }
 
-      // UOM validation warning
+      // UOM normalization + dimensional compatibility check (§6.4 unit normalization)
+      const warnings: string[] = [];
       if (entry.uom && result.quantityClass) {
-        const warnings: string[] = [];
-        warnings.push(
-          `UOM '${entry.uom}' provided - QuantityClass is '${result.quantityClass}'. Verify compatibility.`
-        );
-        result.warnings = warnings;
+        const norm = normalizeUnit(entry.uom, result.quantityClass);
+        result.canonicalUom = norm.canonicalUom;
+        result.unitCompatible = norm.compatible;
+        result.conversionFactor = norm.factor;
+        if (norm.compatible === false) {
+          warnings.push(norm.note);
+        } else if (!norm.recognized) {
+          warnings.push(norm.note);
+        } else if (norm.compatible === true && !norm.isCanonical) {
+          warnings.push(norm.note);
+        }
       } else if (!result.property) {
-        result.warnings = [`Mnemonic '${entry.mnemonic}' not found in PWLS catalog or loaded vendor catalogs`];
+        warnings.push(`Mnemonic '${entry.mnemonic}' not found in PWLS catalog or loaded vendor catalogs`);
       }
+      if (warnings.length > 0) result.warnings = warnings;
 
       results.push(result);
     }
@@ -498,14 +527,14 @@ export default class PwlsController {
       properties: {
         added: { type: "number", example: 5000 },
         totalMnemonics: { type: "number", example: 35201 },
-        vendors: { type: "array", items: { type: "string" }, example: ["ExampleVendorA", "ExampleVendorB"] }
+        vendors: { type: "array", items: { type: "string" }, example: ["Schlumberger", "Halliburton"] }
       }
     }
   })
   @ApiBody({ type: VendorCatalogUploadDto })
   @ApiOperation({
     summary: "Load a vendor curve catalog",
-    description: "Loads an additional PWLS v4 vendor curve catalog JSON. Mnemonics accumulate; first-loaded entry wins on collision. SLB catalog is auto-loaded at startup.",
+    description: "Loads an additional PWLS v4 vendor curve catalog JSON. Mnemonics accumulate; first-loaded entry wins on collision. The Schlumberger catalog is auto-loaded at startup.",
     security: [],
     servers: swaggerServers
   })
