@@ -32,6 +32,9 @@ import {
   IDataArrayMetadata,
   IDataSubarray
 } from "../common/EtpTypes";
+import Logging from "../common/Logging";
+
+const statsLogger = Logging.getLogger("EtpClient");
 
 export type AnyTypedArray =
   | string
@@ -71,6 +74,398 @@ interface ISubArrayId extends IArrayId {
    * @maxItems 10
    */
   counts?: Integer32[];
+}
+
+/**
+ * Fixed-size summary computed server-side by the store (open-etp-server
+ * `GetDataArrayStats`) and returned in {@link IDataArrayMetadata.customData}.
+ * The array bytes never leave the store; only this O(1) summary is shipped.
+ */
+export interface IArrayStatsSummary {
+  /** false when the array held no finite value (all null/NaN or non-numeric). */
+  valid: boolean;
+  /** finite (non-null) values folded into the summary. */
+  count: number;
+  /** explicit-null + NaN values that were skipped. */
+  nullCount: number;
+  minimum?: number;
+  maximum?: number;
+  mean?: number;
+  /** population standard deviation. */
+  stddev?: number;
+  sum?: number;
+  /** finite values inside the requested [lo, hi] range (only when a range was asked). */
+  inRangeCount?: number;
+  rangeLo?: number;
+  rangeHi?: number;
+  /**
+   * Per-bin counts of a fixed-width histogram over `[histLo, histHi]`, folded
+   * in the same pass (only when a bin count was requested via `STATS|lo|hi|bins`).
+   * Bin `i` covers `[histLo + i*w, histLo + (i+1)*w)` with `w = (histHi-histLo)/bins`.
+   */
+  histogram?: number[];
+  /** number of histogram bins (== `histogram.length`). */
+  histBins?: number;
+  histLo?: number;
+  histHi?: number;
+  /** finite values below `histLo` (not counted in any bin). */
+  histUnderflow?: number;
+  /** finite values above `histHi` (not counted in any bin). */
+  histOverflow?: number;
+  /**
+   * Percentiles interpolated from the cumulative histogram (only when a bin
+   * count was requested). Approximate to within one bin width; clamped to
+   * `[minimum, maximum]`.
+   */
+  p10?: number;
+  p50?: number;
+  p90?: number;
+}
+
+/** Correlation-id marker recognised by the server's stats extension. */
+const STATS_CID = "STATS";
+
+/** Correlation-id markers recognised by the server's reduce/where extensions. */
+const REDUCE_CID = "REDUCE";
+const WHERE_CID = "WHERE";
+const WHEREN_CID = "WHEREN";
+
+/**
+ * Server-side K-axis column reduction of a 3-D property `[Nk, Nj, Ni]` into a
+ * 2-D `[Nj, Ni]` column map (net-pay / targeting maps), returned in
+ * {@link IDataArrayMetadata.customData}. The array bytes never leave the store.
+ */
+export interface IArrayReduceResult {
+  /** echoed operator token (`sum`/`mean`/`min`/`max`/`count`/`net`). */
+  op: string;
+  /** fastest grid axis of the returned map. */
+  ni: number;
+  /** middle grid axis of the returned map (map is row-major `[nj, ni]`). */
+  nj: number;
+  /** number of columns that folded at least one value. */
+  columns: number;
+  /** row-major `[nj, ni]` column map; empty columns are NaN (min/max/mean) or 0 (sum/count/net). */
+  map: number[];
+}
+
+/**
+ * Server-side masked predicate over one property: the count of cells whose
+ * value is in `[lo, hi]`, their inclusive ijk bounding box, and their ijk
+ * centroid (aim point). Returned in {@link IDataArrayMetadata.customData}.
+ */
+export interface IArrayWhereResult {
+  /** false when no cell matched the predicate. */
+  valid: boolean;
+  /** cells with value in `[rangeLo, rangeHi]`. */
+  count: number;
+  rangeLo?: number;
+  rangeHi?: number;
+  /** inclusive ijk bounding box of the matching cells (only when valid). */
+  iMin?: number;
+  iMax?: number;
+  jMin?: number;
+  jMax?: number;
+  kMin?: number;
+  kMax?: number;
+  /** ijk centroid (aim point) of the matching cells (only when valid). */
+  ci?: number;
+  cj?: number;
+  ck?: number;
+}
+
+/**
+ * Server-side masked predicate over several properties of the same grid: the
+ * count of cells that satisfy EVERY per-array `[lo, hi]` predicate (logical
+ * AND), their inclusive ijk bounding box, and their ijk centroid (aim point).
+ * Returned in {@link IDataArrayMetadata.customData}. The array bytes never leave
+ * the store.
+ */
+export interface IArrayMultiWhereResult {
+  /** false when no cell satisfied all predicates. */
+  valid: boolean;
+  /** number of property arrays that were ANDed together. */
+  arrays: number;
+  /** cells satisfying every predicate (whole passing set, may be fragmented). */
+  count: number;
+  /** inclusive ijk bounding box of the surviving cells (only when valid). */
+  iMin?: number;
+  iMax?: number;
+  jMin?: number;
+  jMax?: number;
+  kMin?: number;
+  kMax?: number;
+  /** ijk centroid of the whole passing set (only when valid). */
+  ci?: number;
+  cj?: number;
+  ck?: number;
+
+  /**
+   * Largest connected body (6-connectivity over the passing cells) — the
+   * drillable target. For geological targeting this is the meaningful answer:
+   * one contiguous volume, not a dust of isolated cells in tight rock. Compare
+   * `bodyCount` against `count` (and read `components`) to judge fragmentation.
+   */
+  /** number of separate connected bodies in the passing set (only when valid). */
+  components?: number;
+  /** cell count (volume) of the largest connected body (only when valid). */
+  bodyCount?: number;
+  /** inclusive ijk bounding box of the largest body (only when valid). */
+  biMin?: number;
+  biMax?: number;
+  bjMin?: number;
+  bjMax?: number;
+  bkMin?: number;
+  bkMax?: number;
+  /** ijk centroid (aim point) of the largest body (only when valid). */
+  bci?: number;
+  bcj?: number;
+  bck?: number;
+}
+
+
+/** Extract a numeric scalar from an ETP {@link DataValue} union, if present. */
+function dataValueToNumber(dv?: DataValue): number | undefined {
+  const item = dv?.item as
+    | {
+      _double?: number;
+      _float?: number;
+      _long?: bigint | number;
+      _int?: number;
+    }
+    | undefined;
+  if (!item) {
+    return undefined;
+  }
+  if (item._double !== undefined) {
+    return item._double;
+  }
+  if (item._float !== undefined) {
+    return item._float;
+  }
+  if (item._long !== undefined) {
+    // ETP int64 counts/sums can exceed JS's exact-integer range (2^53-1).
+    // Number() would silently round, skewing a derived mean/sum, so warn when
+    // that happens instead of returning a corrupted magnitude unnoticed.
+    const n = Number(item._long);
+    if (!Number.isSafeInteger(n)) {
+      statsLogger.warning(
+        `ETP _long value ${item._long} exceeds Number.MAX_SAFE_INTEGER; ` +
+        `derived stats (mean/sum) may be imprecise.`
+      );
+    }
+    return n;
+  }
+  if (item._int !== undefined) {
+    return item._int;
+  }
+  return undefined;
+}
+
+/**
+ * Extract a numeric array from an ETP {@link DataValue} union when it carries an
+ * `ArrayOfLong` (the shape the store uses for `stats.histogram`). int64 bin
+ * counts are coerced to JS numbers; a bin that overflows the exact-integer range
+ * would need billions of cells in one bin and is extremely unlikely, but we warn
+ * rather than silently round if it ever happens.
+ */
+function dataValueToNumberArray(dv?: DataValue): number[] | undefined {
+  const item = dv?.item as
+    | {
+      _ArrayOfLong?: { values?: (bigint | number)[] };
+      _ArrayOfInt?: { values?: number[] };
+      _ArrayOfDouble?: { values?: number[] };
+    }
+    | undefined;
+  const raw =
+    item?._ArrayOfLong?.values ??
+    item?._ArrayOfInt?.values ??
+    item?._ArrayOfDouble?.values;
+  if (raw === undefined) {
+    return undefined;
+  }
+  return raw.map(v => {
+    if (typeof v === "bigint") {
+      const n = Number(v);
+      if (!Number.isSafeInteger(n)) {
+        statsLogger.warning(
+          `ETP histogram bin count ${v} exceeds Number.MAX_SAFE_INTEGER; ` +
+          `the returned count may be imprecise.`
+        );
+      }
+      return n;
+    }
+    return v;
+  });
+}
+
+/**
+ * Parse the `stats.*` entries the server stamps into
+ * {@link IDataArrayMetadata.customData}. Returns null when the store did not
+ * emit stats (e.g. an older server that does not understand the STATS marker),
+ * so callers can fall back to a client-side reduction.
+ */
+export function parseArrayStats(
+  metadata: IDataArrayMetadata | null | undefined
+): IArrayStatsSummary | null {
+  const cd = metadata?.customData;
+  if (!cd) {
+    return null;
+  }
+  const validItem = cd.get("stats.valid")?.item as
+    | { _boolean?: boolean }
+    | undefined;
+  if (validItem?._boolean === undefined) {
+    return null; // server did not produce stats
+  }
+  const summary: IArrayStatsSummary = {
+    valid: validItem._boolean,
+    count: dataValueToNumber(cd.get("stats.count")) ?? 0,
+    nullCount: dataValueToNumber(cd.get("stats.nullCount")) ?? 0,
+    minimum: dataValueToNumber(cd.get("stats.min")),
+    maximum: dataValueToNumber(cd.get("stats.max")),
+    mean: dataValueToNumber(cd.get("stats.mean")),
+    stddev: dataValueToNumber(cd.get("stats.stddev")),
+    sum: dataValueToNumber(cd.get("stats.sum"))
+  };
+  const inRange = dataValueToNumber(cd.get("stats.inRangeCount"));
+  if (inRange !== undefined) {
+    summary.inRangeCount = inRange;
+    summary.rangeLo = dataValueToNumber(cd.get("stats.rangeLo"));
+    summary.rangeHi = dataValueToNumber(cd.get("stats.rangeHi"));
+  }
+  const histogram = dataValueToNumberArray(cd.get("stats.histogram"));
+  if (histogram !== undefined) {
+    summary.histogram = histogram;
+    summary.histBins =
+      dataValueToNumber(cd.get("stats.histBins")) ?? histogram.length;
+    summary.histLo = dataValueToNumber(cd.get("stats.histLo"));
+    summary.histHi = dataValueToNumber(cd.get("stats.histHi"));
+    summary.histUnderflow = dataValueToNumber(cd.get("stats.histUnderflow"));
+    summary.histOverflow = dataValueToNumber(cd.get("stats.histOverflow"));
+    summary.p10 = dataValueToNumber(cd.get("stats.p10"));
+    summary.p50 = dataValueToNumber(cd.get("stats.p50"));
+    summary.p90 = dataValueToNumber(cd.get("stats.p90"));
+  }
+  return summary;
+}
+
+/** Extract a UTF-8 string scalar from an ETP {@link DataValue} union, if present. */
+function dataValueToString(dv?: DataValue): string | undefined {
+  const item = dv?.item as { _string?: string } | undefined;
+  return item?._string;
+}
+
+/**
+ * Parse the `reduce.*` entries the server stamps into
+ * {@link IDataArrayMetadata.customData}. Returns null when the store did not
+ * emit a reduce result (e.g. an older server), so callers can fall back.
+ */
+export function parseArrayReduce(
+  metadata: IDataArrayMetadata | null | undefined
+): IArrayReduceResult | null {
+  const cd = metadata?.customData;
+  if (!cd) {
+    return null;
+  }
+  const map = dataValueToNumberArray(cd.get("reduce.map"));
+  if (map === undefined) {
+    return null; // server did not produce a reduce result
+  }
+  return {
+    op: dataValueToString(cd.get("reduce.op")) ?? "",
+    ni: dataValueToNumber(cd.get("reduce.ni")) ?? 0,
+    nj: dataValueToNumber(cd.get("reduce.nj")) ?? 0,
+    columns: dataValueToNumber(cd.get("reduce.columns")) ?? 0,
+    map
+  };
+}
+
+/**
+ * Parse the `where.*` entries the server stamps into
+ * {@link IDataArrayMetadata.customData}. Returns null when the store did not
+ * emit a where result (e.g. an older server), so callers can fall back.
+ */
+export function parseArrayWhere(
+  metadata: IDataArrayMetadata | null | undefined
+): IArrayWhereResult | null {
+  const cd = metadata?.customData;
+  if (!cd) {
+    return null;
+  }
+  const validItem = cd.get("where.valid")?.item as
+    | { _boolean?: boolean }
+    | undefined;
+  if (validItem?._boolean === undefined) {
+    return null; // server did not produce a where result
+  }
+  const result: IArrayWhereResult = {
+    valid: validItem._boolean,
+    count: dataValueToNumber(cd.get("where.count")) ?? 0,
+    rangeLo: dataValueToNumber(cd.get("where.rangeLo")),
+    rangeHi: dataValueToNumber(cd.get("where.rangeHi"))
+  };
+  if (result.valid) {
+    result.iMin = dataValueToNumber(cd.get("where.iMin"));
+    result.iMax = dataValueToNumber(cd.get("where.iMax"));
+    result.jMin = dataValueToNumber(cd.get("where.jMin"));
+    result.jMax = dataValueToNumber(cd.get("where.jMax"));
+    result.kMin = dataValueToNumber(cd.get("where.kMin"));
+    result.kMax = dataValueToNumber(cd.get("where.kMax"));
+    result.ci = dataValueToNumber(cd.get("where.ci"));
+    result.cj = dataValueToNumber(cd.get("where.cj"));
+    result.ck = dataValueToNumber(cd.get("where.ck"));
+  }
+  return result;
+}
+
+/**
+ * Parse the `where.*` entries of a multi-array (`WHEREN`) masked predicate the
+ * server stamps into {@link IDataArrayMetadata.customData}. Identical to
+ * {@link parseArrayWhere} but also surfaces `where.arrays` (the number of ANDed
+ * predicates). Returns null when the store did not emit a where result (e.g. an
+ * older server that does not understand the WHEREN marker).
+ */
+export function parseArrayMultiWhere(
+  metadata: IDataArrayMetadata | null | undefined
+): IArrayMultiWhereResult | null {
+  const cd = metadata?.customData;
+  if (!cd) {
+    return null;
+  }
+  const validItem = cd.get("where.valid")?.item as
+    | { _boolean?: boolean }
+    | undefined;
+  if (validItem?._boolean === undefined) {
+    return null; // server did not produce a where result
+  }
+  const result: IArrayMultiWhereResult = {
+    valid: validItem._boolean,
+    arrays: dataValueToNumber(cd.get("where.arrays")) ?? 0,
+    count: dataValueToNumber(cd.get("where.count")) ?? 0
+  };
+  if (result.valid) {
+    result.iMin = dataValueToNumber(cd.get("where.iMin"));
+    result.iMax = dataValueToNumber(cd.get("where.iMax"));
+    result.jMin = dataValueToNumber(cd.get("where.jMin"));
+    result.jMax = dataValueToNumber(cd.get("where.jMax"));
+    result.kMin = dataValueToNumber(cd.get("where.kMin"));
+    result.kMax = dataValueToNumber(cd.get("where.kMax"));
+    result.ci = dataValueToNumber(cd.get("where.ci"));
+    result.cj = dataValueToNumber(cd.get("where.cj"));
+    result.ck = dataValueToNumber(cd.get("where.ck"));
+    result.components = dataValueToNumber(cd.get("where.components"));
+    result.bodyCount = dataValueToNumber(cd.get("where.bodyCount"));
+    result.biMin = dataValueToNumber(cd.get("where.biMin"));
+    result.biMax = dataValueToNumber(cd.get("where.biMax"));
+    result.bjMin = dataValueToNumber(cd.get("where.bjMin"));
+    result.bjMax = dataValueToNumber(cd.get("where.bjMax"));
+    result.bkMin = dataValueToNumber(cd.get("where.bkMin"));
+    result.bkMax = dataValueToNumber(cd.get("where.bkMax"));
+    result.bci = dataValueToNumber(cd.get("where.bci"));
+    result.bcj = dataValueToNumber(cd.get("where.bcj"));
+    result.bck = dataValueToNumber(cd.get("where.bck"));
+  }
+  return result;
 }
 
 const Core = Energistics.Etp.v12.Protocol.Core;
@@ -748,6 +1143,268 @@ export default class ArrayCustomer extends BaseHandler {
       keys.push(key);
     });
     return this.dataArrayMetadataResolve.waitForRequest(requestId, keys);
+  }
+
+  /**
+   * Ask the store to fold a single array into a fixed-size summary and return
+   * it, without ever transferring the array bytes. Implemented as a
+   * `GetDataArrayMetadata` whose correlation-id carries the `STATS` marker
+   * (optionally `STATS|lo|hi` for an in-pass range count, or `STATS|lo|hi|bins`
+   * to also fold a `bins`-bin histogram over `[lo, hi]` and derive p10/p50/p90);
+   * the server replies with the summary in {@link IDataArrayMetadata.customData}.
+   * Returns null (and leaves the caller to fall back) when the store does not
+   * support it.
+   *
+   * @param dataArrayId array to summarise
+   * @param range optional inclusive [lo, hi] predicate counted in the same pass
+   * @param histogramBins optional number of fixed bins over `[lo, hi]`; requires
+   *   `range` (the histogram shares the range domain). Ignored when <= 0 or when
+   *   no range is supplied.
+   */
+  public async stats(
+    dataArrayId: Energistics.Etp.v12.Datatypes.DataArrayTypes.DataArrayIdentifier,
+    range?: { lo: number; hi: number },
+    histogramBins?: number
+  ): Promise<IArrayStatsSummary | null> {
+    const wantHist =
+      range !== undefined &&
+      histogramBins !== undefined &&
+      Number.isFinite(histogramBins) &&
+      histogramBins > 0;
+    const cid =
+      range !== undefined
+        ? wantHist
+          ? `${STATS_CID}|${range.lo}|${range.hi}|${Math.floor(histogramBins as number)}`
+          : `${STATS_CID}|${range.lo}|${range.hi}`
+        : STATS_CID;
+
+    this.logTrace(
+      `Getting stats ${dataArrayId.uri}, ${dataArrayId.pathInResource} (cid=${cid})`
+    );
+
+    const header = this.sessionManager.createFinalMessageHeader(
+      Protocols.DataArray,
+      DataArray.MsgGetDataArrayMetadata,
+      BigInt(0)
+    );
+
+    const statsRequest =
+      new Energistics.Etp.v12.Protocol.DataArray.GetDataArrayMetadata();
+    statsRequest.dataArrays.set(cid, {
+      ...dataArrayId,
+      uri: encodeURI(dataArrayId.uri)
+    });
+
+    this.logTrace(
+      `Sending DataArray.GetDataArrayMetadata (stats) message ${header.messageId}.`
+    );
+
+    const requestId = this.sessionManager.send(header, statsRequest);
+    this.pushArrayId(requestId, cid, {
+      ...dataArrayId,
+      uri: encodeURI(dataArrayId.uri)
+    });
+
+    const results = await this.dataArrayMetadataResolve.waitForRequest(
+      requestId,
+      [cid]
+    );
+    return parseArrayStats(results.length === 1 ? results[0] : null);
+  }
+
+  /**
+   * Ask the store to collapse a 3-D property `[Nk, Nj, Ni]` over the K axis into
+   * a 2-D `[Nj, Ni]` column map (net-pay / targeting maps) without transferring
+   * the array bytes. Implemented as a `GetDataArrayMetadata` whose correlation-id
+   * carries the `REDUCE|<op>` marker (optionally restricted to a `[k0, k1)` K-zone
+   * and, for `count`/`net`, a `[lo, hi]` predicate). Returns null when the store
+   * does not support it, so callers can fall back to a client-side reduction.
+   *
+   * @param dataArrayId array to reduce
+   * @param op reduction operator: `sum`, `mean`, `min`, `max`, `count`, `net`
+   * @param opts optional K-zone `[k0, k1)`, `[lo, hi]` predicate (count/net), and
+   *   per-cell thickness `cellDz` (net-thickness only)
+   */
+  public async reduce(
+    dataArrayId: Energistics.Etp.v12.Datatypes.DataArrayTypes.DataArrayIdentifier,
+    op: "sum" | "mean" | "min" | "max" | "count" | "net",
+    opts?: {
+      kRange?: { k0: number; k1: number };
+      range?: { lo: number; hi: number };
+      cellDz?: number;
+    }
+  ): Promise<IArrayReduceResult | null> {
+    let cid = `${REDUCE_CID}|${op}`;
+    const hasK = opts?.kRange !== undefined;
+    const hasRange = opts?.range !== undefined;
+    if (hasK || hasRange) {
+      const k0 = hasK ? Math.floor(opts!.kRange!.k0) : 0;
+      const k1 = hasK ? Math.floor(opts!.kRange!.k1) : 0;
+      cid = `${REDUCE_CID}|${op}|${k0}|${k1}`;
+      if (hasRange) {
+        cid += `|${opts!.range!.lo}|${opts!.range!.hi}`;
+        if (opts?.cellDz !== undefined && opts.cellDz !== 1) {
+          cid += `|${opts.cellDz}`;
+        }
+      }
+    }
+
+    this.logTrace(
+      `Getting reduce ${dataArrayId.uri}, ${dataArrayId.pathInResource} (cid=${cid})`
+    );
+
+    const header = this.sessionManager.createFinalMessageHeader(
+      Protocols.DataArray,
+      DataArray.MsgGetDataArrayMetadata,
+      BigInt(0)
+    );
+    const request =
+      new Energistics.Etp.v12.Protocol.DataArray.GetDataArrayMetadata();
+    request.dataArrays.set(cid, {
+      ...dataArrayId,
+      uri: encodeURI(dataArrayId.uri)
+    });
+
+    const requestId = this.sessionManager.send(header, request);
+    this.pushArrayId(requestId, cid, {
+      ...dataArrayId,
+      uri: encodeURI(dataArrayId.uri)
+    });
+
+    const results = await this.dataArrayMetadataResolve.waitForRequest(
+      requestId,
+      [cid]
+    );
+    return parseArrayReduce(results.length === 1 ? results[0] : null);
+  }
+
+  /**
+   * Ask the store to evaluate a `[lo, hi]` predicate over one property and return
+   * the count of matching cells, their inclusive ijk bounding box, and their ijk
+   * centroid (aim point) without transferring the array bytes. Implemented as a
+   * `GetDataArrayMetadata` whose correlation-id carries the `WHERE|<lo>|<hi>`
+   * marker. Returns null when the store does not support it.
+   *
+   * @param dataArrayId array to mask
+   * @param range inclusive `[lo, hi]` predicate
+   * @param andAlso optional extra `{ dataArrayId, range }` predicates; when supplied
+   *   (and non-empty) the call ANDs every predicate over the shared grid and resolves
+   *   to an {@link IArrayMultiWhereResult} instead (equivalent to {@link where.whereMulti}).
+   */
+  public async where(
+    dataArrayId: Energistics.Etp.v12.Datatypes.DataArrayTypes.DataArrayIdentifier,
+    range: { lo: number; hi: number }
+  ): Promise<IArrayWhereResult | null>;
+  public async where(
+    dataArrayId: Energistics.Etp.v12.Datatypes.DataArrayTypes.DataArrayIdentifier,
+    range: { lo: number; hi: number },
+    andAlso: {
+      dataArrayId: Energistics.Etp.v12.Datatypes.DataArrayTypes.DataArrayIdentifier;
+      range: { lo: number; hi: number };
+    }[]
+  ): Promise<IArrayMultiWhereResult | null>;
+  public async where(
+    dataArrayId: Energistics.Etp.v12.Datatypes.DataArrayTypes.DataArrayIdentifier,
+    range: { lo: number; hi: number },
+    andAlso?: {
+      dataArrayId: Energistics.Etp.v12.Datatypes.DataArrayTypes.DataArrayIdentifier;
+      range: { lo: number; hi: number };
+    }[]
+  ): Promise<IArrayWhereResult | IArrayMultiWhereResult | null> {
+    if (andAlso && andAlso.length > 0) {
+      return this.whereMulti([{ dataArrayId, range }, ...andAlso]);
+    }
+
+    const cid = `${WHERE_CID}|${range.lo}|${range.hi}`;
+
+    this.logTrace(
+      `Getting where ${dataArrayId.uri}, ${dataArrayId.pathInResource} (cid=${cid})`
+    );
+
+    const header = this.sessionManager.createFinalMessageHeader(
+      Protocols.DataArray,
+      DataArray.MsgGetDataArrayMetadata,
+      BigInt(0)
+    );
+    const request =
+      new Energistics.Etp.v12.Protocol.DataArray.GetDataArrayMetadata();
+    request.dataArrays.set(cid, {
+      ...dataArrayId,
+      uri: encodeURI(dataArrayId.uri)
+    });
+
+    const requestId = this.sessionManager.send(header, request);
+    this.pushArrayId(requestId, cid, {
+      ...dataArrayId,
+      uri: encodeURI(dataArrayId.uri)
+    });
+
+    const results = await this.dataArrayMetadataResolve.waitForRequest(
+      requestId,
+      [cid]
+    );
+    return parseArrayWhere(results.length === 1 ? results[0] : null);
+  }
+
+  /**
+   * Ask the store to AND several `[lo, hi]` predicates over several properties of
+   * the same grid and return the count of cells that satisfy EVERY predicate,
+   * their inclusive ijk bounding box, and their ijk centroid (aim point) without
+   * transferring any array bytes. Implemented as a single `GetDataArrayMetadata`
+   * whose correlation-ids carry one `WHEREN|<idx>|<lo>|<hi>` marker per predicate;
+   * the store evaluates them in lockstep over the shared grid. Returns null when
+   * the store does not support it (e.g. an older server).
+   *
+   * All referenced arrays must share the same `[Nk, Nj, Ni]` shape.
+   *
+   * @param predicates one `{ dataArrayId, range }` per property to AND together
+   */
+  public async whereMulti(
+    predicates: {
+      dataArrayId: Energistics.Etp.v12.Datatypes.DataArrayTypes.DataArrayIdentifier;
+      range: { lo: number; hi: number };
+    }[]
+  ): Promise<IArrayMultiWhereResult | null> {
+    if (predicates.length === 0) {
+      return null;
+    }
+
+    const header = this.sessionManager.createFinalMessageHeader(
+      Protocols.DataArray,
+      DataArray.MsgGetDataArrayMetadata,
+      BigInt(0)
+    );
+    const request =
+      new Energistics.Etp.v12.Protocol.DataArray.GetDataArrayMetadata();
+
+    // The store returns the single AND result under the FIRST predicate's cid.
+    let firstCid = "";
+    predicates.forEach((p, idx) => {
+      const cid = `${WHEREN_CID}|${String(idx).padStart(3, "0")}|${p.range.lo}|${p.range.hi}`;
+      if (idx === 0) {
+        firstCid = cid;
+      }
+      request.dataArrays.set(cid, {
+        ...p.dataArrayId,
+        uri: encodeURI(p.dataArrayId.uri)
+      });
+    });
+
+    this.logTrace(
+      `Getting multi-where over ${predicates.length} arrays (cid=${firstCid})`
+    );
+
+    const requestId = this.sessionManager.send(header, request);
+    this.pushArrayId(requestId, firstCid, {
+      ...predicates[0].dataArrayId,
+      uri: encodeURI(predicates[0].dataArrayId.uri)
+    });
+
+    const results = await this.dataArrayMetadataResolve.waitForRequest(
+      requestId,
+      [firstCid]
+    );
+    return parseArrayMultiWhere(results.length === 1 ? results[0] : null);
   }
 
   public put(

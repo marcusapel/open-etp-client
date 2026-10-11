@@ -10,7 +10,10 @@ export type {
     ArrayResult,
     DataspaceInput,
     ManifestInput,
-    ManifestJobAccepted,
-    ManifestJobStatus,
     FindResourcesInput,
+    SeismicPutResult,
+    SeismicGetResult,
 } from "./RddmsClient";
+
+// Pure RESQML object-graph builders (also reachable as `rddms.build.*`).
+export * from "../src/lib/builders";

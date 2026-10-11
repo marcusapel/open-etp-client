@@ -179,7 +179,7 @@ export class StoreCustomer extends BaseHandler {
         );
         const body =
           messageBody as Energistics.Etp.v12.Protocol.Store.GetDataObjectsResponse;
-        this.onGetDataObjectsResponse(messageHeader, body);
+        void this.onGetDataObjectsResponse(messageHeader, body);
         this.emit(EventName.GET_DATA_OBJECT_RESPONSE, {
           header: messageHeader,
           body
@@ -220,7 +220,7 @@ export class StoreCustomer extends BaseHandler {
         this.logTrace(
           `Received Store.Chunk message for ${messageHeader.correlationId}.`
         );
-        this.onChunk(
+        void this.onChunk(
           messageHeader,
           messageBody as Energistics.Etp.v12.Protocol.Store.Chunk
         );

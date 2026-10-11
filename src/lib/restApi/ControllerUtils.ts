@@ -62,9 +62,7 @@ import {
   etpServerUrl,
   restApiMainUrl,
   restApiPort,
-  restApiRoutePath,
-  restApiServerPath,
-  openApiPort
+  restApiRoutePath
 } from "../common/config";
 import { ResourceGraph } from "../common/ResponseHandlers";
 import {
@@ -84,8 +82,6 @@ const logger = logging.getLogger("EtpClient");
 export { restApiMainUrl, restApiPort, restApiRoutePath };
 
 export const swaggerUIUrl = `${restApiMainUrl}:${restApiPort}${restApiRoutePath}`;
-
-export const serverUIUrl = `${restApiMainUrl}:${openApiPort}${restApiServerPath}`;
 
 // No per-operation server override - all operations inherit the global
 // relative-path server declared via .addServer() in App.ts.
@@ -286,6 +282,276 @@ export const drainTransactions = async (): Promise<void> => {
   logger.info("All transactions drained");
 };
 
+// ===========================================================================
+// ETP session pool (P4)
+//
+// Non-transaction REST / GraphQL calls previously opened a *fresh* ETP
+// WebSocket (~1.2 s TLS + RequestSession) per request and closed it at the
+// end, so a deep graph search issuing dozens of sequential ETP calls paid the
+// cold-start cost dozens of times. This pool keeps authenticated sessions warm
+// and hands them back out to later calls made with the *same* identity.
+//
+// Safety model:
+//  * A pooled session is only ever reused for the *exact same* bearer token,
+//    data-partition and client options, so it can never cross an authorization
+//    or tenant boundary (the ETP session was authorized with that token).
+//  * Sessions are leased *exclusively* - a client is removed from the idle set
+//    while in use, so two concurrent HTTP requests never share one WebSocket
+//    (ETP request/response correlation is per-connection and not re-entrant).
+//  * Idle sessions are kept warm with a periodic ping (mirroring the
+//    transaction keep-alive) and are discarded on ping failure, disconnect,
+//    idle-TTL expiry, or max-lifetime expiry, so a stale session is never
+//    handed out; on any doubt the pool falls back to a fresh session.
+//
+// Tuning (all optional env vars):
+//  * RDMS_SESSION_POOL=false            disable pooling entirely (legacy path)
+//  * RDMS_SESSION_POOL_MAX_IDLE         max idle sessions kept warm (default 16)
+//  * RDMS_SESSION_POOL_IDLE_TTL_MS      idle eviction after ms  (default 60000)
+//  * RDMS_SESSION_POOL_MAX_LIFETIME_MS  hard max session age    (default 300000)
+// ===========================================================================
+
+const POOL_ENABLED = (process.env.RDMS_SESSION_POOL ?? "true") !== "false";
+const POOL_MAX_IDLE = Math.max(
+  0,
+  parseInt(process.env.RDMS_SESSION_POOL_MAX_IDLE ?? "16", 10) || 0
+);
+const POOL_IDLE_TTL_MS = Math.max(
+  1000,
+  parseInt(process.env.RDMS_SESSION_POOL_IDLE_TTL_MS ?? "60000", 10) || 60000
+);
+const POOL_MAX_LIFETIME_MS = Math.max(
+  1000,
+  parseInt(process.env.RDMS_SESSION_POOL_MAX_LIFETIME_MS ?? "300000", 10) ||
+  300000
+);
+
+interface PooledSession {
+  client: ResqmlClient;
+  key: string;
+  createdAt: number;
+  idleTimer?: ReturnType<typeof setTimeout>;
+  pingTimer?: ReturnType<typeof setInterval>;
+  onDisconnect: () => void;
+  /** True while a keep-alive ping is in flight (must not be leased then). */
+  pinging: boolean;
+}
+
+// Idle (available) sessions, keyed by identity. Leased sessions are not tracked
+// here - they live only on the borrowing request's stack until released.
+const idleSessions = new Map<string, PooledSession[]>();
+let idleCount = 0;
+
+/**
+ * Identity key for pooling. Includes the *exact* bearer token so a warm
+ * session is never reused across users; a refreshed token simply forms a new
+ * key and the old session idles out.
+ */
+const poolKey = (
+  jwt: string,
+  dataPartitionId?: string,
+  options?: IOptions,
+  basicUserInfo?: string
+): string =>
+  `${dataPartitionId ?? ""}\u0000${JSON.stringify(options ?? null)}\u0000${basicUserInfo ?? ""}\u0000${jwt}`;
+
+/** Open a brand-new authenticated ETP session (shared by pool + no-pool path). */
+const openNewClient = async (
+  jwt: string,
+  dataPartitionId?: string,
+  options?: IOptions,
+  basicUserInfo?: string
+): Promise<ResqmlClient> => {
+  const c = new ResqmlClient(options);
+  await c
+    .openSession(etpServerUrl, jwt, dataPartitionId, basicUserInfo ?? userInfo)
+    .catch(err => {
+      // EtpError comes from a ProtocolException sent back by the ETP server
+      // (errorFromProtocolException) - its message is an application-level,
+      // sanitized string (e.g. "Partition X not found", "User has no
+      // permissions") that is safe and useful to surface. Pass it through.
+      if (isEtpError(err)) {
+        logger.error("[ETP] Failed to open session with ETP server", {
+          errorCode: err.code,
+          message: err.message
+        });
+        throw err;
+      }
+      // Non-EtpError = raw transport failure (WebSocket connect error, TLS
+      // handshake, DNS, sync throw). Those Error objects can carry nested
+      // config / url / auth / socket state, so log only sanitized primitive
+      // fields and return a generic message to the client.
+      logger.error("[ETP] Failed to open session with ETP server", {
+        err: sanitizeErrorForLog(err)
+      });
+      throw new EtpError(
+        "Failed to establish a session with the ETP server",
+        ErrorCode.EINVALID_STATE
+      );
+    });
+  return c;
+};
+
+const clearPooledTimers = (entry: PooledSession): void => {
+  if (entry.idleTimer) clearTimeout(entry.idleTimer);
+  if (entry.pingTimer) clearInterval(entry.pingTimer);
+  entry.idleTimer = undefined;
+  entry.pingTimer = undefined;
+};
+
+/** Remove an idle entry from the pool bookkeeping (does not close the socket). */
+const removeIdle = (entry: PooledSession): boolean => {
+  const list = idleSessions.get(entry.key);
+  if (!list) return false;
+  const i = list.indexOf(entry);
+  if (i < 0) return false;
+  list.splice(i, 1);
+  idleCount--;
+  if (list.length === 0) idleSessions.delete(entry.key);
+  return true;
+};
+
+/** Physically close and forget a pooled session (best effort). */
+const discardPooled = (entry: PooledSession): void => {
+  clearPooledTimers(entry);
+  entry.client.offDisconnect(entry.onDisconnect);
+  entry.client.closeSession().catch(() => {
+    /* best effort - socket may already be gone */
+  });
+};
+
+const isExpired = (entry: PooledSession): boolean =>
+  Date.now() - entry.createdAt >= POOL_MAX_LIFETIME_MS;
+
+/**
+ * Borrow a session for the given identity: reuse a warm, healthy one when
+ * available, otherwise open a fresh session. The returned client's
+ * closeSession() releases it back to the pool (see leaseWrapper) instead of
+ * tearing down the WebSocket. When pooling is disabled it degrades to the
+ * legacy behaviour (fresh session, real close).
+ */
+export const acquirePooledClient = async (
+  jwt: string,
+  dataPartitionId?: string,
+  options?: IOptions,
+  basicUserInfo?: string
+): Promise<ResqmlClient> => {
+  if (!POOL_ENABLED) {
+    return openNewClient(jwt, dataPartitionId, options, basicUserInfo);
+  }
+  const key = poolKey(jwt, dataPartitionId, options, basicUserInfo);
+  const list = idleSessions.get(key);
+  // Reuse loop: pop candidates synchronously (atomic on the event loop) and
+  // hand out the first healthy one; discard any that are dead / expired / busy.
+  while (list && list.length > 0) {
+    const entry = list.pop() as PooledSession;
+    idleCount--;
+    if (list.length === 0) idleSessions.delete(key);
+    clearPooledTimers(entry);
+    if (entry.pinging || isExpired(entry) || !entry.client.isConnected()) {
+      entry.client.offDisconnect(entry.onDisconnect);
+      entry.client.closeSession().catch(() => { });
+      continue;
+    }
+    return leaseWrapper(entry);
+  }
+  // Cache miss - open a fresh session and wrap it so release re-pools it.
+  const client = await openNewClient(jwt, dataPartitionId, options, basicUserInfo);
+  const entry: PooledSession = {
+    client,
+    key,
+    createdAt: Date.now(),
+    onDisconnect: () => {
+      /* replaced below once `entry` exists */
+    },
+    pinging: false
+  };
+  entry.onDisconnect = () => {
+    // Socket dropped while idle -> evict and clean up its timers.
+    if (removeIdle(entry)) clearPooledTimers(entry);
+  };
+  client.onDisconnect(entry.onDisconnect);
+  return leaseWrapper(entry);
+};
+
+/** Return a leased session to the idle pool, or close it if unhealthy / full. */
+const releasePooledClient = async (entry: PooledSession): Promise<void> => {
+  if (
+    !POOL_ENABLED ||
+    idleCount >= POOL_MAX_IDLE ||
+    isExpired(entry) ||
+    !entry.client.isConnected()
+  ) {
+    discardPooled(entry);
+    return;
+  }
+  entry.idleTimer = setTimeout(() => {
+    if (removeIdle(entry)) discardPooled(entry);
+  }, POOL_IDLE_TTL_MS);
+  entry.idleTimer.unref?.();
+  entry.pingTimer = setInterval(() => {
+    if (entry.pinging) return;
+    entry.pinging = true;
+    entry.client
+      .ping()
+      .then(() => {
+        entry.pinging = false;
+      })
+      .catch(() => {
+        entry.pinging = false;
+        if (removeIdle(entry)) discardPooled(entry);
+      });
+  }, PING_INTERVAL_MS);
+  entry.pingTimer.unref?.();
+  const bucket = idleSessions.get(entry.key);
+  if (bucket) bucket.push(entry);
+  else idleSessions.set(entry.key, [entry]);
+  idleCount++;
+};
+
+/**
+ * Wrap a pooled session so that closeSession() releases it back to the pool
+ * (idempotently) instead of tearing down the WebSocket. Every other member is
+ * forwarded to the real client unchanged, so callers need no modifications.
+ */
+const leaseWrapper = (entry: PooledSession): ResqmlClient => {
+  let released = false;
+  return new Proxy(entry.client, {
+    get(target, prop, receiver) {
+      if (prop === "closeSession") {
+        return async (): Promise<void> => {
+          if (released) return;
+          released = true;
+          await releasePooledClient(entry);
+        };
+      }
+      const value = Reflect.get(target, prop, receiver);
+      return typeof value === "function" ? value.bind(target) : value;
+    }
+  }) as ResqmlClient;
+};
+
+/** Drain the idle session pool during graceful shutdown. */
+export const drainSessionPool = async (): Promise<void> => {
+  const entries: PooledSession[] = [];
+  for (const bucket of idleSessions.values()) entries.push(...bucket);
+  idleSessions.clear();
+  idleCount = 0;
+  if (entries.length === 0) return;
+  logger.info(`Draining ${entries.length} pooled session(s)...`);
+  await Promise.allSettled(
+    entries.map(async entry => {
+      clearPooledTimers(entry);
+      entry.client.offDisconnect(entry.onDisconnect);
+      try {
+        if (entry.client.isConnected()) await entry.client.closeSession();
+      } catch {
+        /* best effort */
+      }
+    })
+  );
+  logger.info("Session pool drained");
+};
+
 /**
  * Pagination of an array
  * @export
@@ -468,19 +734,6 @@ export const extractDataPartitionId = (
 };
 
 /**
- * Extract x-collaboration header value from request (S4).
- * The header is an opaque JSON string forwarded to downstream OSDU services.
- *
- * @param {express.Request} [request]
- * @returns {string | undefined}
- */
-export const extractCollaborationHeader = (
-  request?: express.Request
-): string | undefined => {
-  return request?.header("x-collaboration");
-};
-
-/**
  * Convert from Regex object to string
  *
  * @param {RegExp} regex
@@ -657,7 +910,7 @@ export class OptionalParseBoolPipe
   implements PipeTransform<string | boolean, Promise<boolean | undefined>> {
   transform(value: string | boolean | undefined): Promise<boolean | undefined> {
     if (value === undefined) {
-      Promise.resolve(undefined);
+      return Promise.resolve(undefined);
     }
     return Promise.resolve(
       typeof value === "string" ? value === "true" : value
@@ -741,7 +994,7 @@ export class FindInDataSpaceParams {
   @ApiProperty({
     name: "dataspaceId",
     description: "Name of dataspace",
-    example: "demo/Volve",
+    example: "demo/drogon",
     maxLength: 2048,
     pattern: patternString(dataspaceNamePattern)
   })
@@ -846,6 +1099,28 @@ export const getSchemasForType = (
     : { ...values[0], additionalProperties: false };
 };
 
+const protocolNames: Record<number, string> = {
+  [Energistics.Etp.v12.Datatypes.Protocol.Store]: "Store (4)",
+  [Energistics.Etp.v12.Datatypes.Protocol.DataArray]: "DataArray (9)",
+  [Energistics.Etp.v12.Datatypes.Protocol.Transaction]: "Transaction (18)",
+  [Energistics.Etp.v12.Datatypes.Protocol.DiscoveryQuery]: "DiscoveryQuery (13)",
+  [Energistics.Etp.v12.Datatypes.Protocol.StoreQuery]: "StoreQuery (14)",
+  [Energistics.Etp.v12.Datatypes.Protocol.GrowingObject]: "GrowingObject (6)",
+  [Energistics.Etp.v12.Datatypes.Protocol.ChannelSubscribe]: "ChannelSubscribe (21)"
+};
+
+/**
+ * Throw 501 if the ETP server did not negotiate the given protocol.
+ */
+export const requireProtocol = (client: ResqmlClient, protocolId: number): void => {
+  if (!client.isProtocolSupported(protocolId)) {
+    const name = protocolNames[protocolId] ?? `Protocol ${protocolId}`;
+    throw new NotImplementedException(
+      `ETP server does not support ${name}`
+    );
+  }
+};
+
 /*!
  * Create and open a session, and return the client
  *
@@ -892,41 +1167,18 @@ export const createSession = async (
       ...c1,
       timeoutId: setTimeout(() => {
         if (etpClients.has(transactionId)) {
-          rollbackTransaction(transactionId);
+          void rollbackTransaction(transactionId);
         }
       }, c1.timeoutPeriod * 1000)
     });
     return c1.client;
   } else {
-    const c = new ResqmlClient(options);
-    await c
-      .openSession(etpServerUrl, jwt, dataPartitionId, callerUserInfo)
-      .catch(err => {
-        // EtpError comes from a ProtocolException sent back by the ETP
-        // server (errorFromProtocolException) - its message is an
-        // application-level, sanitized string (e.g. "Partition X not
-        // found", "User has no permissions") that is safe and useful to
-        // surface to the client. Pass it through unchanged.
-        if (isEtpError(err)) {
-          logger.error("[ETP] Failed to open session with ETP server", {
-            errorCode: err.code,
-            message: err.message
-          });
-          throw err;
-        }
-        // Non-EtpError = raw transport failure (WebSocket connect error,
-        // TLS handshake, DNS, sync throw). Those Error objects can carry
-        // nested config / url / auth / socket state, so log only sanitized
-        // primitive fields and return a generic message to the client.
-        logger.error("[ETP] Failed to open session with ETP server", {
-          err: sanitizeErrorForLog(err)
-        });
-        throw new EtpError(
-          "Failed to establish a session with the ETP server",
-          ErrorCode.EINVALID_STATE
-        );
-      });
-    return c;
+    // Non-transaction calls borrow an authenticated session from the pool.
+    // The returned client's closeSession() releases it back to the pool (or
+    // closes it when pooling is disabled / the session is unhealthy), so the
+    // 44 existing "createSession(...) ... closeSession()" call sites need no
+    // changes and transparently reuse warm sessions.
+    return acquirePooledClient(jwt, dataPartitionId, options, callerUserInfo);
   }
 };
 
@@ -956,6 +1208,9 @@ export const createTransaction = async (
   return c
     .openSession(etpServerUrl, jwt, dataPartitionId, callerUserInfo)
     .then(async () => {
+      // Fail fast with a clean 501 if the server never negotiated the
+      // Transaction protocol, instead of a raw ProtocolException later.
+      requireProtocol(c, Energistics.Etp.v12.Datatypes.Protocol.Transaction);
       // Validate the dataspace exists before starting a transaction (#78)
       const info = await c.getDataspaceInfo([dataspace]);
       if (!info || info.length === 0 || info[0] === null) {
@@ -1005,7 +1260,7 @@ export const createTransaction = async (
         client: c,
         timeoutId: setTimeout(() => {
           if (etpClients.has(idString)) {
-            rollbackTransaction(idString);
+            void rollbackTransaction(idString);
           }
         }, timeoutPeriod * 1000),
         pingIntervalId,

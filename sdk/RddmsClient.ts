@@ -15,6 +15,8 @@
  *   const dataspaces = await rddms.dataspaces.list();
  */
 
+import * as builders from "../src/lib/builders";
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -30,31 +32,12 @@ export interface RddmsClientOptions {
     headers?: Record<string, string>;
 }
 
-export interface Citation {
-    Title: string;
-    Originator: string;
-    Creation: string;
-    Format?: string;
-}
-
-export interface DataObject {
-    $type: string;
-    Uuid: string;
-    SchemaVersion: string;
-    Citation: Citation;
-    [key: string]: unknown;
-}
-
-export interface DataArrayInput {
-    ContainerType: string;
-    ContainerUuid: string;
-    PathInResource: string;
-    Dimensions: number[];
-    ArrayType: string;
-    Data?: number[] | string;
-    Starts?: number[];
-    Counts?: number[];
-}
+// Canonical wire-shape types live in src/lib/builders/types.ts (shared by the
+// server REST controllers and this SDK facade). Imported for local use and
+// re-exported so existing `import { DataObject } from "sdk"` consumers keep
+// working unchanged.
+import type { Citation, DataObject, DataArrayInput } from "../src/lib/builders/types";
+export type { Citation, DataObject, DataArrayInput };
 
 export interface ResourceSummary {
     uri: string;
@@ -80,59 +63,65 @@ export interface ArrayResult {
     data: { data: number[]; dimensions: number[] };
 }
 
+/** A reference to one numeric array inside a RESQML object. */
+export interface ArrayRef {
+    dataObjectType: string;
+    guid: string;
+    version?: string;
+    pathInResource: string;
+}
+
+/** One curve to co-index against the shared index axis. */
+export interface AlignCurve extends ArrayRef {
+    /** Column label (defaults to the array path). */
+    name?: string;
+    /** Supply the four `index*` fields only when the curve lives on a
+     *  different frame than the shared index (triggers resampling). */
+    indexObjectType?: string;
+    indexGuid?: string;
+    indexVersion?: string;
+    indexPathInResource?: string;
+}
+
+export interface AlignRequest {
+    /** Shared index axis (typically a WellboreFrame `NodeMd`). */
+    index: ArrayRef;
+    curves: AlignCurve[];
+}
+
+export interface AlignResult {
+    rows: number;
+    /** true when every curve shared the index frame (no resampling needed). */
+    aligned: boolean;
+    index: number[];
+    curves: Array<{ name: string; resampled: boolean; data: number[] }>;
+}
+
 export interface DataspaceInput {
     DataspaceId: string;
     Path?: string;
     CustomData?: Record<string, unknown>;
 }
 
+/** Governance metadata patch for {@link RddmsClient.dataspaces.updateAcl}. */
+export interface AclInput {
+    Viewers?: string[];
+    Owners?: string[];
+    LegalTags?: string[];
+    OtherRelevantDataCountries?: string[];
+    CustomData?: Record<string, unknown>;
+}
+
 export interface ManifestInput {
-    /** URIs of resources or dataspaces to generate a manifest for. */
-    uris: string[];
-    /** Optional filter restricting non-property types when indexing whole dataspaces (accepts * and ? wildcards). */
+    dataspaceId: string;
+    uris?: string[];
     typePatterns?: string[];
-    /** Property inclusion, independent of typePatterns. "all" (default), "canonical", or "none". */
     propertyFilter?: "canonical" | "none" | "all";
-    /** Type patterns (accepts * and ?) that hard-exclude matching types before inclusion rules (CRS always kept). */
+    /** Type patterns or friendly kind aliases (e.g. "wells", "logs") to hard-exclude. */
     excludePatterns?: string[];
-    /** If true (default), missing references are added as entries; else collected into an error list. */
+    /** Emit the full transitive dependency closure of the listed `uris` as records. */
+    followReferences?: boolean;
     createMissingReferences?: boolean;
-    /** When true, read bulk arrays to compute spatial bounding boxes / active cell counts. Default false. */
-    includeArrayData?: boolean;
-    /** OSDU tags to apply. */
-    tags?: Record<string, string>;
-    /** Technical Assurance information. */
-    technicalAssurances?: unknown[];
-    /**
-     * When true, build asynchronously: returns `202` with a `jobId` immediately
-     * (not bound by the ~60s ingress timeout). Poll `manifest.job(jobId)` for
-     * status and the completed manifest. Default false (synchronous).
-     */
-    async?: boolean;
-    /**
-     * When true (default), run the schema-compatibility pass that remaps each
-     * record's kind to one registered in the target OSDU schema service
-     * (maximizes ingestibility). When false, skip it entirely for a faster,
-     * M26-style build with no per-kind schema-service round-trips (records keep
-     * their original kind, which the target OSDU may not have registered).
-     */
-    schemaCompat?: boolean;
-}
-
-/** `202 Accepted` payload returned by `manifest.build` when `async: true`. */
-export interface ManifestJobAccepted {
-    jobId: string;
-    status: string;
-    statusUrl: string;
-}
-
-/** Status payload returned by `manifest.job(jobId)`. */
-export interface ManifestJobStatus {
-    jobId: string;
-    status: "running" | "completed" | "failed" | string;
-    manifest?: unknown;
-    diagnostics?: unknown;
-    error?: string;
 }
 
 export interface FindResourcesInput {
@@ -144,6 +133,23 @@ export interface FindResourcesInput {
 
 export interface TransactionResult {
     transactionId: string;
+}
+
+/** Result of a domain-typed seismic `put`: the write outcome + built graph. */
+export interface SeismicPutResult {
+    transactionId: string;
+    success: boolean;
+    /** Uuid of the primary object (the frame, grid, point-set or property). */
+    uuid: string;
+    /** The built parts (`{ object, arrays }`) that were written. */
+    parts: builders.BuiltObject[];
+}
+
+/** Result of a domain-typed seismic `get`: the RESQML object + optional OSDU projection. */
+export interface SeismicGetResult<TOsdu = unknown> {
+    object: DataObject;
+    /** Present only when `{ osdu: true }` was requested. */
+    osdu?: TOsdu;
 }
 
 export type RdfFormat = "turtle" | "jsonld" | "ntriples";
@@ -243,27 +249,6 @@ function qs(params: Record<string, unknown>): string {
     return parts.length ? `?${parts.join("&")}` : "";
 }
 
-/**
- * SSRF guard: validate that a fully-constructed request URL is a well-formed
- * http/https URL before it is handed to `fetch`. The base URL is supplied by
- * the SDK consumer, but validating here keeps user-controlled values from
- * reaching the HTTP client as, e.g., `file:` or `gopher:` scheme requests.
- */
-function assertHttpUrl(url: string): string {
-    let parsed: URL;
-    try {
-        parsed = new URL(url);
-    } catch {
-        throw new Error(`RDDMS client: malformed request URL: ${url}`);
-    }
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-        throw new Error(
-            `RDDMS client: unsupported URL scheme '${parsed.protocol}' (only http/https allowed)`,
-        );
-    }
-    return parsed.toString();
-}
-
 // ---------------------------------------------------------------------------
 // SDK Client
 // ---------------------------------------------------------------------------
@@ -276,8 +261,19 @@ export class RddmsClient {
 
     constructor(opts: RddmsClientOptions) {
         this.base = opts.baseUrl.replace(/\/+$/, "");
-        // Fail fast on a malformed or non-http(s) base URL (SSRF guard).
-        assertHttpUrl(`${this.base}/`);
+        // SSRF guard (CWE-918): the base URL flows into every fetch() below, so
+        // reject malformed URLs and any non-http(s) scheme (file:, ftp:, ...).
+        let parsedBase: URL;
+        try {
+            parsedBase = new URL(this.base);
+        } catch {
+            throw new Error(`RddmsClient: invalid baseUrl '${opts.baseUrl}'`);
+        }
+        if (parsedBase.protocol !== "http:" && parsedBase.protocol !== "https:") {
+            throw new Error(
+                `RddmsClient: unsupported baseUrl scheme '${parsedBase.protocol}' (only http/https allowed)`
+            );
+        }
         this.partitionId = opts.partitionId ?? "opendes";
         this.token = opts.token;
         this.extraHeaders = opts.headers ?? {};
@@ -288,7 +284,7 @@ export class RddmsClient {
     private async headers(): Promise<Record<string, string>> {
         if (!this.token) {
             // Auto-fetch dev token
-            const res = await fetch(assertHttpUrl(`${this.base}/auth/token`), {
+            const res = await fetch(`${this.base}/auth/token`, {
                 headers: { "data-partition-id": this.partitionId },
             });
             if (res.ok) {
@@ -306,7 +302,7 @@ export class RddmsClient {
     private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
         const h = await this.headers();
         if (body !== undefined) h["Content-Type"] = "application/json";
-        const res = await fetch(assertHttpUrl(`${this.base}${path}`), {
+        const res = await fetch(`${this.base}${path}`, {
             method,
             headers: h,
             body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -323,12 +319,13 @@ export class RddmsClient {
     private get<T>(path: string) { return this.request<T>("GET", path); }
     private post<T>(path: string, body?: unknown) { return this.request<T>("POST", path, body); }
     private put<T>(path: string, body?: unknown) { return this.request<T>("PUT", path, body); }
+    private patch<T>(path: string, body?: unknown) { return this.request<T>("PATCH", path, body); }
     private del<T>(path: string) { return this.request<T>("DELETE", path); }
 
     /** Multipart POST (e.g. EPC upload). Lets fetch set the boundary. */
     private async upload<T>(path: string, form: FormData): Promise<T> {
         const h = await this.headers();
-        const res = await fetch(assertHttpUrl(`${this.base}${path}`), { method: "POST", headers: h, body: form });
+        const res = await fetch(`${this.base}${path}`, { method: "POST", headers: h, body: form });
         if (!res.ok) {
             const text = await res.text();
             throw new Error(`RDDMS POST ${path} \u2192 ${res.status}: ${text}`);
@@ -336,6 +333,17 @@ export class RddmsClient {
         const ct = res.headers.get("content-type") ?? "";
         if (ct.includes("json")) return res.json() as Promise<T>;
         return res.text() as unknown as T;
+    }
+
+    /** GET returning raw bytes (e.g. EPC download). */
+    private async getBinary(path: string): Promise<ArrayBuffer> {
+        const h = await this.headers();
+        const res = await fetch(`${this.base}${path}`, { method: "GET", headers: h });
+        if (!res.ok) {
+            const text = await res.text();
+            throw new Error(`RDDMS GET ${path} \u2192 ${res.status}: ${text}`);
+        }
+        return res.arrayBuffer();
     }
 
     // ── Health ──────────────────────────────────────────────────────────────
@@ -356,6 +364,13 @@ export class RddmsClient {
         delete: (ds: string) => this.del<unknown>(`/dataspaces/${enc(ds)}`),
         clone: (ds: string, body: { targetDataspaceId: string }, opts?: { reidentify?: boolean }) =>
             this.post<string>(`/dataspaces/${enc(ds)}/clone${qs(opts ?? {})}`, body),
+        /**
+         * Update the ACL / legal governance metadata of an existing dataspace.
+         * Pass `reingest: "records" | "workflow"` to also propagate the new
+         * ACL/legal tags to the OSDU catalog records (rolled back on failure).
+         */
+        updateAcl: (ds: string, body: AclInput, opts?: { reingest?: "records" | "workflow" }) =>
+            this.patch<Record<string, unknown>>(`/dataspaces/${enc(ds)}/acl${qs(opts ?? {})}`, body),
         lock: (ds: string) => this.post<boolean>(`/dataspaces/${enc(ds)}/lock`),
         unlock: (ds: string) => this.del<boolean>(`/dataspaces/${enc(ds)}/lock`),
     };
@@ -448,6 +463,20 @@ export class RddmsClient {
             this.put<boolean[]>(`/dataspaces/${enc(ds)}/resources/arrays${qs(opts ?? {})}`, arrays),
     };
 
+    // ── Log structure (petrophysics co-index) ───────────────────────────────
+
+    readonly logStructure = {
+        /**
+         * Co-index several well-log curves onto one shared index axis (the
+         * align-without-resample primitive). Curves on the same frame are
+         * column-bound node-for-node; curves carrying their own `index*`
+         * reference are linearly interpolated onto the shared index and
+         * flagged `resampled`.
+         */
+        align: (ds: string, body: AlignRequest, opts?: { transactionId?: string }) =>
+            this.post<AlignResult>(`/dataspaces/${enc(ds)}/log-structure/align${qs(opts ?? {})}`, body),
+    };
+
     // ── Transactions ────────────────────────────────────────────────────────
 
     readonly transactions = {
@@ -467,6 +496,10 @@ export class RddmsClient {
     // ── Query ───────────────────────────────────────────────────────────────
 
     readonly query = {
+        /** Find resources by URI context and scope */
+        findResources: (input: FindResourcesInput) =>
+            this.post<ResourceSummary[]>("/query/resources/find", input),
+
         /** Find data objects with full content */
         findObjects: (input: FindResourcesInput & { modifiedSince?: string }) =>
             this.post<unknown[]>("/query/objects/find", input),
@@ -474,23 +507,26 @@ export class RddmsClient {
         /** Batch graph search across multiple URIs */
         graphSearch: (input: { uris: string[]; scope?: string; depth?: number }) =>
             this.post<GraphResult>("/query/graph/search", input),
+
+        /** Growing object parts metadata */
+        growingMetadata: (input: { uri: string }) =>
+            this.post<unknown>("/query/growing/metadata", input),
+
+        /** Growing object parts by range */
+        growingRange: (input: { uri: string; startIndex: number; endIndex: number; includeOverlapping?: boolean }) =>
+            this.post<unknown>("/query/growing/range", input),
+
+        /** Channel metadata */
+        channelMetadata: (input: { uri: string }) =>
+            this.post<unknown>("/query/channels/metadata", input),
     };
 
     // ── Manifest ────────────────────────────────────────────────────────────
 
     readonly manifest = {
-        /**
-         * Build an OSDU manifest from a dataspace / resource URIs.
-         *
-         * Synchronous (default): resolves to the manifest object.
-         * Async (`input.async === true`): resolves to a {@link ManifestJobAccepted}
-         * (`202`); poll {@link RddmsClient.manifest.job} until `completed`.
-         */
+        /** Build OSDU manifest from a dataspace */
         build: (input: ManifestInput) =>
             this.post<unknown>("/manifests/build", input),
-        /** Poll the status/result of an async manifest build started with `async: true`. */
-        job: (jobId: string) =>
-            this.get<ManifestJobStatus>(`/manifests/jobs/${enc(jobId)}`),
     };
 
     // ── PWLS (curve / property catalogue) ────────────────────────────────
@@ -557,6 +593,18 @@ export class RddmsClient {
             if (files.h5) form.append("h5", files.h5, files.h5Name ?? "data.h5");
             return this.upload<unknown>(`/dataspaces/${enc(ds)}/epc/upload${qs(opts ?? {})}`, form);
         },
+
+        /**
+         * Download a dependency-closed EPC (OPC zip with an embedded HDF5 file)
+         * for a whole dataspace or an explicit `uuids` subset. The gather step
+         * follows every DOR reference (CRS, HDF proxy, interpretations,
+         * features, …) so the returned `.epc` is self-contained and can be
+         * re-uploaded via `epc.upload`. Returns the raw package bytes.
+         */
+        download: (
+            ds: string,
+            opts?: { uuids?: string; includeReferences?: boolean },
+        ) => this.getBinary(`/dataspaces/${enc(ds)}/epc${qs(opts ?? {})}`),
     };
 
     // ── WITSML ──────────────────────────────────────────────
@@ -580,7 +628,434 @@ export class RddmsClient {
             this.get<WellSummary[]>(`/wells${qs(opts ?? {})}`),
     };
 
+    // ── Builders (pure) + model composition ─────────────────
+
+    /**
+     * Pure RESQML object-graph builders (CRS, HDF proxy, features/
+     * interpretations, Grid2d/PointSet/PolylineSet, continuous/discrete
+     * property, property-kind vocabulary). I/O-free — compose with
+     * `atomicWrite` or the `model` helpers below.
+     */
+    readonly build = builders;
+
+    /**
+     * Higher-level model helpers that layer the existing server components
+     * (strict `validate`, `pwls` curve resolution, CRS completeness) over the
+     * pure builders. This is where the seismic-interpretation lane lands its
+     * artefacts with one call while staying domain-generic.
+     */
+    readonly model = {
+        /**
+         * Flatten built parts (`{ object, arrays }`) plus any bare objects,
+         * then atomic-write with strict validation by default.
+         */
+        put: async (
+            ds: string,
+            input: { objects?: DataObject[]; parts?: builders.BuiltObject[]; arrays?: DataArrayInput[] },
+            opts?: { validate?: "false" | "true" | "strict" },
+        ): Promise<{ transactionId: string; success: boolean }> => {
+            const objects: DataObject[] = [
+                ...(input.objects ?? []),
+                ...(input.parts ?? []).map((p) => p.object),
+            ];
+            const arrays: DataArrayInput[] = [
+                ...(input.arrays ?? []),
+                ...(input.parts ?? []).flatMap((p) => p.arrays),
+            ];
+            const validate = opts?.validate ?? "strict";
+            const txId = await this.transactions.start(ds);
+            try {
+                await this.resources.put(ds, objects, { transactionId: txId, validate });
+                if (arrays.length) await this.arrays.put(ds, arrays, { transactionId: txId });
+                await this.transactions.commit(ds, txId);
+                return { transactionId: txId, success: true };
+            } catch (err) {
+                await this.transactions.rollback(ds, txId).catch(() => { });
+                throw err;
+            }
+        },
+
+        /** CRS completeness check — flags fields that would yield a hollow OSDU LocalModelCompoundCrs (O1). */
+        crsCompleteness: builders.crsCompleteness,
+
+        /** Project a RESQML CRS spec onto the OSDU compound-CRS field set. */
+        toOsduCrs: builders.toOsduCompoundCrs,
+
+        /**
+         * Resolve a property kind: canonicalise via the local vocabulary, and
+         * (optionally) cross-check well-log mnemonics against the server PWLS
+         * catalogue for the authoritative property/QuantityClass/UUID.
+         */
+        resolveKind: async (
+            kind: string,
+            opts?: { discrete?: boolean; pwlsMnemonic?: string },
+        ): Promise<{
+            resolution: ReturnType<typeof builders.resolvePropertyKind>;
+            pwls?: ResolvedMnemonic;
+        }> => {
+            const resolution = builders.resolvePropertyKind(kind, { discrete: opts?.discrete });
+            if (opts?.pwlsMnemonic) {
+                const pwls = await this.pwls.resolve(opts.pwlsMnemonic).catch(() => undefined);
+                return { resolution, pwls };
+            }
+            return { resolution };
+        },
+    };
+
+    // ── Seismic-interpretation domain lane (§10.6 #2) ────────────────────────
+
+    /**
+     * Domain-typed seismic-interpretation methods: one call maps a spec to the
+     * correct RESQML object graph (via the pure `build.*` layer) and writes it
+     * transaction-atomically (via `model.put`, strict-validated by default).
+     * The `get` helpers read the object back and optionally project it onto its
+     * OSDU work-product-component (reversible round-trip, per §10.6 #8):
+     *   - velocity / properties → `GenericProperty:1.0.0`
+     *   - checkshots / frames   → `WellLog:1.3.0`
+     */
+    readonly seismic = {
+        /** Velocity models (interval/avg/RMS/Vp/Vs) — `ContinuousProperty` ↔ OSDU GenericProperty:1.0.0. */
+        velocity: {
+            put: async (
+                ds: string,
+                spec: builders.VelocityModelSpec,
+                opts?: { validate?: "false" | "true" | "strict" },
+            ): Promise<SeismicPutResult> => {
+                const built = builders.buildVelocityModel(spec);
+                const res = await this.model.put(ds, { parts: [built] }, opts);
+                return { ...res, uuid: built.object.Uuid, parts: [built] };
+            },
+            get: async (
+                ds: string,
+                guid: string,
+                opts?: { version?: builders.ResqmlVersion; osdu?: boolean },
+            ): Promise<SeismicGetResult<builders.OsduGenericProperty>> => {
+                const type = builders.rtype("obj_ContinuousProperty", opts?.version);
+                const rows = await this.resources.get(ds, type, guid);
+                const object = (Array.isArray(rows) ? rows[0] : rows) as DataObject;
+                return {
+                    object,
+                    ...(opts?.osdu ? { osdu: builders.toOsduGenericProperty(object, { version: opts?.version }) } : {}),
+                };
+            },
+        },
+
+        /** Checkshots / TZ curves — `SeismicWellboreFrame` (2.2/2.3) or `WellboreFrame`+time-prop (2.0.x) ↔ OSDU WellLog:1.3.0. */
+        checkshots: {
+            put: async (
+                ds: string,
+                spec: builders.CheckshotSpec,
+                opts?: { validate?: "false" | "true" | "strict" },
+            ): Promise<SeismicPutResult> => {
+                const parts = builders.buildCheckshot(spec);
+                const res = await this.model.put(ds, { parts }, opts);
+                return { ...res, uuid: parts[0].object.Uuid, parts };
+            },
+            get: async (
+                ds: string,
+                guid: string,
+                opts?: { version?: builders.ResqmlVersion; osdu?: boolean },
+            ): Promise<SeismicGetResult<builders.OsduWellLog>> => {
+                const external = builders.versionInfo(opts?.version).arrays === "external";
+                const type = builders.rtype(
+                    external ? "obj_SeismicWellboreFrameRepresentation" : "obj_WellboreFrameRepresentation",
+                    opts?.version,
+                );
+                const rows = await this.resources.get(ds, type, guid);
+                const object = (Array.isArray(rows) ? rows[0] : rows) as DataObject;
+                if (!opts?.osdu) return { object };
+                // Best-effort: read the NodeMd array for the flattened MinMd/MaxMd/SamplingInterval summary.
+                let mds: number[] | undefined;
+                try {
+                    const list = (await this.arrays.list(ds, type, guid)) as Array<Record<string, unknown>>;
+                    const mdPath = list
+                        .map((a) => String(a.pathInResource ?? a.PathInResource ?? ""))
+                        .find((p) => /nodeMd$/i.test(p));
+                    if (mdPath) {
+                        const arr = await this.arrays.get(ds, type, guid, mdPath);
+                        mds = arr?.data?.data;
+                    }
+                } catch {
+                    /* depth summary is optional; the projection still round-trips via ExtensionProperties */
+                }
+                return { object, osdu: builders.toOsduWellLog(object, { version: opts?.version, mds }) };
+            },
+        },
+
+        /** Gridded / picked horizons — `Grid2dRepresentation` / `PointSetRepresentation`. */
+        horizons: {
+            putGridded: async (
+                ds: string,
+                spec: builders.Grid2dSpec,
+                opts?: { validate?: "false" | "true" | "strict" },
+            ): Promise<SeismicPutResult> => {
+                const built = builders.buildGrid2d(spec);
+                const res = await this.model.put(ds, { parts: [built] }, opts);
+                return { ...res, uuid: built.object.Uuid, parts: [built] };
+            },
+            putPicks: async (
+                ds: string,
+                spec: builders.PointSetSpec,
+                opts?: { validate?: "false" | "true" | "strict" },
+            ): Promise<SeismicPutResult> => {
+                const built = builders.buildPointSet(spec);
+                const res = await this.model.put(ds, { parts: [built] }, opts);
+                return { ...res, uuid: built.object.Uuid, parts: [built] };
+            },
+            /**
+             * Horizon control points — a `PointSetRepresentation` of picked XYZ
+             * control points tied to a `HorizonInterpretation` + `GeneticBoundaryFeature`.
+             * When `interpretationUuid` is omitted the feature + interpretation are
+             * created too (convenient one-call ingestion from a control-point JSON).
+             */
+            putControlPoints: async (
+                ds: string,
+                spec: builders.HorizonControlPointsSpec,
+                opts?: { validate?: "false" | "true" | "strict" },
+            ): Promise<SeismicPutResult & { pointSetUuid: string; interpretationUuid: string; featureUuid?: string }> => {
+                const built = builders.buildHorizonControlPoints(spec);
+                const res = await this.model.put(ds, { parts: built.parts }, opts);
+                return {
+                    ...res,
+                    uuid: built.pointSetUuid,
+                    parts: built.parts,
+                    pointSetUuid: built.pointSetUuid,
+                    interpretationUuid: built.interpretationUuid,
+                    featureUuid: built.featureUuid,
+                };
+            },
+        },
+
+        /**
+         * Seismic bin grid (survey lattice) — the *reverse* of the RESQML → OSDU
+         * `SeismicBinGrid` converter. Synthesises `SeismicLatticeFeature` →
+         * `GenericFeatureInterpretation` → regular `Grid2dRepresentation` from an
+         * OSDU P6/98 bin-grid definition (reversible round-trip).
+         */
+        bingrid: {
+            put: async (
+                ds: string,
+                spec: builders.SeismicBinGridSpec,
+                opts?: { validate?: "false" | "true" | "strict" },
+            ): Promise<SeismicPutResult & { binGridUuid: string; interpretationUuid: string; featureUuid: string }> => {
+                const built = builders.buildSeismicBinGrid(spec);
+                const res = await this.model.put(ds, { parts: built.parts }, opts);
+                return {
+                    ...res,
+                    uuid: built.binGridUuid,
+                    parts: built.parts,
+                    binGridUuid: built.binGridUuid,
+                    interpretationUuid: built.interpretationUuid,
+                    featureUuid: built.featureUuid,
+                };
+            },
+        },
+
+        /** Fault sticks — `PolylineSetRepresentation` (carries survey / bin-grid context). */
+        faults: {
+            putSticks: async (
+                ds: string,
+                spec: builders.PolylineSetSpec,
+                opts?: { validate?: "false" | "true" | "strict" },
+            ): Promise<SeismicPutResult> => {
+                const built = builders.buildPolylineSet(spec);
+                const res = await this.model.put(ds, { parts: [built] }, opts);
+                return { ...res, uuid: built.object.Uuid, parts: [built] };
+            },
+        },
+
+        /** Interpretation properties (amplitude / coherence / impedance / …) — `ContinuousProperty` ↔ OSDU GenericProperty:1.0.0. */
+        properties: {
+            put: async (
+                ds: string,
+                spec: builders.ContinuousPropertySpec,
+                opts?: { validate?: "false" | "true" | "strict" },
+            ): Promise<SeismicPutResult> => {
+                const built = builders.buildContinuousProperty(spec);
+                const res = await this.model.put(ds, { parts: [built] }, opts);
+                return { ...res, uuid: built.object.Uuid, parts: [built] };
+            },
+            get: async (
+                ds: string,
+                guid: string,
+                opts?: { version?: builders.ResqmlVersion; osdu?: boolean },
+            ): Promise<SeismicGetResult<builders.OsduGenericProperty>> => {
+                const type = builders.rtype("obj_ContinuousProperty", opts?.version);
+                const rows = await this.resources.get(ds, type, guid);
+                const object = (Array.isArray(rows) ? rows[0] : rows) as DataObject;
+                return {
+                    object,
+                    ...(opts?.osdu ? { osdu: builders.toOsduGenericProperty(object, { version: opts?.version }) } : {}),
+                };
+            },
+        },
+
+        /**
+         * WPC classification + manifest mapping (§10.6 #6). Classify a RESQML
+         * seismic-interp object onto its OSDU WPC (CRS-domain driven), or project
+         * it onto the manifest record (`SeismicHorizon` / `StructureMap` /
+         * `SeismicFault` / `GenericProperty`) — reversible via `ExtensionProperties`.
+         */
+        classify: builders.classifySeismicObject,
+        toWpc: builders.buildSeismicWpc,
+
+        /**
+         * SDMS↔RDDMS cross-store bridge resolver (§10.6 #5). Pure traversal over
+         * caller-supplied catalog WPCs (e.g. from an Elastic/`graphSearch` fan-out):
+         *   - `cubesFor(wpc)` — forward: a seismic-interp's cube handles.
+         *   - `interpretationsForCube(items, cubeId)` — reverse: interps on cube X.
+         *   - `indexByCube(items)` — the full cube ↔ interpretation index.
+         */
+        bridge: {
+            cubesFor: builders.resolveCubeRefs,
+            withCubeRefs: builders.withCubeRefs,
+            interpretationsForCube: builders.interpretationsForCube,
+            indexByCube: builders.indexInterpretationsByCube,
+        },
+    };
+
+    // ── Reservoir grid domain lane (RESQML IjkGrid ⇄ OPM/Eclipse GRDECL) ──────
+
+    /**
+     * Corner-point grid interop for reservoir simulation (OPM Flow, Eclipse):
+     * write a RESQML `IjkGridRepresentation` from a neutral corner-point grid
+     * (or a GRDECL deck), and export any RESQML IJK grid back to GRDECL so a
+     * non-TS simulator can pull it over HTTP. Faults are carried faithfully via
+     * RESQML split coordinate lines ⇄ Eclipse per-corner ZCORN (see
+     * `builders/ijkgrid.ts`). Geometry is exported today; cell properties can be
+     * supplied to `toGrdecl` and are a first-class follow-up.
+     */
+    readonly grid = {
+        /** Write a RESQML IJK grid from a neutral corner-point grid (caller manages the HDF proxy). */
+        put: async (
+            ds: string,
+            spec: builders.IjkGridSpec,
+            opts?: { validate?: "false" | "true" | "strict" },
+        ): Promise<SeismicPutResult> => {
+            const built = builders.buildIjkGrid(spec);
+            const res = await this.model.put(ds, { parts: [built] }, opts);
+            return { ...res, uuid: built.object.Uuid, parts: [built] };
+        },
+
+        /**
+         * Write a RESQML BlockedWellboreRepresentation (wellbore trajectory ⇄
+         * grid-cell intersection). Creates a fresh HDF proxy and writes it with
+         * the blocked-well object + its index arrays atomically.
+         */
+        blockedWellbore: async (
+            ds: string,
+            spec: Omit<builders.BlockedWellboreSpec, "hdfUuid">,
+            opts?: { validate?: "false" | "true" | "strict" },
+        ): Promise<SeismicPutResult> => {
+            const proxy = builders.buildHdfProxy({ version: spec.version });
+            const built = builders.buildBlockedWellbore({ ...spec, hdfUuid: proxy.uuid });
+            const res = await this.model.put(ds, { objects: [proxy.object], parts: [built] }, opts);
+            return { ...res, uuid: built.object.Uuid, parts: [built] };
+        },
+
+        /**
+         * Import an Eclipse/OPM GRDECL deck as a RESQML IJK grid. Parses the
+         * deck, synthesises split coordinate lines for faults, creates a fresh
+         * HDF proxy and writes both atomically (strict-validated by default).
+         */
+        putGrdecl: async (
+            ds: string,
+            input: {
+                text: string;
+                title: string;
+                crsUuid: string;
+                version?: builders.ResqmlVersion;
+                splitTolerance?: number;
+                interpretationUuid?: string;
+                interpretationType?: string;
+            },
+            opts?: { validate?: "false" | "true" | "strict" },
+        ): Promise<SeismicPutResult & { grid: builders.CornerPointGrid }> => {
+            const grid = builders.parseGrdecl(input.text);
+            const proxy = builders.buildHdfProxy({ version: input.version });
+            const built = builders.buildIjkGrid({
+                title: input.title,
+                hdfUuid: proxy.uuid,
+                crsUuid: input.crsUuid,
+                version: input.version,
+                splitTolerance: input.splitTolerance,
+                interpretationUuid: input.interpretationUuid,
+                interpretationType: input.interpretationType,
+                grid,
+            });
+            const res = await this.model.put(ds, { objects: [proxy.object], parts: [built] }, opts);
+            return { ...res, uuid: built.object.Uuid, parts: [built], grid };
+        },
+
+        /** Read a RESQML IJK grid object. */
+        get: async (ds: string, guid: string, opts?: { version?: builders.ResqmlVersion }): Promise<{ object: DataObject }> => {
+            const type = builders.rtype("obj_IjkGridRepresentation", opts?.version);
+            const rows = await this.resources.get(ds, type, guid);
+            const object = (Array.isArray(rows) ? rows[0] : rows) as DataObject;
+            return { object };
+        },
+
+        /**
+         * Export a RESQML IJK grid to Eclipse/OPM GRDECL text. Reads the
+         * coordinate-line node array (+ split-line indexing when faulted),
+         * decodes to a neutral corner-point grid and serialises it. Optional
+         * `properties` (cell-major, i-fastest arrays) are appended as keywords.
+         */
+        toGrdecl: async (
+            ds: string,
+            guid: string,
+            opts?: { version?: builders.ResqmlVersion; properties?: Record<string, number[]> },
+        ): Promise<{ grdecl: string; grid: builders.CornerPointGrid }> => {
+            const type = builders.rtype("obj_IjkGridRepresentation", opts?.version);
+            const rows = await this.resources.get(ds, type, guid);
+            const object = (Array.isArray(rows) ? rows[0] : rows) as Record<string, unknown>;
+            const ni = Number(object.Ni);
+            const nj = Number(object.Nj);
+            const nk = Number(object.Nk);
+            if (!ni || !nj || !nk) throw new Error("grid.toGrdecl: object is missing Ni/Nj/Nk");
+            const geom = (object.Geometry ?? {}) as Record<string, unknown>;
+            const splitBlock = geom.SplitCoordinateLines as Record<string, unknown> | undefined;
+            const splitCount = Number(splitBlock?.Count ?? 0);
+
+            const list = (await this.arrays.list(ds, type, guid)) as Array<Record<string, unknown>>;
+            const pathOf = (re: RegExp): string | undefined =>
+                list.map((a) => String(a.pathInResource ?? a.PathInResource ?? "")).find((p) => re.test(p));
+            const readArr = async (p: string): Promise<number[]> => {
+                const r = await this.arrays.get(ds, type, guid, p);
+                return r?.data?.data ?? [];
+            };
+
+            const pointsPath = pathOf(/points$/i);
+            if (!pointsPath) throw new Error("grid.toGrdecl: coordinate-line points array not found");
+            const nodes = Float64Array.from(await readArr(pointsPath));
+
+            let split: builders.IjkDecodeInput["split"];
+            if (splitCount > 0) {
+                const pi = pathOf(/pillarIndices$/i);
+                const el = pathOf(/elements$/i);
+                const cl = pathOf(/cumulativeLength$/i);
+                if (pi && el && cl) {
+                    split = {
+                        count: splitCount,
+                        pillarIndices: Int32Array.from(await readArr(pi)),
+                        columnsElements: Int32Array.from(await readArr(el)),
+                        columnsCumulative: Int32Array.from(await readArr(cl)),
+                    };
+                }
+            }
+
+            const properties = opts?.properties
+                ? Object.fromEntries(Object.entries(opts.properties).map(([k, v]) => [k, Float64Array.from(v)]))
+                : undefined;
+
+            const grid = builders.ijkGridToCornerPoint({ ni, nj, nk, nodes, split, properties });
+            return { grdecl: builders.serializeGrdecl(grid), grid };
+        },
+    };
+
     // ── Metrics ────────────────────────────────────────────
+
+
 
     /** Prometheus metrics (text exposition format) */
     readonly metrics = () => this.get<string>("/metrics");

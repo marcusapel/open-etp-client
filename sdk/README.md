@@ -141,25 +141,40 @@ new RddmsClient(options: RddmsClientOptions)
 
 | Method                    | Returns             | Description              |
 | ------------------------- | ------------------- | ------------------------ |
+| `.findResources(input)`   | `ResourceSummary[]` | URI-based search         |
 | `.findObjects(input)`     | `object[]`          | Search + fetch content   |
 | `.graphSearch(input)`     | `GraphResult`       | Batch graph traversal    |
+| `.growingMetadata(input)` | `object`            | WellLog/Trajectory parts |
+| `.growingRange(input)`    | `object`            | Parts by index range     |
+| `.channelMetadata(input)` | `object`            | Channel names/UOMs       |
 
 #### `rddms.manifest`
 
-| Method          | Returns                     | Description                              |
-| --------------- | --------------------------- | ---------------------------------------- |
-| `.build(input)` | `object` \| `ManifestJobAccepted` | OSDU manifest from ETP (async when `input.async`) |
-| `.job(jobId)`   | `ManifestJobStatus`         | Poll an async build started with `async: true` |
+| Method          | Returns  | Description            |
+| --------------- | -------- | ---------------------- |
+| `.build(input)` | `object` | OSDU manifest from ETP |
 
-Sync build returns the manifest. For large dataspaces that risk the ~60s ingress
-timeout, set `async: true` to get a `202` + `jobId`, then poll `.job(jobId)` until
-`status === "completed"`. Set `schemaCompat: false` to skip the schema-service
-normalize pass for a faster (M26-style) build.
+#### `rddms.epc`
+
+| Method                   | Returns       | Description                                   |
+| ------------------------ | ------------- | --------------------------------------------- |
+| `.upload(ds, files, opts?)`  | `object`      | Ingest an `.epc` (+ optional `.h5`) into a dataspace |
+| `.download(ds, opts?)`   | `ArrayBuffer` | Export a dependency-closed `.epc` (embedded HDF5) |
+
+`download` gathers the whole dataspace — or the `uuids` subset — plus every
+DOR-referenced child (CRS, HDF proxy, interpretations, features, …), pulls their
+HDF5 arrays and returns a self-contained OPC zip that round-trips back through
+`upload`.
 
 ```typescript
-const started = await rddms.manifest.build({ uris, async: true }) as ManifestJobAccepted;
-let job = await rddms.manifest.job(started.jobId);
-while (job.status === "running") job = await rddms.manifest.job(started.jobId);
+// Whole dataspace
+const bytes = await rddms.epc.download("my/space");
+
+// Just one grid and its dependency closure
+const grid = await rddms.epc.download("my/space", {
+    uuids: "2c6de928-7e08-4601-b979-34048bd68c02",
+});
+// grid is an ArrayBuffer — write it out, or feed it straight to epc.upload
 ```
 
 ### Helper

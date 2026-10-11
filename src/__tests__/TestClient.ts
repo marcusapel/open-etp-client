@@ -778,6 +778,108 @@ describe("Resource Graph", () => {
     await client.closeSession();
   });
 
+  it("Multi-array where (WHEREN) ANDs predicates over a shared grid", async () => {
+    await client.openSession(etpServerUrl, jwt, testDataPartitionId);
+    const projects = await client.getDataspaces();
+    expect(client.isConnected()).toBe(true);
+    if (!projects) {
+      return;
+    }
+
+    // Grid [Nk=3, Nj=2, Ni=2] in C-order; two co-gridded properties.
+    // A[g] = k*100 + col (col = g % 4); B[g] = g.
+    const ni = 2;
+    const nj = 2;
+    const nk = 3;
+    const ncells = ni * nj * nk;
+    const a = new Float64Array(ncells);
+    const b = new Float64Array(ncells);
+    for (let g = 0; g < ncells; ++g) {
+      const k = Math.floor(g / (ni * nj));
+      const col = g % (ni * nj);
+      a[g] = k * 100 + col;
+      b[g] = g;
+    }
+
+    const transaction = await client.startTransaction(
+      false,
+      [projects[0].uri],
+      "Create multi-where arrays"
+    );
+    try {
+      const uri = EtpUri.createObjectUri(
+        dataspaceName,
+        "eml",
+        "2.0",
+        "obj_EpcExternalPartReference",
+        "53395ada-6f93-4bac-b506-d45997ded2a2"
+      ).uri;
+      const pathA = `/Resqml/${tSurfUid}/mwA`;
+      const pathB = `/Resqml/${tSurfUid}/mwB`;
+
+      await client.putDataArray({ uri, pathInResource: pathA }, [nk, nj, ni], a);
+      await client.putDataArray({ uri, pathInResource: pathB }, [nk, nj, ni], b);
+
+      // A in [100,205] (g4..g11) AND B in [4,11] (g4..g11) -> the 8 cells of
+      // layers k=1,2: bbox i[0,1] j[0,1] k[1,2], centroid (0.5, 0.5, 1.5).
+      const result = await client.getDataArrayWhereMulti([
+        { uri, pathInResource: pathA, range: { lo: 100, hi: 205 } },
+        { uri, pathInResource: pathB, range: { lo: 4, hi: 11 } }
+      ]);
+
+      if (result === null) {
+        // Store predates the WHEREN extension; nothing to assert against.
+        logger.warning(
+          "Server does not support the WHEREN multi-array where extension; skipping assertions."
+        );
+      } else {
+        expect(result.valid).toBe(true);
+        expect(result.arrays).toBe(2);
+        expect(result.count).toBe(8);
+        expect(result.iMin).toBe(0);
+        expect(result.iMax).toBe(1);
+        expect(result.jMin).toBe(0);
+        expect(result.jMax).toBe(1);
+        expect(result.kMin).toBe(1);
+        expect(result.kMax).toBe(2);
+        expect(result.ci).toBeCloseTo(0.5, 6);
+        expect(result.cj).toBeCloseTo(0.5, 6);
+        expect(result.ck).toBeCloseTo(1.5, 6);
+        // The 8 surviving cells are one solid 2x2x2 block: a single connected
+        // body whose volume and aim point equal the whole passing set.
+        expect(result.components).toBe(1);
+        expect(result.bodyCount).toBe(8);
+        expect(result.bci).toBeCloseTo(0.5, 6);
+        expect(result.bck).toBeCloseTo(1.5, 6);
+
+        // An unsatisfiable AND (disjoint predicates) yields an empty, invalid box.
+        const empty = await client.getDataArrayWhereMulti([
+          { uri, pathInResource: pathA, range: { lo: 0, hi: 3 } }, // k=0
+          { uri, pathInResource: pathB, range: { lo: 8, hi: 11 } } // k=2
+        ]);
+        expect(empty).not.toBeNull();
+        expect(empty!.valid).toBe(false);
+        expect(empty!.count).toBe(0);
+
+        // A single predicate still works through the multi-array path (k=2 layer).
+        const one = await client.getDataArrayWhereMulti([
+          { uri, pathInResource: pathA, range: { lo: 200, hi: 203 } }
+        ]);
+        expect(one).not.toBeNull();
+        expect(one!.valid).toBe(true);
+        expect(one!.count).toBe(4);
+        expect(one!.kMin).toBe(2);
+        expect(one!.kMax).toBe(2);
+      }
+
+      await client.rollbackTransaction(transaction);
+    } catch (e) {
+      await client.rollbackTransaction(transaction);
+      throw e;
+    }
+    await client.closeSession();
+  });
+
   it("Subscribe Notification fails", async () => {
     await client.openSession(etpServerUrl, jwt, testDataPartitionId);
     const projects = await client.getDataspaces();
@@ -2515,6 +2617,91 @@ describe(`Resources`, () => {
     expect(arr[0]).toBeCloseTo(5467.29, 2);
   });
 });
+
+// ---------------------------------------------------------------------------
+// New protocol routes: DiscoveryQuery(13), GrowingObject(6), ChannelSubscribe(21)
+// ---------------------------------------------------------------------------
+
+describe("Query - FindResources (Protocol 13)", () => {
+  it.each(serverData)(
+    "POST /query/resources/find returns resources %s",
+    async type => {
+      const res = await testServers[type]
+        .post(`${restApiServerPath}/query/resources/find`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({
+          uri: `eml:///dataspace('${dataspaceName}')`,
+          depth: 1,
+          dataObjectTypes: [],
+          navigableEdges: "Both"
+        })
+        .expect("Content-Type", /json/);
+      // 200 if server supports protocol 13, 501 if not
+      expect([200, 501]).toContain(res.status);
+      if (res.status === 200) {
+        expect(Array.isArray(res.body)).toBe(true);
+        expect(res.body.length).toBeGreaterThan(0);
+      }
+    },
+    maxTime
+  );
+});
+
+describe("Query - GrowingObject Metadata (Protocol 6)", () => {
+  it.each(serverData)(
+    "POST /query/growing/metadata returns metadata or protocol error %s",
+    async type => {
+      const objUri = `eml:///dataspace('${dataspaceName}')/${tSurfType}(${tSurfUid})`;
+      const res = await testServers[type]
+        .post(`${restApiServerPath}/query/growing/metadata`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({ uri: objUri })
+        .expect("Content-Type", /json/);
+      // 200 with metadata, or 501 if protocol unsupported, or 404/400 if object has no parts
+      expect([200, 400, 404, 501]).toContain(res.status);
+    },
+    maxTime
+  );
+});
+
+describe("Query - GrowingObject Range (Protocol 6)", () => {
+  it.each(serverData)(
+    "POST /query/growing/range returns parts or protocol error %s",
+    async type => {
+      const objUri = `eml:///dataspace('${dataspaceName}')/${tSurfType}(${tSurfUid})`;
+      const res = await testServers[type]
+        .post(`${restApiServerPath}/query/growing/range`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({ uri: objUri, startIndex: 0, endIndex: 1000 })
+        .expect("Content-Type", /json/);
+      expect([200, 400, 404, 501]).toContain(res.status);
+      if (res.status === 200) {
+        expect(Array.isArray(res.body)).toBe(true);
+      }
+    },
+    maxTime
+  );
+});
+
+describe("Query - Channel Metadata (Protocol 21)", () => {
+  it.each(serverData)(
+    "POST /query/channels/metadata returns channels or protocol error %s",
+    async type => {
+      const objUri = `eml:///dataspace('${dataspaceName}')/${tSurfType}(${tSurfUid})`;
+      const res = await testServers[type]
+        .post(`${restApiServerPath}/query/channels/metadata`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({ uri: objUri })
+        .expect("Content-Type", /json/);
+      expect([200, 400, 404, 501]).toContain(res.status);
+      if (res.status === 200) {
+        expect(Array.isArray(res.body)).toBe(true);
+      }
+    },
+    maxTime
+  );
+});
+
 describe(`Manifest`, () => {
   it.each(serverData)(
     `Manifest with references %s`,

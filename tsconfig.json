@@ -39,7 +39,9 @@
     "commitlint.config.js",
     "devops",
     "sdk",
+    "localtest",
     "src/examples/sdk",
+    "src/__tests__",
     "tests"
   ],
   "typedocOptions": {

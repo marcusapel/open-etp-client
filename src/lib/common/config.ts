@@ -74,6 +74,15 @@ export const restApiPort = parseInt(process.env.RDMS_REST_PORT as string);
 export const openApiPort =
   parseInt(process.env.OPEN_API_PORT as string) || restApiPort;
 
+/**
+ * Maximum accepted request body size for the REST API (Express body-parser
+ * `limit`). Large corner-point grids serialise to hundreds of MB of GRDECL
+ * text, so the default is generous; override with `RDMS_REST_BODY_LIMIT`
+ * (any bytes/`kb`/`mb` string, e.g. "512mb").
+ */
+export const restApiBodyLimit =
+  (process.env.RDMS_REST_BODY_LIMIT as string) || "256mb";
+
 export const osduUrl = (process.env.RDMS_OSDU_URL as string) || restApiMainUrl;
 
 /**
