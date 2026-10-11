@@ -1,3 +1,7 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
 """Metadata for a data array stored in ETP"""
 type GqlArrayMeta {
   dimensions: [Int!]

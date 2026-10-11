@@ -20929,7 +20929,7 @@ tags:
       (`CellFluidPhaseUnits`, cell→fluid unit). Writes auto-open a transaction
       unless a `transactionId` is supplied.
 servers:
-  - url: /api/reservoir-ddms/v2
+  - url: ''
 components:
   securitySchemes:
     HTTPBearer:
