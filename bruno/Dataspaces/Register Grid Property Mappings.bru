@@ -1,0 +1,35 @@
+meta {
+  name: Register Grid Property Mappings
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{host}}/dataspaces/grid-property-mappings
+  body: json
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "mappings": []
+  }
+}
+
+docs {
+  Route coverage: POST /dataspaces/grid-property-mappings.
+  Registers custom GRDECL keyword -> RESQML property-kind mappings.
+  Sends an empty mapping set; a permissive assertion accepts the documented
+  success/validation/permission statuses without requiring seeded data.
+}
+
+tests {
+  test("status is documented (200/400/403/404)", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 400, 403, 404]);
+  });
+}

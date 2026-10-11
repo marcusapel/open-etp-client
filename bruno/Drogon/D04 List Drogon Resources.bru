@@ -1,0 +1,66 @@
+meta {
+  name: D04 List Drogon Resources
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/all
+  body: none
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    const body = res.getBody();
+    if (Array.isArray(body)) {
+      const findGuid = (needle) => {
+        for (const item of body) {
+          const s = (item && (item.uri || item.name)) || JSON.stringify(item);
+          const m = s.match(new RegExp(needle + "\\(([0-9a-fA-F-]{36})\\)"));
+          if (m) return m[1];
+        }
+        return undefined;
+      };
+      const gridGuid = findGuid("IjkGridRepresentation");
+      const propGuid = findGuid("ContinuousProperty");
+      if (gridGuid) bru.setVar("drogonGridGuid", gridGuid);
+      if (propGuid) bru.setVar("drogonPropGuid", propGuid);
+      // Capture the grid object uri for the multi-resources get-content probe (D13).
+      const gridItem = body.find(function (it) {
+        const s = (it && (it.uri || it.name)) || "";
+        return s.indexOf("IjkGridRepresentation") !== -1;
+      });
+      if (gridItem && gridItem.uri) bru.setVar("drogonGridUri", gridItem.uri);
+    }
+  }
+}
+
+docs {
+  Drogon lifecycle (3/15). Flat resource listing of the uploaded dataspace, proving
+  the REST -> ETP -> real-RESQML round trip on rich Drogon data. Captures an
+  IjkGridRepresentation guid and a ContinuousProperty guid for the object-content,
+  arrays and delete steps below.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("returns a non-empty resource array", function () {
+    const body = res.getBody();
+    expect(body).to.be.an("array");
+    expect(body.length).to.be.greaterThan(0);
+  });
+
+  test("captured an IjkGrid and a ContinuousProperty guid", function () {
+    expect(bru.getVar("drogonGridGuid"), "grid guid").to.be.a("string").and.not.be.empty;
+    expect(bru.getVar("drogonPropGuid"), "property guid").to.be.a("string").and.not.be.empty;
+  });
+}

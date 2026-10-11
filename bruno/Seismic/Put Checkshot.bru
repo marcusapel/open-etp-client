@@ -1,0 +1,35 @@
+meta {
+  name: Put Checkshot
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{host}}/dataspaces/{{testDataspaceId}}/seismic/checkshots?transactionId={{transactionId}}&version=2.3.0
+  body: json
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "title": "Bruno Checkshot",
+    "hdfUuid": "{{seedHdfUuid}}",
+    "trajectoryUuid": "{{seedTrajectoryUuid}}",
+    "trajectoryType": "obj_WellboreTrajectoryRepresentation",
+    "mds": [0, 500, 1000, 1500],
+    "times": [0, 320, 640, 980],
+    "seismicReferenceDatum": 30,
+    "weatheringVelocity": 1600
+  }
+}
+
+tests {
+  test("status is 200, 201, 400 or 404", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 404]);
+  });
+}

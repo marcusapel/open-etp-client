@@ -1,0 +1,35 @@
+meta {
+  name: Seeded List Resources
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{host}}/dataspaces/{{seededDataspaceId}}/resources/all
+  body: none
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+docs {
+  Rich read against the CI-seeded `demo/Volve` dataspace (the compose init
+  container imports Volve_Demo_Horizons_Depth.epc into the disco13 server).
+  Unlike the placeholder gap tests, this asserts a real 200 with a non-empty
+  resource set, proving the REST -> ETP -> real-RESQML round trip works.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("returns a non-empty resource array", function () {
+    const body = res.getBody();
+    expect(body).to.be.an("array");
+    expect(body.length).to.be.greaterThan(0);
+  });
+}

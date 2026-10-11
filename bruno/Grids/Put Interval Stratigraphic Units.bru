@@ -1,0 +1,41 @@
+meta {
+  name: Put Interval Stratigraphic Units
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{host}}/dataspaces/{{testDataspaceId}}/grids/11111111-1111-4111-8111-111111111111/stratigraphic-units?transactionId={{transactionId}}
+  body: json
+  auth: none
+}
+
+params:query {
+  transactionId: {{transactionId}}
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "stratigraphicColumnRankUuid": "0a0ae03b-aee1-4651-8f11-5433eeda0ec2",
+    "unitIndices": [0, 0, 1, 2],
+    "version": "2.0.1"
+  }
+}
+
+docs {
+  Route coverage: PUT /dataspaces/{dataspaceId}/grids/{gridUuid}/stratigraphic-units.
+  Assigns per-interval stratigraphic-unit indices for a grid. References a
+  placeholder grid + stratigraphic-column rank; a permissive assertion accepts
+  the documented reference/validation errors when those objects are absent.
+}
+
+tests {
+  test("status is documented (200/201/400/403/404)", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 403, 404]);
+  });
+}

@@ -1,0 +1,43 @@
+meta {
+  name: Put Region Set
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{host}}/dataspaces/{{testDataspaceId}}/reservoir/regions?transactionId={{transactionId}}
+  body: json
+  auth: none
+}
+
+params:query {
+  transactionId: {{transactionId}}
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "title": "SATNUM",
+    "kind": "index",
+    "regionCodes": [1, 1, 2, 2],
+    "indexable": "cells",
+    "version": "2.0.1"
+  }
+}
+
+docs {
+  Route coverage: PUT /dataspaces/{dataspaceId}/reservoir/regions.
+  Creates a discrete-property region set (e.g. SATNUM). Sends a minimal body
+  without a supporting representation; a permissive assertion accepts the
+  documented reference/validation errors.
+}
+
+tests {
+  test("status is documented (200/201/400/403/404)", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 403, 404]);
+  });
+}

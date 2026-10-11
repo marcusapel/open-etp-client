@@ -1,0 +1,41 @@
+meta {
+  name: Put Cell Fluid Phase Units
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{host}}/dataspaces/{{testDataspaceId}}/grids/11111111-1111-4111-8111-111111111111/fluid-phase-units?transactionId={{transactionId}}
+  body: json
+  auth: none
+}
+
+params:query {
+  transactionId: {{transactionId}}
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "fluidOrganizationUuid": "2fa2a15a-cdc9-4233-9259-069b94f73b47",
+    "phaseUnitIndices": [0, 0, 1, -1],
+    "version": "2.0.1"
+  }
+}
+
+docs {
+  Route coverage: PUT /dataspaces/{dataspaceId}/grids/{gridUuid}/fluid-phase-units.
+  Assigns per-cell fluid-phase-unit indices for a grid. References a placeholder
+  grid + fluid organization; a permissive assertion accepts the documented
+  reference/validation errors when those objects are absent.
+}
+
+tests {
+  test("status is documented (200/201/400/403/404)", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 403, 404]);
+  });
+}

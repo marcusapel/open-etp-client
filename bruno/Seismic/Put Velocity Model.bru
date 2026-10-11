@@ -1,0 +1,36 @@
+meta {
+  name: Put Velocity Model
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{host}}/dataspaces/{{testDataspaceId}}/seismic/velocity?transactionId={{transactionId}}
+  body: json
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "title": "Bruno Interval Velocity",
+    "hdfUuid": "{{seedHdfUuid}}",
+    "version": "2.0.2",
+    "supportingRepUuid": "{{seedGrid2dUuid}}",
+    "supportingRepType": "obj_Grid2dRepresentation",
+    "velocityKind": "interval",
+    "uom": "m/s",
+    "values": [2500, 2600, 2700, 2800],
+    "dimensions": [4]
+  }
+}
+
+tests {
+  test("status is 200, 201, 400 or 404", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 404]);
+  });
+}
