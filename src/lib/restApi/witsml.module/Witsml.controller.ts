@@ -901,25 +901,27 @@ export default class WitsmlController {
         ).uri;
         return entry.arrays.map(ch => ({ obj, ch, containerUri }));
       });
-      // Bounded-concurrency fan-out (RDMS_CONCURRENCY_FETCH); per-array
-      // warn-and-continue tolerance is preserved by the inner try/catch.
-      await mapLimit(channelJobs, concurrency.fetch, async ({ obj, ch, containerUri }) => {
+      // Bounded-concurrency fan-out (RDMS_CONCURRENCY_FETCH). Fail-fast: the
+      // first array failure rolls back the transaction (mirroring the
+      // putDataObjects failure path) so we never commit a partial channel set.
+      try {
+        await mapLimit(channelJobs, concurrency.fetch, async ({ obj, ch, containerUri }) => {
           const arrayId: IArrayId = {
             uri: containerUri,
             pathInResource: arrayPathFor("WITSML", obj.uuid, ch.mnemonic)
           };
-          try {
-            await c!.putDataArray(arrayId, ch.dimensions, ch.values);
-            arraysStored++;
-            logger.info(
-              `  Stored array ${ch.mnemonic} (${ch.dimensions.join("×")}) for ${obj.objectType} ${obj.uuid}`
-            );
-          } catch (arrErr: any) {
-            logger.warn(
-              `  Failed to store array ${ch.mnemonic} for ${obj.uuid}: ${arrErr?.message ?? arrErr}`
-            );
-          }
-      });
+          await c!.putDataArray(arrayId, ch.dimensions, ch.values);
+          arraysStored++;
+          logger.info(
+            `  Stored array ${ch.mnemonic} (${ch.dimensions.join("×")}) for ${obj.objectType} ${obj.uuid}`
+          );
+        });
+      } catch (arrErr) {
+        if (txId) {
+          await c.rollbackTransaction(txId).catch(() => { });
+        }
+        throw arrErr;
+      }
 
       // Commit the transaction (objects + arrays together)
       if (txId) {

@@ -720,25 +720,18 @@ Each object must conform to the Energistics JSON schema for its type and include
       const prodmlJobs = prodmlArrayJobs.flatMap(job =>
         job.arrays.map(ch => ({ job, ch }))
       );
-      // Bounded-concurrency fan-out (RDMS_CONCURRENCY_FETCH); per-array
-      // warn-and-continue tolerance is preserved by the inner try/catch.
+      // Bounded-concurrency fan-out (RDMS_CONCURRENCY_FETCH). Fail-fast: the
+      // first array failure propagates to the outer handler (which closes the
+      // session / aborts the uncommitted work) so no partial series is kept.
       await mapLimit(prodmlJobs, concurrency.fetch, async ({ job, ch }) => {
           const arrayId: IArrayId = {
             uri: job.uri,
             pathInResource: arrayPathFor("PRODML", job.uuid, ch.mnemonic)
           };
-          try {
-            await c!.putDataArray(arrayId, ch.dimensions, ch.values);
-            logger.info(
-              `  Stored ProdML array ${ch.mnemonic} (${ch.dimensions.join("×")}) for ${job.uuid}`
-            );
-          } catch (arrErr) {
-            logger.warn(
-              `  Failed to store ProdML array ${ch.mnemonic} for ${job.uuid}: ${
-                arrErr instanceof Error ? arrErr.message : String(arrErr)
-              }`
-            );
-          }
+          await c!.putDataArray(arrayId, ch.dimensions, ch.values);
+          logger.info(
+            `  Stored ProdML array ${ch.mnemonic} (${ch.dimensions.join("×")}) for ${job.uuid}`
+          );
       });
 
       if (!transactionId) {
