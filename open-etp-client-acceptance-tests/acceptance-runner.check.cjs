@@ -171,7 +171,7 @@ test("AC-4: only three inputs are required; credentials and URL are validated", 
     );
   }
   for (const host of [
-    "https://user:pass@example.test/api/reservoir-ddms/v2",
+    "https://user:pass@example.test/api/reservoir-ddms/v2", // pragma: allowlist secret
     "https://example.test/wrong",
     "file:///api/reservoir-ddms/v2"
   ]) {
