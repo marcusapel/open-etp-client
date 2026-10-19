@@ -153,9 +153,9 @@ cimpl-dev-test:
   artifacts:
     when: always
     paths:
-      - workspace/232/acceptance/state.json
-      - workspace/232/acceptance/report.json
-      - workspace/232/acceptance/cleanup-report.json
+      - open-etp-client-acceptance-tests/results/state.json
+      - open-etp-client-acceptance-tests/results/report.json
+      - open-etp-client-acceptance-tests/results/cleanup-report.json
     expire_in: 15 days
 
 cimpl-dev-backup-test:

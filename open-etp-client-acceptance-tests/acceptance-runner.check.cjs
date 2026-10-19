@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const http = require("node:http");
 const { spawnSync } = require("node:child_process");
@@ -15,11 +16,11 @@ const {
   validateState,
   cleanup,
   summarizeReport,
+  resultsStatePath,
   run
 } = require("./acceptance-runner.cjs");
 
 const root = path.resolve(__dirname, "..");
-const scratch = path.join(root, "workspace/232/test-runs");
 const env = {
   RESERVOIR_DDMS_HOST: "https://example.test/api/reservoir-ddms/v2",
   DATA_PARTITION_ID: "osdu",
@@ -50,8 +51,7 @@ const listed = id => ({
 });
 
 function directory(t) {
-  fs.mkdirSync(scratch, { recursive: true });
-  const dir = fs.mkdtempSync(path.join(scratch, "case-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "etp-acceptance-"));
   t.after(() => fs.rmSync(dir, { recursive: true }));
   return dir;
 }
@@ -543,11 +543,18 @@ test("AC-3: green Bruno processes cannot hide HTTP errors, failed assertions, sk
   assert.throws(() => summarizeReport({}, 1), /single-iteration/);
 });
 
-const cli =
-  process.env.BRU_COMMAND ||
-  (fs.existsSync(path.join(root, "workspace/232/tools/node_modules/.bin/bru"))
-    ? path.join(root, "workspace/232/tools/node_modules/.bin/bru")
-    : "bru");
+test("results directory defaults inside the suite and is overridable", () => {
+  assert.equal(
+    resultsStatePath({}, root),
+    path.join(root, "open-etp-client-acceptance-tests/results/state.json")
+  );
+  assert.equal(
+    resultsStatePath({ ACCEPTANCE_RESULTS_DIR: "out/acc" }, root),
+    path.join(root, "out/acc/state.json")
+  );
+});
+
+const cli = process.env.BRU_COMMAND || "bru";
 const cliAvailable =
   spawnSync(cli, ["--version"], { encoding: "utf8" }).status === 0;
 

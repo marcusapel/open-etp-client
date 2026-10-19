@@ -4,7 +4,8 @@ const crypto = require("node:crypto");
 const { execFile } = require("node:child_process");
 
 const BRUNO_VERSION = "4.2.1";
-const STATE_PATH = "workspace/232/acceptance/state.json";
+const ROOT = path.resolve(__dirname, "..");
+const RESULTS_DIR = "open-etp-client-acceptance-tests/results";
 const FOLDERS = ["_Setup", "Health", "Dataspaces", "DrogonSeed", "_Cleanup"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -567,10 +568,20 @@ async function runBruno(folder, variables, root, privateDir, command = "bru") {
   return { folder, ...counts, processFailed: Boolean(processError) };
 }
 
+function resultsStatePath(env = process.env, root = ROOT) {
+  return path.resolve(
+    root,
+    env.ACCEPTANCE_RESULTS_DIR || RESULTS_DIR,
+    "state.json"
+  );
+}
+
 async function run(options = {}) {
   const env = options.env || process.env;
-  const root = options.root || path.resolve(__dirname, "..");
-  const statePath = path.resolve(root, options.statePath || STATE_PATH);
+  const root = options.root || ROOT;
+  const statePath = options.statePath
+    ? path.resolve(root, options.statePath)
+    : resultsStatePath(env, root);
   const reportPath = path.join(path.dirname(statePath), "report.json");
   const report = {
     passed: false,
@@ -730,7 +741,8 @@ async function run(options = {}) {
 
 module.exports = {
   BRUNO_VERSION,
-  STATE_PATH,
+  RESULTS_DIR,
+  resultsStatePath,
   configuration,
   createApi,
   discoverGroups,
@@ -757,7 +769,7 @@ if (require.main === module) {
     const config = () => configuration(process.env);
     const task =
       process.argv[2] === "--cleanup"
-        ? cleanup(createApi(config()), config(), path.resolve(STATE_PATH))
+        ? cleanup(createApi(config()), config(), resultsStatePath())
         : run();
     task
       .then(() => console.log("CIMPL acceptance completed successfully"))

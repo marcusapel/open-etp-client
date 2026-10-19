@@ -45,3 +45,6 @@ coverage/
 # AI workspaces
 workspace/
 agents/
+
+# Acceptance runner output (may contain private runtime state)
+open-etp-client-acceptance-tests/results/

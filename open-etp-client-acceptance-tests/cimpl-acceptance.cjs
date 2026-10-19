@@ -1,11 +1,10 @@
 const fs = require("node:fs");
-const path = require("node:path");
 const {
   configuration,
   createApi,
   cleanup,
   run,
-  STATE_PATH
+  resultsStatePath
 } = require("./acceptance-runner.cjs");
 
 async function main() {
@@ -16,7 +15,7 @@ async function main() {
     throw new Error("Usage: node cimpl-acceptance.cjs [--cleanup]");
   }
   const cleanupOnly = process.argv[2] === "--cleanup";
-  if (cleanupOnly && !fs.existsSync(path.resolve(STATE_PATH))) {
+  if (cleanupOnly && !fs.existsSync(resultsStatePath())) {
     console.log(
       "No acceptance ownership state; nothing was created by the runner"
     );
@@ -63,7 +62,7 @@ async function main() {
   };
   if (cleanupOnly) {
     const config = configuration(env);
-    await cleanup(createApi(config), config, path.resolve(STATE_PATH));
+    await cleanup(createApi(config), config, resultsStatePath(env));
   } else {
     await run({ env });
   }

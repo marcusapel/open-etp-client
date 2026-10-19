@@ -216,7 +216,7 @@ npx bru run bruno/ --env Local            # headless CLI run
 
 Manual workflow: run `_Setup/` requests → test individual endpoints → run `_Cleanup/`.
 
-### CIMPL/Venus acceptance tests (issue #232)
+### CIMPL/Venus acceptance tests
 
 `cimpl-dev-test` runs the strict acceptance profile with Node 22 and Bruno CLI
 4.2.1. Other CI jobs and interactive Bruno environments retain their existing
@@ -292,8 +292,10 @@ fail the primary runner; the job's `after_script` retries cleanup independently
 with a fresh token. The existing `allow_failure`/retry policy is unchanged:
 a failed acceptance job may remain non-blocking, but it is not reported as passed.
 
-Sanitized artifacts are `workspace/232/acceptance/state.json`, `report.json`,
-and `cleanup-report.json`. The private Bruno environment/raw reports contain
+Sanitized artifacts are written to `open-etp-client-acceptance-tests/results/`
+(override with `ACCEPTANCE_RESULTS_DIR`, relative to the repository root):
+`state.json`, `report.json`, and `cleanup-report.json`. The private Bruno
+environment/raw reports in its `private/` subfolder contain
 sensitive runtime state, are excluded from artifacts, and are deleted on normal
 runner exit. Do not upload the entire working directory. A hard runner kill,
 revoked credentials, or unavailable service can prevent immediate cleanup;
