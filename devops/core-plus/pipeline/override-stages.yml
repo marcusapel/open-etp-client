@@ -127,13 +127,28 @@ cimpl-dev-test-postman:
 cimpl-dev-test:
   tags: ["osdu-small"]
   stage: integration
-  image: node:20-alpine
+  image: node:22.23.1-alpine
   allow_failure: true
   retry: 1
   extends:
     - .cimpl-dev-variables
   script:
-    - !reference [.cimpl_bruno_tests, script]
+    - npm install -g @usebruno/cli@4.2.1
+    - node --test open-etp-client-acceptance-tests/acceptance-runner.check.cjs
+    # The small curated Drogon fixture (data/drogon_small.epc ~360 KB +
+    # data/drogon_small.h5 ~2.2 MB; 22 RESQML kinds incl a 2x2x2 IJK grid) is
+    # committed as normal git blobs, so the real epc+h5 acceptance round-trip
+    # needs no external fixture download.
+    - node open-etp-client-acceptance-tests/cimpl-acceptance.cjs
+  after_script:
+    - node open-etp-client-acceptance-tests/cimpl-acceptance.cjs --cleanup
+  artifacts:
+    when: always
+    paths:
+      - open-etp-client-acceptance-tests/results/state.json
+      - open-etp-client-acceptance-tests/results/report.json
+      - open-etp-client-acceptance-tests/results/cleanup-report.json
+    expire_in: 15 days
 
 cimpl-dev-backup-test:
   tags: ["osdu-small"]
