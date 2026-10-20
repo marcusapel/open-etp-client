@@ -135,18 +135,10 @@ cimpl-dev-test:
   script:
     - npm install -g @usebruno/cli@4.2.1
     - node --test open-etp-client-acceptance-tests/acceptance-runner.check.cjs
-    - |
-      (
-        set -eu
-        apk add --no-cache curl
-        fixture=$(mktemp data/.Demo_Drogon.h5.XXXXXX)
-        trap 'rm -f "$fixture"' EXIT
-        curl --fail --location --silent --show-error --retry 3 --connect-timeout 15 --max-time 300 \
-          'https://community.opengroup.org/api/v4/projects/828/repository/files/data%2FDemo_Drogon.h5/raw?ref=fc9689a20bd49f572ee7aead0a20b74351351bfa' \
-          --output "$fixture"
-        printf '%s  %s\n' 'e0be9b03c272bf9b5b789581a30aec4c8caad0b045ba70633da93f0bab3ea725' "$fixture" | sha256sum -c -  # pragma: allowlist secret
-        mv -f "$fixture" data/Demo_Drogon.h5
-      )
+    # The small curated Drogon fixture (data/drogon_small.epc ~360 KB +
+    # data/drogon_small.h5 ~2.2 MB; 22 RESQML kinds incl a 2x2x2 IJK grid) is
+    # committed as normal git blobs, so the real epc+h5 acceptance round-trip
+    # needs no external fixture download.
     - node open-etp-client-acceptance-tests/cimpl-acceptance.cjs
   after_script:
     - node open-etp-client-acceptance-tests/cimpl-acceptance.cjs --cleanup

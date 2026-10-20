@@ -12,6 +12,9 @@ docs/
 # Local data and config
 data/*
 !data/Demo_Drogon.epc
+!data/drogon_small.epc
+!data/drogon_small.h5
+!data/make_drogon_small.py
 config.user.env
 test-local-integration.sh
 test-preship-integration.sh
@@ -24,8 +27,10 @@ scripts/
 *.bak
 *.epc
 *.h5
-# ...but keep the committed Drogon self-seed fixture (normal blob, see .gitattributes)
+# ...but keep the committed Drogon self-seed fixtures (normal blobs, see .gitattributes)
 !data/Demo_Drogon.epc
+!data/drogon_small.epc
+!data/drogon_small.h5
 
 # Coverage and test reports
 coverage/
