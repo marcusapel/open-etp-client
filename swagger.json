@@ -26136,7 +26136,7 @@
   ],
   "servers": [
     {
-      "url": ""
+      "url": "/api/reservoir-ddms/v2"
     }
   ],
   "components": {

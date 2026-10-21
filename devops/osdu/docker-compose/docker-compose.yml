@@ -8,7 +8,7 @@ services:
       - no-new-privileges:true
     ports:
       - target: 5432
-        published: 5432
+        published: 5442
     environment:
       - POSTGRES_PASSWORD=tester
       - POSTGRES_USER=tester

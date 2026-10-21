@@ -2,7 +2,7 @@
  * Parity: shared registry RuleEngine vs legacy imperative business rules (TS).
  *
  * Proves the declarative engine (driven by the vendored `resqml_rules.json`,
- * generated from `rddmsmg/energistics/rules/resqml_rules.yaml`) reproduces the
+ * generated from `rddmsmg/energistics/resqml/3.0.0/model/rules/resqml_rules.yaml`) reproduces the
  * S-rule findings of the hand-written `validateBusinessRules` on real EPCs.
  * Together with the Python parity test, this is the guarantee that the two
  * validators stay in sync off a single source of truth.

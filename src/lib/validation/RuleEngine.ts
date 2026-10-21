@@ -2,7 +2,7 @@
  * RuleEngine - declarative RESQML rule evaluation for TypeScript.
  *
  * Executes the shared, language-neutral rule registry authored in
- * `rddmsmg/energistics/rules/resqml_rules.yaml` and vendored here as
+ * `rddmsmg/energistics/resqml/3.0.0/model/rules/resqml_rules.yaml` and vendored here as
  * `resqml_rules.json`. This is the TypeScript counterpart to the Python
  * engine (`resqml_converter/rule_engine.py`); both consume the SAME registry,
  * which is how the two validators stay in sync.

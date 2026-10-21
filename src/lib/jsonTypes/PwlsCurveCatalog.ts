@@ -223,7 +223,11 @@ const intuitiveAliasMap = new Map<string, string>([
   ["CALI", "caliper"],
   ["T2_DIST", "transverse relaxation time"], // NMR T2 distribution bins
   ["T2DIST", "transverse relaxation time"],
-  ["DOD", "radius"]                // depth-of-detection envelope → length "radius"
+  ["DOD", "radius"],               // depth-of-detection envelope → length "radius"
+  ["PORO", "porosity"],            // modelled/geocellular porosity grid (not in vendor catalog)
+  ["KLOGH", "horizontal permeability"], // horizontal-permeability log/model (Petrel/Eclipse KLOGH)
+  ["NTG", "net gross thickness ratio"], // net-to-gross ratio
+  ["SW_ECL", "water saturation"]   // Eclipse water-saturation grid
 ]);
 
 /** How a mnemonic was matched to its canonical PWLS property. */
