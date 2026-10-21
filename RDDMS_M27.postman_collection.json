@@ -131,11 +131,11 @@
   },
   {
    "key": "epc_file_path",
-   "value": "data/Demo_Drogon.epc"
+   "value": "data/drogon_small.epc"
   },
   {
    "key": "h5_file_path",
-   "value": "data/Demo_Drogon.h5"
+   "value": "data/drogon_small.h5"
   },
   {
    "key": "drogon_throwaway_raw",
@@ -5979,12 +5979,12 @@
         {
          "key": "epc",
          "type": "file",
-         "src": "data/Demo_Drogon.epc"
+         "src": "data/drogon_small.epc"
         },
         {
          "key": "h5",
          "type": "file",
-         "src": "data/Demo_Drogon.h5"
+         "src": "data/drogon_small.h5"
         }
        ]
       }
