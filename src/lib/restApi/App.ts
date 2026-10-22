@@ -344,6 +344,7 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/grids/{gridUuid}/stratigraphic-units",                           // bind zones → grid intervals
       "/dataspaces/{dataspaceId}/grids/{gridUuid}/fluid-phase-units",                             // bind fluid model → grid cells
       // ── Operational ──
+      "/info",
       "/health/readiness",
       "/health/liveness",
       "/health/info",
