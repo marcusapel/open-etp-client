@@ -17,7 +17,7 @@ are tiny. The result still exercises an EPC+H5 round-trip with real HDF5 arrays
 Packaging is kept valid: [Content_Types].xml overrides and every per-part .rels
 are filtered to surviving parts, the EpcExternalPartReference proxy list is
 pruned, and only HDF5 datasets referenced by surviving parts are copied into a
-fresh drogon_small.h5.
+fresh Demo_Drogon.h5.
 
 Usage:
     python make_drogon_small.py [--dry-run]
@@ -37,9 +37,9 @@ import h5py
 SCRIPT_DIR = Path(__file__).resolve().parent
 SRC_EPC = SCRIPT_DIR / "drogon.epc"
 SRC_H5 = SCRIPT_DIR / "drogon.h5"
-OUT_EPC = SCRIPT_DIR / "drogon_small.epc"
-OUT_H5 = SCRIPT_DIR / "drogon_small.h5"
-OUT_H5_NAME = "drogon_small.h5"
+OUT_EPC = SCRIPT_DIR / "Demo_Drogon.epc"
+OUT_H5 = SCRIPT_DIR / "Demo_Drogon.h5"
+OUT_H5_NAME = "Demo_Drogon.h5"
 
 CT_PART = "[Content_Types].xml"
 
@@ -299,7 +299,7 @@ def main() -> int:
 
     # Repoint ext-ref + rewrite EPC. We keep every surviving part verbatim
     # except: filter _rels Relationship entries whose Target is a dropped part,
-    # rewrite the HDF proxy filename drogon.h5 -> drogon_small.h5, and drop the
+    # rewrite the HDF proxy filename drogon.h5 -> Demo_Drogon.h5, and drop the
     # Content_Types overrides for dropped parts.
     def target_dropped(target: str, base_dir: str) -> bool:
         # Resolve a .rels Target (relative) to a part name and test drop.

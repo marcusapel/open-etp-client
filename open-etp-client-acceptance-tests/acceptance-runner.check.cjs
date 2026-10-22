@@ -265,7 +265,7 @@ test("AC-3: missing or LFS/corrupt fixtures fail before any API writes", async t
   assert.equal(sim.calls.length, 0);
   fs.mkdirSync(path.join(fixtureRoot, "data"));
   fs.writeFileSync(
-    path.join(fixtureRoot, "data/drogon_small.epc"),
+    path.join(fixtureRoot, "data/Demo_Drogon.epc"),
     "version https://git-lfs.github.com/spec/v1"
   );
   assert.throws(() => fixtureFiles(fixtureRoot), /Invalid Drogon fixture/);

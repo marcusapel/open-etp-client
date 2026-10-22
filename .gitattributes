@@ -10,5 +10,4 @@ data/Demo_Drogon.epc -filter -diff -merge -text
 # Small curated Drogon acceptance fixture (epc ~360 KB + h5 ~2.2 MB) committed as
 # normal git blobs so the Node epc+h5 round-trip runner gets real bytes without
 # git-lfs. 22 RESQML kinds incl a 2x2x2 IJK grid; see data/make_drogon_small.py.
-data/drogon_small.epc -filter -diff -merge -text
-data/drogon_small.h5 -filter -diff -merge -text
+data/Demo_Drogon.h5 -filter -diff -merge -text
