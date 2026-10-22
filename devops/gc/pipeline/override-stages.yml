@@ -198,3 +198,10 @@ gc-acceptance-test:
 # block release MRs. Mark it non-blocking, matching gc-test.
 gc-helm-charts-gitlab:
   allow_failure: true
+
+# Override: gc-deploy (from the GC template) targets a shared GCP Composer
+# environment and fails on infra issues unrelated to this repo (e.g. no RUNNING
+# Composer env / python3 missing in the gcloud image). validate already marks it
+# allow_failure; mirror that here so GC infra cannot block release MRs.
+gc-deploy:
+  allow_failure: true
