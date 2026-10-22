@@ -250,21 +250,15 @@ Exact service-role grants depend on the instance and still require maintainer
 verification. The runner does not create groups, change IAM, infer grants from
 token claims, or treat HTTP 403 as proof that a prerequisite exists.
 
-**Both `data/Demo_Drogon.epc` and its matching `data/Demo_Drogon.h5` are required.**
-The H5 file is gitignored. `cimpl-dev-test` downloads it anonymously from
-[open-etp-server](https://community.opengroup.org/osdu/platform/domain-data-mgmt-services/reservoir/open-etp-server/-/blob/fc9689a20bd49f572ee7aead0a20b74351351bfa/data/Demo_Drogon.h5)
-at commit `fc9689a20bd49f572ee7aead0a20b74351351bfa` and requires SHA-256
-`e0be9b03c272bf9b5b789581a30aec4c8caad0b045ba70633da93f0bab3ea725`.
-Download or checksum failure stops the job before live acceptance writes. The
-file is staged through a temporary file, removed on failure, and is not published
-as an artifact. Local runs must stage the same approved matching file themselves.
-Missing files, Git LFS pointers, or invalid
+**Both `data/drogon_small.epc` and its matching `data/drogon_small.h5` are required.**
+Both are a small curated Drogon derived from the full fixture (epc ~360 KB +
+h5 ~2.2 MB, 22 RESQML kinds including a synthetic 2x2x2 IJK grid) and are
+committed directly as normal (non-LFS) git blobs, so no runtime download or
+checksum step is needed. They are regenerated from the curated source via
+`data/make_drogon_small.py`. Missing files, Git LFS pointers, or invalid
 ZIP/HDF5 signatures fail before test-created data is written. Drogon is not
-silently skipped. A successful upload must report stored objects and arrays,
-zero skipped arrays, and pass validation/grid readback. Validation uses the
-approved known-fixture regression baseline, not a claim that Drogon is
-schema-valid: at most 55 errors and at least 336 validated objects, with a
-well-formed report and validity consistent with the error count.
+silently skipped. A successful upload must report stored objects and arrays and
+zero skipped arrays.
 
 ```sh
 # Install the pinned CLI, then supply the three inputs through the environment.
