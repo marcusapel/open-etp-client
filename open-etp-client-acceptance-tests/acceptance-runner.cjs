@@ -77,7 +77,7 @@ function configuration(env) {
 }
 
 function fixtureFiles(root) {
-  const files = ["drogon_small.epc", "drogon_small.h5"].map(name =>
+  const files = ["Demo_Drogon.epc", "Demo_Drogon.h5"].map(name =>
     path.join(root, "data", name)
   );
   const signatures = [
@@ -680,8 +680,8 @@ async function run(options = {}) {
         );
         report.operations.push("drogon-dataspace-created");
         const form = new FormData();
-        form.append("epc", await fs.openAsBlob(fixtures[0]), "drogon_small.epc");
-        form.append("h5", await fs.openAsBlob(fixtures[1]), "drogon_small.h5");
+        form.append("epc", await fs.openAsBlob(fixtures[0]), "Demo_Drogon.epc");
+        form.append("h5", await fs.openAsBlob(fixtures[1]), "Demo_Drogon.h5");
         // REST->ETP is the acceptance scope; do not auto-ingest additional OSDU records.
         const { data } = await api(
           "POST",

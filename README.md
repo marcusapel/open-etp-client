@@ -250,7 +250,7 @@ Exact service-role grants depend on the instance and still require maintainer
 verification. The runner does not create groups, change IAM, infer grants from
 token claims, or treat HTTP 403 as proof that a prerequisite exists.
 
-**Both `data/drogon_small.epc` and its matching `data/drogon_small.h5` are required.**
+**Both `data/Demo_Drogon.epc` and its matching `data/Demo_Drogon.h5` are required.**
 Both are a small curated Drogon derived from the full fixture (epc ~360 KB +
 h5 ~2.2 MB, 22 RESQML kinds including a synthetic 2x2x2 IJK grid) and are
 committed directly as normal (non-LFS) git blobs, so no runtime download or
