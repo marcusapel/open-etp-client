@@ -6,6 +6,6 @@
 lib/** filter=lfs diff=lfs merge=lfs -text
 # Test fixture committed as a normal git blob (epc ~370 KB + h5 ~2.2 MB) so
 # lightweight CI runners without git-lfs still get real bytes for the Drogon
-# self-seed EPC+H5 upload. Regenerate via data/make_drogon_small.py.
+# self-seed EPC+H5 upload.
 data/Demo_Drogon.epc -filter -diff -merge -text
 data/Demo_Drogon.h5 -filter -diff -merge -text
