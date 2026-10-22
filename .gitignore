@@ -13,7 +13,6 @@ docs/
 data/*
 !data/Demo_Drogon.epc
 !data/Demo_Drogon.h5
-!data/make_drogon_small.py
 config.user.env
 test-local-integration.sh
 test-preship-integration.sh

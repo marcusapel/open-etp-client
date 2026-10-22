@@ -254,8 +254,7 @@ token claims, or treat HTTP 403 as proof that a prerequisite exists.
 Both are a small curated Drogon derived from the full fixture (epc ~360 KB +
 h5 ~2.2 MB, 22 RESQML kinds including a synthetic 2x2x2 IJK grid) and are
 committed directly as normal (non-LFS) git blobs, so no runtime download or
-checksum step is needed. They are regenerated from the curated source via
-`data/make_drogon_small.py`. Missing files, Git LFS pointers, or invalid
+checksum step is needed. Missing files, Git LFS pointers, or invalid
 ZIP/HDF5 signatures fail before test-created data is written. Drogon is not
 silently skipped. A successful upload must report stored objects and arrays and
 zero skipped arrays.
