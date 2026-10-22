@@ -1,6 +1,7 @@
 variables:
   CIMPL_SERVICE: "oetp-client"
   CIMPL_SUPPORTED_PLATFORM: "linux/amd64"
+  CIMPL_INFO_PATH: "/api/reservoir-ddms/v2/info"
   DATA_PARTITION_ID: "osdu"
   CIMPL_HELM_DEPLOYMENT_DIR: "devops/core-plus/deploy"
   CIMPL_HELM_PACKAGE_NAME: "cimpl-$CIMPL_SERVICE-deploy"
