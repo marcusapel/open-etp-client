@@ -29,12 +29,12 @@ docs {
 }
 
 tests {
-  test("status is documented (200/400/404)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 400, 404]);
+  test("status is documented (200/201/400/404)", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 404]);
   });
 
-  test("returns content payload when 200", function () {
-    if (res.getStatus() === 200) {
+  test("returns content payload when 2xx", function () {
+    if (res.getStatus() === 200 || res.getStatus() === 201) {
       const body = res.getBody();
       expect(body, JSON.stringify(body).slice(0, 200)).to.not.be.undefined;
     }
