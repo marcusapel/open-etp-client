@@ -1,0 +1,54 @@
+meta {
+  name: D41 Drogon Discover Stat Property
+  type: http
+  seq: 41
+}
+
+get {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays
+  body: none
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+script:post-response {
+  // The Drogon ContinuousProperty value array is HDF5-backed at the canonical
+  // /RESQML/<guid>/values_patch0 path (the /arrays listing does not echo it back
+  // for 3-D grid properties, so we build it from the guid). We also derive the
+  // flattened element count from the [Nk, Nj, Ni] dimensions for later asserts.
+  const g = bru.getVar("drogonStatGuid") || bru.getEnvVar("drogonStatGuid");
+  bru.setVar("drogonStatArray", encodeURIComponent("/RESQML/" + g + "/values_patch0"));
+  if (res.getStatus() === 200) {
+    const body = res.getBody();
+    if (Array.isArray(body) && body.length > 0) {
+      const dims = body[0].dimensions;
+      if (Array.isArray(dims) && dims.length === 3) {
+        bru.setVar("drogonStatCount", dims.reduce((a, b) => a * b, 1));
+      }
+    }
+  }
+}
+
+docs {
+  Array-compute coverage (1/8). Confirms the chosen 3-D ContinuousProperty is a
+  grid-shaped [Nk, Nj, Ni] array and captures the canonical values array path
+  (URL-encoded) used by the stats / reduce / where / where-multi requests that
+  follow. These endpoints fold or mask the array INSIDE the store without
+  transferring any array bytes.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("property array is 3-D [Nk, Nj, Ni]", function () {
+    const body = res.getBody();
+    expect(body).to.be.an("array").with.length.greaterThan(0);
+    expect(body[0].dimensions).to.be.an("array").with.lengthOf(3);
+  });
+}

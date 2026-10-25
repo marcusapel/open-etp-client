@@ -1,0 +1,40 @@
+meta {
+  name: D45 Drogon Array Reduce Mean
+  type: http
+  seq: 45
+}
+
+get {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/{{drogonStatArray}}/reduce?op=mean
+  body: none
+  auth: none
+}
+
+params:query {
+  op: mean
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+docs {
+  Array-compute coverage (5/8). GetDataArrayReduce collapses the 3-D property
+  [Nk, Nj, Ni] down the K axis to a 2-D [Nj, Ni] column map. op=mean here;
+  sum/min/max share the same shape, count/net additionally take rangeLo/rangeHi.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("2-D column map returned", function () {
+    const b = res.getBody();
+    expect(b.op).to.equal("mean");
+    expect(b.ni).to.be.a("number").greaterThan(0);
+    expect(b.nj).to.be.a("number").greaterThan(0);
+    expect(b.map).to.be.an("array").with.length.greaterThan(0);
+  });
+}

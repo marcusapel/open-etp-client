@@ -31,6 +31,16 @@ script:post-response {
       const propGuid = findGuid("ContinuousProperty");
       if (gridGuid) bru.setVar("drogonGridGuid", gridGuid);
       if (propGuid) bru.setVar("drogonPropGuid", propGuid);
+      // Capture supporting representations + lookup for the 2D-grid / well-log
+      // continuous & categorical property round-trips (D30-D39).
+      const grid2dGuid = findGuid("Grid2dRepresentation");
+      const wellFrameGuid = findGuid("WellboreFrameRepresentation");
+      const lookupGuid = findGuid("StringTableLookup");
+      const catPropGuid = findGuid("CategoricalProperty");
+      if (grid2dGuid) bru.setVar("drogonGrid2dGuid", grid2dGuid);
+      if (wellFrameGuid) bru.setVar("drogonWellFrameGuid", wellFrameGuid);
+      if (lookupGuid) bru.setVar("drogonLookupGuid", lookupGuid);
+      if (catPropGuid) bru.setVar("drogonCatPropGuid", catPropGuid);
       // Capture the grid object uri for the multi-resources get-content probe (D13).
       const gridItem = body.find(function (it) {
         const s = (it && (it.uri || it.name)) || "";

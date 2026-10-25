@@ -1,0 +1,47 @@
+meta {
+  name: D47 Drogon Array Where
+  type: http
+  seq: 47
+}
+
+get {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/{{drogonStatArray}}/where?rangeLo=0.1&rangeHi=0.3
+  body: none
+  auth: none
+}
+
+params:query {
+  rangeLo: 0.1
+  rangeHi: 0.3
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+docs {
+  Array-compute coverage (7/8). GetDataArrayWhere evaluates a single
+  [rangeLo, rangeHi] predicate inside the store and returns the count of
+  matching cells, their inclusive ijk bounding box and ijk centroid (aim point)
+  — the single-criterion targeting primitive.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("count, bbox and centroid returned", function () {
+    const b = res.getBody();
+    expect(b.valid).to.equal(true);
+    expect(b.count).to.be.a("number").greaterThan(0);
+    ["iMin", "iMax", "jMin", "jMax", "kMin", "kMax"].forEach(function (k) {
+      expect(b[k], k).to.be.a("number");
+    });
+    expect(b.iMin).to.be.at.most(b.iMax);
+    ["ci", "cj", "ck"].forEach(function (k) {
+      expect(b[k], k).to.be.a("number");
+    });
+  });
+}

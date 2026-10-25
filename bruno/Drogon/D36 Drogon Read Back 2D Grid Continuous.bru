@@ -1,0 +1,33 @@
+meta {
+  name: D36 Drogon Read Back 2D Grid Continuous
+  type: http
+  seq: 36
+}
+
+get {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/resqml20.obj_ContinuousProperty/{{drogon2dContGuid}}
+  body: none
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+docs {
+  Geometry/property coverage (7/10). Reads back the continuous property added to the
+  2D grid in D31 (after commit D35), confirming the transactional PUT persisted
+  against the real Drogon Grid2dRepresentation.
+}
+
+tests {
+  test("status is 200 (2D continuous persisted)", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("returns the added property content", function () {
+    const body = res.getBody();
+    expect(body, JSON.stringify(body).slice(0, 200)).to.not.be.undefined;
+  });
+}
