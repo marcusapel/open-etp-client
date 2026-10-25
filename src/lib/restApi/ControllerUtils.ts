@@ -1391,15 +1391,26 @@ const finalizeTransaction = async (
       });
     } finally {
       t.client.offDisconnect(t.onDisconnect);
-    }
-    // The socket may have closed between the op completing and us reaching
-    // here; calling closeSession() in that case would send on a dead
-    // socket and (with the narrowed sendData guard) throw
-    // EtpSessionTerminatedError, masking a successful commit/rollback.
-    // Skip it. If closeSession() itself throws for any other reason, the
-    // outer finally below still cleans up the map entry.
-    if (t.client.isConnected()) {
-      await t.client.closeSession();
+      // Always release the underlying ETP session, on BOTH the success and
+      // the error path. A failed CommitTransaction (e.g. a PostgreSQL FK
+      // violation) rejects here *before* the success-path closeSession()
+      // below would have run; the open-etp-server deliberately keeps that
+      // failed transaction open (expecting a rollback/retry), so if we did
+      // not close the session the WebSocket and the server-side write
+      // transaction would be orphaned, leaving the dataspace locked
+      // (`dataspace_being_written_`) until the gateway restarts - every
+      // subsequent StartTransaction then fails with 412 "too many write
+      // transaction URI(s)". Closing the session tears the server session
+      // down, which rolls back the dangling transaction and releases the
+      // lock. Guarded by isConnected() so a mid-flight socket close does not
+      // send on a dead socket (which would mask a successful commit), and
+      // best-effort so a closeSession() failure never hides the original op
+      // error nor skips the map cleanup in the outer finally.
+      if (t.client.isConnected()) {
+        await t.client.closeSession().catch(() => {
+          /* best effort - releasing the lock, not the caller's concern */
+        });
+      }
     }
   } finally {
     etpClients.delete(transactionId);
