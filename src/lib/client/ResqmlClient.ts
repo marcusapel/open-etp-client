@@ -1103,7 +1103,9 @@ export class ResqmlClient {
             // The server-side copy preserves the source object UUIDs. When the
             // caller wants an independent, re-ingestable copy, rewrite every
             // object in the freshly copied dataspace with brand new identities.
-            await this.reidentifyDataspaceObjects(uri);
+            // The origin URI is required so the array bytes can be sourced from
+            // it (copyDataspacesContent imports arrays by reference only).
+            await this.reidentifyDataspaceObjects(uri, originURI);
           }
           return true;
         })
@@ -1134,8 +1136,8 @@ export class ResqmlClient {
       // Fail loudly instead (maps to 501 Not Implemented).
       throw new EtpError(
         "reidentify=true is not supported on this server: it cannot perform a " +
-          "DataspaceOSDU content copy, so object UUIDs cannot be re-minted. " +
-          "Retry without reidentify to create a reference snapshot.",
+        "DataspaceOSDU content copy, so object UUIDs cannot be re-minted. " +
+        "Retry without reidentify to create a reference snapshot.",
         ErrorCode.ENOTSUPPORTED
       );
     }
@@ -1182,11 +1184,22 @@ export class ResqmlClient {
    * @returns {Promise<boolean>} success
    * @memberof ResqmlClient
    */
-  public async reidentifyDataspaceObjects(targetUri: URI): Promise<boolean> {
+  public async reidentifyDataspaceObjects(
+    targetUri: URI,
+    originURI: URI
+  ): Promise<boolean> {
     const resources = await this.getDataspaceResources(targetUri);
     if (resources.length === 0) {
       return true;
     }
+
+    // copyDataspacesContent imports objects *by reference*: the physical HDF5
+    // array bytes live only in the origin dataspace, not the freshly created
+    // destination. Re-identification therefore reads each array from the origin
+    // and re-puts it under the destination (new) identity. Capture both
+    // dataspace names so the array reader can target the origin.
+    const targetDataspace = new EtpUri(targetUri).dataSpace;
+    const originDataspace = new EtpUri(originURI).dataSpace;
 
     // 1. Mint a new uuid for every object in the dataspace.
     const uuidMap = new Map<string, string>();
@@ -1249,7 +1262,12 @@ export class ResqmlClient {
       }
 
       for (const array of oldArrays.values()) {
-        await this.reidentifyDataArray(array.uid, uuidMap);
+        await this.reidentifyDataArray(
+          array.uid,
+          uuidMap,
+          originDataspace,
+          targetDataspace
+        );
       }
 
       await this.deleteObjects(oldUris).then(this.checkErrors.bind(this));
@@ -1277,7 +1295,9 @@ export class ResqmlClient {
    */
   private async reidentifyDataArray(
     oldUid: IArrayId,
-    uuidMap: Map<string, string>
+    uuidMap: Map<string, string>,
+    originDataspace: string,
+    targetDataspace: string
   ): Promise<void> {
     const newUid: IArrayId = {
       uri: EtpUri.remapUuids(oldUid.uri, uuidMap),
@@ -1291,12 +1311,26 @@ export class ResqmlClient {
       return;
     }
 
-    const array = await this.getDataArray(oldUid.uri, oldUid.pathInResource);
+    // Read the physical bytes from the ORIGIN dataspace. The destination only
+    // holds a by-reference import, so getDataArray against the destination URI
+    // returns nothing; swap the dataspace token to point at the source.
+    const sourceUri =
+      originDataspace && targetDataspace && originDataspace !== targetDataspace
+        ? oldUid.uri.replace(
+            `dataspace('${targetDataspace}')`,
+            `dataspace('${originDataspace}')`
+          )
+        : oldUid.uri;
+
+    const array = await this.getDataArray(sourceUri, oldUid.pathInResource);
     if (!array?.data) {
-      this.logger.warn(
-        `Skipping array re-association, no content for ${oldUid.uri}${oldUid.pathInResource}`
+      // Fail loudly: silently skipping leaves the clone missing arrays, which
+      // the server rejects post-commit with an opaque "Missing array(s)" error.
+      throw new EtpError(
+        `Clone re-identify could not read source array ${sourceUri}${oldUid.pathInResource}; ` +
+          `cannot produce a self-contained copy`,
+        ErrorCode.EINVALID_STATE
       );
-      return;
     }
 
     // Faithful, type-agnostic passthrough: re-send the exact array payload
@@ -2020,15 +2054,24 @@ export class ResqmlClient {
 
       const sliceStarts: number[] = [...starts];
 
+      // Precompute the per-dimension stride used to derive external-loop starts.
+      // These depend only on the dimension index (not on the loop counter e),
+      // so computing them once avoids O(nbExternalLoop * dividingDimension)
+      // redundant reduceArraySizeDimension calls.
+      const strideByDim: number[] = new Array(dividingDimension);
+      for (let il = 0; il < dividingDimension; il++) {
+        strideByDim[il] = this.reduceArraySizeDimension(
+          requestDimensions,
+          il + 1,
+          dividingDimension
+        );
+      }
+
       for (let e = 0; e < nbExternalLoop; e++) {
         // Compute starts for each dimension of external loop
         let externalIndices = e;
         for (let il = 0; il < dividingDimension; il++) {
-          const lp = this.reduceArraySizeDimension(
-            requestDimensions,
-            il + 1,
-            dividingDimension
-          );
+          const lp = strideByDim[il];
           sliceStarts[il] = externalIndices / lp;
           externalIndices = externalIndices % lp;
         }
@@ -2056,6 +2099,45 @@ export class ResqmlClient {
       });
     }
     return subarraysDefinition;
+  }
+
+  /**
+   * Flatten the per-subarray value chunks into a single contiguous array.
+   *
+   * Uses a single pre-sized allocation and one linear copy pass instead of
+   * `values = values.concat(chunk)` inside a loop, which reallocates and
+   * re-copies the entire accumulated array on every subarray (O(n²) time and
+   * memory churn for large, heavily-sliced arrays).
+   *
+   * @private
+   * @param {Energistics.Etp.v12.Datatypes.AnyArray[]} subarrays received subarrays
+   * @param {string | undefined} keyName property holding the values for this array type
+   * @returns {any[]} concatenated values
+   */
+  private flattenSubarrayValues(
+    subarrays: Energistics.Etp.v12.Datatypes.AnyArray[],
+    keyName: string | undefined
+  ): any[] {
+    const chunks: any[][] = [];
+    let total = 0;
+    for (const subarray of subarrays) {
+      const v = (subarray.item as any)[keyName as any]?.values;
+      if (v) {
+        chunks.push(v);
+        total += v.length;
+      }
+    }
+    if (chunks.length === 1) {
+      return chunks[0];
+    }
+    const values: any[] = new Array(total);
+    let off = 0;
+    for (const c of chunks) {
+      for (let i = 0; i < c.length; i++) {
+        values[off++] = c[i];
+      }
+    }
+    return values;
   }
 
   /**
@@ -2104,13 +2186,8 @@ export class ResqmlClient {
 
       const keyName = subarrays[0].item.__keyName;
 
-      let values: any[] = [];
-      for (const subarray of subarrays) {
-        const temp = subarray.item;
-        // Extract the values from the AnyArray (using the first property of the array)
-        // and concatenate to the large array of values
-        values = values.concat(temp[keyName]?.values);
-      }
+      // Single-pass flatten (avoids O(n²) values.concat in a loop)
+      const values = this.flattenSubarrayValues(subarrays, keyName);
       // Build a new large array based on the type parameters of the first subarray
       // and the large array of values and dimensions
       const s = subarrays[0];
@@ -2181,13 +2258,8 @@ export class ResqmlClient {
 
       const keyName = subarrays[0].item.__keyName;
 
-      let values: any[] = [];
-      for (const subarray of subarrays) {
-        const temp = subarray.item;
-        // Extract the values from the AnyArray (using the first property of the array)
-        // and concatenate to the large array of values
-        values = values.concat(temp[keyName]?.values);
-      }
+      // Single-pass flatten (avoids O(n²) values.concat in a loop)
+      const values = this.flattenSubarrayValues(subarrays, keyName);
       // Build a new large array based on the type parameters of the first subarray
       // and the large array of values and dimensions
       const s = subarrays[0];
@@ -3449,6 +3521,70 @@ export class ResqmlClient {
   }
 
   /**
+   * Encode the data array as a raw little-endian binary buffer, using the
+   * natural width of the transport element type (Float32/Float64/Int32/Int64/
+   * UInt8), together with the concrete typed-array kind the buffer represents.
+   *
+   * Unlike {@link formatArrayData} with `format="base64"`, this returns the raw
+   * bytes with no base64 (+33% size) or JSON string escaping, so it can be
+   * streamed directly with `Content-Type: application/octet-stream`. The
+   * returned `arrayType` describes the actual bytes (which follow the ETP
+   * transport union, e.g. an `_ArrayOfLong` is emitted as `BigInt64Array`), and
+   * must be conveyed out of band (e.g. an `X-Array-Type` header) so the receiver
+   * can reinterpret the buffer with the matching typed-array view. This can
+   * differ from the logical array type reported in the array metadata.
+   *
+   * @param {Energistics.Etp.v12.Datatypes.AnyArray} array
+   * @returns {({ buffer: Buffer; arrayType: string } | undefined)}
+   */
+  public arrayDataToBuffer(
+    array: Energistics.Etp.v12.Datatypes.AnyArray
+  ): { buffer: Buffer; arrayType: string } | undefined {
+    const values = array.item[array.item.__keyName]?.values;
+    if (!values) {
+      return undefined;
+    }
+    switch (array.item.__keyName) {
+      case "_ArrayOfBoolean": {
+        const typedValues = values as boolean[];
+        return {
+          buffer: Buffer.from(
+            new Uint8Array(typedValues.map(v => (v ? 1 : 0))).buffer
+          ),
+          arrayType: "Uint8Array"
+        };
+      }
+      case "_ArrayOfFloat":
+        return {
+          buffer: Buffer.from(new Float32Array(values as number[]).buffer),
+          arrayType: "Float32Array"
+        };
+      case "_ArrayOfDouble":
+        return {
+          buffer: Buffer.from(new Float64Array(values as number[]).buffer),
+          arrayType: "Float64Array"
+        };
+      case "_ArrayOfInt":
+        return {
+          buffer: Buffer.from(new Int32Array(values as number[]).buffer),
+          arrayType: "Int32Array"
+        };
+      case "_ArrayOfLong":
+        return {
+          buffer: Buffer.from(new BigInt64Array(values as bigint[]).buffer),
+          arrayType: "BigInt64Array"
+        };
+      case "_ArrayOfString":
+        return {
+          buffer: Buffer.from((values as string[]).join(","), "utf-8"),
+          arrayType: "string"
+        };
+    }
+
+    return undefined;
+  }
+
+  /**
    * Replace the object and data array references inside the given object, using the content of the
    * objects and a dataArrays map.
    *
@@ -3471,21 +3607,30 @@ export class ResqmlClient {
     resolved: Map<URI, IResqmlDataObject>,
     arrayFormat: ArrayFormat,
     includeReferences: boolean,
-    inProgress?: Set<string>
+    inProgress?: Set<string>,
+    // The cycle guard and resolved cache are keyed per data object. Only the
+    // call that starts resolving a data object (the top-level entry point and
+    // the DataObjectReference branch) is a "root"; the structural recursion
+    // into a data object's own nested objects/arrays carries the parent's URI
+    // and must NOT touch the guard/cache, otherwise every nested element looks
+    // like a cycle and is returned unresolved.
+    isDataObjectRoot: boolean = true
   ): Record<string, any> {
     const etpUri = new EtpUri(uri);
-    const r = resolved.get(etpUri.uriPath);
-    if (r) {
-      return r;
-    }
 
-    // Track objects currently being resolved to detect circular refs
     if (!inProgress) inProgress = new Set<string>();
-    if (inProgress.has(etpUri.uriPath)) {
-      // Circular reference detected - return obj as-is without further resolution
-      return obj;
+
+    if (isDataObjectRoot) {
+      const r = resolved.get(etpUri.uriPath);
+      if (r) {
+        return r;
+      }
+      if (inProgress.has(etpUri.uriPath)) {
+        // Circular reference detected - return obj as-is without further resolution
+        return obj;
+      }
+      inProgress.add(etpUri.uriPath);
     }
-    inProgress.add(etpUri.uriPath);
 
     if (
       // EML2.3 Array
@@ -3522,7 +3667,8 @@ export class ResqmlClient {
               resolved,
               arrayFormat,
               includeReferences,
-              inProgress
+              inProgress,
+              false
             )
           );
         } else if (
@@ -3614,7 +3760,8 @@ export class ResqmlClient {
                   resolved,
                   arrayFormat,
                   includeReferences,
-                  inProgress
+                  inProgress,
+                  true
                 ) as IResqmlDataObject;
                 obj[key] = { ...obj[key], _data: res };
                 resolved.set(nURI.uri, res);
@@ -3630,14 +3777,17 @@ export class ResqmlClient {
             resolved,
             arrayFormat,
             includeReferences,
-            inProgress
+            inProgress,
+            false
           );
         }
       });
     }
-    // Mark as fully resolved and remove from in-progress
-    resolved.set(etpUri.uriPath, obj as IResqmlDataObject);
-    inProgress!.delete(etpUri.uriPath);
+
+    if (isDataObjectRoot) {
+      resolved.set(etpUri.uriPath, obj as IResqmlDataObject);
+      inProgress!.delete(etpUri.uriPath);
+    }
     return obj;
   }
 

@@ -59,11 +59,14 @@ import { XMLParser } from "fast-xml-parser";
 
 import {
     DataObject,
+    DataValue,
     Energistics,
     EtpUri,
     IArrayId,
     ResqmlClient
 } from "../../client/ResqmlClient";
+
+import { EtpDataValue } from "../../common/EtpTypes";
 
 import {
     FindInDataSpaceParams,
@@ -73,6 +76,7 @@ import {
     errorMessageSchema,
     extractDataPartitionId,
     extractToken,
+    extractUserInfo,
     httpErrorFromEtpError,
     partitionPattern,
     patternString,
@@ -85,8 +89,15 @@ import { qualifiedTypeRegex } from "../../common/EtpQualifiedType";
 
 import { createManifest, DEFAULT_DATASPACE_TYPE_PATTERNS, DEFAULT_INGEST_EXCLUDE_PATTERNS, PropertyFilter } from "../../jsonTypes/Manifest";
 import { OSDUContext } from "../../jsonTypes/OsduContext";
-import { osduUrl } from "../../common/config";
+import {
+    osduUrl,
+    defaultDataspaceOwners,
+    defaultDataspaceViewers,
+    defaultDataspaceLegalTags,
+    defaultDataspaceDataCountries
+} from "../../common/config";
 import { bigIntToString } from "../../mlTypes/XmlJsonUtil";
+import { safeFetch } from "../../common/SafeFetch";
 import {
     ensureSchemaVersions,
     isSchemaRegistered,
@@ -100,6 +111,7 @@ import { join } from "path";
 
 import { ValidatorClient } from "../../client/ValidatorClient";
 import type { ValidationReport } from "../../client/ValidatorClient";
+import { Severity, ValidationCategory } from "../../client/ValidatorClient";
 
 import logging from "../../common/Logging";
 const logger = logging.getLogger("EtpClient");
@@ -146,6 +158,66 @@ const UPLOAD_TIMEOUT_MS = parseInt(
 const ARRAY_FAILURE_THRESHOLD = parseFloat(
     process.env.RDMS_ARRAY_FAILURE_THRESHOLD ?? "0.5"
 );
+
+/** Max decompressed size of a single EPC zip entry (default 500 MB, CWE-409) */
+const MAX_EPC_ENTRY_BYTES = parseInt(
+    process.env.RDMS_EPC_MAX_ENTRY_SIZE_MB ?? "500",
+    10
+) * 1024 * 1024;
+
+/** Max cumulative decompressed size across all EPC entries (default 2 GB) */
+const MAX_EPC_TOTAL_INFLATED_BYTES = parseInt(
+    process.env.RDMS_EPC_MAX_TOTAL_INFLATED_MB ?? "2048",
+    10
+) * 1024 * 1024;
+
+/**
+ * Minimal structural view of an adm-zip entry (adm-zip is dynamically imported).
+ */
+interface SafeZipEntry {
+    entryName: string;
+    header?: { size?: number };
+    getData(): Buffer;
+}
+
+/**
+ * Inflate a single EPC zip entry while enforcing per-entry and cumulative
+ * decompressed-size limits to defeat zip-bomb / decompression-amplification
+ * attacks (CWE-409). The compressed upload size is already capped elsewhere,
+ * but that does not bound the inflated size of the entries inside.
+ *
+ * @param counter mutable accumulator of total inflated bytes across the upload
+ */
+function readZipEntrySafely(
+    entry: SafeZipEntry,
+    counter: { total: number }
+): Buffer {
+    const declared = entry.header?.size ?? 0;
+    if (declared > MAX_EPC_ENTRY_BYTES) {
+        throw new BadRequestException({
+            description:
+                `EPC entry '${entry.entryName}' declares an uncompressed size ` +
+                `(${declared} bytes) above the limit of ${MAX_EPC_ENTRY_BYTES} bytes`
+        });
+    }
+    const data = entry.getData();
+    if (data.length > MAX_EPC_ENTRY_BYTES) {
+        throw new BadRequestException({
+            description:
+                `EPC entry '${entry.entryName}' inflated to ${data.length} bytes, ` +
+                `above the limit of ${MAX_EPC_ENTRY_BYTES} bytes`
+        });
+    }
+    counter.total += data.length;
+    if (counter.total > MAX_EPC_TOTAL_INFLATED_BYTES) {
+        throw new BadRequestException({
+            description:
+                `EPC archive inflates to more than the allowed ` +
+                `${MAX_EPC_TOTAL_INFLATED_BYTES} bytes in total`
+        });
+    }
+    return data;
+}
 
 /** Max concurrent array uploads (default 5) */
 const ARRAY_CONCURRENCY = parseInt(
@@ -217,6 +289,8 @@ interface CatalogIngestionResult {
     failedCount?: number;
     /** Sample of per-record failures (capped). */
     failures?: Array<{ id?: string; kind?: string; status: number; error: string }>;
+    /** Number of reference-data records skipped because they already exist in Storage (not overwritten). */
+    skippedExisting?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -356,6 +430,43 @@ function cleanupFiles(files: { epc?: Express.Multer.File[]; h5?: Express.Multer.
     }
 }
 
+/**
+ * Build the ETP CustomData governance map (owners / viewers / legaltags /
+ * otherRelevantDataCountries) applied when auto-creating a NEW dataspace during
+ * an EPC upload. Per-request comma-separated query values take precedence over
+ * the `RDMS_DEFAULT_*` env fallbacks. Returns an empty Map when nothing is
+ * configured, in which case dataspace auto-create behaves exactly as before
+ * (no governance stamped).
+ */
+function buildDataspaceGovernance(overrides: {
+    owners?: string;
+    viewers?: string;
+    legaltags?: string;
+    otherRelevantDataCountries?: string;
+}): Map<string, DataValue> {
+    const customData = new Map<string, DataValue>();
+    const csv = (v?: string): string[] | undefined => {
+        if (v === undefined) return undefined;
+        const list = v.split(",").map(s => s.trim()).filter(s => s.length > 0);
+        return list.length > 0 ? list : undefined;
+    };
+    const entries: [string, string[] | undefined][] = [
+        ["owners", csv(overrides.owners) ?? defaultDataspaceOwners],
+        ["viewers", csv(overrides.viewers) ?? defaultDataspaceViewers],
+        ["legaltags", csv(overrides.legaltags) ?? defaultDataspaceLegalTags],
+        [
+            "otherRelevantDataCountries",
+            csv(overrides.otherRelevantDataCountries) ?? defaultDataspaceDataCountries
+        ]
+    ];
+    for (const [key, value] of entries) {
+        if (value && value.length > 0) {
+            customData.set(key, EtpDataValue.fromUnknown(value));
+        }
+    }
+    return customData;
+}
+
 // ---------------------------------------------------------------------------
 // Controller
 // ---------------------------------------------------------------------------
@@ -463,9 +574,11 @@ export default class EpcUploadAPI {
         name: "validate",
         required: false,
         description:
-            "When 'true', runs RESQML strict validation (XSD, DOR integrity, business rules) on the EPC before ingesting. " +
+            "When 'true', runs RESQML validation (XSD, DOR integrity, business rules) on the EPC before ingesting. " +
             "If validation finds errors, the upload still proceeds but the response includes a `validation` report. " +
-            "Set to 'strict' to reject the upload on validation errors (returns 400).",
+            "Set to 'strict' to reject the upload (returns 400) - but only on errors that actually block ingestion " +
+            "(malformed package, broken references, missing arrays, known store incompatibilities). " +
+            "Pure XSD-schema / business-rule pedantries that the ETP store tolerates are reported but do not block.",
         schema: {
             type: "string",
             enum: ["false", "true", "strict"],
@@ -502,6 +615,40 @@ export default class EpcUploadAPI {
             + "records reference every property they consumed, which become dangling references (and fail the OSDU "
             + "ingestion workflow) when `propertyFilter=canonical`. Pass an empty value to disable exclusions.",
         schema: { type: "string", default: "*Activity,*ActivityTemplate" }
+    })
+    @ApiQuery({
+        name: "owners",
+        required: false,
+        description:
+            "OSDU ACL owner group(s) stamped into the dataspace governance **only when this upload auto-creates a "
+            + "new dataspace** (an existing dataspace is left untouched). Comma-separated. Overrides the `RDMS_DEFAULT_OWNERS` "
+            + "env fallback. On OSDU-backed ETP servers a dataspace created without owners/legaltags rejects subsequent "
+            + "writes with \"Permission denied\", so supply these when uploading to a brand-new dataspace.",
+        schema: { type: "string" }
+    })
+    @ApiQuery({
+        name: "viewers",
+        required: false,
+        description:
+            "OSDU ACL viewer group(s) for a newly auto-created dataspace (see `owners`). Comma-separated. "
+            + "Overrides the `RDMS_DEFAULT_VIEWERS` env fallback.",
+        schema: { type: "string" }
+    })
+    @ApiQuery({
+        name: "legaltags",
+        required: false,
+        description:
+            "OSDU legal tag(s) for a newly auto-created dataspace (see `owners`). Comma-separated. "
+            + "Overrides the `RDMS_DEFAULT_LEGAL_TAGS` env fallback.",
+        schema: { type: "string" }
+    })
+    @ApiQuery({
+        name: "otherRelevantDataCountries",
+        required: false,
+        description:
+            "OSDU other-relevant-data-country code(s) (e.g. `US`) for a newly auto-created dataspace (see `owners`). "
+            + "Comma-separated. Overrides the `RDMS_DEFAULT_DATA_COUNTRIES` env fallback.",
+        schema: { type: "string" }
     })
     @ApiOkResponse({
         description: "Ingest result summary",
@@ -651,6 +798,10 @@ export default class EpcUploadAPI {
         @Query("typePatterns") typePatterns?: string,
         @Query("propertyFilter") propertyFilter?: string,
         @Query("excludePatterns") excludePatterns?: string,
+        @Query("owners") owners?: string,
+        @Query("viewers") viewers?: string,
+        @Query("legaltags") legaltags?: string,
+        @Query("otherRelevantDataCountries") otherRelevantDataCountries?: string,
         @Req() request?: express.Request
     ) {
         // ── Resolve dataspace name ──
@@ -732,6 +883,8 @@ export default class EpcUploadAPI {
             const AdmZip = (await import("adm-zip")).default;
             const zip = new AdmZip(epcFile.path);
             const zipEntries = zip.getEntries();
+            // Tracks cumulative decompressed bytes to enforce a zip-bomb cap (CWE-409)
+            const inflatedCounter = { total: 0 };
 
             // Find [Content_Types].xml
             const ctEntry = zipEntries.find(
@@ -746,7 +899,7 @@ export default class EpcUploadAPI {
                         "Invalid EPC file: missing [Content_Types].xml manifest"
                 });
             }
-            const contentTypes = parseContentTypes(ctEntry.getData().toString("utf-8"));
+            const contentTypes = parseContentTypes(readZipEntrySafely(ctEntry, inflatedCounter).toString("utf-8"));
             logger.info(`Found ${contentTypes.size} part(s) in [Content_Types].xml`);
             timings.unzip = performance.now() - phaseStart;
 
@@ -782,7 +935,7 @@ export default class EpcUploadAPI {
                 );
                 if (!entry || entry.isDirectory) continue;
 
-                const xmlStr = entry.getData().toString("utf-8");
+                const xmlStr = readZipEntrySafely(entry, inflatedCounter).toString("utf-8");
                 const uuid = extractUuidFromXml(xmlStr);
                 if (!uuid) {
                     warnings.push({ phase: "extract", message: `Skipping ${partName}: no UUID found in XML` });
@@ -858,13 +1011,35 @@ export default class EpcUploadAPI {
                 );
 
                 if (validate === "strict" && !validationReport.is_valid) {
-                    cleanupFiles(files ?? {});
-                    throw new BadRequestException({
-                        statusCode: 400,
-                        message: `RESQML validation failed: ${validationReport.error_count} error(s)`,
-                        error: "Validation Failed",
-                        validation: validationReport
-                    });
+                    // The ETP store tolerates many XSD-schema pedantries
+                    // (element ordering, optional-element placement, etc.) that
+                    // the strict validator flags as errors. Only reject uploads
+                    // on errors that genuinely prevent ingestion so we do not
+                    // block EPCs the server would happily accept.
+                    const BLOCKING_CATEGORIES = new Set<ValidationCategory>([
+                        ValidationCategory.EPC_STRUCTURE,
+                        ValidationCategory.DOR_INTEGRITY,
+                        ValidationCategory.HDF5_REFERENCE,
+                        ValidationCategory.RDDMS_COMPAT
+                    ]);
+                    const blockingErrors = validationReport.errors.filter(
+                        e =>
+                            e.severity === Severity.ERROR &&
+                            BLOCKING_CATEGORIES.has(e.category)
+                    );
+                    if (blockingErrors.length > 0) {
+                        cleanupFiles(files ?? {});
+                        throw new BadRequestException({
+                            statusCode: 400,
+                            message: `RESQML validation failed: ${blockingErrors.length} blocking error(s)`,
+                            error: "Validation Failed",
+                            validation: validationReport
+                        });
+                    }
+                    logger.info(
+                        `Strict validation found ${validationReport.error_count} error(s) but ` +
+                        `none are blocking (XSD/business-rule pedantry the store tolerates); proceeding with ingest.`
+                    );
                 }
             }
 
@@ -968,8 +1143,12 @@ export default class EpcUploadAPI {
                 h5wasm = await import(h5NodeEntry);
                 await h5wasm.ready;
 
-                // h5wasm uses an emscripten virtual FS - we need to mount the file
-                const h5FileName = path.basename(h5File.path);
+                // h5wasm's node build uses NODERAWFS, so the emscripten FS maps
+                // directly onto the real filesystem and relative paths resolve
+                // against process.cwd() (read-only in the container). Use the
+                // absolute temp path (already under os.tmpdir()) so the write and
+                // open target a writable location.
+                const h5FileName = h5File.path;
                 // Buffer IS a Uint8Array - pass directly, avoid an extra copy
                 const h5Data = fs.readFileSync(h5File.path);
                 h5wasm.FS.writeFile(h5FileName, h5Data);
@@ -1036,7 +1215,25 @@ export default class EpcUploadAPI {
             // ── 5b. Auto-create dataspace if it doesn't exist ──
             const dataspaceUri = `eml:///dataspace('${params.dataspaceId}')`;
             try {
-                const created = await c.findOrCreateDataspace(params.dataspaceId, params.dataspaceId);
+                // Governance (ACL + legal) is stamped into the new dataspace's
+                // ETP CustomData ONLY when it does not already exist — an
+                // existing dataspace keeps its own governance. Sources (each
+                // optional): request query params override the RDMS_DEFAULT_*
+                // env fallbacks. On OSDU-backed ETP servers a dataspace created
+                // without owners/legaltags rejects the subsequent writes with
+                // "Permission denied", so this lets an upload to a brand-new
+                // dataspace succeed without a separate create call.
+                const govCustomData = buildDataspaceGovernance({
+                    owners,
+                    viewers,
+                    legaltags,
+                    otherRelevantDataCountries
+                });
+                const created = await c.findOrCreateDataspace(
+                    params.dataspaceId,
+                    params.dataspaceId,
+                    govCustomData
+                );
                 if (created) {
                     logger.info(`Dataspace '${params.dataspaceId}' ensured (findOrCreate)`);
                 }
@@ -1412,6 +1609,9 @@ export default class EpcUploadAPI {
         const bearer = extractToken(request);
         const partition = extractDataPartitionId(request);
         const partitionStr = typeof partition === "string" ? partition : "osdu";
+        // Capture Basic-auth info synchronously for this request so it is not
+        // read from shared module state after the awaits below (CWE-488).
+        const reqUserInfo = extractUserInfo(request);
 
         if (!osduUrl || osduUrl === "http://localhost") {
             return {
@@ -1429,7 +1629,7 @@ export default class EpcUploadAPI {
             logger.info(`[autoIngest] Building manifest for dataspace '${dataspaceId}' (mode=${mode})...`);
 
             // Create a fresh ETP session for manifest building
-            const manifestClient = await createSession(bearer, partition);
+            const manifestClient = await createSession(bearer, partition, undefined, undefined, reqUserInfo);
             if (!manifestClient) {
                 return { status: "failed", mode, error: "Failed to create ETP session for manifest" };
             }
@@ -1688,7 +1888,7 @@ export default class EpcUploadAPI {
         }, bigIntToString);
 
         try {
-            const res = await fetch(`${osduUrl}/api/schema-service/v1/schema`, {
+            const res = await safeFetch(`${osduUrl}/api/schema-service/v1/schema`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -1779,8 +1979,41 @@ export default class EpcUploadAPI {
             logger.info(`[autoIngest] Deduplicated ${records.length - uniqueRecords.length} duplicate record(s)`);
         }
 
-        for (let i = 0; i < uniqueRecords.length; i += STORAGE_BATCH_SIZE) {
-            const batch = uniqueRecords.slice(i, i + STORAGE_BATCH_SIZE);
+        // Never overwrite shared reference-data catalog records (e.g. CoordinateReferenceSystem)
+        // that already exist in Storage. The manifest builder synthesizes a low-fidelity
+        // reference-data stub purely so downstream object references resolve; PUTting it over an
+        // authoritative catalog record (loaded by the OSDU datafier from the IOGP manifests)
+        // both clobbers the real content (nulling BaseCRS/PersistableReference/Wgs84Coordinates/…)
+        // and churns the version history, stamping the ingesting user as the modifier. So we only
+        // create reference-data records that are MISSING; existing ones are left untouched.
+        // (Fail-open: if the existence check errors, we still PUT so genuine creates are not lost.)
+        let skippedExisting = 0;
+        const pushRecords: unknown[] = [];
+        {
+            const SKIP_CHECK_CONCURRENCY = 8;
+            const checks: Array<{ rec: unknown; skip: boolean }> = uniqueRecords.map(rec => ({ rec, skip: false }));
+            for (let i = 0; i < checks.length; i += SKIP_CHECK_CONCURRENCY) {
+                const slice = checks.slice(i, i + SKIP_CHECK_CONCURRENCY);
+                await Promise.all(slice.map(async entry => {
+                    if (this.isReferenceDataRecord(entry.rec)) {
+                        entry.skip = await this.referenceDataExists(entry.rec, bearer, partitionStr);
+                    }
+                }));
+            }
+            for (const { rec, skip } of checks) {
+                if (skip) {
+                    skippedExisting += 1;
+                } else {
+                    pushRecords.push(rec);
+                }
+            }
+        }
+        if (skippedExisting > 0) {
+            logger.info(`[autoIngest] Skipped ${skippedExisting} existing reference-data catalog record(s) (not overwriting authoritative content)`);
+        }
+
+        for (let i = 0; i < pushRecords.length; i += STORAGE_BATCH_SIZE) {
+            const batch = pushRecords.slice(i, i + STORAGE_BATCH_SIZE);
             const res = await this.putRecords(batch, bearer, partitionStr);
             if (res.ok) {
                 const result = await res.json() as { recordCount?: number };
@@ -1824,13 +2057,52 @@ export default class EpcUploadAPI {
             );
         }
 
-        logger.info(`[autoIngest] Pushed ${totalPushed}/${uniqueRecords.length} records via Storage Service`);
+        logger.info(`[autoIngest] Pushed ${totalPushed}/${pushRecords.length} records via Storage Service`);
         return {
             status: failures.length > 0 ? "partial" : "completed",
             mode: "records",
             recordCount: totalPushed,
+            ...(skippedExisting > 0 ? { skippedExisting } : {}),
             ...(failures.length > 0 ? { failedCount: failures.length, failures: failures.slice(0, 20) } : {})
         };
+    }
+
+    /** True when the record is an OSDU reference-data catalog record. */
+    private isReferenceDataRecord(rec: unknown): boolean {
+        const kind = (rec as { kind?: unknown })?.kind;
+        return typeof kind === "string" && kind.includes("reference-data--");
+    }
+
+    /**
+     * Return true when the reference-data record already exists in Storage, so it must
+     * NOT be overwritten by the manifest's synthesized stub. Returns false when the record
+     * is missing (404) or the check cannot be made (fail-open so genuine creates still PUT).
+     */
+    private async referenceDataExists(
+        rec: unknown,
+        bearer: string | undefined,
+        partition: string
+    ): Promise<boolean> {
+        const id = (rec as { id?: unknown })?.id;
+        if (typeof id !== "string" || id.length === 0) {
+            return false;
+        }
+        try {
+            const res = await safeFetch(
+                `${osduUrl}/api/storage/v2/records/${encodeURIComponent(id)}`,
+                {
+                    method: "GET",
+                    headers: {
+                        "Authorization": `Bearer ${bearer}`,
+                        "data-partition-id": partition
+                    }
+                }
+            );
+            // 200 → exists (skip); 404 → missing (create); anything else → fail-open (PUT).
+            return res.ok;
+        } catch {
+            return false;
+        }
     }
 
     /** PUT a batch of records to the OSDU Storage Service. */
@@ -1840,7 +2112,7 @@ export default class EpcUploadAPI {
         partition: string
     ): Promise<Response> {
         const body = JSON.stringify(batch, bigIntToString);
-        return fetch(`${osduUrl}/api/storage/v2/records`, {
+        return safeFetch(`${osduUrl}/api/storage/v2/records`, {
             method: "PUT",
             headers: {
                 "Content-Type": "application/json",
@@ -1864,7 +2136,7 @@ export default class EpcUploadAPI {
             }
         }, bigIntToString);
 
-        const res = await fetch(
+        const res = await safeFetch(
             `${osduUrl}/api/workflow/v1/workflow/Osdu_ingest/workflowRun`,
             {
                 method: "POST",

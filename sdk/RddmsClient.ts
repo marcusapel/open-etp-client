@@ -87,9 +87,52 @@ export interface DataspaceInput {
 }
 
 export interface ManifestInput {
-    dataspaceId: string;
+    /** URIs of resources or dataspaces to generate a manifest for. */
+    uris: string[];
+    /** Optional filter restricting non-property types when indexing whole dataspaces (accepts * and ? wildcards). */
     typePatterns?: string[];
+    /** Property inclusion, independent of typePatterns. "all" (default), "canonical", or "none". */
+    propertyFilter?: "canonical" | "none" | "all";
+    /** Type patterns (accepts * and ?) that hard-exclude matching types before inclusion rules (CRS always kept). */
+    excludePatterns?: string[];
+    /** If true (default), missing references are added as entries; else collected into an error list. */
     createMissingReferences?: boolean;
+    /** When true, read bulk arrays to compute spatial bounding boxes / active cell counts. Default false. */
+    includeArrayData?: boolean;
+    /** OSDU tags to apply. */
+    tags?: Record<string, string>;
+    /** Technical Assurance information. */
+    technicalAssurances?: unknown[];
+    /**
+     * When true, build asynchronously: returns `202` with a `jobId` immediately
+     * (not bound by the ~60s ingress timeout). Poll `manifest.job(jobId)` for
+     * status and the completed manifest. Default false (synchronous).
+     */
+    async?: boolean;
+    /**
+     * When true (default), run the schema-compatibility pass that remaps each
+     * record's kind to one registered in the target OSDU schema service
+     * (maximizes ingestibility). When false, skip it entirely for a faster,
+     * M26-style build with no per-kind schema-service round-trips (records keep
+     * their original kind, which the target OSDU may not have registered).
+     */
+    schemaCompat?: boolean;
+}
+
+/** `202 Accepted` payload returned by `manifest.build` when `async: true`. */
+export interface ManifestJobAccepted {
+    jobId: string;
+    status: string;
+    statusUrl: string;
+}
+
+/** Status payload returned by `manifest.job(jobId)`. */
+export interface ManifestJobStatus {
+    jobId: string;
+    status: "running" | "completed" | "failed" | string;
+    manifest?: unknown;
+    diagnostics?: unknown;
+    error?: string;
 }
 
 export interface FindResourcesInput {
@@ -200,6 +243,27 @@ function qs(params: Record<string, unknown>): string {
     return parts.length ? `?${parts.join("&")}` : "";
 }
 
+/**
+ * SSRF guard: validate that a fully-constructed request URL is a well-formed
+ * http/https URL before it is handed to `fetch`. The base URL is supplied by
+ * the SDK consumer, but validating here keeps user-controlled values from
+ * reaching the HTTP client as, e.g., `file:` or `gopher:` scheme requests.
+ */
+function assertHttpUrl(url: string): string {
+    let parsed: URL;
+    try {
+        parsed = new URL(url);
+    } catch {
+        throw new Error(`RDDMS client: malformed request URL: ${url}`);
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        throw new Error(
+            `RDDMS client: unsupported URL scheme '${parsed.protocol}' (only http/https allowed)`,
+        );
+    }
+    return parsed.toString();
+}
+
 // ---------------------------------------------------------------------------
 // SDK Client
 // ---------------------------------------------------------------------------
@@ -212,6 +276,8 @@ export class RddmsClient {
 
     constructor(opts: RddmsClientOptions) {
         this.base = opts.baseUrl.replace(/\/+$/, "");
+        // Fail fast on a malformed or non-http(s) base URL (SSRF guard).
+        assertHttpUrl(`${this.base}/`);
         this.partitionId = opts.partitionId ?? "opendes";
         this.token = opts.token;
         this.extraHeaders = opts.headers ?? {};
@@ -222,7 +288,7 @@ export class RddmsClient {
     private async headers(): Promise<Record<string, string>> {
         if (!this.token) {
             // Auto-fetch dev token
-            const res = await fetch(`${this.base}/auth/token`, {
+            const res = await fetch(assertHttpUrl(`${this.base}/auth/token`), {
                 headers: { "data-partition-id": this.partitionId },
             });
             if (res.ok) {
@@ -240,7 +306,7 @@ export class RddmsClient {
     private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
         const h = await this.headers();
         if (body !== undefined) h["Content-Type"] = "application/json";
-        const res = await fetch(`${this.base}${path}`, {
+        const res = await fetch(assertHttpUrl(`${this.base}${path}`), {
             method,
             headers: h,
             body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -262,7 +328,7 @@ export class RddmsClient {
     /** Multipart POST (e.g. EPC upload). Lets fetch set the boundary. */
     private async upload<T>(path: string, form: FormData): Promise<T> {
         const h = await this.headers();
-        const res = await fetch(`${this.base}${path}`, { method: "POST", headers: h, body: form });
+        const res = await fetch(assertHttpUrl(`${this.base}${path}`), { method: "POST", headers: h, body: form });
         if (!res.ok) {
             const text = await res.text();
             throw new Error(`RDDMS POST ${path} \u2192 ${res.status}: ${text}`);
@@ -413,9 +479,18 @@ export class RddmsClient {
     // ── Manifest ────────────────────────────────────────────────────────────
 
     readonly manifest = {
-        /** Build OSDU manifest from a dataspace */
+        /**
+         * Build an OSDU manifest from a dataspace / resource URIs.
+         *
+         * Synchronous (default): resolves to the manifest object.
+         * Async (`input.async === true`): resolves to a {@link ManifestJobAccepted}
+         * (`202`); poll {@link RddmsClient.manifest.job} until `completed`.
+         */
         build: (input: ManifestInput) =>
             this.post<unknown>("/manifests/build", input),
+        /** Poll the status/result of an async manifest build started with `async: true`. */
+        job: (jobId: string) =>
+            this.get<ManifestJobStatus>(`/manifests/jobs/${enc(jobId)}`),
     };
 
     // ── PWLS (curve / property catalogue) ────────────────────────────────
