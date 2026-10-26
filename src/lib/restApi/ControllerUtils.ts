@@ -350,20 +350,22 @@ const poolKey = (
   jwt: string,
   dataPartitionId?: string,
   options?: IOptions,
-  basicUserInfo?: string
+  basicUserInfo?: string,
+  targetUrl: string = etpServerUrl
 ): string =>
-  `${dataPartitionId ?? ""}\u0000${JSON.stringify(options ?? null)}\u0000${basicUserInfo ?? ""}\u0000${jwt}`;
+  `${targetUrl}\u0000${dataPartitionId ?? ""}\u0000${JSON.stringify(options ?? null)}\u0000${basicUserInfo ?? ""}\u0000${jwt}`;
 
 /** Open a brand-new authenticated ETP session (shared by pool + no-pool path). */
 const openNewClient = async (
   jwt: string,
   dataPartitionId?: string,
   options?: IOptions,
-  basicUserInfo?: string
+  basicUserInfo?: string,
+  targetUrl: string = etpServerUrl
 ): Promise<ResqmlClient> => {
   const c = new ResqmlClient(options);
   await c
-    .openSession(etpServerUrl, jwt, dataPartitionId, basicUserInfo ?? userInfo)
+    .openSession(targetUrl, jwt, dataPartitionId, basicUserInfo ?? userInfo)
     .catch(err => {
       // EtpError comes from a ProtocolException sent back by the ETP server
       // (errorFromProtocolException) - its message is an application-level,
@@ -433,12 +435,13 @@ export const acquirePooledClient = async (
   jwt: string,
   dataPartitionId?: string,
   options?: IOptions,
-  basicUserInfo?: string
+  basicUserInfo?: string,
+  targetUrl: string = etpServerUrl
 ): Promise<ResqmlClient> => {
   if (!POOL_ENABLED) {
-    return openNewClient(jwt, dataPartitionId, options, basicUserInfo);
+    return openNewClient(jwt, dataPartitionId, options, basicUserInfo, targetUrl);
   }
-  const key = poolKey(jwt, dataPartitionId, options, basicUserInfo);
+  const key = poolKey(jwt, dataPartitionId, options, basicUserInfo, targetUrl);
   const list = idleSessions.get(key);
   // Reuse loop: pop candidates synchronously (atomic on the event loop) and
   // hand out the first healthy one; discard any that are dead / expired / busy.
@@ -455,7 +458,7 @@ export const acquirePooledClient = async (
     return leaseWrapper(entry);
   }
   // Cache miss - open a fresh session and wrap it so release re-pools it.
-  const client = await openNewClient(jwt, dataPartitionId, options, basicUserInfo);
+  const client = await openNewClient(jwt, dataPartitionId, options, basicUserInfo, targetUrl);
   const entry: PooledSession = {
     client,
     key,
@@ -1134,7 +1137,8 @@ export const createSession = async (
   dataPartitionId?: string,
   options?: IOptions,
   transactionId?: string,
-  userInfoArg?: string
+  userInfoArg?: string,
+  targetUrl?: string
 ) => {
   const callerUserInfo = userInfoArg ?? userInfo;
   if (transactionId) {
@@ -1178,7 +1182,17 @@ export const createSession = async (
     // closes it when pooling is disabled / the session is unhealthy), so the
     // 44 existing "createSession(...) ... closeSession()" call sites need no
     // changes and transparently reuse warm sessions.
-    return acquirePooledClient(jwt, dataPartitionId, options, callerUserInfo);
+    //
+    // `targetUrl` lets read-only callers (array stats/reduce/where/where-multi)
+    // route to a dedicated compute endpoint; it is only honoured on this
+    // non-transaction path, so any write transaction always binds to the store.
+    return acquirePooledClient(
+      jwt,
+      dataPartitionId,
+      options,
+      callerUserInfo,
+      targetUrl
+    );
   }
 };
 

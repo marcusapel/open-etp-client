@@ -112,6 +112,8 @@ import {
   webSocketSessionTerminatedSchema
 } from "../ControllerUtils";
 
+import { etpComputeUrl } from "../../common/config";
+
 import { uriPattern, versionQueryParam } from "./Resource.controller";
 
 import { EtpUri } from "../../common/EtpUri";
@@ -1181,7 +1183,9 @@ export default class DataArrayReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        undefined,
+        etpComputeUrl
       );
       const stats = await c.getDataArrayStats(
         uri,
@@ -1314,7 +1318,9 @@ export default class DataArrayReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        undefined,
+        etpComputeUrl
       );
       const reduced = await c.getDataArrayReduce(
         uri,
@@ -1391,7 +1397,9 @@ export default class DataArrayReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        undefined,
+        etpComputeUrl
       );
       const result = await c.getDataArrayWhere(uri, params.pathInResource, {
         lo,
@@ -1470,7 +1478,9 @@ export default class DataArrayReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        undefined,
+        etpComputeUrl
       );
       const result = await c.getDataArrayWhereMulti(resolved);
       if (!transactionId) {

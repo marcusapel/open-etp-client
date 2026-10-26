@@ -40,6 +40,26 @@ export const etpServerHost = process.env.RDMS_ETP_HOST as string;
 export const etpServerPort = process.env.RDMS_ETP_PORT as string;
 export const etpServerPath = (process.env.RDMS_ETP_PATH as string) || "";
 export const etpServerUrl = `${etpServerProtocol}://${etpServerHost}:${etpServerPort}${etpServerPath}/`;
+
+/**
+ * Dedicated compute-server endpoint. An open-etp-server started with
+ * RDMS_SERVER_ROLE=compute advertises/serves only the read-only DataArray
+ * surface (Core + DataArray; writes are rejected), so it can be scaled
+ * independently of the write/store tier. Read-only array-compute requests
+ * (stats / reduce / where / where-multi) are routed here when
+ * RDMS_ETP_COMPUTE_HOST and/or RDMS_ETP_COMPUTE_PORT are configured; otherwise
+ * the compute URL collapses to the normal store URL so single-server
+ * deployments are unaffected. The protocol/TLS/path are shared with the store
+ * endpoint; only host and port can differ.
+ */
+export const etpComputeHost =
+  (process.env.RDMS_ETP_COMPUTE_HOST as string) || etpServerHost;
+export const etpComputePort =
+  (process.env.RDMS_ETP_COMPUTE_PORT as string) || etpServerPort;
+export const etpComputeUrl = `${etpServerProtocol}://${etpComputeHost}:${etpComputePort}${etpServerPath}/`;
+/** True when a distinct compute endpoint is configured. */
+export const computeRoutingEnabled = etpComputeUrl !== etpServerUrl;
+
 export const etpJwt = (process.env.RDMS_JWT_SECRET as string) || undefined;
 
 /**
