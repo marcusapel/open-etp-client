@@ -186,3 +186,15 @@ cimpl-dev-backup-check-openapi-spec:
 cimpl-prod-check-openapi-spec:
   rules:
     - when: never
+
+# The cimpl-dev2 environment cluster is decommissioned (DNS
+# api.cimpl-dev2.5t85.p3.openshiftapps.com no longer resolves), so its deploy
+# and test jobs hard-fail every pipeline. Disable them and rely on the
+# cimpl-prod deploy + cimpl-prod-test path instead.
+cimpl-dev2-deploy:
+  rules:
+    - when: never
+
+cimpl-dev2-test:
+  rules:
+    - when: never
