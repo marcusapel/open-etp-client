@@ -85,6 +85,7 @@ import {
   errorMessageSchema,
   extractDataPartitionId,
   extractToken,
+  extractUserInfo,
   getSchemasForType,
   httpErrorFromEtpError,
   partitionPattern,
@@ -609,7 +610,8 @@ export default class DataArrayReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       const d = await c.getDataArrayMetadata(uri, params.pathInResource);
       if (!transactionId) {
@@ -683,7 +685,8 @@ export default class DataArrayReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       const metadata = await c.getDataArrayMetadata(uri, params.pathInResource);
       if (!metadata) {

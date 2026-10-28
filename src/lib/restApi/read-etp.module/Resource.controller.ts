@@ -80,6 +80,7 @@ import {
   errorMessageSchema,
   extractDataPartitionId,
   extractToken,
+  extractUserInfo,
   findResources,
   getSchemasForType,
   graphResources,
@@ -1294,7 +1295,8 @@ export default class ResourcesReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       logger.info("Session created successfully.");
       logger.info("Fetching dataspace types...");
@@ -1389,7 +1391,8 @@ export default class ResourcesReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       logger.info("Session created successfully.");
       const wantGraph = edges || output !== undefined;
@@ -1557,7 +1560,8 @@ export default class ResourcesReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       logger.info("Session created successfully.");
       logger.info("Fetching resource graph...");
@@ -1664,7 +1668,8 @@ export default class ResourcesReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       logger.info("Session created successfully.");
       logger.info("Fetching resources by type...");
@@ -1756,7 +1761,8 @@ export default class ResourcesReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       logger.info("Session created successfully.");
       logger.info("Fetching object graph...");
@@ -1862,7 +1868,8 @@ export default class ResourcesReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       logger.info("Session created successfully.");
       logger.info(edges ? "Fetching target graph..." : "Fetching targets...");
@@ -1998,7 +2005,8 @@ export default class ResourcesReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       logger.info("Session created successfully.");
       logger.info("Fetching target graph...");
@@ -2102,7 +2110,8 @@ export default class ResourcesReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       logger.info("Session created successfully.");
       logger.info(edges ? "Fetching source graph..." : "Fetching sources...");
@@ -2236,7 +2245,8 @@ export default class ResourcesReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       logger.info("Session created successfully.");
       logger.info("Fetching source graph...");
@@ -2319,7 +2329,8 @@ export default class ResourcesReadAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
 
       const dataspaceUri = EtpUri.createDataSpaceUri(params.dataspaceId).uri;

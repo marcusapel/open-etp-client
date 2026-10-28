@@ -1204,7 +1204,8 @@ export default class EpcUploadAPI {
                 extractToken(request),
                 extractDataPartitionId(request),
                 undefined,
-                transactionId
+                transactionId,
+                extractUserInfo(request)
             );
             if (!c) {
                 throw new InternalServerErrorException({

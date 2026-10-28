@@ -26,6 +26,7 @@ import {
 import { EtpUri } from "../common/EtpUri";
 
 import { createHash } from "crypto";
+import { decode } from "jsonwebtoken";
 
 import express from "express";
 
@@ -104,27 +105,47 @@ const computeOwnerKey = (
   dataPartitionId?: string,
   basicUserInfo?: string
 ): string => {
-  // Prefer a stable principal (JWT `sub`/`oid`/`upn`) over the raw token so a
-  // legitimate caller is not locked out of their own transaction after a token
-  // refresh. Fall back to the Basic header, then the raw token.
-  let principal = basicUserInfo ?? "";
-  if (jwt) {
-    try {
-      const parts = jwt.split(".");
-      if (parts.length === 3) {
-        const payload = JSON.parse(
-          Buffer.from(parts[1], "base64url").toString("utf-8")
-        );
-        principal =
-          payload?.sub ?? payload?.oid ?? payload?.upn ?? (principal || jwt);
-      } else if (!principal) {
-        principal = jwt;
-      }
-    } catch {
-      principal = principal || jwt;
+  let principal: string[];
+  if (!jwt) {
+    if (!basicUserInfo?.trim()) {
+      throw new UnauthorizedException({
+        description: "Transaction requires caller credentials"
+      });
     }
+    principal = ["basic", basicUserInfo];
+  } else if (!jwt.trim()) {
+    throw new UnauthorizedException({
+      description: "Transaction requires caller credentials"
+    });
+  } else if (jwt.split(".").length !== 3) {
+    principal = ["opaque", jwt];
+  } else {
+    // Decoding is not authentication. Only compare this identity after the
+    // backend accepts OpenSession with the incoming credential.
+    const claims = decode(jwt);
+    if (
+      !claims ||
+      typeof claims === "string" ||
+      ["iss", "sub", "oid", "tid"].some(
+        name =>
+          claims[name] !== undefined &&
+          (typeof claims[name] !== "string" || !claims[name].trim())
+      ) ||
+      !claims.iss ||
+      (claims.oid !== undefined || claims.tid !== undefined
+        ? !claims.oid || !claims.tid
+        : !claims.sub)
+    ) {
+      throw new UnauthorizedException({
+        description: "Transaction requires valid issuer and principal claims"
+      });
+    }
+    principal =
+      claims.oid !== undefined
+        ? ["oid", claims.iss, claims.tid, claims.oid]
+        : ["sub", claims.iss, claims.sub!];
   }
-  const material = `${principal}|${dataPartitionId ?? ""}`;
+  const material = JSON.stringify([principal, dataPartitionId ?? ""]);
   return createHash("sha256").update(material).digest("hex");
 };
 
@@ -139,6 +160,7 @@ const etpClients = new Map<
     timeoutPeriod: number;
     dataspaceUri: string;
     ownerKey: string;
+    finalizing?: boolean;
     onDisconnect: (
       connection?: unknown,
       closeCode?: number,
@@ -266,21 +288,11 @@ export const drainTransactions = async (): Promise<void> => {
   logger.info(`Draining ${ids.length} active transaction(s)...`);
   await Promise.allSettled(
     ids.map(async id => {
-      const t = etpClients.get(id);
-      if (!t) return;
-      clearTimeout(t.timeoutId);
-      clearInterval(t.pingIntervalId);
       try {
-        if (t.client.isConnected()) {
-          await t.client.rollbackTransaction(
-            EtpUri.uuidStringToByteArray(id)
-          );
-          await t.client.closeSession();
-        }
+        await finalizeTransaction(id, "rollback");
       } catch (err) {
         logger.warn(`Failed to rollback transaction ${id} during shutdown`);
       }
-      etpClients.delete(id);
     })
   );
   logger.info("All transactions drained");
@@ -410,7 +422,7 @@ export interface ContextInput {
 export const extractToken = (request?: express.Request): string => {
   const authHeader = request?.headers?.authorization;
   userInfo = "";
-  if (!authHeader || authHeader.includes("Basic")) {
+  if (!authHeader || /^Basic /i.test(authHeader)) {
     userInfo = authHeader ? authHeader : "";
     return "";
   }
@@ -445,7 +457,7 @@ export const extractToken = (request?: express.Request): string => {
  */
 export const extractUserInfo = (request?: express.Request): string => {
   const authHeader = request?.headers?.authorization;
-  if (authHeader && authHeader.includes("Basic")) {
+  if (authHeader && /^Basic /i.test(authHeader)) {
     return authHeader;
   }
   return "";
@@ -810,7 +822,8 @@ export class FindInObjectParams extends FindInTypeParams {
 export const transactionIdQueryParam: ApiQueryOptions = {
   name: "transactionId",
   required: false,
-  description: "Identify current transaction",
+  description:
+    "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
   example: "1615d8d2-2a2d-482c-885e-14225b89e90c",
   schema: {
     type: "string",
@@ -861,24 +874,16 @@ export const createSession = async (
   transactionId?: string,
   userInfoArg?: string
 ) => {
-  const callerUserInfo = userInfoArg ?? userInfo;
+  const callerUserInfo = userInfoArg ?? (transactionId ? "" : userInfo);
   if (transactionId) {
-    throwIfTerminated(transactionId);
-    const c1 = etpClients.get(transactionId);
-    if (c1 === undefined) {
-      throw new EtpError(
-        `Transaction ${transactionId} does not exists`,
-        ErrorCode.ENOT_FOUND
-      );
-    }
-    // Bind the pooled transaction to the identity that created it: a caller
-    // who only knows the transactionId but is a different principal must not
-    // be able to reuse it (CWE-287).
-    const callerKey = computeOwnerKey(jwt, dataPartitionId, callerUserInfo);
-    if (c1.ownerKey && c1.ownerKey !== callerKey) {
-      throw new ForbiddenException({
-        description: `Transaction ${transactionId} does not belong to the caller`
-      });
+    const c1 = await authorizeTransaction(
+      transactionId,
+      jwt,
+      dataPartitionId,
+      callerUserInfo
+    );
+    if (activeTransaction(transactionId) !== c1) {
+      throw new EtpError("Transaction is no longer active", ErrorCode.ENOT_FOUND);
     }
     if (!c1.client.isConnected()) {
       cleanupTransaction(transactionId);
@@ -888,14 +893,15 @@ export const createSession = async (
       );
     }
     clearTimeout(c1.timeoutId);
-    etpClients.set(transactionId, {
-      ...c1,
-      timeoutId: setTimeout(() => {
-        if (etpClients.has(transactionId)) {
-          rollbackTransaction(transactionId);
-        }
-      }, c1.timeoutPeriod * 1000)
-    });
+    c1.timeoutId = setTimeout(() => {
+      if (etpClients.has(transactionId)) {
+        finalizeTransaction(transactionId, "rollback").catch(err =>
+          logger.warn("Transaction timeout rollback failed", {
+            err: sanitizeErrorForLog(err)
+          })
+        );
+      }
+    }, c1.timeoutPeriod * 1000);
     return c1.client;
   } else {
     const c = new ResqmlClient(options);
@@ -930,6 +936,65 @@ export const createSession = async (
   }
 };
 
+interface TransactionCaller {
+  jwt: string;
+  dataPartitionId?: string;
+  userInfo?: string;
+}
+
+const activeTransaction = (transactionId: string) => {
+  throwIfTerminated(transactionId);
+  const transaction = etpClients.get(transactionId);
+  if (!transaction) {
+    throw new EtpError(
+      `Transaction ${transactionId} does not exists`,
+      ErrorCode.ENOT_FOUND
+    );
+  }
+  if (transaction.finalizing) {
+    throw new EtpError(
+      "Transaction is being finalized",
+      ErrorCode.EINVALID_STATE
+    );
+  }
+  return transaction;
+};
+
+const authorizeTransaction = async (
+  transactionId: string,
+  jwt: string,
+  dataPartitionId?: string,
+  callerUserInfo = ""
+) => {
+  const original = activeTransaction(transactionId);
+  if (!jwt.trim() && !callerUserInfo.trim()) {
+    throw new UnauthorizedException({
+      description: "Transaction requires caller credentials"
+    });
+  }
+  const authenticationSession = await createSession(
+    jwt,
+    dataPartitionId,
+    undefined,
+    undefined,
+    callerUserInfo
+  );
+  await authenticationSession.closeSession();
+  const callerKey = computeOwnerKey(jwt, dataPartitionId, callerUserInfo);
+  if (original.ownerKey !== callerKey) {
+    throw new ForbiddenException({
+      description: `Transaction ${transactionId} does not belong to the caller`
+    });
+  }
+  // Timeout, disconnect, or another request can finalize while authentication
+  // is in flight. Never revive or operate on a stale pooled session.
+  const current = activeTransaction(transactionId);
+  if (current.client !== original.client) {
+    throw new EtpError("Transaction is no longer active", ErrorCode.ENOT_FOUND);
+  }
+  return current;
+};
+
 /**
  * Create and open a session associated with a transaction, and return the client
  *
@@ -950,7 +1015,7 @@ export const createTransaction = async (
   retries = 6,
   userInfoArg?: string
 ): Promise<string> => {
-  const callerUserInfo = userInfoArg ?? userInfo;
+  const callerUserInfo = userInfoArg ?? "";
   const ownerKey = computeOwnerKey(jwt, dataPartitionId, callerUserInfo);
   const c = new ResqmlClient(options);
   return c
@@ -1005,7 +1070,11 @@ export const createTransaction = async (
         client: c,
         timeoutId: setTimeout(() => {
           if (etpClients.has(idString)) {
-            rollbackTransaction(idString);
+            finalizeTransaction(idString, "rollback").catch(err =>
+              logger.warn("Transaction timeout rollback failed", {
+                err: sanitizeErrorForLog(err)
+              })
+            );
           }
         }, timeoutPeriod * 1000),
         pingIntervalId,
@@ -1051,16 +1120,22 @@ export const createTransaction = async (
  */
 const finalizeTransaction = async (
   transactionId: string,
-  op: "commit" | "rollback"
+  op: "commit" | "rollback",
+  caller?: TransactionCaller
 ): Promise<boolean> => {
-  throwIfTerminated(transactionId);
-  const t = etpClients.get(transactionId);
-  if (t === undefined) {
-    throw new EtpError(
-      `Transaction ${transactionId} does not exists`,
-      ErrorCode.ENOT_FOUND
-    );
+  const t = caller
+    ? await authorizeTransaction(
+        transactionId,
+        caller.jwt,
+        caller.dataPartitionId,
+        caller.userInfo
+      )
+    : activeTransaction(transactionId);
+  // Recheck after await: another finalizer may have resumed first.
+  if (activeTransaction(transactionId) !== t) {
+    throw new EtpError("Transaction is no longer active", ErrorCode.ENOT_FOUND);
   }
+  t.finalizing = true;
   clearTimeout(t.timeoutId);
   clearInterval(t.pingIntervalId);
   if (!t.client.isConnected()) {
@@ -1158,8 +1233,17 @@ const finalizeTransaction = async (
  * @param {string} transactionId Transaction identifier
  * @returns
  */
-export const commitTransaction = (transactionId: string): Promise<boolean> =>
-  finalizeTransaction(transactionId, "commit");
+export const commitTransaction = (
+  transactionId: string,
+  jwt: string,
+  dataPartitionId?: string,
+  callerUserInfo?: string
+): Promise<boolean> =>
+  finalizeTransaction(transactionId, "commit", {
+    jwt,
+    dataPartitionId,
+    userInfo: callerUserInfo
+  });
 
 /**
  * Rollback the transaction
@@ -1167,8 +1251,17 @@ export const commitTransaction = (transactionId: string): Promise<boolean> =>
  * @param {string} transactionId Transaction identifier
  * @returns
  */
-export const rollbackTransaction = (transactionId: string): Promise<boolean> =>
-  finalizeTransaction(transactionId, "rollback");
+export const rollbackTransaction = (
+  transactionId: string,
+  jwt: string,
+  dataPartitionId?: string,
+  callerUserInfo?: string
+): Promise<boolean> =>
+  finalizeTransaction(transactionId, "rollback", {
+    jwt,
+    dataPartitionId,
+    userInfo: callerUserInfo
+  });
 
 /**
  * Validate that a transaction belongs to the given dataspace.

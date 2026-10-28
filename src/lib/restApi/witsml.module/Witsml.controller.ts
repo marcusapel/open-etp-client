@@ -76,6 +76,7 @@ import {
   errorMessageSchema,
   extractDataPartitionId,
   extractToken,
+  extractUserInfo,
   httpErrorFromEtpError,
   patternString,
   sliceArray,
@@ -839,7 +840,8 @@ export default class WitsmlController {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
 
       // Start a transaction for PutDataObjects + arrays (required by ETP server)
