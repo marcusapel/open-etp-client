@@ -135,7 +135,7 @@ semantic relationship kind of the link, with the **source holding the DOR**
 This lets downstream consumers (e.g. the ORES `geologicalGraph` query) read the
 native relationship semantics instead of re-deriving them locally — they
 auto-upgrade from inferred to server-reported roles once the server populates
-the DOR `path` (tracked on open-etp-server #228 / MR !563).
+the DOR `path` (tracked on open-etp-server #228 / MR !583).
 
 ```graphql
 query {
@@ -517,6 +517,16 @@ primitive in the stack.
   seismic-lane accessor remain follow-ups — see `ToDo`.)
 - **Back-compat** — the marker is opaque to servers without the extension, so a
   mixed fleet degrades gracefully to the client-side reduction.
+- **Capability advertisement (M27-server guard)** — a compute-capable store now
+  advertises a `supportedArrayExtensions` endpoint capability (comma list:
+  `stats,histogram,reduce,where,where-multi,arith`) in its `ServerCapabilities`
+  and per-session `OpenSession` response. An **un-updated M27 store** omits the
+  key, so a caller can detect a non-compute build *up front* at session
+  negotiation and route the request to a compute-capable server — instead of only
+  discovering it per-request through the `null` fallback above. The key's
+  **presence** is the signal (its value is an advisory extension list); omission
+  is treated as "not compute-capable". This guard covers every compute operation
+  below (`reduce` / `where` / `where-multi` / `arith`), not just `stats`.
 
 ### Array reduce & where (targeting maps & aim points)
 
@@ -813,7 +823,7 @@ hand. `npm run build` runs this step automatically.
 
 > Server-side companion: the reidentify/clone round-trip failure (`ETP-8 … vector::reserve`) on
 > large dataspaces is fixed in **open-etp-server** (partial-final-batch clamp `1115d82`,
-> `typ_id` array-escape `f1461fe`) — see [open-etp-server !567](https://community.opengroup.org/osdu/platform/domain-data-mgmt-services/reservoir/open-etp-server/-/merge_requests/567)
+> `typ_id` array-escape `f1461fe`) — see [open-etp-server !586](https://community.opengroup.org/osdu/platform/domain-data-mgmt-services/reservoir/open-etp-server/-/merge_requests/586)
 > and the server M28 release notes.
 
 ## Not yet included
