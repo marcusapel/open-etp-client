@@ -46,6 +46,14 @@ export class ETPCore extends EventEmitter {
   public multipartMessageTimeoutPeriod = 1000; // Maximum wait between messages
   public messageQueueDepth = 100; // Maximum number of waiting message supported by server
   public enableCertificationTracing: boolean = false;
+  // Tri-state: undefined = capability not yet negotiated (no OpenSession seen),
+  // true = server advertised the `supportedArrayExtensions` endpoint capability
+  // (array-compute build), false = an OpenSession was received WITHOUT the key
+  // (an un-updated M27 store). Array-compute routes guard on the explicit
+  // `false` so compute is never sent to a known non-compute server.
+  public serverSupportsArrayExtensions?: boolean;
+  // Advisory comma-separated extension list from the advertisement, when present.
+  public serverArrayExtensions?: string;
   protected binary = true;
   protected connection: w3cwebsocket | null = null;
   protected handlers: BaseHandler[] = [];

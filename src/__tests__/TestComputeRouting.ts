@@ -22,6 +22,9 @@
 
 import "jest";
 
+import ArrayCustomer from "../lib/protocols/ArrayCustomer";
+import { ETPCore } from "../lib/common/ETPCore";
+
 // Env vars required by common/config (it throws if any are unset) plus the
 // optional compute-endpoint vars this suite exercises.
 const BASE_ENV: Record<string, string> = {
@@ -106,3 +109,60 @@ describe("compute edge-routing config", () => {
     expect(cfg.etpServerUrl).toBe("ws://store-host:9004/etp/");
   });
 });
+
+// ---------------------------------------------------------------------------
+// Capability guard: when an OpenSession positively showed the store does NOT
+// advertise `supportedArrayExtensions` (serverSupportsArrayExtensions === false,
+// an un-updated M27 store), the array-compute customer refuses to send any
+// stats / reduce / where / where-multi request up front and returns null,
+// instead of round-tripping a GetDataArrayMetadata that the store can't fold.
+// An `undefined` capability (never negotiated, e.g. a mock session) MUST NOT be
+// guarded so existing per-request fallback behaviour is preserved.
+// ---------------------------------------------------------------------------
+describe("array-compute capability guard", () => {
+  const ARRAY_ID = {
+    uri: "eml:///dataspace('d')/resqml22.ContinuousProperty(p)",
+    pathInResource: "/RESQML/p/values"
+  } as any;
+
+  const makeSession = (
+    cap: boolean | undefined
+  ): { session: ETPCore; send: jest.Mock } => {
+    const send = jest.fn().mockReturnValue(BigInt(1));
+    const session = {
+      responseTimeoutPeriod: 0,
+      serverSupportsArrayExtensions: cap,
+      createFinalMessageHeader: jest.fn().mockReturnValue({}),
+      send
+    } as unknown as ETPCore;
+    return { session, send };
+  };
+
+  test("known non-compute store short-circuits every op to null", async () => {
+    const { session, send } = makeSession(false);
+    const customer = new ArrayCustomer(session);
+
+    await expect(customer.stats(ARRAY_ID)).resolves.toBeNull();
+    await expect(customer.reduce(ARRAY_ID, "mean")).resolves.toBeNull();
+    await expect(
+      customer.where(ARRAY_ID, { lo: 0, hi: 1 })
+    ).resolves.toBeNull();
+    await expect(
+      customer.whereMulti([{ dataArrayId: ARRAY_ID, range: { lo: 0, hi: 1 } }])
+    ).resolves.toBeNull();
+
+    // Nothing was ever put on the wire.
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  test("un-negotiated capability does NOT short-circuit (still sends)", () => {
+    const { session, send } = makeSession(undefined);
+    const customer = new ArrayCustomer(session);
+
+    // The method's synchronous prelude runs up to the first await (the request
+    // is sent) before suspending on waitForRequest; swallow the pending promise.
+    customer.stats(ARRAY_ID).catch(() => undefined);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+

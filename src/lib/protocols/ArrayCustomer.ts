@@ -1160,11 +1160,25 @@ export default class ArrayCustomer extends BaseHandler {
    *   `range` (the histogram shares the range domain). Ignored when <= 0 or when
    *   no range is supplied.
    */
+  /**
+   * True when the server positively advertised its endpoint capabilities WITHOUT
+   * `supportedArrayExtensions` -- a known un-updated M27 store that cannot run the
+   * array-compute reductions. An `undefined` capability (never negotiated, e.g. a
+   * unit test with a mocked session) is NOT treated as a guard hit, so existing
+   * behaviour and the per-request null fallback are preserved.
+   */
+  private serverLacksArrayCompute(): boolean {
+    return this.sessionManager.serverSupportsArrayExtensions === false;
+  }
+
   public async stats(
     dataArrayId: Energistics.Etp.v12.Datatypes.DataArrayTypes.DataArrayIdentifier,
     range?: { lo: number; hi: number },
     histogramBins?: number
   ): Promise<IArrayStatsSummary | null> {
+    if (this.serverLacksArrayCompute()) {
+      return null;
+    }
     const wantHist =
       range !== undefined &&
       histogramBins !== undefined &&
@@ -1235,6 +1249,9 @@ export default class ArrayCustomer extends BaseHandler {
       cellDz?: number;
     }
   ): Promise<IArrayReduceResult | null> {
+    if (this.serverLacksArrayCompute()) {
+      return null;
+    }
     let cid = `${REDUCE_CID}|${op}`;
     const hasK = opts?.kRange !== undefined;
     const hasRange = opts?.range !== undefined;
@@ -1316,6 +1333,10 @@ export default class ArrayCustomer extends BaseHandler {
       return this.whereMulti([{ dataArrayId, range }, ...andAlso]);
     }
 
+    if (this.serverLacksArrayCompute()) {
+      return null;
+    }
+
     const cid = `${WHERE_CID}|${range.lo}|${range.hi}`;
 
     this.logTrace(
@@ -1367,6 +1388,10 @@ export default class ArrayCustomer extends BaseHandler {
     }[]
   ): Promise<IArrayMultiWhereResult | null> {
     if (predicates.length === 0) {
+      return null;
+    }
+
+    if (this.serverLacksArrayCompute()) {
       return null;
     }
 
