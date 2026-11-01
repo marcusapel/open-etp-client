@@ -45,6 +45,7 @@ function histCustomData(): Map<string, any> {
     cd.set("stats.p10", dvDouble(2.5));
     cd.set("stats.p50", dvDouble(5));
     cd.set("stats.p90", dvDouble(9));
+    cd.set("compute.schema", dvLong(1));
     return cd;
 }
 
@@ -66,6 +67,8 @@ describe("parseArrayStats histogram + percentiles", () => {
         expect(s!.p90).toBe(9);
         // The bin counts sum to the finite value count.
         expect(s!.histogram!.reduce((a, b) => a + b, 0)).toBe(8);
+        // Compute wire-contract version is surfaced to callers.
+        expect(s!.schema).toBe(1);
     });
 
     it("reports under/overflow tails when the domain is narrower than the data", () => {
@@ -102,6 +105,8 @@ describe("parseArrayStats histogram + percentiles", () => {
         const s = parseArrayStats({ customData: cd } as any);
         expect(s!.histogram).toBeUndefined();
         expect(s!.p50).toBeUndefined();
+        // An older server that predates versioning leaves schema undefined.
+        expect(s!.schema).toBeUndefined();
     });
 
     it("returns null when the store produced no stats at all", () => {

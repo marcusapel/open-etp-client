@@ -120,6 +120,13 @@ export interface IArrayStatsSummary {
   p10?: number;
   p50?: number;
   p90?: number;
+  /**
+   * Compute wire-contract schema version stamped by the server
+   * (`compute.schema`). Undefined for older servers that predate versioning;
+   * a known version lets callers branch on future breaking marker/result
+   * changes without guessing.
+   */
+  schema?: number;
 }
 
 /** Correlation-id marker recognised by the server's stats extension. */
@@ -146,6 +153,8 @@ export interface IArrayReduceResult {
   columns: number;
   /** row-major `[nj, ni]` column map; empty columns are NaN (min/max/mean) or 0 (sum/count/net). */
   map: number[];
+  /** compute wire-contract schema version (`compute.schema`); undefined on older servers. */
+  schema?: number;
 }
 
 /**
@@ -171,6 +180,8 @@ export interface IArrayWhereResult {
   ci?: number;
   cj?: number;
   ck?: number;
+  /** compute wire-contract schema version (`compute.schema`); undefined on older servers. */
+  schema?: number;
 }
 
 /**
@@ -220,6 +231,8 @@ export interface IArrayMultiWhereResult {
   bci?: number;
   bcj?: number;
   bck?: number;
+  /** compute wire-contract schema version (`compute.schema`); undefined on older servers. */
+  schema?: number;
 }
 
 /** Extract a numeric scalar from an ETP {@link DataValue} union, if present. */
@@ -345,6 +358,10 @@ export function parseArrayStats(
     summary.p50 = dataValueToNumber(cd.get("stats.p50"));
     summary.p90 = dataValueToNumber(cd.get("stats.p90"));
   }
+  const schema = dataValueToNumber(cd.get("compute.schema"));
+  if (schema !== undefined) {
+    summary.schema = schema;
+  }
   return summary;
 }
 
@@ -375,7 +392,8 @@ export function parseArrayReduce(
     ni: dataValueToNumber(cd.get("reduce.ni")) ?? 0,
     nj: dataValueToNumber(cd.get("reduce.nj")) ?? 0,
     columns: dataValueToNumber(cd.get("reduce.columns")) ?? 0,
-    map
+    map,
+    schema: dataValueToNumber(cd.get("compute.schema"))
   };
 }
 
@@ -413,6 +431,10 @@ export function parseArrayWhere(
     result.ci = dataValueToNumber(cd.get("where.ci"));
     result.cj = dataValueToNumber(cd.get("where.cj"));
     result.ck = dataValueToNumber(cd.get("where.ck"));
+  }
+  const whereSchema = dataValueToNumber(cd.get("compute.schema"));
+  if (whereSchema !== undefined) {
+    result.schema = whereSchema;
   }
   return result;
 }
@@ -463,6 +485,10 @@ export function parseArrayMultiWhere(
     result.bci = dataValueToNumber(cd.get("where.bci"));
     result.bcj = dataValueToNumber(cd.get("where.bcj"));
     result.bck = dataValueToNumber(cd.get("where.bck"));
+  }
+  const multiSchema = dataValueToNumber(cd.get("compute.schema"));
+  if (multiSchema !== undefined) {
+    result.schema = multiSchema;
   }
   return result;
 }
