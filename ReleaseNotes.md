@@ -1,8 +1,7 @@
 # Release Notes: Reservoir DDMS Client - M28
 
 Delta over **M27 (= `main`)**. This milestone adds ETP **DiscoveryQuery (13)**,
-**GrowingObject (6)** and **ChannelSubscribe (21)** query support on top of the
-M27 REST gateway.
+**GrowingObject (6)** and **ChannelSubscribe (21)** query support on top of the M27 REST gateway.
 
 Everything already shipped in M27 - the `RddmsClient` SDK, OSDU manifest builder,
 WITSML store/query, EPC upload, the in-process RESQML validator, the
@@ -230,6 +229,153 @@ This is the GraphQL half of the same server-side array compute surfaced over ETP
 (`DataArrayCustomer`), the SDK (`ResqmlClient.getDataArray{Stats,Reduce,Where,
 WhereMulti}`) and REST (`…/arrays/{path}/{stats,reduce,where}`,
 `…/arrays/where-multi`); pick whichever surface fits the caller.
+
+## Graph query surface — three query verbs over one RESQML graph
+
+M28 completes a **graph query trio** so you can ask the *same* dataspace graph
+three complementary ways, each grouped as adjacent Swagger tags right after the
+**Query** section:
+
+| Tag       | Route       | Model     | Best for                                             |
+| --------- | ----------- | --------- | ---------------------------------------------------- |
+| GraphQL   | `POST /graphql` | records   | **Retrieval** — fetch objects/fields by shape        |
+| Cypher    | `POST /cypher`  | traversal | **Connectivity** — "what is connected to what?"      |
+| SPARQL    | `POST /sparql`  | RDF/triples | **Linked data** — query the published RDF directly |
+
+All three are **read-only**, evaluate against a **pre-fetched** in-memory graph
+(no extra ETP round-trips during evaluation) and share the `MAX_GRAPH_HOPS = 10`
+traversal cap. GraphQL is Apollo-served (not a NestJS controller) so it is
+injected into the OpenAPI document for documentation parity.
+
+### `POST /cypher` — read-only openCypher traversal
+
+Nodes are RESQML resources; relationships are `DataObjectReference` edges whose
+**role** is inferred from the RESQML tier chain. Labels match the data-object
+type by substring (`Grid`, `Interpretation`) or fully-qualified
+(`resqml20.obj_IjkGridRepresentation`).
+
+- **Supported:** `MATCH … [WHERE …] RETURN … [ORDER BY] [SKIP n] [LIMIT n]`,
+  directed/undirected and variable-length `*min..max` paths, `AND/OR/NOT`,
+  string predicates, `DISTINCT`, `AS` aliases, `$params`.
+- **Rejected (HTTP 400):** writes (`CREATE/MERGE/SET/DELETE`), `WITH`,
+  `UNWIND`, `CALL`, `OPTIONAL MATCH`.
+
+**Request body** — `{ dataspaceUri, query, parameters? }`. **Result** —
+`{ columns, data[], stats }`; node variables expand to
+`{ uri, id, name, type, sourceCount, targetCount }`, path variables to
+`{ length, nodes[] }`, and `var.prop` projections to scalars.
+
+```http
+POST /cypher
+{
+  "dataspaceUri": "eml:///dataspace('demo/drogon')",
+  "query": "MATCH p = (g {id: $gridId})-[*1..5]-(x) RETURN p",
+  "parameters": { "gridId": "0c8a1e2f-3b7d-4e56-9a81-2f6c4b0d9e73" }
+}
+```
+
+### `POST /sparql` — read-only SPARQL 1.1 over the published RDF
+
+SPARQL is the **query verb over the RDF noun**: it evaluates against exactly the
+triples the `/rdf/*` endpoints emit, via a shared `graphToTriples` projector, so
+a SPARQL query sees the same linked data the service already serves.
+
+**Vocabulary** (identical to the `/rdf/*` emission):
+
+| Triple                              | Meaning                                              |
+| ----------------------------------- | ---------------------------------------------------- |
+| subject                             | the ETP URI of the object                            |
+| `rdf:type` → `rddmst:<family><ver>.<Type>` | RESQML class, e.g. `rddmst:resqml20.IjkGridRepresentation` (falls back to `rddms:Resource`) |
+| `rdfs:label`                        | object name                                          |
+| `rddms:uuid`, `rddms:dataspace`, `rddms:objectVersion`, `rddms:activeStatus` | identity / state |
+| `rddms:sourceCount` / `rddms:targetCount` (`xsd:integer`) | relationship degree             |
+| `dcterms:created` / `dcterms:modified` (`xsd:dateTime`) | store timestamps                   |
+| `rddms:references`                  | generic DOR edge (every reference)                   |
+| `rddms:<role>` e.g. `rddms:representedInterpretation` | role-specific edge from the DOR path |
+
+Prefixes `rdf` / `rdfs` / `xsd` / `dcterms` / `rddms` / `rddmst` are
+pre-declared; add your own with `PREFIX`. Namespaces:
+`rddms: <https://rddms.opengroup.org/ontology#>`,
+`rddmst: <https://rddms.opengroup.org/type#>`.
+
+**Supported subset**
+
+- **Query forms:** `SELECT`, `ASK`, `CONSTRUCT`, `DESCRIBE`.
+- **Patterns:** basic graph patterns with `;` / `,` predicate-object lists and
+  `a` (→ `rdf:type`); fixed-predicate **property paths** `pred*` / `pred+`
+  (capped at `MAX_GRAPH_HOPS = 10`).
+- **FILTER:** comparisons (`=`, `!=`, `<`, `<=`, `>`, `>=`), boolean
+  `&&` / `||` / `!`, and functions `regex` (with `i` flag), `contains`,
+  `strstarts`, `strends`, `bound`, `isiri`, `isliteral`.
+- **Modifiers:** `DISTINCT`, `ORDER BY` (parsed), `LIMIT`, `OFFSET`.
+- **Rejected (HTTP 400, with character position):** updates
+  (`INSERT/DELETE/LOAD/CLEAR/CREATE/DROP/…`), `OPTIONAL`, `UNION`, `MINUS`,
+  `BIND`, `VALUES`, `GROUP BY` / `HAVING`, `SERVICE`, named `GRAPH`.
+
+**Request body** — `{ dataspaceUri, query, format? }`, where `format` is
+`"json"` (default), `"turtle"` or `"jsonld"`. `format` may also be passed as a
+`?format=` query param (body wins).
+
+**Results**
+
+- `SELECT` → W3C SPARQL 1.1 JSON:
+  `{ form:"SELECT", head:{vars}, results:{bindings:[{var:{type,value,datatype?,"xml:lang"?}}]}, stats }`.
+- `ASK` → `{ form:"ASK", boolean, stats }`.
+- `CONSTRUCT` / `DESCRIBE` → `{ form, triples:[{subject,predicate,object}], rdf?, stats }`;
+  `rdf` is a serialized string only when `format` is `turtle` / `jsonld`
+  (reusing the shared RDF document writer).
+- `stats` → `{ triplesScanned, solutions, form }`.
+
+```http
+POST /sparql
+{
+  "dataspaceUri": "eml:///dataspace('demo/drogon')",
+  "query": "SELECT ?name WHERE { ?p rddms:supportingRepresentation ?g . ?g a rddmst:resqml20.IjkGridRepresentation . ?p rdfs:label ?name }",
+  "format": "json"
+}
+```
+
+Common shapes:
+
+```sparql
+# ASK — does any property support an Ijk grid?
+ASK { ?p rddms:supportingRepresentation [ a rddmst:resqml20.IjkGridRepresentation ] }
+
+# Variable-length reachability (the neighbourhood of a grid)
+SELECT ?x WHERE { <eml:///…/IjkGridRepresentation(…)> rddms:references+ ?x }
+
+# CONSTRUCT a lineage subgraph as Turtle (format:"turtle")
+CONSTRUCT { ?g rddms:references ?x }
+WHERE { ?g a rddmst:resqml20.IjkGridRepresentation ; rddms:references+ ?x }
+
+# DESCRIBE every triple about one object
+DESCRIBE <eml:///…/ContinuousProperty(…)>
+```
+
+**Implementation** (`src/lib/restApi/sparql.module/`):
+
+- `SparqlParser.ts` — tokeniser + recursive-descent parser producing a small AST
+  (`SparqlQuery` with `form`, `vars`, `patterns`, `filters`, paths, modifiers);
+  throws `SparqlSyntaxError` (carrying a `position`) for malformed or
+  unsupported input.
+- `SparqlEngine.ts` — projects the fetched `ResourceGraph` through
+  `graphToTriples`, indexes by subject and by predicate (for property-path BFS),
+  then runs a nested-loop BGP join with FILTER evaluation. Exposes
+  `MAX_SOLUTIONS = 10000` and `MAX_SPARQL_HOPS = MAX_GRAPH_HOPS`.
+- `Sparql.controller.ts` — `@Controller("sparql")` / `@ApiTags("SPARQL")`;
+  parses first (400 on syntax error), fetches the dataspace graph
+  (`depth:0`, `RelationshipKind.Both`, targets-or-self), then runs the engine.
+  Shares the Cypher controller's bearer / data-partition guards.
+- `RdfSerialization.ts` — now exports a structured `Triple` model and the
+  `graphToTriples` projector shared by `/rdf/*`, `/cypher`-adjacent tooling and
+  `/sparql`, so there is a single source of RDF truth.
+
+**SDK** — `rddms.sparql.run(dataspace, query, format?)` returns a discriminated
+`SparqlResult` (`SparqlSelectResult | SparqlAskResult | SparqlGraphResult`); see
+the SDK README `#### rddms.sparql` section. **Tests** — `src/__tests__/TestSparql.ts`
+(35 cases: parser grammar/rejections/error-position, engine
+SELECT/ASK/CONSTRUCT/DESCRIBE, FILTER, property paths, DISTINCT/LIMIT/OFFSET,
+stats and RESQML regression queries).
 
 ## EPC download (dependency-closed export)
 
