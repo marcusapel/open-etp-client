@@ -58,6 +58,40 @@ export interface GraphResult {
     links: Array<{ sourceUri: string; targetUri: string; label?: string }>;
 }
 
+/** One projected node value in a Cypher result row. */
+export interface CypherNode {
+    uri: string;
+    id: string | null;
+    name: string | null;
+    type: string | null;
+    sourceCount: number | null;
+    targetCount: number | null;
+}
+
+/** A matched path value (`RETURN p`) in a Cypher result row. */
+export interface CypherPath {
+    /** Number of hops (nodes - 1). */
+    length: number;
+    nodes: CypherNode[];
+}
+
+/**
+ * Tabular result of a {@link RddmsClient.cypher} query. Each entry in `data`
+ * is one matched row keyed by the RETURN alias; node variables expand to
+ * {@link CypherNode}, path variables to {@link CypherPath}, scalar
+ * projections (`var.prop`) to primitives.
+ */
+export interface CypherResult {
+    columns: string[];
+    data: Array<Record<string, CypherNode | CypherPath | string | number | boolean | null>>;
+    stats: {
+        nodesScanned: number;
+        edges: number;
+        rowsBeforeLimit: number;
+        graphDepth: number;
+    };
+}
+
 export interface ArrayResult {
     uid: { uri: string; pathInResource: string };
     data: { data: number[]; dimensions: number[] };
@@ -519,6 +553,48 @@ export class RddmsClient {
         /** Channel metadata */
         channelMetadata: (input: { uri: string }) =>
             this.post<unknown>("/query/channels/metadata", input),
+    };
+
+    // ── Cypher (graph pattern matching) ──────────────────────────────────────
+
+    readonly cypher = {
+        /**
+         * Run a read-only openCypher query over a dataspace's RESQML graph.
+         *
+         * The relationship-centric companion to `graphql` / `query.graphSearch`:
+         * use Cypher for connectivity, lineage, provenance and topology
+         * ("what is connected to what?"), and GraphQL for record/field retrieval.
+         * Nodes are RESQML resources; relationships are DataObjectReferences
+         * whose role is inferred from the RESQML tier chain. Labels match the
+         * data-object type by substring (`Grid`, `Interpretation`, or a
+         * fully-qualified `resqml20.obj_IjkGridRepresentation`).
+         *
+         * Supported subset: `MATCH … [WHERE …] RETURN … [ORDER BY] [SKIP n]
+         * [LIMIT n]`, directed/undirected and variable-length `*min..max`
+         * paths (capped at 10 hops), `AND/OR/NOT`, string predicates, `DISTINCT`
+         * and `AS` aliases. Writes (`CREATE/MERGE/SET/DELETE`), `WITH`,
+         * `UNWIND`, `CALL` and `OPTIONAL MATCH` are rejected (HTTP 400).
+         *
+         * @example
+         *   // Everything within 5 hops of a grid
+         *   await rddms.cypher.run(
+         *     "demo/drogon",
+         *     "MATCH p = (g {id: $gridId})-[*1..5]-(x) RETURN p",
+         *     { gridId: "0c8a1e2f-3b7d-4e56-9a81-2f6c4b0d9e73" }
+         *   );
+         */
+        run: (
+            dataspace: string,
+            query: string,
+            parameters?: Record<string, string | number | boolean | null>
+        ) =>
+            this.post<CypherResult>("/cypher", {
+                dataspaceUri: dataspace.startsWith("eml:")
+                    ? dataspace
+                    : `eml:///dataspace('${dataspace}')`,
+                query,
+                parameters,
+            }),
     };
 
     // ── Manifest ────────────────────────────────────────────────────────────

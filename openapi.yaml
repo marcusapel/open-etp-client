@@ -11062,6 +11062,352 @@ paths:
       summary: Get the RESQML to OSDU class alignment
       tags:
         - Query
+  /cypher:
+    post:
+      description: >-
+        Evaluate graph-pattern queries against the RESQML/ETP property graph.
+        This is the relationship-centric companion to the field-selection
+        `/graphql` endpoint: use **Cypher** for connectivity, lineage,
+        provenance and topology ("what is connected to what?"), and **GraphQL**
+        for record/field retrieval.
+
+
+        **Data model**
+
+        - **Nodes** = RESQML resources (Features, Interpretations,
+        Representations, Grids, Properties, Wellbores…).
+
+        - **Relationships** = DataObjectReferences (DORs). The semantic role is
+        inferred from the RESQML tier chain (`InterpretedFeature`,
+        `RepresentedInterpretation`, `SupportingRepresentation`).
+
+        - **Labels** match the data-object type by substring, so `(:Grid)`,
+        `(:Interpretation)`, `(:Wellbore)` and the fully-qualified
+        `(:resqml20.obj_IjkGridRepresentation)` all work.
+
+        - **Relationship types** map onto inferred roles via synonyms (e.g.
+        `INTERPRETED_BY` ⇄ `RepresentedInterpretation`); unknown roles match
+        leniently.
+
+
+        **Supported grammar (bounded, Neptune/Spanner-style strict subset)**
+
+        ```
+
+        MATCH <pattern> [WHERE <expr>] RETURN <items> [ORDER BY …(ignored)]
+        [SKIP n] [LIMIT n]
+
+        ```
+
+        - Node: `(var:Label {prop: value})` — property keys: `uri`, `id`/`uuid`,
+        `name`, `type`.
+
+        - Relationship: `-[:TYPE|OTHER *min..max]->`, `<-[...]-`, or undirected
+        `-[...]-`.
+
+        - Variable-length `*1..10` paths (capped at 10 hops).
+
+        - WHERE: `=, <>, <, <=, >, >=, =~, CONTAINS, STARTS WITH, ENDS WITH, IS
+        NULL`, combined with `AND`/`OR`/`NOT`.
+
+        - RETURN: node variables, `var.prop`, path variables, `AS` aliases,
+        `DISTINCT`.
+
+
+        **Not supported** (rejected with HTTP 400): writes
+        (`CREATE/MERGE/SET/DELETE`), `WITH`, `UNWIND`, `CALL`, `OPTIONAL MATCH`,
+        aggregations. Array-cell predicates (e.g. porosity > 0.3) are not
+        expressible in a pattern — use the GraphQL `stats`/`reduce`/`where`
+        fields for those.
+
+
+        **Examples**
+
+        ```cypher
+
+        // Everything within 5 hops of a grid
+
+        MATCH p = (g:IjkGridRepresentation {id: $gridId})-[*1..5]-(x)
+
+        RETURN p
+
+
+        // Lineage: objects feeding an interpretation chain
+
+        MATCH
+        (f:Feature)<-[:InterpretedFeature]-(i:Interpretation)<-[:RepresentedInterpretation]-(r)
+
+        RETURN f, i, r
+
+
+        // Properties supported by a grid
+
+        MATCH (g:Grid)-[:SupportingRepresentation]-(p:Property)
+
+        RETURN g.name, p.name AS property
+
+        ```
+      operationId: CypherController_runCypher
+      parameters:
+        - name: data-partition-id
+          in: header
+          description: Data partition id (ex. 'osdu')
+          required: true
+          schema:
+            type: string
+            example: osdu
+            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CypherQueryDto'
+      responses:
+        '200':
+          description: >-
+            Tabular result set. `columns` lists the RETURN aliases; `data` holds
+            one object per matched row keyed by alias (node values are expanded
+            to `{uri,id,name,type,...}`). `stats` reports the scanned subgraph
+            size.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  columns:
+                    type: array
+                    items:
+                      type: string
+                    example:
+                      - g.name
+                      - property
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                    example:
+                      - g.name: Drogon Depth Ijk Grid
+                        property: Porosity
+                  stats:
+                    type: object
+                    properties:
+                      nodesScanned:
+                        type: number
+                        example: 128
+                      edges:
+                        type: number
+                        example: 214
+                      rowsBeforeLimit:
+                        type: number
+                        example: 7
+                      graphDepth:
+                        type: number
+                        example: 5
+        '400':
+          description: Cypher syntax error or unsupported construct
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 400
+                    maximum: 400
+                    example: 400
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 401
+                    maximum: 401
+                    example: 401
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 403
+                    maximum: 403
+                    example: 403
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '406':
+          description: Not acceptable response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 406
+                    maximum: 406
+                    example: 406
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '410':
+          description: >-
+            The underlying ETP WebSocket session has been terminated by the ETP
+            server. The transaction is no longer usable and must not be retried;
+            clients should open a new transaction.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                    example: WEBSOCKET_SESSION_TERMINATED
+                    description: >-
+                      Stable machine-readable identifier for this error
+                      condition.
+                  description:
+                    type: string
+                    example: >-
+                      ETP WebSocket session terminated (code 1011, reason:
+                      Internal server error).
+                  transactionId:
+                    type: string
+                    format: uuid
+                    description: Transaction id that was terminated.
+                  closeCode:
+                    type: integer
+                    format: int32
+                    example: 1011
+                    description: WebSocket close code reported by the ETP server.
+                  closeReason:
+                    type: string
+                    description: WebSocket close reason reported by the ETP server.
+                  terminatedAt:
+                    type: string
+                    format: date-time
+                    description: ISO-8601 timestamp when the session was terminated.
+                  retryable:
+                    type: boolean
+                    example: false
+                    description: >-
+                      Always false. The transaction cannot be reused; open a new
+                      one.
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 429
+                    maximum: 429
+                    example: 429
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '500':
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        default:
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+      security:
+        - HTTPBearer: []
+      summary: Run an openCypher graph query over a dataspace (read-only subset)
+      tags:
+        - Cypher
   /dataspaces/{dataspaceId}/transactions:
     post:
       description: >-
@@ -18590,6 +18936,66 @@ paths:
       summary: Prometheus metrics.
       tags:
         - Metrics
+  /compute/jobs:
+    get:
+      operationId: ComputeJobsController_listJobs
+      parameters: []
+      responses:
+        '200':
+          description: Known jobs, oldest first.
+      summary: List compute jobs
+      tags:
+        - Compute jobs
+  /compute/jobs/{id}:
+    get:
+      operationId: ComputeJobsController_getJob
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      summary: Get a compute job status and result
+      tags:
+        - Compute jobs
+    delete:
+      operationId: ComputeJobsController_cancelJob
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      summary: Cancel a queued or running compute job
+      tags:
+        - Compute jobs
+  /compute/jobs/where-multi:
+    post:
+      description: >-
+        Accepts many `where-multi` predicate sets for one dataspace and runs
+        them asynchronously against the (optional) compute tier. The call
+        returns a job id; results are retained in memory and fetched via `GET
+        compute/jobs/{id}`. Read-only and idempotent.
+      operationId: ComputeJobsController_submitWhereMulti
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComputeWhereMultiJobDto'
+      responses:
+        '201':
+          description: ''
+      summary: Submit a batch where-multi targeting job
+      tags:
+        - Compute jobs
   /dataspaces/{dataspaceId}/log-structure/align:
     post:
       description: >-
@@ -20970,6 +21376,19 @@ tags:
       read-only `GET /rdf/context` (JSON-LD context), `GET /rdf/ontology` (graph
       ontology), and `GET /rdf/alignment` (RESQML→OSDU OWL alignment) complement
       the RDF/CSV/GraphML serializations of the resource graph.
+  - name: Cypher
+    description: >-
+      Read-only openCypher over the RESQML/ETP property graph — the
+      relationship/lineage companion to GraphQL and `POST /query/graph/search`.
+      Nodes are RESQML resources; relationships are DataObjectReferences whose
+      role is inferred from the RESQML tier chain (labels match the data-object
+      type by substring, e.g. `Grid`, `Interpretation`, or a fully-qualified
+      `resqml20.obj_IjkGridRepresentation`). `POST /cypher` runs a single
+      read-only `MATCH … [WHERE …] RETURN … [ORDER BY] [SKIP] [LIMIT]` over one
+      dataspace, supporting directed/undirected and variable-length `*min..max`
+      paths (capped at 10 hops), `AND/OR/NOT`, string predicates, `DISTINCT` and
+      `AS` aliases. Writes (`CREATE/MERGE/SET/DELETE`), `WITH`, `UNWIND`, `CALL`
+      and `OPTIONAL MATCH` are rejected with HTTP 400.
   - name: Transactions
     description: >-
       Start, commit, or rollback a transaction. Required before any write
@@ -22859,5 +23278,40 @@ components:
       type: object
       properties: {}
     WellLogResqmlDto:
+      type: object
+      properties: {}
+    CypherQueryDto:
+      type: object
+      properties:
+        dataspaceUri:
+          type: string
+          description: >-
+            ETP URI of the dataspace to run the graph query against. The
+            dataspace subgraph is fetched once (Discovery protocol) and matched
+            entirely in-memory — no resolver-per-hop fan-out.
+          example: eml:///dataspace('demo/drogon')
+        query:
+          type: string
+          description: >-
+            openCypher query (read-only subset: MATCH … [WHERE …] RETURN …
+            [ORDER BY …] [SKIP n] [LIMIT n]). Nodes are RESQML resources;
+            relationships are DataObjectReferences. Labels match the data-object
+            type by substring (e.g. `Grid`, `Interpretation`, or a
+            fully-qualified `resqml20.obj_IjkGridRepresentation`).
+            Variable-length paths `*1..5` and shortest-reachability traversals
+            are native.
+          example: MATCH (g:IjkGridRepresentation)-[*1..3]-(x) RETURN g, x LIMIT 50
+        parameters:
+          type: object
+          description: >-
+            Values for `$`-parameters referenced by the query (e.g. `{ "gridId":
+            "0c8a1e2f-..." }`).
+          additionalProperties: true
+          example:
+            gridId: 0c8a1e2f-3b7d-4e56-9a81-2f6c4b0d9e73
+      required:
+        - dataspaceUri
+        - query
+    ComputeWhereMultiJobDto:
       type: object
       properties: {}

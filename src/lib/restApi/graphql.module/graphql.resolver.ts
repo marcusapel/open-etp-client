@@ -25,6 +25,20 @@ import { GqlDataspace, GqlResource, GqlEdge, GqlGraph, GqlArrayMeta, GqlObjectCo
 import { GqlContext, EtpLoaders } from "./context";
 import { Resource, Dataspace, IDataArrayMetadata } from "../../common/EtpTypes";
 import { EtpUri } from "../../common/EtpUri";
+import {
+    GraphIndex,
+    bfsReachable,
+    edgeRole,
+    typeFromUri,
+    typeTier,
+    MAX_GRAPH_HOPS
+} from "../../common/GraphCore";
+
+// Re-exported for backward compatibility (consumers and tests import these from
+// the resolver). The single implementation now lives in GraphCore.
+export { edgeRole, typeFromUri, typeTier };
+/** @deprecated Use `MAX_GRAPH_HOPS` from `common/GraphCore`. */
+export const MAX_TRAVERSAL_DEPTH = MAX_GRAPH_HOPS;
 
 // ---------------------------------------------------------------------------
 // Helpers - zero-copy conversions (return references, not new objects)
@@ -37,84 +51,20 @@ const bigintToIso = (v: bigint | undefined | null): string | undefined => {
     return new Date(Number(v / BigInt(1000))).toISOString();
 };
 
-/** Extract dataObjectType from an ETP URI without allocating a full EtpUri parse */
-const typeFromUri = (uri: string): string | undefined => {
-    // eml:///dataspace('...')/resqml20.IjkGridRepresentation(uuid)
-    const slash = uri.lastIndexOf("/");
-    if (slash < 0) return undefined;
-    const afterSlash = uri.substring(slash + 1);
-    const paren = afterSlash.indexOf("(");
-    return paren > 0 ? afterSlash.substring(0, paren) : afterSlash;
-};
-
-/**
- * Coarse RESQML tier of a data-object type, used to infer an edge role when the
- * server does not report a DOR path. Mirrors the tiers the ORES geological-graph
- * client expects: feature -> interpretation -> representation -> property.
- */
-const typeTier = (type?: string): "feature" | "interpretation" | "representation" | "property" | "other" => {
-    if (!type) return "other";
-    const t = type.replace(/^obj_/, "");
-    if (/Property$/.test(t) || /^(ContinuousProperty|DiscreteProperty|CategoricalProperty|PointsProperty|CommentProperty)/.test(t)) {
-        return "property";
-    }
-    if (/Representation$/.test(t) || /^(Grid2d|IjkGrid|UnstructuredGrid|TriangulatedSet|PointSet|PolylineSet|WellboreFrame|WellboreTrajectory|BlockedWellbore)/.test(t)) {
-        return "representation";
-    }
-    if (/Interpretation$/.test(t)) return "interpretation";
-    if (/Feature$/.test(t) || /^(BoundaryFeature|GeobodyFeature|TectonicBoundaryFeature|GeneticBoundaryFeature|RockFluidUnitFeature|StratigraphicUnitFeature|OrganizationFeature|WellboreFeature|SeismicLatticeFeature|SeismicLineFeature|FrontierFeature)/.test(t)) {
-        return "feature";
-    }
-    return "other";
-};
-
-/**
- * Derive the semantic relationship role of a graph edge. When the server reports
- * a DOR `path` (the XML field name of the DataObjectReference on the source
- * object, surfaced via ETP relationship customData) that field name IS the role,
- * so we return its leaf token verbatim. Otherwise we infer a RESQML-canonical
- * role from the source/target object tiers. The `source` holds the DOR, so the
- * edge direction is source -> target (source references target).
- */
-export const edgeRole = (
-    path: string | undefined,
-    sourceType: string | undefined,
-    targetType: string | undefined
-): string | undefined => {
-    if (path) {
-        // Keep the final identifier-looking token, stripping XPath indices,
-        // namespace prefixes and leading slashes (e.g. "/ns:RepresentedInterpretation[0]").
-        const leaf = path.split("/").filter(Boolean).pop();
-        if (leaf) {
-            const token = leaf.replace(/\[.*?\]$/, "").replace(/^[^:]+:/, "").trim();
-            if (token) return token;
-        }
-    }
-    const src = typeTier(sourceType);
-    const tgt = typeTier(targetType);
-    if (src === "interpretation" && tgt === "feature") return "InterpretedFeature";
-    if (src === "representation" && tgt === "interpretation") return "RepresentedInterpretation";
-    if (src === "representation" && tgt === "representation") return "SupportingRepresentation";
-    if (src === "property" && tgt === "representation") return "SupportingRepresentation";
-    if (src === "other" || tgt === "other") return undefined;
-    return "RelatedRepresentation";
-};
-
-/** Maximum transitive traversal depth accepted by the `targets`/`sources` resolvers. */
-export const MAX_TRAVERSAL_DEPTH = 10;
-
 /** Minimal edge shape consumed by {@link traverseGraph}. */
 export interface TraversableEdge {
     sourceUri: string;
     targetUri: string;
+    path?: string;
 }
 
 /**
  * Breadth-first traversal of the resource graph from `startUri`, following edges
- * in the given direction, up to `depth` hops (clamped to [1, MAX_TRAVERSAL_DEPTH]).
- * Cycle-guarded via a visited set (the start node is always pre-visited, so
- * cycles and the origin itself are never re-emitted). Returns the reachable URIs
- * in BFS order, excluding the start node.
+ * in the given direction, up to `depth` hops. Thin adapter over the shared
+ * {@link bfsReachable} / {@link GraphIndex} core so GraphQL and Cypher share one
+ * traversal implementation. `direction` maps target→out (source→target) and
+ * source→in. Cycle-guarded; returns reachable URIs in BFS order excluding the
+ * origin.
  */
 export const traverseGraph = (
     edges: readonly TraversableEdge[],
@@ -122,32 +72,8 @@ export const traverseGraph = (
     direction: "target" | "source",
     depth: number
 ): string[] => {
-    const maxDepth = Math.max(1, Math.min(Math.floor(depth) || 1, MAX_TRAVERSAL_DEPTH));
-    const adj = new Map<string, string[]>();
-    for (const e of edges) {
-        const from = direction === "target" ? e.sourceUri : e.targetUri;
-        const to = direction === "target" ? e.targetUri : e.sourceUri;
-        const list = adj.get(from);
-        if (list) list.push(to);
-        else adj.set(from, [to]);
-    }
-    const visited = new Set<string>([startUri]);
-    const out: string[] = [];
-    let frontier = [startUri];
-    for (let d = 0; d < maxDepth && frontier.length > 0; d++) {
-        const next: string[] = [];
-        for (const node of frontier) {
-            for (const nbr of adj.get(node) ?? []) {
-                if (!visited.has(nbr)) {
-                    visited.add(nbr);
-                    out.push(nbr);
-                    next.push(nbr);
-                }
-            }
-        }
-        frontier = next;
-    }
-    return out;
+    const index = GraphIndex.fromEdges(edges);
+    return bfsReachable(index, startUri, direction === "target" ? "out" : "in", depth);
 };
 
 /** Map an ETP Resource to our GqlResource shape - by reference where possible */

@@ -148,6 +148,26 @@ new RddmsClient(options: RddmsClientOptions)
 | `.growingRange(input)`    | `object`            | Parts by index range     |
 | `.channelMetadata(input)` | `object`            | Channel names/UOMs       |
 
+#### `rddms.cypher`
+
+Read-only openCypher over the RESQML graph — the relationship/lineage companion
+to `graph` and `graphql` (nodes = RESQML resources, relationships = inferred
+DataObjectReference roles). Writes and `WITH`/`UNWIND`/`CALL`/`OPTIONAL MATCH`
+are rejected (HTTP 400).
+
+| Method                            | Returns        | Description                 |
+| --------------------------------- | -------------- | --------------------------- |
+| `.run(ds, query, parameters?)`    | `CypherResult` | Pattern-match / traversal   |
+
+```ts
+// Everything within 5 hops of a grid
+const res = await rddms.cypher.run(
+  "demo/drogon",
+  "MATCH p = (g {id: $gridId})-[*1..5]-(x) RETURN p",
+  { gridId: "0c8a1e2f-3b7d-4e56-9a81-2f6c4b0d9e73" }
+);
+```
+
 #### `rddms.manifest`
 
 | Method          | Returns  | Description            |

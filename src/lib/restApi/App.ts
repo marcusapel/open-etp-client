@@ -171,6 +171,12 @@ export default async function app(): Promise<NestExpressApplication> {
       "**Search**: `POST /query/objects/find` returns matching objects with full content; `POST /query/graph/search` runs a batch graph search across multiple URIs (Discovery Protocol 3). " +
       "**Linked data**: the public, read-only `GET /rdf/context` (JSON-LD context), `GET /rdf/ontology` (graph ontology), and `GET /rdf/alignment` (RESQML→OSDU OWL alignment) complement the RDF/CSV/GraphML serializations of the resource graph."
     )
+    .addTag("Cypher",
+      "Read-only openCypher over the RESQML/ETP property graph — the relationship/lineage companion to GraphQL and `POST /query/graph/search`. " +
+      "Nodes are RESQML resources; relationships are DataObjectReferences whose role is inferred from the RESQML tier chain (labels match the data-object type by substring, e.g. `Grid`, `Interpretation`, or a fully-qualified `resqml20.obj_IjkGridRepresentation`). " +
+      "`POST /cypher` runs a single read-only `MATCH … [WHERE …] RETURN … [ORDER BY] [SKIP] [LIMIT]` over one dataspace, supporting directed/undirected and variable-length `*min..max` paths (capped at 10 hops), `AND/OR/NOT`, string predicates, `DISTINCT` and `AS` aliases. " +
+      "Writes (`CREATE/MERGE/SET/DELETE`), `WITH`, `UNWIND`, `CALL` and `OPTIONAL MATCH` are rejected with HTTP 400."
+    )
     .addTag("Transactions",
       "Start, commit, or rollback a transaction. Required before any write operation. " +
       "Auto-rollback after timeout (default 300 s). One active transaction per dataspace."
@@ -306,6 +312,8 @@ export default async function app(): Promise<NestExpressApplication> {
       "/rdf/context",
       "/rdf/ontology",
       "/rdf/alignment",
+      // ── Cypher (read-only graph pattern matching) ──
+      "/cypher",
       // ── Transactions ──
       "/dataspaces/{dataspaceId}/transactions",
       "/dataspaces/{dataspaceId}/transactions/{transactionId}",
