@@ -105,14 +105,32 @@ New `rddms.query` methods wrapping the routes above:
 
 `query.findObjects` and `query.graphSearch` remain from M27.
 
-## GraphQL graph surface — semantic edge roles & traversal args
+## Graph query surface — three query verbs over one RESQML graph
 
-The code-first Apollo GraphQL surface (`POST /graphql`) gains two enhancements
-that bring its graph semantics in line with the REST graph endpoints
-(`/query/graph/search`, `/query/resources/find` with `?scope=`/`?depth=`).
-Both are additive and read-only. _(open-etp-client #172, MR !435.)_
+M28 completes a **graph query trio** so you can ask the *same* dataspace graph
+three complementary ways. They are grouped as adjacent Swagger tags right after
+the **Query** section:
 
-### Semantic edge roles — `GqlEdge.role`
+| Tag       | Route       | Model     | Best for                                             |
+| --------- | ----------- | --------- | ---------------------------------------------------- |
+| GraphQL   | `POST /graphql` | records   | **Retrieval** — fetch objects/fields by shape        |
+| Cypher    | `POST /cypher`  | traversal | **Connectivity** — "what is connected to what?"      |
+| SPARQL    | `POST /sparql`  | RDF/triples | **Linked data** — query the published RDF directly |
+
+All three are **read-only** and evaluate against a **pre-fetched** in-memory
+graph (no extra ETP round-trips during evaluation); the traversal verbs share
+the `MAX_GRAPH_HOPS = 10` cap. GraphQL is Apollo-served (not a NestJS
+controller), so it is injected into the OpenAPI document for documentation
+parity. The three subsections below document each verb.
+
+### `POST /graphql` — semantic edge roles, traversal & array compute
+
+The code-first Apollo GraphQL surface gains enhancements that bring its graph
+semantics in line with the REST graph endpoints (`/query/graph/search`,
+`/query/resources/find` with `?scope=`/`?depth=`). All are additive and
+read-only. _(open-etp-client #172, MR !435.)_
+
+#### Semantic edge roles — `GqlEdge.role`
 
 Every edge returned by `graphSearch` now carries a nullable **`role`** — the
 semantic relationship kind of the link, with the **source holding the DOR**
@@ -144,7 +162,7 @@ query {
 }
 ```
 
-### Traversal args on `targets` / `sources`
+#### Traversal args on `targets` / `sources`
 
 The lazy `targets` and `sources` field resolvers now accept:
 
@@ -168,7 +186,7 @@ query {
 }
 ```
 
-### Array compute on the graph surface — `stats` / `reduce` / `where` fields, `screenCells` / `screen` queries
+#### Array compute on the graph surface — `stats` / `reduce` / `where` fields, `screenCells` / `screen` queries
 
 The GraphQL surface now also exposes the **server-computed array primitives**
 (the `STATS` / `REDUCE` / `WHERE` / `WHEREN` extensions documented under
@@ -229,23 +247,6 @@ This is the GraphQL half of the same server-side array compute surfaced over ETP
 (`DataArrayCustomer`), the SDK (`ResqmlClient.getDataArray{Stats,Reduce,Where,
 WhereMulti}`) and REST (`…/arrays/{path}/{stats,reduce,where}`,
 `…/arrays/where-multi`); pick whichever surface fits the caller.
-
-## Graph query surface — three query verbs over one RESQML graph
-
-M28 completes a **graph query trio** so you can ask the *same* dataspace graph
-three complementary ways, each grouped as adjacent Swagger tags right after the
-**Query** section:
-
-| Tag       | Route       | Model     | Best for                                             |
-| --------- | ----------- | --------- | ---------------------------------------------------- |
-| GraphQL   | `POST /graphql` | records   | **Retrieval** — fetch objects/fields by shape        |
-| Cypher    | `POST /cypher`  | traversal | **Connectivity** — "what is connected to what?"      |
-| SPARQL    | `POST /sparql`  | RDF/triples | **Linked data** — query the published RDF directly |
-
-All three are **read-only**, evaluate against a **pre-fetched** in-memory graph
-(no extra ETP round-trips during evaluation) and share the `MAX_GRAPH_HOPS = 10`
-traversal cap. GraphQL is Apollo-served (not a NestJS controller) so it is
-injected into the OpenAPI document for documentation parity.
 
 ### `POST /cypher` — read-only openCypher traversal
 
@@ -339,7 +340,7 @@ Common shapes:
 
 ```sparql
 # ASK — does any property support an Ijk grid?
-ASK { ?p rddms:supportingRepresentation [ a rddmst:resqml20.IjkGridRepresentation ] }
+ASK { ?p rddms:supportingRepresentation ?g . ?g a rddmst:resqml20.IjkGridRepresentation }
 
 # Variable-length reachability (the neighbourhood of a grid)
 SELECT ?x WHERE { <eml:///…/IjkGridRepresentation(…)> rddms:references+ ?x }
