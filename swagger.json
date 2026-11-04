@@ -13661,6 +13661,91 @@
         ]
       }
     },
+    "/graphql": {
+      "post": {
+        "tags": [
+          "GraphQL"
+        ],
+        "summary": "Execute a GraphQL query over the RESQML/ETP graph",
+        "description": "Apollo GraphQL endpoint (code-first schema, SDL at `src/schema.gql`, introspection + playground enabled in non-production). The typed, field-selection sibling of `/cypher` (traversal) and `/sparql` (RDF): request objects, fields, arrays and nested `targets`/`sources` in one round-trip. Standard GraphQL-over-HTTP POST body.",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "data-partition-id",
+            "in": "header",
+            "required": true,
+            "description": "Data partition id (ex. 'osdu')",
+            "schema": {
+              "type": "string",
+              "example": "osdu"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "query"
+                ],
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "description": "GraphQL document (query or mutation).",
+                    "example": "query ($uri: String!) { resource(uri: $uri) { uri name type targets { uri type } } }"
+                  },
+                  "variables": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "description": "Values for the query's `$`-variables.",
+                    "example": {
+                      "uri": "eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(0c8a1e2f-3b7d-4e56-9a81-2f6c4b0d9e73)"
+                    }
+                  },
+                  "operationName": {
+                    "type": "string",
+                    "description": "Operation to run when the document defines several.",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Standard GraphQL response: `{ data, errors? }`. HTTP 200 even when `errors` is present (GraphQL-over-HTTP semantics).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "nullable": true
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/cypher": {
       "post": {
         "description": "Evaluate graph-pattern queries against the RESQML/ETP property graph. This is the relationship-centric companion to the field-selection `/graphql` endpoint: use **Cypher** for connectivity, lineage, provenance and topology (\"what is connected to what?\"), and **GraphQL** for record/field retrieval.\n\n**Data model**\n- **Nodes** = RESQML resources (Features, Interpretations, Representations, Grids, Properties, Wellbores…).\n- **Relationships** = DataObjectReferences (DORs). The semantic role is inferred from the RESQML tier chain (`InterpretedFeature`, `RepresentedInterpretation`, `SupportingRepresentation`).\n- **Labels** match the data-object type by substring, so `(:Grid)`, `(:Interpretation)`, `(:Wellbore)` and the fully-qualified `(:resqml20.obj_IjkGridRepresentation)` all work.\n- **Relationship types** map onto inferred roles via synonyms (e.g. `INTERPRETED_BY` ⇄ `RepresentedInterpretation`); unknown roles match leniently.\n\n**Supported grammar (bounded, Neptune/Spanner-style strict subset)**\n```\nMATCH <pattern> [WHERE <expr>] RETURN <items> [ORDER BY …(ignored)] [SKIP n] [LIMIT n]\n```\n- Node: `(var:Label {prop: value})` — property keys: `uri`, `id`/`uuid`, `name`, `type`.\n- Relationship: `-[:TYPE|OTHER *min..max]->`, `<-[...]-`, or undirected `-[...]-`.\n- Variable-length `*1..10` paths (capped at 10 hops).\n- WHERE: `=, <>, <, <=, >, >=, =~, CONTAINS, STARTS WITH, ENDS WITH, IS NULL`, combined with `AND`/`OR`/`NOT`.\n- RETURN: node variables, `var.prop`, path variables, `AS` aliases, `DISTINCT`.\n\n**Not supported** (rejected with HTTP 400): writes (`CREATE/MERGE/SET/DELETE`), `WITH`, `UNWIND`, `CALL`, `OPTIONAL MATCH`, aggregations. Array-cell predicates (e.g. porosity > 0.3) are not expressible in a pattern — use the GraphQL `stats`/`reduce`/`where` fields for those.\n\n**Examples**\n```cypher\n// Everything within 5 hops of a grid\nMATCH p = (g:IjkGridRepresentation {id: $gridId})-[*1..5]-(x)\nRETURN p\n\n// Lineage: objects feeding an interpretation chain\nMATCH (f:Feature)<-[:InterpretedFeature]-(i:Interpretation)<-[:RepresentedInterpretation]-(r)\nRETURN f, i, r\n\n// Properties supported by a grid\nMATCH (g:Grid)-[:SupportingRepresentation]-(p:Property)\nRETURN g.name, p.name AS property\n```",
@@ -14011,6 +14096,403 @@
         "summary": "Run an openCypher graph query over a dataspace (read-only subset)",
         "tags": [
           "Cypher"
+        ]
+      }
+    },
+    "/sparql": {
+      "post": {
+        "description": "Query the RESQML/ETP graph as **RDF**. This is the semantic-web companion to the `/cypher` (property-graph traversal) and `/graphql` (typed record retrieval) endpoints, and the **query** counterpart to the `/rdf/*` endpoints that *emit* the same triples. Use **SPARQL** when you want standards-based RDF queries, `CONSTRUCT` graph reshaping, or interop with existing semantic-web tooling.\n\n**Data model (identical to the `/rdf` serializations)**\n- Every resource is a subject IRI (its ETP URI) typed `rddmst:<family><ver>.<Type>` (e.g. `rddmst:resqml20.IjkGridRepresentation`).\n- `rdfs:label` = object name; `rddms:uuid`, `rddms:dataspace`, `rddms:activeStatus`, `rddms:sourceCount`, `rddms:targetCount`, `dcterms:created`/`modified`.\n- `rddms:references` is the generic DataObjectReference edge; role-specific predicates (e.g. `rddms:representedInterpretation`) are added when the DOR path is known.\n\n**Pre-declared prefixes** (no PREFIX header needed): `rdf:`, `rdfs:`, `xsd:`, `dcterms:`, `rddms:` (`https://rddms.opengroup.org/ontology#`), `rddmst:` (`https://rddms.opengroup.org/type#`).\n\n**Supported subset** (bounded, read-only)\n```\nSELECT [DISTINCT] (?v … | *) WHERE { BGP [FILTER …] } [ORDER BY …(ignored)] [LIMIT n] [OFFSET n]\nASK       WHERE { BGP [FILTER …] }\nCONSTRUCT { template } WHERE { BGP [FILTER …] } [LIMIT n] [OFFSET n]\nDESCRIBE  (?v | <iri>) … [WHERE { BGP }]\n```\n- Basic Graph Patterns with `;`/`,` lists and `a` for `rdf:type`.\n- Fixed-predicate property paths `rddms:references*` / `+` for variable-length reachability (capped at 10 hops) — the SPARQL equivalent of Cypher `*1..n`.\n- `FILTER` with `=, !=, <, <=, >, >=, &&, ||, !` and `regex(), CONTAINS(), STRSTARTS(), STRENDS(), BOUND(), isIRI(), isLiteral()`.\n\n**Not supported** (rejected with HTTP 400): updates (`INSERT/DELETE/LOAD/…`), federation (`SERVICE`), `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, named graphs (`GRAPH`), aggregation/`GROUP BY`, and subqueries.\n\n**Examples**\n```sparql\n# All grids and their names\nSELECT ?grid ?name WHERE {\n  ?grid a rddmst:resqml20.IjkGridRepresentation ; rdfs:label ?name\n} ORDER BY ?name LIMIT 50\n\n# Does any property reference this grid? (ASK)\nASK { ?p rddms:references <eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(0c8a1e2f-…)> }\n\n# Everything reachable from a grid (variable-length path → a reshaped graph)\nCONSTRUCT { ?g rddms:references ?x }\nWHERE { ?g a rddmst:resqml20.IjkGridRepresentation ; rddms:references+ ?x }\n\n# Full RDF description of one object\nDESCRIBE <eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(0c8a1e2f-…)>\n```",
+        "operationId": "SparqlController_runSparql",
+        "parameters": [
+          {
+            "name": "data-partition-id",
+            "in": "header",
+            "description": "Data partition id (ex. 'osdu')",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "osdu",
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "description": "Serialization for CONSTRUCT/DESCRIBE results (overridden by the body `format`).",
+            "schema": {
+              "enum": [
+                "json",
+                "turtle",
+                "jsonld"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SparqlQueryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "For `SELECT`/`ASK`: the W3C SPARQL 1.1 Query Results JSON shape (`head.vars` + `results.bindings`, or `boolean`). For `CONSTRUCT`/`DESCRIBE`: `triples` (subject/predicate/object), plus an `rdf` string when `format` is `turtle`/`jsonld`. `stats` reports the scanned triple count and solution count.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "form": {
+                      "type": "string",
+                      "example": "SELECT"
+                    },
+                    "head": {
+                      "type": "object",
+                      "properties": {
+                        "vars": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "example": [
+                            "grid",
+                            "name"
+                          ]
+                        }
+                      }
+                    },
+                    "results": {
+                      "type": "object",
+                      "properties": {
+                        "bindings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": true
+                          },
+                          "example": [
+                            {
+                              "grid": {
+                                "type": "uri",
+                                "value": "eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(0c8a1e2f-3b7d-4e56-9a81-2f6c4b0d9e73)"
+                              },
+                              "name": {
+                                "type": "literal",
+                                "value": "Drogon Depth Ijk Grid"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "boolean": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "triples": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "rdf": {
+                      "type": "string"
+                    },
+                    "stats": {
+                      "type": "object",
+                      "properties": {
+                        "triplesScanned": {
+                          "type": "number",
+                          "example": 642
+                        },
+                        "solutions": {
+                          "type": "number",
+                          "example": 7
+                        },
+                        "form": {
+                          "type": "string",
+                          "example": "SELECT"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "SPARQL syntax error or unsupported construct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 400,
+                      "maximum": 400,
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 401,
+                      "maximum": 401,
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 403,
+                      "maximum": 403,
+                      "example": 403
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not acceptable response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 406,
+                      "maximum": 406,
+                      "example": 406
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The underlying ETP WebSocket session has been terminated by the ETP server. The transaction is no longer usable and must not be retried; clients should open a new transaction.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "WEBSOCKET_SESSION_TERMINATED",
+                      "description": "Stable machine-readable identifier for this error condition."
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "ETP WebSocket session terminated (code 1011, reason: Internal server error)."
+                    },
+                    "transactionId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Transaction id that was terminated."
+                    },
+                    "closeCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "example": 1011,
+                      "description": "WebSocket close code reported by the ETP server."
+                    },
+                    "closeReason": {
+                      "type": "string",
+                      "description": "WebSocket close reason reported by the ETP server."
+                    },
+                    "terminatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO-8601 timestamp when the session was terminated."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "example": false,
+                      "description": "Always false. The transaction cannot be reused; open a new one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 429,
+                      "maximum": 429,
+                      "example": 429
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Run a read-only SPARQL query over a dataspace (SELECT/ASK/CONSTRUCT/DESCRIBE)",
+        "tags": [
+          "SPARQL"
         ]
       }
     },
@@ -26680,8 +27162,16 @@
       "description": "Body-driven search and semantic-web metadata — everything you reach by a filter or batch rather than a single path-addressed `GET /resources/…` call. **Search**: `POST /query/objects/find` returns matching objects with full content; `POST /query/graph/search` runs a batch graph search across multiple URIs (Discovery Protocol 3). **Linked data**: the public, read-only `GET /rdf/context` (JSON-LD context), `GET /rdf/ontology` (graph ontology), and `GET /rdf/alignment` (RESQML→OSDU OWL alignment) complement the RDF/CSV/GraphML serializations of the resource graph."
     },
     {
+      "name": "GraphQL",
+      "description": "Typed, field-selection access to the RESQML/ETP graph (Apollo at `POST /graphql`). The record-retrieval sibling of the relationship-centric `/cypher` and the RDF `/sparql` endpoints: ask for exactly the objects, fields, arrays and nested `targets`/`sources` you need in one round-trip, with an interactive playground in non-production. Body: `{ query, variables?, operationName? }`. An SDL snapshot is committed at `src/schema.gql` and served via introspection."
+    },
+    {
       "name": "Cypher",
-      "description": "Read-only openCypher over the RESQML/ETP property graph — the relationship/lineage companion to GraphQL and `POST /query/graph/search`. Nodes are RESQML resources; relationships are DataObjectReferences whose role is inferred from the RESQML tier chain (labels match the data-object type by substring, e.g. `Grid`, `Interpretation`, or a fully-qualified `resqml20.obj_IjkGridRepresentation`). `POST /cypher` runs a single read-only `MATCH … [WHERE …] RETURN … [ORDER BY] [SKIP] [LIMIT]` over one dataspace, supporting directed/undirected and variable-length `*min..max` paths (capped at 10 hops), `AND/OR/NOT`, string predicates, `DISTINCT` and `AS` aliases. Writes (`CREATE/MERGE/SET/DELETE`), `WITH`, `UNWIND`, `CALL` and `OPTIONAL MATCH` are rejected with HTTP 400."
+      "description": "Read-only openCypher over the RESQML/ETP property graph — the relationship/lineage sibling of `/graphql` and `/sparql`. Nodes are RESQML resources; relationships are DataObjectReferences whose role is inferred from the RESQML tier chain (labels match the data-object type by substring, e.g. `Grid`, `Interpretation`, or a fully-qualified `resqml20.obj_IjkGridRepresentation`). `POST /cypher` runs a single read-only `MATCH … [WHERE …] RETURN … [ORDER BY] [SKIP] [LIMIT]` over one dataspace, supporting directed/undirected and variable-length `*min..max` paths (capped at 10 hops), `AND/OR/NOT`, string predicates, `DISTINCT` and `AS` aliases. Writes (`CREATE/MERGE/SET/DELETE`), `WITH`, `UNWIND`, `CALL` and `OPTIONAL MATCH` are rejected with HTTP 400."
+    },
+    {
+      "name": "SPARQL",
+      "description": "Read-only SPARQL 1.1 subset over the RESQML/ETP graph as **RDF** — the semantic-web sibling of `/graphql` and `/cypher`, and the query counterpart to the `/rdf/*` endpoints that emit the same triples. `POST /sparql` queries one dataspace projected into the published `rddms:`/`rddmst:` vocabulary (`rdf`, `rdfs`, `xsd`, `dcterms`, `rddms`, `rddmst` prefixes are pre-declared). `SELECT`/`ASK` return the W3C SPARQL JSON results shape; `CONSTRUCT`/`DESCRIBE` return triples (optionally Turtle/JSON-LD). Supports BGP, `FILTER` (comparisons, `regex`/`CONTAINS`/`STRSTARTS`/`STRENDS`/`BOUND`/`isIRI`/`isLiteral`), and fixed-predicate property paths `pred*`/`pred+` (capped at 10 hops). Updates, `SERVICE`, `OPTIONAL`, `UNION`, `BIND`, `VALUES`, named graphs and aggregation are rejected with HTTP 400."
     },
     {
       "name": "Transactions",
@@ -26883,6 +27373,36 @@
         },
         "required": [
           "dataspace"
+        ]
+      },
+      "SparqlQueryDto": {
+        "type": "object",
+        "properties": {
+          "dataspaceUri": {
+            "type": "string",
+            "description": "ETP URI of the dataspace to query. Its subgraph is fetched once (Discovery protocol), projected into the same RDF triples the `/rdf/*` endpoints publish, and queried entirely in-memory.",
+            "example": "eml:///dataspace('demo/drogon')"
+          },
+          "query": {
+            "type": "string",
+            "description": "SPARQL 1.1 query (read-only subset). `SELECT`/`ASK` return the W3C SPARQL JSON results shape; `CONSTRUCT`/`DESCRIBE` return RDF triples. The standard prefixes `rdf:`, `rdfs:`, `xsd:`, `dcterms:`, `rddms:` (ontology) and `rddmst:` (data-object type classes) are pre-declared, so most queries need no PREFIX header. Nodes are RESQML resources; `rddms:references` (plus role-specific predicates such as `rddms:representedInterpretation`) are the DataObjectReference edges.",
+            "example": "SELECT ?grid ?name WHERE { ?grid a rddmst:resqml20.IjkGridRepresentation ; rdfs:label ?name } LIMIT 50"
+          },
+          "format": {
+            "type": "string",
+            "description": "Serialization for `CONSTRUCT`/`DESCRIBE` results: `json` (structured triples, default), `turtle`, or `jsonld`. Ignored for `SELECT`/`ASK`, which always return SPARQL JSON results. May also be supplied as the `?format=` query parameter.",
+            "enum": [
+              "json",
+              "turtle",
+              "jsonld"
+            ],
+            "default": "json",
+            "example": "turtle"
+          }
+        },
+        "required": [
+          "dataspaceUri",
+          "query"
         ]
       },
       "SeismicPropertyEntry": {

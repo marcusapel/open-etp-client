@@ -171,11 +171,22 @@ export default async function app(): Promise<NestExpressApplication> {
       "**Search**: `POST /query/objects/find` returns matching objects with full content; `POST /query/graph/search` runs a batch graph search across multiple URIs (Discovery Protocol 3). " +
       "**Linked data**: the public, read-only `GET /rdf/context` (JSON-LD context), `GET /rdf/ontology` (graph ontology), and `GET /rdf/alignment` (RESQML→OSDU OWL alignment) complement the RDF/CSV/GraphML serializations of the resource graph."
     )
+    .addTag("GraphQL",
+      "Typed, field-selection access to the RESQML/ETP graph (Apollo at `POST /graphql`). " +
+      "The record-retrieval sibling of the relationship-centric `/cypher` and the RDF `/sparql` endpoints: ask for exactly the objects, fields, arrays and nested `targets`/`sources` you need in one round-trip, with an interactive playground in non-production. " +
+      "Body: `{ query, variables?, operationName? }`. An SDL snapshot is committed at `src/schema.gql` and served via introspection."
+    )
     .addTag("Cypher",
-      "Read-only openCypher over the RESQML/ETP property graph — the relationship/lineage companion to GraphQL and `POST /query/graph/search`. " +
+      "Read-only openCypher over the RESQML/ETP property graph — the relationship/lineage sibling of `/graphql` and `/sparql`. " +
       "Nodes are RESQML resources; relationships are DataObjectReferences whose role is inferred from the RESQML tier chain (labels match the data-object type by substring, e.g. `Grid`, `Interpretation`, or a fully-qualified `resqml20.obj_IjkGridRepresentation`). " +
       "`POST /cypher` runs a single read-only `MATCH … [WHERE …] RETURN … [ORDER BY] [SKIP] [LIMIT]` over one dataspace, supporting directed/undirected and variable-length `*min..max` paths (capped at 10 hops), `AND/OR/NOT`, string predicates, `DISTINCT` and `AS` aliases. " +
       "Writes (`CREATE/MERGE/SET/DELETE`), `WITH`, `UNWIND`, `CALL` and `OPTIONAL MATCH` are rejected with HTTP 400."
+    )
+    .addTag("SPARQL",
+      "Read-only SPARQL 1.1 subset over the RESQML/ETP graph as **RDF** — the semantic-web sibling of `/graphql` and `/cypher`, and the query counterpart to the `/rdf/*` endpoints that emit the same triples. " +
+      "`POST /sparql` queries one dataspace projected into the published `rddms:`/`rddmst:` vocabulary (`rdf`, `rdfs`, `xsd`, `dcterms`, `rddms`, `rddmst` prefixes are pre-declared). " +
+      "`SELECT`/`ASK` return the W3C SPARQL JSON results shape; `CONSTRUCT`/`DESCRIBE` return triples (optionally Turtle/JSON-LD). Supports BGP, `FILTER` (comparisons, `regex`/`CONTAINS`/`STRSTARTS`/`STRENDS`/`BOUND`/`isIRI`/`isLiteral`), and fixed-predicate property paths `pred*`/`pred+` (capped at 10 hops). " +
+      "Updates, `SERVICE`, `OPTIONAL`, `UNION`, `BIND`, `VALUES`, named graphs and aggregation are rejected with HTTP 400."
     )
     .addTag("Transactions",
       "Start, commit, or rollback a transaction. Required before any write operation. " +
@@ -215,6 +226,85 @@ export default async function app(): Promise<NestExpressApplication> {
   // JSON/YAML and (with operationsSorter off) the Swagger UI order.
   if (document.paths) {
     const paths: any = document.paths;
+
+    // 0) Document the Apollo-served GraphQL endpoint. `/graphql` is mounted by
+    // the Apollo driver (not a NestJS controller), so it is absent from the
+    // generated spec; inject a documentation-only POST so GraphQL sits in the
+    // spec/UI alongside its graph-query siblings /cypher and /sparql.
+    if (!paths["/graphql"]) {
+      paths["/graphql"] = {
+        post: {
+          tags: ["GraphQL"],
+          summary: "Execute a GraphQL query over the RESQML/ETP graph",
+          description:
+            "Apollo GraphQL endpoint (code-first schema, SDL at `src/schema.gql`, " +
+            "introspection + playground enabled in non-production). The typed, " +
+            "field-selection sibling of `/cypher` (traversal) and `/sparql` (RDF): " +
+            "request objects, fields, arrays and nested `targets`/`sources` in one " +
+            "round-trip. Standard GraphQL-over-HTTP POST body.",
+          security: [{ HTTPBearer: [] }],
+          parameters: [
+            {
+              name: "data-partition-id",
+              in: "header",
+              required: true,
+              description: "Data partition id (ex. 'osdu')",
+              schema: { type: "string", example: "osdu" }
+            }
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["query"],
+                  properties: {
+                    query: {
+                      type: "string",
+                      description: "GraphQL document (query or mutation).",
+                      example:
+                        "query ($uri: String!) { resource(uri: $uri) { uri name type targets { uri type } } }"
+                    },
+                    variables: {
+                      type: "object",
+                      additionalProperties: true,
+                      description: "Values for the query's `$`-variables.",
+                      example: {
+                        uri: "eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(0c8a1e2f-3b7d-4e56-9a81-2f6c4b0d9e73)"
+                      }
+                    },
+                    operationName: {
+                      type: "string",
+                      description: "Operation to run when the document defines several.",
+                      nullable: true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          responses: {
+            "200": {
+              description:
+                "Standard GraphQL response: `{ data, errors? }`. HTTP 200 even " +
+                "when `errors` is present (GraphQL-over-HTTP semantics).",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      data: { type: "object", additionalProperties: true, nullable: true },
+                      errors: { type: "array", items: { type: "object", additionalProperties: true } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      };
+    }
 
     // 1) Re-tag the dataspace-lifecycle operations into the Dataspaces section.
     const dataspaceOps: Record<string, string[]> = {
@@ -312,8 +402,10 @@ export default async function app(): Promise<NestExpressApplication> {
       "/rdf/context",
       "/rdf/ontology",
       "/rdf/alignment",
-      // ── Cypher (read-only graph pattern matching) ──
+      // ── Graph queries (GraphQL record retrieval, Cypher traversal, SPARQL/RDF) ──
+      "/graphql",
       "/cypher",
+      "/sparql",
       // ── Transactions ──
       "/dataspaces/{dataspaceId}/transactions",
       "/dataspaces/{dataspaceId}/transactions/{transactionId}",

@@ -168,6 +168,33 @@ const res = await rddms.cypher.run(
 );
 ```
 
+#### `rddms.sparql`
+
+Read-only SPARQL 1.1 over the **same RDF** the `/rdf/*` endpoints publish — the
+linked-data companion to `cypher` (traversal) and `graphql` (record retrieval).
+Subjects are ETP URIs; `rdf:type` is the RESQML class, `rdfs:label` the name,
+and references appear as `rddms:references` plus a role-specific predicate.
+`SELECT`/`ASK` return W3C SPARQL JSON; `CONSTRUCT`/`DESCRIBE` return structured
+`triples` (plus an `rdf` string when `format` is `turtle`/`jsonld`). Updates,
+`OPTIONAL`, `UNION`, `BIND`, `VALUES`, `SERVICE` and named graphs are rejected
+(HTTP 400).
+
+| Method                        | Returns        | Description                      |
+| ----------------------------- | -------------- | -------------------------------- |
+| `.run(ds, query, format?)`    | `SparqlResult` | SELECT / ASK / CONSTRUCT / DESCRIBE |
+
+```ts
+// Which properties support the grid?
+const res = await rddms.sparql.run(
+  "demo/drogon",
+  `SELECT ?name WHERE {
+     ?p rddms:supportingRepresentation ?g .
+     ?g a rddmst:resqml20.IjkGridRepresentation .
+     ?p rdfs:label ?name
+   }`
+);
+```
+
 #### `rddms.manifest`
 
 | Method          | Returns  | Description            |

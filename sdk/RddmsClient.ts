@@ -92,6 +92,55 @@ export interface CypherResult {
     };
 }
 
+/** SPARQL query form returned by {@link RddmsClient.sparql}. */
+export type SparqlForm = "SELECT" | "ASK" | "CONSTRUCT" | "DESCRIBE";
+
+/** Serialization requested for CONSTRUCT/DESCRIBE results. */
+export type SparqlFormat = "json" | "turtle" | "jsonld";
+
+/** A W3C SPARQL 1.1 JSON result term (RDF term binding). */
+export interface SparqlTerm {
+    type: "uri" | "literal";
+    value: string;
+    datatype?: string;
+    "xml:lang"?: string;
+}
+
+export interface SparqlStats {
+    triplesScanned: number;
+    solutions: number;
+    form: string;
+}
+
+/** `SELECT` result in W3C SPARQL 1.1 Query Results JSON shape. */
+export interface SparqlSelectResult {
+    form: "SELECT";
+    head: { vars: string[] };
+    results: { bindings: Array<Record<string, SparqlTerm>> };
+    stats: SparqlStats;
+}
+
+/** `ASK` result (boolean). */
+export interface SparqlAskResult {
+    form: "ASK";
+    boolean: boolean;
+    stats: SparqlStats;
+}
+
+/** `CONSTRUCT` / `DESCRIBE` result (an RDF graph as triples, plus optional serialization). */
+export interface SparqlGraphResult {
+    form: "CONSTRUCT" | "DESCRIBE";
+    triples: Array<{ subject: string; predicate: string; object: SparqlTerm }>;
+    /** Present when a non-JSON `format` (turtle/jsonld) was requested. */
+    rdf?: string;
+    stats: SparqlStats;
+}
+
+export type SparqlResult =
+    | SparqlSelectResult
+    | SparqlAskResult
+    | SparqlGraphResult;
+
 export interface ArrayResult {
     uid: { uri: string; pathInResource: string };
     data: { data: number[]; dimensions: number[] };
@@ -594,6 +643,58 @@ export class RddmsClient {
                     : `eml:///dataspace('${dataspace}')`,
                 query,
                 parameters,
+            }),
+    };
+
+    // ── SPARQL (RDF / linked-data querying) ──────────────────────────────────
+
+    readonly sparql = {
+        /**
+         * Run a read-only SPARQL 1.1 query over a dataspace's RESQML graph.
+         *
+         * The RDF/linked-data companion to `cypher` (traversal) and `graphql`
+         * (record retrieval): SPARQL queries the *same* triples the `/rdf/*`
+         * endpoints publish, so it is the query verb over the RDF the service
+         * already serves. Subjects are ETP URIs; `rdf:type` is the RESQML class
+         * (`rddmst:resqml20.IjkGridRepresentation`), `rdfs:label` the name, and
+         * references appear as the generic `rddms:references` edge plus a
+         * role-specific predicate (e.g. `rddms:representedInterpretation`).
+         *
+         * Supported subset: `SELECT` / `ASK` / `CONSTRUCT` / `DESCRIBE`, basic
+         * graph patterns with `;`/`,` lists and `a`, fixed-predicate property
+         * paths (`pred*` / `pred+`, capped at 10 hops), `FILTER` with
+         * comparisons and `regex`/`contains`/`strstarts`/`strends`/`bound`/
+         * `isiri`/`isliteral`, `DISTINCT`, `ORDER BY`, `LIMIT` and `OFFSET`.
+         * Updates (`INSERT/DELETE/LOAD/…`), `OPTIONAL`, `UNION`, `MINUS`,
+         * `BIND`, `VALUES`, `GROUP BY`, `SERVICE` and named graphs are rejected
+         * (HTTP 400).
+         *
+         * `SELECT`/`ASK` always return W3C SPARQL JSON. For `CONSTRUCT` /
+         * `DESCRIBE`, pass `format: "turtle" | "jsonld"` to also get a
+         * serialized `rdf` string alongside the structured `triples`.
+         *
+         * @example
+         *   // Which properties support the grid?
+         *   await rddms.sparql.run(
+         *     "demo/drogon",
+         *     `SELECT ?name WHERE {
+         *        ?p rddms:supportingRepresentation ?g .
+         *        ?g a rddmst:resqml20.IjkGridRepresentation .
+         *        ?p rdfs:label ?name
+         *      }`
+         *   );
+         */
+        run: (
+            dataspace: string,
+            query: string,
+            format: SparqlFormat = "json"
+        ) =>
+            this.post<SparqlResult>("/sparql", {
+                dataspaceUri: dataspace.startsWith("eml:")
+                    ? dataspace
+                    : `eml:///dataspace('${dataspace}')`,
+                query,
+                format,
             }),
     };
 
