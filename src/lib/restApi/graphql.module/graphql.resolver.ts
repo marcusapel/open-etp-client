@@ -292,8 +292,8 @@ export class ResourceFieldResolver {
         const graph =
             effDepth === 1
                 ? await (direction === "target"
-                      ? ctx.loaders.graphLoader.load(parent.uri)
-                      : ctx.loaders.sourceGraphLoader.load(parent.uri))
+                    ? ctx.loaders.graphLoader.load(parent.uri)
+                    : ctx.loaders.sourceGraphLoader.load(parent.uri))
                 : await ctx.loaders.getGraphDeep(parent.uri, direction, effDepth);
         const reached = traverseGraph(graph.edges, parent.uri, direction, effDepth);
         const uris = scope === "withSelf" ? [parent.uri, ...reached] : reached;
