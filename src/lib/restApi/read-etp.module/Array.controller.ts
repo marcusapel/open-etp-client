@@ -64,6 +64,7 @@ import {
   IArrayReduceResult,
   IArrayWhereResult,
   IArrayMultiWhereResult,
+  IArrayArithResult,
   IDataArray,
   IDataArrayMetadata,
   ResqmlClient
@@ -644,6 +645,182 @@ export class DataArrayMultiWhereDto {
 
   @ApiPropertyOptional({ name: "ck", type: "number", example: 5.2 })
   ck?: number;
+}
+
+
+/** One operand (or result target) of an array-arithmetic request. */
+export class ArithOperandDto {
+  @ApiProperty({
+    name: "dataObjectType",
+    description: "Energistics type of the object owning the array.",
+    example: "resqml20.obj_ContinuousProperty",
+    pattern: patternString(dataObjectTypePattern)
+  })
+  @IsString()
+  @IsNotEmpty()
+  @Matches(dataObjectTypePattern)
+  @MaxLength(256)
+  dataObjectType!: string;
+
+  @ApiProperty({
+    name: "guid",
+    description: "Unique id of the object owning the array.",
+    example: "53395ada-6f93-4bac-b506-d45997ded2a2"
+  })
+  @IsString()
+  @IsNotEmpty()
+  @IsUUID()
+  guid!: string;
+
+  @ApiPropertyOptional({
+    name: "version",
+    description: "Optional object version; latest when omitted."
+  })
+  @IsOptional()
+  @IsString()
+  version?: string;
+
+  @ApiProperty({
+    name: "pathInResource",
+    description: "Identifier of the array inside the container.",
+    example: "/RESQML/a3f31b20-c93a-4682-8f6c-71be087202a4/values_patch0"
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(2048)
+  pathInResource!: string;
+}
+
+/**
+ * Body of the array-arithmetic request: evaluate `C = op(A[, B | scalar])`
+ * inside the store and upsert the result into the pre-declared target `C`.
+ */
+export class DataArrayArithRequestDto {
+  @ApiProperty({
+    name: "op",
+    description:
+      "Operator token. Binary/scalar: add, sub, rsub, mul, div, rdiv, min, " +
+      "max, pow, mod. Unary: neg, abs, sqrt, log, exp, recip, affine.",
+    example: "mul"
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(32)
+  op!: string;
+
+  @ApiProperty({
+    name: "kind",
+    description:
+      "Form of the operation: 'binary' (C = op(A, B)), 'scalar' (C = op(A, k)) " +
+      "or 'unary' (C = op(A); 'affine' uses scalar & scalar2).",
+    enum: ["binary", "scalar", "unary"],
+    example: "scalar"
+  })
+  @IsString()
+  @IsNotEmpty()
+  @Matches(/^(binary|scalar|unary)$/)
+  kind!: "binary" | "scalar" | "unary";
+
+  @ApiProperty({
+    name: "result",
+    description: "Pre-declared, writable target array C to receive the result.",
+    type: ArithOperandDto
+  })
+  @ValidateNested()
+  @Type(() => ArithOperandDto)
+  result!: ArithOperandDto;
+
+  @ApiProperty({
+    name: "operandA",
+    description: "Operand A (left-hand / sole input array).",
+    type: ArithOperandDto
+  })
+  @ValidateNested()
+  @Type(() => ArithOperandDto)
+  operandA!: ArithOperandDto;
+
+  @ApiPropertyOptional({
+    name: "operandB",
+    description:
+      "Operand B (right-hand array); required when kind='binary', ignored otherwise. " +
+      "Must share A's element type and element count.",
+    type: ArithOperandDto
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ArithOperandDto)
+  operandB?: ArithOperandDto;
+
+  @ApiPropertyOptional({
+    name: "scalar",
+    description:
+      "Scalar operand k for kind='scalar' ops, or the multiplier a for unary 'affine'.",
+    type: "number",
+    example: 2
+  })
+  @IsOptional()
+  @IsNumber()
+  scalar?: number;
+
+  @ApiPropertyOptional({
+    name: "scalar2",
+    description: "Second scalar: the addend b for unary 'affine' (C = a*A + b).",
+    type: "number",
+    example: 100
+  })
+  @IsOptional()
+  @IsNumber()
+  scalar2?: number;
+}
+
+/** Result summary of an array-arithmetic (`ARITH`) write operation. */
+export class DataArrayArithDto {
+  @ApiProperty({
+    name: "op",
+    description: "Echoed operator token.",
+    example: "mul"
+  })
+  op!: string;
+
+  @ApiProperty({
+    name: "kind",
+    description: "Form of the operation that was applied.",
+    enum: ["binary", "scalar", "unary"],
+    example: "scalar"
+  })
+  kind!: string;
+
+  @ApiProperty({
+    name: "count",
+    description: "Finite result elements written to C.",
+    type: "integer",
+    example: 445000
+  })
+  count!: number;
+
+  @ApiProperty({
+    name: "nullCount",
+    description:
+      "Elements written as null (null-propagation or domain error, e.g. log of a negative).",
+    type: "integer",
+    example: 0
+  })
+  nullCount!: number;
+
+  @ApiProperty({
+    name: "total",
+    description: "Total elements of operand A (= count + nullCount).",
+    type: "integer",
+    example: 445000
+  })
+  total!: number;
+
+  @ApiPropertyOptional({
+    name: "schema",
+    description: "Compute wire-contract schema version; omitted on older servers.",
+    type: "integer"
+  })
+  schema?: number;
 }
 
 
@@ -1490,6 +1667,106 @@ export default class DataArrayReadAPI {
       if (!result) {
         throw new NotImplementedException({
           description: `The connected store does not support server-side multi-array where queries`
+        });
+      }
+      return result;
+    } catch (err) {
+      if (!transactionId) {
+        await c?.closeSession();
+      }
+      throw httpErrorFromEtpError(err);
+    }
+  }
+
+
+  @Post("arrays/arith")
+  @ApiOperation({
+    summary: "Evaluate array arithmetic inside the store (C = op(A[, B | scalar]))",
+    description: `Evaluates element-wise array arithmetic **inside the store** and upserts the promoted-double result into the pre-declared, writable target array \`C\` — without transferring any operand or result bytes. Three forms, selected by \`kind\`:\n\n- \`binary\` — \`C = op(A, B)\` (supply \`operandB\`); B must share A's element type and element count.\n- \`scalar\` — \`C = op(A, k)\` (supply \`scalar\`).\n- \`unary\` — \`C = op(A)\`; the \`affine\` op computes \`C = scalar*A + scalar2\`.\n\nBinary/scalar ops: \`add\`, \`sub\`, \`rsub\`, \`mul\`, \`div\`, \`rdiv\`, \`min\`, \`max\`, \`pow\`, \`mod\`. Unary ops: \`neg\`, \`abs\`, \`sqrt\`, \`log\`, \`exp\`, \`recip\`, \`affine\`. Null-propagation and domain errors (e.g. \`log\` of a negative) are written as nulls and tallied in \`nullCount\`.\n\nThe target \`C\` must already exist (be pre-declared) and be writable; the result is capped at 1 GiB of elements. The \`:dataObjectType\`/\`:guid\` in the path are only route anchors and are not used.\n\nReturns 501 when the connected store does not support the ARITH extension.`,
+    servers: swaggerServers
+  })
+  @ApiQuery(transactionIdQueryParam)
+  @ApiBody({ type: DataArrayArithRequestDto })
+  @ApiOkResponse({
+    description: "Success",
+    schema: getSchemasForType(DataArrayArithDto)
+  })
+  public async GetArrayArith(
+    @Param() params: DataArrayParams,
+    @Body() body: DataArrayArithRequestDto,
+    @Query("transactionId") transactionId?: string,
+    @Req() request?: express.Request
+  ): Promise<IArrayArithResult> {
+    if (!body?.op) {
+      throw new BadRequestException({ description: `op must be supplied` });
+    }
+    const kind = body.kind;
+    if (kind !== "binary" && kind !== "scalar" && kind !== "unary") {
+      throw new BadRequestException({
+        description: `kind must be one of 'binary', 'scalar' or 'unary'`
+      });
+    }
+    if (kind === "binary" && !body.operandB) {
+      throw new BadRequestException({
+        description: `operandB is required when kind='binary'`
+      });
+    }
+    if (
+      kind === "scalar" &&
+      (body.scalar === undefined || Number.isNaN(Number(body.scalar)))
+    ) {
+      throw new BadRequestException({
+        description: `scalar must be a finite number when kind='scalar'`
+      });
+    }
+
+    const toUri = (o: ArithOperandDto): string => {
+      const m = dataObjectTypeRegexp.exec(o.dataObjectType);
+      return EtpUri.createObjectUri(
+        params.dataspaceId,
+        m?.groups?.domainFamily ?? "",
+        m?.groups?.domainVersion ?? "",
+        m?.groups?.dataType ?? "",
+        o.guid,
+        o.version
+      ).uri;
+    };
+
+    const resultUri = toUri(body.result);
+    const aUri = toUri(body.operandA);
+    const bUri = body.operandB ? toUri(body.operandB) : undefined;
+
+    let c: ResqmlClient | undefined = undefined;
+    try {
+      c = await createSession(
+        extractToken(request),
+        extractDataPartitionId(request),
+        undefined,
+        transactionId,
+        undefined,
+        etpComputeUrl
+      );
+      const result = await c.getDataArrayArith(
+        resultUri,
+        body.result.pathInResource,
+        body.op,
+        aUri,
+        body.operandA.pathInResource,
+        {
+          operandB: bUri,
+          operandBPathInResource: body.operandB?.pathInResource,
+          scalar: body.scalar,
+          scalar2: body.scalar2,
+          kind
+        }
+      );
+      if (!transactionId) {
+        await c.closeSession();
+      }
+      c = undefined;
+      if (!result) {
+        throw new NotImplementedException({
+          description: `The connected store does not support server-side array arithmetic`
         });
       }
       return result;

@@ -56,6 +56,7 @@ import type {
   IArrayReduceResult,
   IArrayWhereResult,
   IArrayMultiWhereResult,
+  IArrayArithResult,
   IHDF5ArrayInput
 } from "../protocols/ArrayCustomer";
 
@@ -120,11 +121,12 @@ export { AnyTypedArray, IHDF5ArrayInput } from "../protocols/ArrayCustomer";
 export { parseArrayStats } from "../protocols/ArrayCustomer";
 export type { IArrayStatsSummary } from "../protocols/ArrayCustomer";
 export { parseArrayReduce, parseArrayWhere } from "../protocols/ArrayCustomer";
-export { parseArrayMultiWhere } from "../protocols/ArrayCustomer";
+export { parseArrayMultiWhere, parseArrayArith } from "../protocols/ArrayCustomer";
 export type {
   IArrayReduceResult,
   IArrayWhereResult,
-  IArrayMultiWhereResult
+  IArrayMultiWhereResult,
+  IArrayArithResult
 } from "../protocols/ArrayCustomer";
 
 export * as ODataUtils from "../oDataParser/oDataUtils";
@@ -2443,6 +2445,57 @@ export class ResqmlClient {
       )
     );
     return this.dataArray.whereMulti(resolved);
+  }
+
+  /**
+   * Ask the store to evaluate array arithmetic **inside the store** and upsert
+   * the promoted-double result into the pre-declared target array `C`, without
+   * transferring any operand or result bytes. Three forms, selected by `kind`:
+   *   - binary `C = op(A, B)` — pass `opts.operandB`;
+   *   - scalar `C = op(A, k)` — pass `opts.scalar`, `kind: "scalar"`;
+   *   - unary  `C = op(A)`    — pass `kind: "unary"` (`affine` uses `scalar`/`scalar2`).
+   * The target `C` array must already exist (be pre-declared) and be writable.
+   * Returns null when the store does not support the ARITH extension; a failed
+   * operation (unknown op, shape mismatch, missing/un-writable target) is
+   * surfaced as a thrown ETP error.
+   *
+   * @param {URI} result object owning the pre-declared target array `C`
+   * @param {string} resultPathInResource path of the target array within `result`
+   * @param {string} op operator token (`add`/`sub`/.../`sqrt`/`affine`)
+   * @param {URI} operandA object owning operand `A`
+   * @param {string} operandAPathInResource path of operand `A`
+   * @param {object} [opts] `operandB`/`operandBPathInResource` (binary),
+   *   `scalar`/`scalar2` (scalar/affine) and the `kind` discriminator
+   * @returns {Promise<IArrayArithResult | null>}
+   * @memberof ResqmlClient
+   */
+  public async getDataArrayArith(
+    result: URI,
+    resultPathInResource: string,
+    op: string,
+    operandA: URI,
+    operandAPathInResource: string,
+    opts?: {
+      operandB?: URI;
+      operandBPathInResource?: string;
+      scalar?: number;
+      scalar2?: number;
+      kind?: "binary" | "scalar" | "unary";
+    }
+  ): Promise<IArrayArithResult | null> {
+    const [cId, aId, bId] = await Promise.all([
+      this.getArrayId(result, resultPathInResource),
+      this.getArrayId(operandA, operandAPathInResource),
+      opts?.operandB !== undefined && opts.operandBPathInResource !== undefined
+        ? this.getArrayId(opts.operandB, opts.operandBPathInResource)
+        : Promise.resolve(undefined)
+    ]);
+    return this.dataArray.arith(cId, op, aId, {
+      operandB: bId,
+      scalar: opts?.scalar,
+      scalar2: opts?.scalar2,
+      kind: opts?.kind
+    });
   }
 
   /**

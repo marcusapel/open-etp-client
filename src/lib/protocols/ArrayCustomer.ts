@@ -138,6 +138,15 @@ const WHERE_CID = "WHERE";
 const WHEREN_CID = "WHEREN";
 
 /**
+ * Correlation-id markers recognised by the server's array-arithmetic extension.
+ * The result target `C` is keyed `ARITH|<op>` (binary), `ARITH|<op>|SCALAR|<k>[|<k2>]`
+ * (scalar) or `ARITH|<op>|UNARY|<k>|<k2>` (unary); the operands are keyed
+ * `ARITH.IN|0` (A) and, for binary ops, `ARITH.IN|1` (B).
+ */
+const ARITH_CID = "ARITH";
+const ARITH_IN_CID = "ARITH.IN";
+
+/**
  * Server-side K-axis column reduction of a 3-D property `[Nk, Nj, Ni]` into a
  * 2-D `[Nj, Ni]` column map (net-pay / targeting maps), returned in
  * {@link IDataArrayMetadata.customData}. The array bytes never leave the store.
@@ -231,6 +240,28 @@ export interface IArrayMultiWhereResult {
   bci?: number;
   bcj?: number;
   bck?: number;
+  /** compute wire-contract schema version (`compute.schema`); undefined on older servers. */
+  schema?: number;
+}
+
+/**
+ * Server-side array arithmetic result: the store evaluates `C = op(A, B)`
+ * (binary), `C = op(A, k)` (scalar) or `C = op(A)` (unary) **inside the store**
+ * and upserts the promoted-double result into the pre-declared target array `C`.
+ * Only this summary travels back over the wire; no operand or result bytes are
+ * transferred. Returned in {@link IDataArrayMetadata.customData}.
+ */
+export interface IArrayArithResult {
+  /** echoed operator token (`add`/`sub`/`mul`/.../`sqrt`/`affine`). */
+  op: string;
+  /** form of the operation: `binary` | `scalar` | `unary`. */
+  kind: string;
+  /** finite result elements written to `C`. */
+  count: number;
+  /** elements written as null (null-propagation / domain error, e.g. `log` of a negative). */
+  nullCount: number;
+  /** total elements of operand `A` (= `count` + `nullCount`). */
+  total: number;
   /** compute wire-contract schema version (`compute.schema`); undefined on older servers. */
   schema?: number;
 }
@@ -491,6 +522,35 @@ export function parseArrayMultiWhere(
     result.schema = multiSchema;
   }
   return result;
+}
+
+/**
+ * Parse the `arith.*` entries the server stamps into
+ * {@link IDataArrayMetadata.customData}. Returns null when the store did not
+ * emit an arith result (e.g. an older server that does not understand the ARITH
+ * marker), so callers can detect an unsupported store. A failed operation
+ * (unknown op, shape mismatch, missing operand) is surfaced as a thrown ETP
+ * error rather than a null result.
+ */
+export function parseArrayArith(
+  metadata: IDataArrayMetadata | null | undefined
+): IArrayArithResult | null {
+  const cd = metadata?.customData;
+  if (!cd) {
+    return null;
+  }
+  const op = dataValueToString(cd.get("arith.op"));
+  if (op === undefined) {
+    return null; // server did not produce an arith result
+  }
+  return {
+    op,
+    kind: dataValueToString(cd.get("arith.kind")) ?? "",
+    count: dataValueToNumber(cd.get("arith.count")) ?? 0,
+    nullCount: dataValueToNumber(cd.get("arith.nullCount")) ?? 0,
+    total: dataValueToNumber(cd.get("arith.total")) ?? 0,
+    schema: dataValueToNumber(cd.get("compute.schema"))
+  };
 }
 
 const Core = Energistics.Etp.v12.Protocol.Core;
@@ -1458,6 +1518,100 @@ export default class ArrayCustomer extends BaseHandler {
       [firstCid]
     );
     return parseArrayMultiWhere(results.length === 1 ? results[0] : null);
+  }
+
+  /**
+   * Ask the store to evaluate array arithmetic **inside the store** and upsert
+   * the promoted-double result into the pre-declared target array `C`, without
+   * transferring any operand or result bytes. Three forms:
+   *   - binary `C = op(A, B)` — pass `opts.operandB`;
+   *   - scalar `C = op(A, k)` — pass `opts.scalar` (and `kind: "scalar"`);
+   *   - unary  `C = op(A)`    — pass `kind: "unary"` (affine uses `scalar`/`scalar2`).
+   * Binary/scalar ops: `add`, `sub`, `mul`, `div`, `min`, `max`, `rsub`, `rdiv`,
+   * `pow`, `mod`. Unary ops: `neg`, `abs`, `sqrt`, `log`, `exp`, `recip`, `affine`.
+   * Implemented as a `GetDataArrayMetadata` whose correlation-id carries the
+   * `ARITH|<op>[...]` result marker plus `ARITH.IN|0`/`ARITH.IN|1` operand markers.
+   * Returns null when the store does not support the ARITH extension; a failed
+   * operation (unknown op, shape mismatch, missing operand, non-writable target)
+   * is surfaced as a thrown ETP error.
+   *
+   * @param result pre-declared target array `C` (object + array path) to upsert
+   * @param op operator token
+   * @param operandA operand `A` (object + array path)
+   * @param opts `operandB` (binary), `scalar`/`scalar2` (scalar/affine), and the
+   *   `kind` discriminator (`binary` | `scalar` | `unary`); defaults to `binary`
+   *   when `operandB` is supplied, otherwise `scalar`.
+   */
+  public async arith(
+    result: Energistics.Etp.v12.Datatypes.DataArrayTypes.DataArrayIdentifier,
+    op: string,
+    operandA: Energistics.Etp.v12.Datatypes.DataArrayTypes.DataArrayIdentifier,
+    opts?: {
+      operandB?: Energistics.Etp.v12.Datatypes.DataArrayTypes.DataArrayIdentifier;
+      scalar?: number;
+      scalar2?: number;
+      kind?: "binary" | "scalar" | "unary";
+    }
+  ): Promise<IArrayArithResult | null> {
+    if (this.serverLacksArrayCompute()) {
+      return null;
+    }
+
+    const kind =
+      opts?.kind ?? (opts?.operandB !== undefined ? "binary" : "scalar");
+    const isBinary = kind === "binary";
+    if (isBinary && opts?.operandB === undefined) {
+      throw new Error("Binary arith requires opts.operandB");
+    }
+
+    let cid = `${ARITH_CID}|${op}`;
+    if (kind === "scalar") {
+      cid += `|SCALAR|${opts?.scalar ?? 0}`;
+      if (opts?.scalar2 !== undefined) {
+        cid += `|${opts.scalar2}`;
+      }
+    } else if (kind === "unary") {
+      cid += `|UNARY|${opts?.scalar ?? 0}|${opts?.scalar2 ?? 0}`;
+    }
+
+    this.logTrace(
+      `Arith ${op} (${kind}) -> ${result.uri}, ${result.pathInResource} (cid=${cid})`
+    );
+
+    const header = this.sessionManager.createFinalMessageHeader(
+      Protocols.DataArray,
+      DataArray.MsgGetDataArrayMetadata,
+      BigInt(0)
+    );
+    const request =
+      new Energistics.Etp.v12.Protocol.DataArray.GetDataArrayMetadata();
+    request.dataArrays.set(cid, {
+      ...result,
+      uri: encodeURI(result.uri)
+    });
+    request.dataArrays.set(`${ARITH_IN_CID}|0`, {
+      ...operandA,
+      uri: encodeURI(operandA.uri)
+    });
+    if (isBinary) {
+      request.dataArrays.set(`${ARITH_IN_CID}|1`, {
+        ...opts!.operandB!,
+        uri: encodeURI(opts!.operandB!.uri)
+      });
+    }
+
+    const requestId = this.sessionManager.send(header, request);
+    // Only the result C comes back, keyed by the ARITH result marker.
+    this.pushArrayId(requestId, cid, {
+      ...result,
+      uri: encodeURI(result.uri)
+    });
+
+    const results = await this.dataArrayMetadataResolve.waitForRequest(
+      requestId,
+      [cid]
+    );
+    return parseArrayArith(results.length === 1 ? results[0] : null);
   }
 
   public async put(
