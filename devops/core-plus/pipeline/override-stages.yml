@@ -16,7 +16,8 @@ cimpl-containerize-gitlab:
   needs: ["compile-and-unit-test"]
   variables:
     CIMPL_BUILD_PATH: "devops/core-plus/deploy/Dockerfile"
-    CIMPL_BUILD_ARGS: "--build-arg DIST=dist.tgz"
+    # Inject build identity so GET /health/info reports the real commit/build.
+    CIMPL_BUILD_ARGS: "--build-arg DIST=dist.tgz --build-arg GIT_COMMIT_HASH=$CI_COMMIT_SHA --build-arg GIT_COMMIT_TIMESTAMP=$CI_COMMIT_TIMESTAMP --build-arg BUILD_TIME=$CI_JOB_STARTED_AT"
 
 cimpl-containerize-bootstrap-gitlab:
   needs: []
@@ -172,6 +173,11 @@ cimpl-prod-test:
     - .cimpl-prod-variables
   script:
     - !reference [.cimpl_bruno_tests, script]
+
+# NOTE: the cimpl-dev2 environment cluster is decommissioned. Its deploy/test
+# jobs were removed from the core-plus base CI template, so no override is
+# needed here anymore (an override with only `rules:` would be treated as a new
+# scriptless job and fail pipeline validation).
 
 # Disable the cimpl-check-openapi-spec job as this is a WebSocket ETP server and has no OpenAPI spec
 
