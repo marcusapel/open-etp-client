@@ -203,9 +203,9 @@ export default async function app(): Promise<NestExpressApplication> {
       "**Discover**: `GET /wells` runs a well-centric, hierarchy-resolved search across dataspaces. " +
       "**Store / read WITSML**: `PUT /witsml/store` and `POST /witsml/query` persist and retrieve WITSML/EnergyML containers (WITSML 2.1 and 1.4.1 — Well, Wellbore, WellLog/ChannelSet, Trajectory). " +
       "**Log file I/O**: `POST /ddms/v3/welllogs` ingests a LAS/CSV/DLIS log as WITSML channels; `GET /ddms/v3/welllogs/{id}` exports a stored ChannelSet back to LAS. " +
-      "**WITSML → RESQML bridge** (so the geomodel can reference the well): `POST /ddms/v3/wellbores/{id}/resqml` creates the WellboreFeature + WellboreInterpretation by reference; `POST /ddms/v3/wellboretrajectories/{id}/resqml` builds a WellboreTrajectoryRepresentation from survey stations; `POST /ddms/v3/welllogs/{id}/resqml` authors a WellboreFrameRepresentation + ContinuousProperty curves. " +
+      "**WITSML ↔ RESQML bridge** (so the geomodel can reference the well, and vice-versa): `POST /ddms/v3/wellbores/resqml` authors a native, design-first RESQML wellbore (a planned well with no WITSML backing yet); `POST /ddms/v3/wellbores/{id}/resqml` bridges an existing WITSML wellbore into a WellboreFeature + WellboreInterpretation by reference; `POST /ddms/v3/wellboretrajectories/{id}/resqml` builds a WellboreTrajectoryRepresentation from survey stations; `POST /ddms/v3/welllogs/{id}/resqml` authors a WellboreFrameRepresentation + ContinuousProperty curves. " +
       "**Enrich**: `PUT /dataspaces/{dataspaceId}/wells/markers` writes a WellboreMarkerFrameRepresentation with per-marker stratigraphy/FIRP linkage (reuse / OSDU-SRN masterdata / auto-create). " +
-      "The `/ddms/v3/*` routes are an OSDU Wellbore-DDMS-compatible surface; the data lives natively in RDDMS — the WITSML object stays the source of truth.")
+      "The `/ddms/v3/*` routes are an OSDU Wellbore-DDMS-compatible surface; the data lives natively in RDDMS. A well may start life in either store — drilled-and-sampled in WITSML, or designed in RESQML — and the two cross-reference each other; whichever is authoritative, both resolve to the same OSDU **Well** masterdata record so the catalog identity stays single.")
     .addTag("PWLS", "PWLS v4.0 curve mnemonic resolution and validation. Domain-specific - maps vendor mnemonics to standard property names.")
     .addTag("Seismic",
       "Seismic-domain interpretation writes and validation: velocity models (`PUT /seismic/velocity`), checkshot surveys (`PUT /seismic/checkshots`), gridded horizons (`PUT /seismic/horizons/gridded`) and picked horizon control points (`PUT /seismic/horizons/control-points`), plus fault geometry — fault sticks (`PUT /seismic/faults/sticks`) and fault control points (`PUT /seismic/faults/control-points`) — and a standalone `POST /seismic/validate` shape check. " +
@@ -427,6 +427,7 @@ export default async function app(): Promise<NestExpressApplication> {
       "/witsml/query",                                    // read stored WITSML objects back
       "/ddms/v3/welllogs",                                // ingest a LAS/CSV/DLIS log as WITSML channels
       "/ddms/v3/welllogs/{id}",                           // export a stored ChannelSet back to LAS
+      "/ddms/v3/wellbores/resqml",                        // author a native (design-first) RESQML wellbore (no WITSML backing)
       "/ddms/v3/wellbores/{id}/resqml",                   // bridge WITSML wellbore → RESQML feature + interpretation
       "/ddms/v3/wellboretrajectories/{id}/resqml",        // survey stations → RESQML trajectory representation
       "/ddms/v3/welllogs/{id}/resqml",                    // curves → RESQML frame + ContinuousProperty

@@ -31,8 +31,13 @@ export interface WitsmlWellboreRef {
 export interface BridgeWellboreSpec {
     /** RESQML schema line for the emitted objects (default from core). */
     version?: ResqmlVersion;
-    /** The WITSML wellbore to reference. */
-    witsmlWellbore: WitsmlWellboreRef;
+    /**
+     * The WITSML wellbore to reference. Omit for a *design-first* native RESQML
+     * wellbore (a planned well authored in the geomodel before it is drilled):
+     * the emitted `WellboreFeature` then carries no `WitsmlWellbore` DOR and can
+     * be bound to a WITSML wellbore later, once it is sampled while drilling.
+     */
+    witsmlWellbore?: WitsmlWellboreRef;
     /** Feature title (defaults to the WITSML wellbore title). */
     title?: string;
     /** Explicit WellboreFeature UUID (generated when omitted). */
@@ -103,7 +108,7 @@ function resqmlDor(bareType: string, uuid: string, title: string, v?: ResqmlVers
  */
 export function bridgeWellbore(spec: BridgeWellboreSpec): BridgeWellboreResult {
     const v = spec.version;
-    const title = spec.title ?? spec.witsmlWellbore.title ?? "Wellbore";
+    const title = spec.title ?? spec.witsmlWellbore?.title ?? "Wellbore";
     const featureUuid = spec.featureUuid ?? newUuid();
     const interpUuid = spec.interpretationUuid ?? newUuid();
     const domain = spec.domain ?? "depth";
@@ -113,7 +118,9 @@ export function bridgeWellbore(spec: BridgeWellboreSpec): BridgeWellboreResult {
         Uuid: featureUuid,
         SchemaVersion: schemaVersion(v),
         Citation: citation(title, { originator: spec.originator }),
-        WitsmlWellbore: witsmlDor(spec.witsmlWellbore, v),
+        // Design-first native wellbore: no WITSML source yet. The DOR is added
+        // only when an authoritative WITSML wellbore is supplied.
+        ...(spec.witsmlWellbore ? { WitsmlWellbore: witsmlDor(spec.witsmlWellbore, v) } : {}),
     } as unknown as DataObject;
 
     const interpretation = {

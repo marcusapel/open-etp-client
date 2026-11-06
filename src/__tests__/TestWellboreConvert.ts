@@ -112,6 +112,26 @@ describe("bridgeWellbore (WITSML -> RESQML FIRP)", () => {
         expect((interpretation as { InterpretedFeature?: unknown }).InterpretedFeature).toBeDefined();
         expect((interpretation as { Domain?: string }).Domain).toBe("depth");
     });
+
+    it("authors a native (design-first) wellbore with no WITSML backing", () => {
+        // A planned well designed in RESQML before it is drilled: the
+        // WellboreFeature must carry NO WitsmlWellbore DOR, yet still produce a
+        // valid feature + interpretation the trajectory/log routes can reference.
+        const { feature, interpretation } = bridgeWellbore({
+            title: "Planned-A1",
+            domain: "depth",
+        });
+
+        expect(feature.$type).toMatch(/WellboreFeature$/);
+        expect((feature as { WitsmlWellbore?: unknown }).WitsmlWellbore).toBeUndefined();
+        expect((feature as { Citation?: { Title?: string } }).Citation?.Title).toBe("Planned-A1");
+
+        expect(interpretation.$type).toMatch(/WellboreInterpretation$/);
+        const interpreted = (interpretation as { InterpretedFeature?: Record<string, unknown> }).InterpretedFeature;
+        expect(interpreted).toBeDefined();
+        // Interpretation still points back at the native feature.
+        expect((interpreted?.Uuid ?? interpreted?.UUID) as string).toBe(feature.Uuid);
+    });
 });
 
 describe("minimumCurvature (WITSML survey -> XYZ)", () => {

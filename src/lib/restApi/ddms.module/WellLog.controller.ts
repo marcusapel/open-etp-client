@@ -32,11 +32,27 @@
  *     not persisted here.
  *   - `GET /ddms/v3/welllogs/{id}/las` — read the stored `ChannelSet` + channels
  *     back into LAS 2.0 text.
- *   - `POST /ddms/v3/wellbores/{id}/resqml` — bridge a WITSML wellbore into the
- *     RESQML graph (`WellboreFeature` + `WellboreInterpretation`).
+ *   - `POST /ddms/v3/wellbores/resqml` — author a **native, design-first** RESQML
+ *     wellbore (a planned well with no WITSML backing): a standalone
+ *     `WellboreFeature` + `WellboreInterpretation` onto which trajectory and log
+ *     frames are later hung. Lets a well be designed in RESQML *before* it is
+ *     drilled.
+ *   - `POST /ddms/v3/wellbores/{id}/resqml` — bridge an existing WITSML wellbore
+ *     into the RESQML graph (`WellboreFeature` + `WellboreInterpretation`),
+ *     binding the design-first (or freshly created) RESQML well to its
+ *     authoritative WITSML wellbore once it is drilled and sampled.
  *   - `POST /ddms/v3/wellboretrajectories/{id}/resqml` — build a
  *     `WellboreTrajectoryRepresentation` (min-curvature geometry) from survey
  *     stations.
+ *   - `POST /ddms/v3/welllogs/{id}/resqml` — author a `WellboreFrameRepresentation`
+ *     (MD nodes) + one `ContinuousProperty` per curve.
+ *
+ * **Identity model.** A well may begin in either store — drilled-and-sampled in
+ * WITSML, or designed in RESQML — and the two cross-reference each other. Both
+ * are *representations of one physical well*; in OSDU that single identity is
+ * the `master-data--Well` / `master-data--Wellbore` record, so whichever store
+ * is authoritative the catalog identity stays single (the same identity-vs-
+ * representation split used for CRS reference-data vs. geometry placement).
  */
 
 import {
@@ -226,6 +242,36 @@ class WellboreResqmlDto {
     @IsOptional()
     @IsString()
     qualifiedType?: string;
+
+    @IsOptional()
+    @IsIn(["depth", "time", "mixed"])
+    domain?: "depth" | "time" | "mixed";
+}
+
+/**
+ * Author a *native* (design-first) RESQML wellbore — a planned well created in
+ * the geomodel before it is drilled, with no WITSML backing object. The emitted
+ * WellboreFeature carries no `WitsmlWellbore` reference; trajectory and log
+ * frames are later hung off the returned `interpretationUuid`.
+ */
+class WellDesignResqmlDto {
+    @IsString()
+    @IsNotEmpty()
+    @Matches(dataspaceNamePattern)
+    dataspace!: string;
+
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(256)
+    title!: string;
+
+    @IsOptional()
+    @IsString()
+    featureUuid?: string;
+
+    @IsOptional()
+    @IsString()
+    interpretationUuid?: string;
 
     @IsOptional()
     @IsIn(["depth", "time", "mixed"])
@@ -505,6 +551,46 @@ export default class DdmsWellLogAPI {
         } finally {
             await c?.closeSession();
         }
+    }
+
+    /**
+     * Author a *native* (design-first) RESQML wellbore with no WITSML backing:
+     * create the standalone `WellboreFeature` + `WellboreInterpretation` for a
+     * planned well. The trajectory and log-frame routes later reference the
+     * returned `interpretationUuid`; a WITSML wellbore can be bound afterwards
+     * (via `wellbores/{id}/resqml`) once the well is drilled and sampled.
+     */
+    @Post("wellbores/resqml")
+    @ApiOperation({
+        summary: "Author a native (design-first) RESQML wellbore",
+        description:
+            "Create a standalone RESQML WellboreFeature + WellboreInterpretation for a well designed " +
+            "directly in the geomodel (no WITSML source object). Use this to plan a wellbore before " +
+            "drilling; attach trajectory geometry and sampled log curves later via " +
+            "`wellboretrajectories/{id}/resqml` and `welllogs/{id}/resqml` (referencing the returned " +
+            "`interpretationUuid`). Once the well is drilled and sampled in WITSML, it can be bound to " +
+            "its authoritative WITSML wellbore with `wellbores/{id}/resqml`.",
+        servers: swaggerServers
+    })
+    @ApiBody({ type: WellDesignResqmlDto })
+    @ApiQuery(transactionIdQueryParam)
+    @ApiOkResponse({ description: "Feature + interpretation stored" })
+    public async designWellboreInResqml(
+        @Body() body: WellDesignResqmlDto,
+        @Query("transactionId") transactionId?: string,
+        @Req() request?: express.Request
+    ): Promise<Record<string, unknown>> {
+        const { feature, interpretation } = bridgeWellbore({
+            title: body.title,
+            featureUuid: body.featureUuid,
+            interpretationUuid: body.interpretationUuid,
+            domain: body.domain
+        });
+        const written = await this.writeResqmlParts(request, body.dataspace, transactionId, [
+            { object: feature, arrays: [] },
+            { object: interpretation, arrays: [] }
+        ]);
+        return { featureUuid: feature.Uuid, interpretationUuid: interpretation.Uuid, ...written };
     }
 
     /**

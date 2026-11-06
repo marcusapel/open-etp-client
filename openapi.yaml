@@ -14841,6 +14841,115 @@ paths:
       summary: Export a WITSML channel set as a log document
       tags:
         - Well
+  /ddms/v3/wellbores/resqml:
+    post:
+      description: >-
+        Create a standalone RESQML WellboreFeature + WellboreInterpretation for
+        a well designed directly in the geomodel (no WITSML source object). Use
+        this to plan a wellbore before drilling; attach trajectory geometry and
+        sampled log curves later via `wellboretrajectories/{id}/resqml` and
+        `welllogs/{id}/resqml` (referencing the returned `interpretationUuid`).
+        Once the well is drilled and sampled in WITSML, it can be bound to its
+        authoritative WITSML wellbore with `wellbores/{id}/resqml`.
+      operationId: DdmsWellLogAPI_designWellboreInResqml
+      parameters:
+        - name: data-partition-id
+          in: header
+          description: Data partition id (ex. 'osdu')
+          schema:
+            type: string
+            example: data-partition-id
+            maxLength: 1048
+            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
+        - name: transactionId
+          required: false
+          in: query
+          description: Identify current transaction
+          schema:
+            type: string
+            maxLength: 2048
+            pattern: >-
+              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WellDesignResqmlDto'
+      responses:
+        '200':
+          description: Feature + interpretation stored
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 403
+                    maximum: 403
+                    example: 403
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 404
+                    maximum: 404
+                    example: 404
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '500':
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+      security:
+        - HTTPBearer: []
+      summary: Author a native (design-first) RESQML wellbore
+      tags:
+        - Well
   /ddms/v3/wellbores/{id}/resqml:
     post:
       description: >-
@@ -22243,9 +22352,11 @@ tags:
       WellLog/ChannelSet, Trajectory). **Log file I/O**: `POST
       /ddms/v3/welllogs` ingests a LAS/CSV/DLIS log as WITSML channels; `GET
       /ddms/v3/welllogs/{id}` exports a stored ChannelSet back to LAS. **WITSML
-      → RESQML bridge** (so the geomodel can reference the well): `POST
-      /ddms/v3/wellbores/{id}/resqml` creates the WellboreFeature +
-      WellboreInterpretation by reference; `POST
+      ↔ RESQML bridge** (so the geomodel can reference the well, and
+      vice-versa): `POST /ddms/v3/wellbores/resqml` authors a native,
+      design-first RESQML wellbore (a planned well with no WITSML backing yet);
+      `POST /ddms/v3/wellbores/{id}/resqml` bridges an existing WITSML wellbore
+      into a WellboreFeature + WellboreInterpretation by reference; `POST
       /ddms/v3/wellboretrajectories/{id}/resqml` builds a
       WellboreTrajectoryRepresentation from survey stations; `POST
       /ddms/v3/welllogs/{id}/resqml` authors a WellboreFrameRepresentation +
@@ -22254,7 +22365,11 @@ tags:
       WellboreMarkerFrameRepresentation with per-marker stratigraphy/FIRP
       linkage (reuse / OSDU-SRN masterdata / auto-create). The `/ddms/v3/*`
       routes are an OSDU Wellbore-DDMS-compatible surface; the data lives
-      natively in RDDMS — the WITSML object stays the source of truth.
+      natively in RDDMS. A well may start life in either store —
+      drilled-and-sampled in WITSML, or designed in RESQML — and the two
+      cross-reference each other; whichever is authoritative, both resolve to
+      the same OSDU **Well** masterdata record so the catalog identity stays
+      single.
   - name: PWLS
     description: >-
       PWLS v4.0 curve mnemonic resolution and validation. Domain-specific - maps
@@ -24229,6 +24344,9 @@ components:
         - fluidOrganizationUuid
         - phaseUnitIndices
     WellLogIngestDto:
+      type: object
+      properties: {}
+    WellDesignResqmlDto:
       type: object
       properties: {}
     WellboreResqmlDto:

@@ -571,17 +571,32 @@ channel objects and the version-aware wellbore builders, so it stays **RESQML
 required to ingest or bridge a log.
 
 The shim is a single controller `DdmsWellLogAPI`
-(`src/lib/restApi/ddms.module/WellLog.controller.ts`, `@ApiTags("Wellbore DDMS")`,
+(`src/lib/restApi/ddms.module/WellLog.controller.ts`, `@ApiTags("Well")`,
 `@Controller("ddms/v3")`, auto-registered by the `*.module/*.controller` glob).
+It is surfaced under the **one** `Well` Swagger/OpenAPI tag (merged with
+`/wells`, `/witsml/*` and the marker route) rather than a separate "Wellbore
+DDMS" section — the `/ddms/v3/*` routes are an OSDU-Wellbore-DDMS-compatible
+*surface*, not a distinct DDMS, and the data lives natively in RDDMS.
 Routes are **consolidated with flags** instead of one route per format, to keep
 the Swagger/OpenAPI Well section small:
 
 | Method | Path | Purpose |
 | ------ | ---- | ------- |
-| POST | `/ddms/v3/welllogs` | Single **format-flagged** ingest — `format: "las" \| "csv"` (`LOG_FORMATS`) + `data`; CSV adds optional `csvDelimiter` / `csvNullValue` / `csvIndexColumn`. |
+| POST | `/ddms/v3/welllogs` | Single **format-flagged** ingest — `format: "las" \| "csv" \| "dlis"` (`LOG_FORMATS`) + `data`; CSV adds optional `csvDelimiter` / `csvNullValue` / `csvIndexColumn`. Lands WITSML channels (or a RESQML `ColumnBasedTable` with `target: "cbt"`). |
 | GET  | `/ddms/v3/welllogs/:id?format=las&dataspace=` | Export a stored log; `format` query (default `las`) serialises via the LAS writer. |
-| POST | `/ddms/v3/wellbores/:id/resqml` | Bridge a WITSML wellbore to `WellboreFeature`/`WellboreInterpretation` (`bridgeWellbore`). |
+| POST | `/ddms/v3/wellbores/resqml` | **Author a native, design-first RESQML wellbore** — a planned well with no WITSML backing: standalone `WellboreFeature` + `WellboreInterpretation` (`bridgeWellbore` with the `WitsmlWellbore` DOR omitted). |
+| POST | `/ddms/v3/wellbores/:id/resqml` | Bridge an existing WITSML wellbore to `WellboreFeature`/`WellboreInterpretation` (`bridgeWellbore`), binding a RESQML well to its authoritative WITSML wellbore. |
 | POST | `/ddms/v3/wellboretrajectories/:id/resqml` | Build a `WellboreTrajectoryRepresentation` from stations (`buildWellboreTrajectory`). |
+| POST | `/ddms/v3/welllogs/:id/resqml` | Author a `WellboreFrameRepresentation` + one `ContinuousProperty` per curve (`buildWellboreFrame` / `buildContinuousProperty`). |
+
+**Lifecycle & identity.** A well may begin in either store — *designed in
+RESQML* (`wellbores/resqml`) before drilling, or *drilled-and-sampled in WITSML*
+(`welllogs`, `/witsml/store`) — and the two cross-reference each other
+(`wellbores/:id/resqml` binds them). Both are representations of **one** physical
+well; in OSDU that single identity is the `master-data--Well` /
+`master-data--Wellbore` record, so whichever store is authoritative the catalog
+identity stays single. Trajectory and log frames then hang off the shared
+`interpretationUuid`.
 
 - **Storage** — object **metadata** is stored now by reusing the existing
   `WitsmlController.putWitsmlObjects` (option A); bulk curve arrays are deferred to
