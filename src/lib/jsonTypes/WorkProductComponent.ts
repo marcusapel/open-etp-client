@@ -86,6 +86,86 @@ const DBL_LAT_ARRAY = "resqml20.DoubleLatticeArray";
 const INT_CST_ARRAY = "resqml20.IntegerConstantArray";
 const INT_HDF_ARRAY = "resqml20.IntegerHdf5Array";
 
+export interface RealizationIndexResult {
+  indices: number[] | undefined;
+  unresolved: boolean;
+}
+
+/**
+ * U6 - realisation-index join key.
+ *
+ * Collect the realisation-index set for a property as a single `number[]`,
+ * unioning the RESQML scalar `RealizationIndex` (2.0.1 / 2.2 / 3.0.0) with any
+ * INLINE `RealizationIndices` array (IntegerConstant / IntegerRange /
+ * IntegerLattice - the legacy 2.0.1 / 2.2 multi-realisation form, in either the
+ * resqml20 or eml/resqml22 namespace). A raw numeric `RealizationIndices` is
+ * also accepted (loose form). HDF5-backed or multi-dimensional index arrays are
+ * not expanded (they never carry realisation membership) and set `unresolved`
+ * so the caller can warn. Returns `indices: undefined` when no index is present.
+ */
+export function collectRealizationIndices(xml: {
+  RealizationIndex?: unknown;
+  RealizationIndices?: unknown;
+}): RealizationIndexResult {
+  const set = new Set<number>();
+  let unresolved = false;
+
+  const addFinite = (v: unknown): void => {
+    const n = Number(v);
+    if (Number.isFinite(n)) set.add(n);
+  };
+
+  addFinite(xml.RealizationIndex);
+
+  const arr = xml.RealizationIndices;
+  if (
+    typeof arr === "number" ||
+    typeof arr === "bigint" ||
+    typeof arr === "string"
+  ) {
+    addFinite(arr);
+  } else if (arr && typeof arr === "object") {
+    const a = arr as { $type?: string } & Record<string, unknown>;
+    const t = String(a.$type ?? "");
+    if (t.endsWith("IntegerConstantArray")) {
+      addFinite(a.Value);
+    } else if (t.endsWith("IntegerRangeArray")) {
+      const start = Number(a.Value);
+      const count = Number(a.Count);
+      if (Number.isFinite(start) && Number.isFinite(count) && count > 0) {
+        for (let i = 0; i < count; i++) set.add(start + i);
+      } else {
+        unresolved = true;
+      }
+    } else if (t.endsWith("IntegerLatticeArray")) {
+      const start = Number(a.StartValue);
+      const offsets = Array.isArray(a.Offset)
+        ? (a.Offset as Array<{ Value?: unknown; Count?: unknown }>)
+        : [];
+      if (!Number.isFinite(start)) {
+        unresolved = true;
+      } else if (offsets.length === 1) {
+        const step = Number(offsets[0]?.Value);
+        const count = Number(offsets[0]?.Count);
+        if (Number.isFinite(step) && Number.isFinite(count) && count > 0) {
+          for (let i = 0; i < count; i++) set.add(start + i * step);
+        } else {
+          set.add(start);
+        }
+      } else {
+        set.add(start);
+        unresolved = true;
+      }
+    } else if (t) {
+      // HDF5 or other non-inline form - not expanded here.
+      unresolved = true;
+    }
+  }
+
+  const indices = set.size ? Array.from(set).sort((a, b) => a - b) : undefined;
+  return { indices, unresolved };
+}
+
 const DBL_CST_ARRAY22 = "eml23.FloatingPointConstantArray";
 const DBL_HDF_ARRAY22 = "eml23.FloatingPointExternalArray";
 const DBL_LAT_ARRAY22 = "eml23.FloatingPointLatticeArray";

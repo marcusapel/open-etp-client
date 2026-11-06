@@ -534,6 +534,175 @@ describe("GenericProperty v2.2 enhancements", () => {
 
     expect(osdu.data.RealizationIndices).toBeUndefined();
   });
+
+  // 2.2 is a supported-but-rarely-used path; a single smoke test guards the
+  // converter wiring (shared-helper logic is covered namespace-agnostically below).
+  it("leaves RealizationIndices undefined for an HDF5-backed (non-inline) array", async () => {
+    const context = makeContext();
+    const xml = {
+      ...baseXml22,
+      RealizationIndices: { $type: "eml23.IntegerExternalArray" }
+    };
+    const osdu = new GenericProperty22OSDU(xml, context);
+    await osdu.initData("eml:///dataspace('test22')", xml, mockClient);
+
+    // U6: must NOT emit a garbage [{...}] element; unresolved -> undefined.
+    expect(osdu.data.RealizationIndices).toBeUndefined();
+  });
+});
+
+// ============================================================================
+// U6: collectRealizationIndices shared helper (unit)
+// ============================================================================
+describe("collectRealizationIndices (U6 shared helper)", () => {
+  const { collectRealizationIndices } = require("../lib/jsonTypes/WorkProductComponent");
+
+  it("returns undefined indices and not-unresolved when absent", () => {
+    expect(collectRealizationIndices({})).toEqual({
+      indices: undefined,
+      unresolved: false
+    });
+  });
+
+  it("maps a scalar RealizationIndex", () => {
+    expect(collectRealizationIndices({ RealizationIndex: 5 })).toEqual({
+      indices: [5],
+      unresolved: false
+    });
+  });
+
+  it("accepts a raw numeric RealizationIndices (loose form)", () => {
+    expect(collectRealizationIndices({ RealizationIndices: 3 })).toEqual({
+      indices: [3],
+      unresolved: false
+    });
+  });
+
+  it("expands an IntegerConstantArray", () => {
+    const r = collectRealizationIndices({
+      RealizationIndices: { $type: "resqml20.IntegerConstantArray", Value: 7, Count: 3 }
+    });
+    expect(r).toEqual({ indices: [7], unresolved: false });
+  });
+
+  it("expands an IntegerRangeArray", () => {
+    const r = collectRealizationIndices({
+      RealizationIndices: { $type: "resqml20.IntegerRangeArray", Value: 0, Count: 4 }
+    });
+    expect(r).toEqual({ indices: [0, 1, 2, 3], unresolved: false });
+  });
+
+  it("expands a 1-D IntegerLatticeArray", () => {
+    const r = collectRealizationIndices({
+      RealizationIndices: {
+        $type: "resqml20.IntegerLatticeArray",
+        StartValue: 0,
+        Offset: [{ Value: 2, Count: 3 }]
+      }
+    });
+    expect(r).toEqual({ indices: [0, 2, 4], unresolved: false });
+  });
+
+  it("works across the eml23 / resqml22 namespace", () => {
+    const r = collectRealizationIndices({
+      RealizationIndices: { $type: "eml23.IntegerConstantArray", Value: 9, Count: 1 }
+    });
+    expect(r).toEqual({ indices: [9], unresolved: false });
+  });
+
+  it("unions the scalar with the array and de-duplicates (sorted)", () => {
+    const r = collectRealizationIndices({
+      RealizationIndex: 2,
+      RealizationIndices: { $type: "resqml20.IntegerRangeArray", Value: 1, Count: 3 }
+    });
+    expect(r).toEqual({ indices: [1, 2, 3], unresolved: false });
+  });
+
+  it("marks HDF5-backed arrays unresolved and emits no garbage", () => {
+    const r = collectRealizationIndices({
+      RealizationIndices: { $type: "resqml20.IntegerHdf5Array" }
+    });
+    expect(r).toEqual({ indices: undefined, unresolved: true });
+  });
+
+  it("marks a multi-dimensional lattice unresolved but keeps the start value", () => {
+    const r = collectRealizationIndices({
+      RealizationIndices: {
+        $type: "resqml20.IntegerLatticeArray",
+        StartValue: 10,
+        Offset: [{ Value: 1, Count: 2 }, { Value: 5, Count: 2 }]
+      }
+    });
+    expect(r.indices).toEqual([10]);
+    expect(r.unresolved).toBe(true);
+  });
+});
+
+// ============================================================================
+// U6: GenericProperty v2.0.1 RealizationIndices
+// ============================================================================
+describe("GenericProperty v2.0.1 RealizationIndices (U6)", () => {
+  const { GenericPropertyOSDU } = require("../lib/jsonTypes/GenericProperty");
+
+  const gridId20 = "cccccccc-0000-0000-0000-000000000003";
+
+  function makeContext20() {
+    const context = new OSDUContext("test-partition", "test-rddms");
+    const repUri = `eml:///dataspace('test')/resqml20.obj_IjkGridRepresentation(${gridId20})`;
+    context.uriToObject.set(repUri, {
+      objectType: "resqml20.obj_IjkGridRepresentation",
+      uuid: gridId20,
+      xml: {}
+    } as any);
+    return context;
+  }
+
+  const baseXml20: any = {
+    $type: "resqml20.obj_ContinuousProperty",
+    SchemaVersion: "2.0",
+    Uuid: "cccccccc-0000-0000-0000-000000000001",
+    Citation: { Title: "GP20Test", Originator: "Test", Creation: new Date() },
+    IndexableElement: "cells",
+    Count: 100,
+    UOM: "Euc",
+    PropertyKind: { PropertyKind: "permeability" },
+    SupportingRepresentation: {
+      UUID: gridId20,
+      Title: "Rep20",
+      ContentType:
+        "application/x-resqml+xml;version=2.0;type=obj_IjkGridRepresentation"
+    },
+    PatchOfValues: [{ Values: {} }]
+  };
+
+  it("maps the scalar RealizationIndex to a single-element array", async () => {
+    const context = makeContext20();
+    const xml = { ...baseXml20, RealizationIndex: 4 };
+    const osdu = new GenericPropertyOSDU(xml, context);
+    await osdu.initData("eml:///dataspace('test')", xml, mockClient);
+
+    expect(osdu.data.RealizationIndices).toEqual([4]);
+  });
+
+  it("expands an inline IntegerRangeArray RealizationIndices", async () => {
+    const context = makeContext20();
+    const xml = {
+      ...baseXml20,
+      RealizationIndices: { $type: "resqml20.IntegerRangeArray", Value: 0, Count: 3 }
+    };
+    const osdu = new GenericPropertyOSDU(xml, context);
+    await osdu.initData("eml:///dataspace('test')", xml, mockClient);
+
+    expect(osdu.data.RealizationIndices).toEqual([0, 1, 2]);
+  });
+
+  it("leaves RealizationIndices undefined when absent", async () => {
+    const context = makeContext20();
+    const osdu = new GenericPropertyOSDU(baseXml20, context);
+    await osdu.initData("eml:///dataspace('test')", baseXml20, mockClient);
+
+    expect(osdu.data.RealizationIndices).toBeUndefined();
+  });
 });
 
 // ============================================================================

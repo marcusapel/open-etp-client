@@ -2622,7 +2622,7 @@
     },
     "/manifests/build": {
       "post": {
-        "description": "Generate an OSDU-compatible manifest from ETP dataspace resources. Converts RESQML, WITSML, PRODML, and EML objects to OSDU record format.\n\n**Supported source domains**: RESQML 2.0.1 & 2.2, PRODML 2.3, WITSML 2.1, EML 2.3. Use `GET /health/converters` to list all registered mappings.\n\n**Type filtering**: By DEFAULT a curated discovery set is emitted (M26 behaviour): top-level types (features, interpretations, representations, stratigraphic columns, collections, WITSML 2.1) with only canonical (standard-named) properties and CRS always included. Two independent controls override this:\n- `typePatterns`: restrict/expand NON-property types. Pass `[\"*\"]` to include EVERY type.\n- `propertyFilter`: `canonical` (default, only standard-named properties like PORO/PERMX/SW) | `none` (exclude properties) | `all` (every property).\n- `excludePatterns`: hard type exclusions. When omitted the default is property-aware - whenever `propertyFilter` is not `all` (e.g. the `canonical` default) `*Activity`/`*ActivityTemplate`/`*PropertySet`/`*WellboreFrameRepresentation`/`witsml21.Log` are excluded by default. Activity records reference every property they consumed (dangling once any property is dropped); well frames/logs convert to OSDU WellLog work-products, but wells are authoritative in the Wellbore DDMS and their curves stay searchable here in RDDMS, so a redundant OSDU copy is skipped (its orphaned curve properties are auto-suppressed to avoid dangling references). With `propertyFilter:\"all\"` nothing is dropped and Activities/wells are kept. Pass `[]` to opt out.\n\nTo reproduce the M27 \"everything\" build, pass `typePatterns: [\"*\"]` and `propertyFilter: \"all\"` (this also retains Activities and wells). CRS objects are always included regardless of the filter.\n\n**Key behaviors**:\n- Best-effort mode - partial results returned on converter errors (check `errors[]` in response)\n- Auto-generates deterministic collaboration UUID (v5 from dataspace name)\n- Uses `OSDU_MILESTONE` env var (default M27) for OSDU schema versions\n- GridConnectionSet records report `HasTransmissibilityMultipliers` when attached transmissibility properties are found\n- WellLog records populate TopMeasuredDepth/BottomMeasuredDepth from frame index arrays\n\n**createMissingReferences**: When true, creates placeholder records for unresolved data object references (DORs). When false, missing references appear in the error list.",
+        "description": "Generate an OSDU-compatible manifest from ETP dataspace resources. Converts RESQML, WITSML, PRODML, and EML objects to OSDU record format.\n\n**Supported source domains**: RESQML 2.0.1 & 2.2, PRODML 2.3, WITSML 2.1, EML 2.3. Use `GET /health/converters` to list all registered mappings.\n\n**Type filtering**: By DEFAULT a curated discovery set is emitted (M26 behaviour): top-level types (features, interpretations, representations, stratigraphic columns, collections, WITSML 2.1) with only canonical (standard-named) properties and CRS always included. Two independent controls override this:\n- `typePatterns`: restrict/expand NON-property types. Pass `[\"*\"]` to include EVERY type.\n- `propertyFilter`: `canonical` (default, only standard-named properties like PORO/PERMX/SW) | `none` (exclude properties) | `all` (every property).\n- `excludePatterns`: hard type exclusions. When omitted the default is property-aware - whenever `propertyFilter` is not `all` (e.g. the `canonical` default) `*Activity`/`*ActivityTemplate`/`*PropertySet`/`*WellboreFrameRepresentation`/`witsml21.Log` are excluded by default. Activity records reference every property they consumed (dangling once any property is dropped); well frames/logs convert to OSDU WellLog work-products, but wells are authoritative in the Wellbore DDMS and their curves stay searchable here in RDDMS, so a redundant OSDU copy is skipped (its orphaned curve properties are auto-suppressed to avoid dangling references). With `propertyFilter:\"all\"` nothing is dropped and Activities/wells are kept. Pass `[]` to opt out.\n\nTo reproduce the M27 \"everything\" build, pass `typePatterns: [\"*\"]` and `propertyFilter: \"all\"` (this also retains Activities and wells). CRS objects are always included regardless of the filter.\n\n**Key behaviors**:\n- Best-effort mode - partial results returned on converter errors (check `errors[]` in response)\n- Auto-generates deterministic collaboration UUID (v5 from dataspace name)\n- Uses `OSDU_MILESTONE` env var (default M27) for OSDU schema versions\n- GridConnectionSet records report `HasTransmissibilityMultipliers` when attached transmissibility properties are found\n- WellLog records populate TopMeasuredDepth/BottomMeasuredDepth from frame index arrays\n- GenericProperty records populate `RealizationIndices` from the RESQML realisation-index join key: the scalar `RealizationIndex` (2.0.1 / 2.2) unioned with any inline `RealizationIndices` integer array (constant / range / lattice, resqml20 or eml23). HDF5-backed or multi-dimensional index arrays are left unresolved (and logged) rather than emitted as malformed values\n\n**createMissingReferences**: When true, creates placeholder records for unresolved data object references (DORs). When false, missing references appear in the error list.",
         "operationId": "ObjectsManifestAPI_GetManifest",
         "parameters": [
           {
@@ -17785,6 +17785,767 @@
         ]
       }
     },
+    "/ddms/v3/welllogs": {
+      "post": {
+        "description": "Parse a well log into a WITSML 2.1 ChannelSet + Channels and store the objects via the existing `/witsml/store` path. Set `format` to select the parser (`las` | `csv` | `dlis`) — one route serves every log format, so no route explosion in Swagger. DLIS payloads are sent base64-encoded in `data`. The `csv*` options apply only when `format` is `csv`. Set `target` to `cbt` to land the columns as a RESQML 2.2/2.3 `ColumnBasedTable` (requires `hdfUuid`) instead of WITSML channels. Curve *bulk* columns are returned as `arrays` descriptors; persisting them uses the growing-object `PutParts` path.",
+        "operationId": "DdmsWellLogAPI_ingestWellLog",
+        "parameters": [
+          {
+            "name": "data-partition-id",
+            "in": "header",
+            "description": "Data partition id (ex. 'osdu')",
+            "schema": {
+              "type": "string",
+              "example": "data-partition-id",
+              "maxLength": 1048,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "transactionId",
+            "required": false,
+            "in": "query",
+            "description": "Identify current transaction",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WellLogIngestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Channel set stored (objects)"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 403,
+                      "maximum": 403,
+                      "example": 403
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 404,
+                      "maximum": 404,
+                      "example": 404
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ingest a well log (LAS/CSV/DLIS) as WITSML channels",
+        "tags": [
+          "Well"
+        ]
+      }
+    },
+    "/ddms/v3/welllogs/{id}": {
+      "get": {
+        "description": "Fetch the ChannelSet `:id` from `dataspace` and serialise it. `format` selects the output (`las` today) — one route serves every export format. Curve values are included when their bulk arrays exist.",
+        "operationId": "DdmsWellLogAPI_readWellLog",
+        "parameters": [
+          {
+            "name": "data-partition-id",
+            "in": "header",
+            "description": "Data partition id (ex. 'osdu')",
+            "schema": {
+              "type": "string",
+              "example": "data-partition-id",
+              "maxLength": 1048,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dataspace",
+            "required": true,
+            "in": "query",
+            "description": "Dataspace path (e.g. 'demo/drogon')",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "description": "Output format (default 'las')",
+            "schema": {
+              "enum": [
+                "las",
+                "csv",
+                "dlis"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Log document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 403,
+                      "maximum": 403,
+                      "example": 403
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 404,
+                      "maximum": 404,
+                      "example": 404
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export a WITSML channel set as a log document",
+        "tags": [
+          "Well"
+        ]
+      }
+    },
+    "/ddms/v3/wellbores/{id}/resqml": {
+      "post": {
+        "description": "Create the RESQML WellboreFeature + WellboreInterpretation that reference the WITSML Wellbore `:id` (FIRP bridge, by reference — the WITSML object stays the source of truth).",
+        "operationId": "DdmsWellLogAPI_wellboreToResqml",
+        "parameters": [
+          {
+            "name": "data-partition-id",
+            "in": "header",
+            "description": "Data partition id (ex. 'osdu')",
+            "schema": {
+              "type": "string",
+              "example": "data-partition-id",
+              "maxLength": 1048,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transactionId",
+            "required": false,
+            "in": "query",
+            "description": "Identify current transaction",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WellboreResqmlDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Feature + interpretation stored"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 403,
+                      "maximum": 403,
+                      "example": 403
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 404,
+                      "maximum": 404,
+                      "example": 404
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Bridge a WITSML wellbore into RESQML",
+        "tags": [
+          "Well"
+        ]
+      }
+    },
+    "/ddms/v3/wellboretrajectories/{id}/resqml": {
+      "post": {
+        "description": "Convert WITSML survey stations (MD/inclination/azimuth) into a RESQML WellboreTrajectoryRepresentation (minimum-curvature → XYZ) and store it, with the `:id` used as the RESQML representation UUID.",
+        "operationId": "DdmsWellLogAPI_trajectoryToResqml",
+        "parameters": [
+          {
+            "name": "data-partition-id",
+            "in": "header",
+            "description": "Data partition id (ex. 'osdu')",
+            "schema": {
+              "type": "string",
+              "example": "data-partition-id",
+              "maxLength": 1048,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transactionId",
+            "required": false,
+            "in": "query",
+            "description": "Identify current transaction",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrajectoryResqmlDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Trajectory representation stored"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 403,
+                      "maximum": 403,
+                      "example": 403
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 404,
+                      "maximum": 404,
+                      "example": 404
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Build a RESQML trajectory from survey stations",
+        "tags": [
+          "Well"
+        ]
+      }
+    },
+    "/ddms/v3/welllogs/{id}/resqml": {
+      "post": {
+        "description": "Author a RESQML WellboreFrameRepresentation (MD nodes along a trajectory) and one ContinuousProperty per curve (backed by external Float64 arrays, N-D preserved), and store them. The `:id` is used as the RESQML frame UUID.",
+        "operationId": "DdmsWellLogAPI_wellLogToResqml",
+        "parameters": [
+          {
+            "name": "data-partition-id",
+            "in": "header",
+            "description": "Data partition id (ex. 'osdu')",
+            "schema": {
+              "type": "string",
+              "example": "data-partition-id",
+              "maxLength": 1048,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transactionId",
+            "required": false,
+            "in": "query",
+            "description": "Identify current transaction",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WellLogResqmlDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Frame + property curves stored"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 403,
+                      "maximum": 403,
+                      "example": 403
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 404,
+                      "maximum": 404,
+                      "example": 404
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Build a RESQML well-log frame + ContinuousProperty curves",
+        "tags": [
+          "Well"
+        ]
+      }
+    },
     "/dataspaces/{dataspaceId}/wells/markers": {
       "put": {
         "description": "Build and write a WellboreMarkerFrameRepresentation with per-marker stratigraphy/FIRP linkage (reuse / OSDU-SRN masterdata / auto-create). Returns the representation UUID and the referenced interpretation UUIDs.",
@@ -25160,6 +25921,416 @@
         ]
       }
     },
+    "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/arith": {
+      "post": {
+        "description": "Evaluates element-wise array arithmetic **inside the store** and upserts the promoted-double result into the pre-declared, writable target array `C` — without transferring any operand or result bytes. Three forms, selected by `kind`:\n\n- `binary` — `C = op(A, B)` (supply `operandB`); B must share A's element type and element count.\n- `scalar` — `C = op(A, k)` (supply `scalar`).\n- `unary` — `C = op(A)`; the `affine` op computes `C = scalar*A + scalar2`.\n\nBinary/scalar ops: `add`, `sub`, `rsub`, `mul`, `div`, `rdiv`, `min`, `max`, `pow`, `mod`. Unary ops: `neg`, `abs`, `sqrt`, `log`, `exp`, `recip`, `affine`. Null-propagation and domain errors (e.g. `log` of a negative) are written as nulls and tallied in `nullCount`.\n\nThe target `C` must already exist (be pre-declared) and be writable; the result is capped at 1 GiB of elements. The `:dataObjectType`/`:guid` in the path are only route anchors and are not used.\n\nReturns 501 when the connected store does not support the ARITH extension.",
+        "operationId": "DataArrayReadAPI_GetArrayArith",
+        "parameters": [
+          {
+            "name": "data-partition-id",
+            "in": "header",
+            "description": "Data partition id",
+            "schema": {
+              "type": "string",
+              "example": "data-partition-id",
+              "maxLength": 1048,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "dataspaceId",
+            "required": true,
+            "in": "path",
+            "description": "Name of dataspace",
+            "schema": {
+              "maxLength": 2048,
+              "pattern": "^[^/]+(\\/[^/]+)?$",
+              "example": "demo/drogon",
+              "type": "string"
+            }
+          },
+          {
+            "name": "dataObjectType",
+            "required": true,
+            "in": "path",
+            "description": "Energistics type of the object",
+            "schema": {
+              "maxLength": 2048,
+              "pattern": "^(?<domainFamily>resqml|eml|witsml|prodml)(?<domainVersion>\\d+).(?<dataType>(obj_)?\\w+)$",
+              "example": "eml20.obj_EpcExternalPartReference",
+              "type": "string"
+            }
+          },
+          {
+            "name": "guid",
+            "required": true,
+            "in": "path",
+            "description": "Unique Id of the object",
+            "schema": {
+              "maxLength": 2048,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "example": "53395ada-6f93-4bac-b506-d45997ded2a2",
+              "type": "string"
+            }
+          },
+          {
+            "name": "pathInResource",
+            "required": true,
+            "in": "path",
+            "description": "Identifier of the array inside the container.",
+            "schema": {
+              "maxLength": 2048,
+              "pattern": "^(\\/?[\\w-]+)+$",
+              "example": "/RESQML/a3f31b20-c93a-4682-8f6c-71be087202a4/points_patch0",
+              "type": "string"
+            }
+          },
+          {
+            "name": "transactionId",
+            "required": false,
+            "in": "query",
+            "description": "Identify current transaction",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataArrayArithRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "op": {
+                      "type": "string",
+                      "description": "Echoed operator token.",
+                      "example": "mul"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "description": "Form of the operation that was applied.",
+                      "enum": [
+                        "binary",
+                        "scalar",
+                        "unary"
+                      ],
+                      "example": "scalar"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "Finite result elements written to C.",
+                      "example": 445000
+                    },
+                    "nullCount": {
+                      "type": "integer",
+                      "description": "Elements written as null (null-propagation or domain error, e.g. log of a negative).",
+                      "example": 0
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "Total elements of operand A (= count + nullCount).",
+                      "example": 445000
+                    },
+                    "schema": {
+                      "type": "integer",
+                      "description": "Compute wire-contract schema version; omitted on older servers."
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "kind",
+                    "count",
+                    "nullCount",
+                    "total"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 401,
+                      "maximum": 401,
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 403,
+                      "maximum": 403,
+                      "example": 403
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 404,
+                      "maximum": 404,
+                      "example": 404
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not acceptable response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 406,
+                      "maximum": 406,
+                      "example": 406
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The underlying ETP WebSocket session has been terminated by the ETP server. The transaction is no longer usable and must not be retried; clients should open a new transaction.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "WEBSOCKET_SESSION_TERMINATED",
+                      "description": "Stable machine-readable identifier for this error condition."
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "ETP WebSocket session terminated (code 1011, reason: Internal server error)."
+                    },
+                    "transactionId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Transaction id that was terminated."
+                    },
+                    "closeCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "example": 1011,
+                      "description": "WebSocket close code reported by the ETP server."
+                    },
+                    "closeReason": {
+                      "type": "string",
+                      "description": "WebSocket close reason reported by the ETP server."
+                    },
+                    "terminatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO-8601 timestamp when the session was terminated."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "example": false,
+                      "description": "Always false. The transaction cannot be reused; open a new one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 429,
+                      "maximum": 429,
+                      "example": 429
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Evaluate array arithmetic inside the store (C = op(A[, B | scalar]))",
+        "tags": [
+          "Resources"
+        ]
+      }
+    },
     "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/where-multi": {
       "post": {
         "description": "Evaluates one `[rangeLo, rangeHi]` predicate per property **inside the store**, ANDs the per-property masks over the shared grid, and returns the count of cells satisfying EVERY predicate, their inclusive ijk bounding box and their ijk centroid (aim point) — without transferring any array bytes. This is the multi-criteria targeting primitive (e.g. \"porosity in [0.2, 1] AND saturation in [0.6, 1]\").\n\nEach predicate in the body is self-contained (its own object + array path), so the properties may live in different objects, but all referenced arrays must share the same `[Nk, Nj, Ni]` grid shape. The `:dataObjectType`/`:guid` in the path are only route anchors and are not used.\n\nReturns 501 when the connected store does not support the WHEREN extension.",
@@ -25583,767 +26754,6 @@
         "summary": "AND several predicates over several properties (multi-array where)",
         "tags": [
           "Resources"
-        ]
-      }
-    },
-    "/ddms/v3/wellbores/{id}/resqml": {
-      "post": {
-        "description": "Create the RESQML WellboreFeature + WellboreInterpretation that reference the WITSML Wellbore `:id` (FIRP bridge, by reference — the WITSML object stays the source of truth).",
-        "operationId": "DdmsWellLogAPI_wellboreToResqml",
-        "parameters": [
-          {
-            "name": "data-partition-id",
-            "in": "header",
-            "description": "Data partition id (ex. 'osdu')",
-            "schema": {
-              "type": "string",
-              "example": "data-partition-id",
-              "maxLength": 1048,
-              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "transactionId",
-            "required": false,
-            "in": "query",
-            "description": "Identify current transaction",
-            "schema": {
-              "type": "string",
-              "maxLength": 2048,
-              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WellboreResqmlDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Feature + interpretation stored"
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 403,
-                      "maximum": 403,
-                      "example": 403
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 404,
-                      "maximum": 404,
-                      "example": 404
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unknown Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 500,
-                      "maximum": 500,
-                      "example": 500
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Bridge a WITSML wellbore into RESQML",
-        "tags": [
-          "Wellbore DDMS"
-        ]
-      }
-    },
-    "/ddms/v3/wellboretrajectories/{id}/resqml": {
-      "post": {
-        "description": "Convert WITSML survey stations (MD/inclination/azimuth) into a RESQML WellboreTrajectoryRepresentation (minimum-curvature → XYZ) and store it, with the `:id` used as the RESQML representation UUID.",
-        "operationId": "DdmsWellLogAPI_trajectoryToResqml",
-        "parameters": [
-          {
-            "name": "data-partition-id",
-            "in": "header",
-            "description": "Data partition id (ex. 'osdu')",
-            "schema": {
-              "type": "string",
-              "example": "data-partition-id",
-              "maxLength": 1048,
-              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "transactionId",
-            "required": false,
-            "in": "query",
-            "description": "Identify current transaction",
-            "schema": {
-              "type": "string",
-              "maxLength": 2048,
-              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TrajectoryResqmlDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Trajectory representation stored"
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 403,
-                      "maximum": 403,
-                      "example": 403
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 404,
-                      "maximum": 404,
-                      "example": 404
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unknown Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 500,
-                      "maximum": 500,
-                      "example": 500
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Build a RESQML trajectory from survey stations",
-        "tags": [
-          "Wellbore DDMS"
-        ]
-      }
-    },
-    "/ddms/v3/welllogs": {
-      "post": {
-        "description": "Parse a well log into a WITSML 2.1 ChannelSet + Channels and store the objects via the existing `/witsml/store` path. Set `format` to select the parser (`las` | `csv` | `dlis`) — one route serves every log format, so no route explosion in Swagger. DLIS payloads are sent base64-encoded in `data`. The `csv*` options apply only when `format` is `csv`. Set `target` to `cbt` to land the columns as a RESQML 2.2/2.3 `ColumnBasedTable` (requires `hdfUuid`) instead of WITSML channels. Curve *bulk* columns are returned as `arrays` descriptors; persisting them uses the growing-object `PutParts` path.",
-        "operationId": "DdmsWellLogAPI_ingestWellLog",
-        "parameters": [
-          {
-            "name": "data-partition-id",
-            "in": "header",
-            "description": "Data partition id (ex. 'osdu')",
-            "schema": {
-              "type": "string",
-              "example": "data-partition-id",
-              "maxLength": 1048,
-              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
-            }
-          },
-          {
-            "name": "transactionId",
-            "required": false,
-            "in": "query",
-            "description": "Identify current transaction",
-            "schema": {
-              "type": "string",
-              "maxLength": 2048,
-              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WellLogIngestDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Channel set stored (objects)"
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 403,
-                      "maximum": 403,
-                      "example": 403
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 404,
-                      "maximum": 404,
-                      "example": 404
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unknown Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 500,
-                      "maximum": 500,
-                      "example": 500
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Ingest a well log (LAS/CSV/DLIS) as WITSML channels",
-        "tags": [
-          "Wellbore DDMS"
-        ]
-      }
-    },
-    "/ddms/v3/welllogs/{id}": {
-      "get": {
-        "description": "Fetch the ChannelSet `:id` from `dataspace` and serialise it. `format` selects the output (`las` today) — one route serves every export format. Curve values are included when their bulk arrays exist.",
-        "operationId": "DdmsWellLogAPI_readWellLog",
-        "parameters": [
-          {
-            "name": "data-partition-id",
-            "in": "header",
-            "description": "Data partition id (ex. 'osdu')",
-            "schema": {
-              "type": "string",
-              "example": "data-partition-id",
-              "maxLength": 1048,
-              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "dataspace",
-            "required": true,
-            "in": "query",
-            "description": "Dataspace path (e.g. 'demo/drogon')",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "format",
-            "required": false,
-            "in": "query",
-            "description": "Output format (default 'las')",
-            "schema": {
-              "enum": [
-                "las",
-                "csv",
-                "dlis"
-              ],
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Log document",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 403,
-                      "maximum": 403,
-                      "example": 403
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 404,
-                      "maximum": 404,
-                      "example": 404
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unknown Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 500,
-                      "maximum": 500,
-                      "example": 500
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Export a WITSML channel set as a log document",
-        "tags": [
-          "Wellbore DDMS"
-        ]
-      }
-    },
-    "/ddms/v3/welllogs/{id}/resqml": {
-      "post": {
-        "description": "Author a RESQML WellboreFrameRepresentation (MD nodes along a trajectory) and one ContinuousProperty per curve (backed by external Float64 arrays, N-D preserved), and store them. The `:id` is used as the RESQML frame UUID.",
-        "operationId": "DdmsWellLogAPI_wellLogToResqml",
-        "parameters": [
-          {
-            "name": "data-partition-id",
-            "in": "header",
-            "description": "Data partition id (ex. 'osdu')",
-            "schema": {
-              "type": "string",
-              "example": "data-partition-id",
-              "maxLength": 1048,
-              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "transactionId",
-            "required": false,
-            "in": "query",
-            "description": "Identify current transaction",
-            "schema": {
-              "type": "string",
-              "maxLength": 2048,
-              "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WellLogResqmlDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Frame + property curves stored"
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 403,
-                      "maximum": 403,
-                      "example": 403
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 404,
-                      "maximum": 404,
-                      "example": 404
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unknown Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 500,
-                      "maximum": 500,
-                      "example": 500
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Build a RESQML well-log frame + ContinuousProperty curves",
-        "tags": [
-          "Wellbore DDMS"
         ]
       }
     },
@@ -27183,7 +27593,7 @@
     },
     {
       "name": "Well",
-      "description": "Well and wellbore objects in ETP dataspaces: store/query WITSML/EnergyML containers (WITSML 2.1 and 1.4.1), well-centric search with hierarchy resolution across dataspaces (`GET /wells`), and marker-frame writes (`PUT /dataspaces/{dataspaceId}/wells/markers`) with per-marker stratigraphy/FIRP linkage (reuse / OSDU-SRN masterdata / auto-create)."
+      "description": "Wells, wellbores and well logs in ETP dataspaces — one section for the whole well lifecycle. WITSML 2.1 is the authoritative store; a thin RESQML graph carries the geomodelling representations the reservoir model references. **Discover**: `GET /wells` runs a well-centric, hierarchy-resolved search across dataspaces. **Store / read WITSML**: `PUT /witsml/store` and `POST /witsml/query` persist and retrieve WITSML/EnergyML containers (WITSML 2.1 and 1.4.1 — Well, Wellbore, WellLog/ChannelSet, Trajectory). **Log file I/O**: `POST /ddms/v3/welllogs` ingests a LAS/CSV/DLIS log as WITSML channels; `GET /ddms/v3/welllogs/{id}` exports a stored ChannelSet back to LAS. **WITSML → RESQML bridge** (so the geomodel can reference the well): `POST /ddms/v3/wellbores/{id}/resqml` creates the WellboreFeature + WellboreInterpretation by reference; `POST /ddms/v3/wellboretrajectories/{id}/resqml` builds a WellboreTrajectoryRepresentation from survey stations; `POST /ddms/v3/welllogs/{id}/resqml` authors a WellboreFrameRepresentation + ContinuousProperty curves. **Enrich**: `PUT /dataspaces/{dataspaceId}/wells/markers` writes a WellboreMarkerFrameRepresentation with per-marker stratigraphy/FIRP linkage (reuse / OSDU-SRN masterdata / auto-create). The `/ddms/v3/*` routes are an OSDU Wellbore-DDMS-compatible surface; the data lives natively in RDDMS — the WITSML object stays the source of truth."
     },
     {
       "name": "PWLS",
@@ -28293,6 +28703,96 @@
         },
         "required": [
           "predicates"
+        ]
+      },
+      "ArithOperandDto": {
+        "type": "object",
+        "properties": {
+          "dataObjectType": {
+            "type": "string",
+            "description": "Energistics type of the object owning the array.",
+            "example": "resqml20.obj_ContinuousProperty",
+            "pattern": "^(?<domainFamily>resqml|eml|witsml|prodml)(?<domainVersion>\\d+).(?<dataType>(obj_)?\\w+)$"
+          },
+          "guid": {
+            "type": "string",
+            "description": "Unique id of the object owning the array.",
+            "example": "53395ada-6f93-4bac-b506-d45997ded2a2"
+          },
+          "version": {
+            "type": "string",
+            "description": "Optional object version; latest when omitted."
+          },
+          "pathInResource": {
+            "type": "string",
+            "description": "Identifier of the array inside the container.",
+            "example": "/RESQML/a3f31b20-c93a-4682-8f6c-71be087202a4/values_patch0"
+          }
+        },
+        "required": [
+          "dataObjectType",
+          "guid",
+          "pathInResource"
+        ]
+      },
+      "DataArrayArithRequestDto": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "description": "Operator token. Binary/scalar: add, sub, rsub, mul, div, rdiv, min, max, pow, mod. Unary: neg, abs, sqrt, log, exp, recip, affine.",
+            "example": "mul"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Form of the operation: 'binary' (C = op(A, B)), 'scalar' (C = op(A, k)) or 'unary' (C = op(A); 'affine' uses scalar & scalar2).",
+            "enum": [
+              "binary",
+              "scalar",
+              "unary"
+            ],
+            "example": "scalar"
+          },
+          "result": {
+            "description": "Pre-declared, writable target array C to receive the result.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArithOperandDto"
+              }
+            ]
+          },
+          "operandA": {
+            "description": "Operand A (left-hand / sole input array).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArithOperandDto"
+              }
+            ]
+          },
+          "operandB": {
+            "description": "Operand B (right-hand array); required when kind='binary', ignored otherwise. Must share A's element type and element count.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ArithOperandDto"
+              }
+            ]
+          },
+          "scalar": {
+            "type": "number",
+            "description": "Scalar operand k for kind='scalar' ops, or the multiplier a for unary 'affine'.",
+            "example": 2
+          },
+          "scalar2": {
+            "type": "number",
+            "description": "Second scalar: the addend b for unary 'affine' (C = a*A + b).",
+            "example": 100
+          }
+        },
+        "required": [
+          "op",
+          "kind",
+          "result",
+          "operandA"
         ]
       },
       "FindResourcesDto": {

@@ -7,6 +7,7 @@ import { IDataSubarray } from "../common/EtpTypes";
 import { OSDUContext } from "./OsduContext";
 import {
   ResqmlWorkProductComponent,
+  collectRealizationIndices,
   resolveDoubleArrayRef,
   visitDoubleValues,
   visitIntegerValues
@@ -19,6 +20,9 @@ import {
 } from "./Generated/work-product-component/GenericProperty.1.2.0";
 import { GenericRepresentation } from "./Generated/work-product-component/GenericRepresentation.1.2.0";
 import { getPropertyTypeIDFromResqmlAlias } from "./PropertyTypes";
+import logging from "../common/Logging";
+
+const logger = logging.getLogger("EtpClient");
 
 export class GenericPropertyOSDU
   extends ResqmlWorkProductComponent<
@@ -27,6 +31,22 @@ export class GenericPropertyOSDU
   implements GenericProperty {
   public data: Data = {};
   public meta?: FrameOfReferenceMetaDataItem[];
+
+  /**
+   * U6 - realisation-index join key.
+   *
+   * Collect the realisation-index set for a property as a single `number[]`,
+   * unioning the RESQML scalar `RealizationIndex` (2.0.1 / 2.2 / 3.0.0) with any
+   * INLINE `RealizationIndices` array (IntegerConstant / IntegerRange /
+   * IntegerLattice - the legacy 2.0.1 / 2.2 multi-realisation form). HDF5-backed
+   * or multi-dimensional index arrays are not expanded (they are never used for
+   * realisation membership); such a case sets `unresolved` so the caller can warn.
+   */
+  private static realizationIndexSet(
+    xml: SimpleJson<resqml20.AbstractValuesProperty>
+  ): { indices: number[] | undefined; unresolved: boolean } {
+    return collectRealizationIndices(xml);
+  }
 
   /**
    * Try to obtain the property's statistics from the store instead of
@@ -275,6 +295,17 @@ export class GenericPropertyOSDU
       }))
       : undefined;
 
+    const realization = collectRealizationIndices(xml);
+    if (realization.unresolved) {
+      logger.warn(
+        `[U6] ${xml.$type}${
+          (xml as { uuid?: string }).uuid
+            ? ` ${(xml as { uuid?: string }).uuid}`
+            : ""
+        }: RealizationIndices stored in a non-inline (HDF5) or multi-dimensional array; emitted realisation-index set may be incomplete.`
+      );
+    }
+
     this.data = {
       ...(await this.AbstractCommonResources(context)),
       ...(await this.AbstractWPCGroupType(ReservoirDMSUrl, context)),
@@ -334,9 +365,7 @@ export class GenericPropertyOSDU
         "UnitOfMeasure",
         normalizeUom(continuous ? continuous.UOM : "Euc")
       ),
-      RealizationIndices: xml.RealizationIndex
-        ? [xml.RealizationIndex]
-        : undefined,
+      RealizationIndices: realization.indices,
       StdDeviation,
       TimeIndices: undefined,
       TimeSeriesID: undefined,

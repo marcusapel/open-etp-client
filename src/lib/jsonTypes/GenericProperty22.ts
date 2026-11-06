@@ -8,6 +8,7 @@ import { IDataSubarray } from "../common/EtpTypes";
 import { OSDUContext } from "./OsduContext";
 import {
   ResqmlWorkProductComponent,
+  collectRealizationIndices,
   resolveDoubleArrayRef,
   visitDoubleValues,
   visitIntegerValues
@@ -19,6 +20,9 @@ import {
   GenericProperty
 } from "./Generated/work-product-component/GenericProperty.1.2.0";
 import { GenericRepresentation } from "./Generated/work-product-component/GenericRepresentation.1.2.0";
+import logging from "../common/Logging";
+
+const logger = logging.getLogger("EtpClient");
 
 export class GenericProperty22OSDU
   extends ResqmlWorkProductComponent<
@@ -252,6 +256,17 @@ export class GenericProperty22OSDU
       }))
       : undefined;
 
+    const realization = collectRealizationIndices(xml);
+    if (realization.unresolved) {
+      logger.warn(
+        `[U6] ${xml.$type}${
+          (xml as { uuid?: string }).uuid
+            ? ` ${(xml as { uuid?: string }).uuid}`
+            : ""
+        }: RealizationIndices stored in a non-inline (HDF5) or multi-dimensional array; emitted realisation-index set may be incomplete.`
+      );
+    }
+
     this.data = {
       ...(await this.AbstractCommonResources(context)),
       ...(await this.AbstractWPCGroupType(ReservoirDMSUrl, context)),
@@ -297,9 +312,7 @@ export class GenericProperty22OSDU
         "UnitOfMeasure",
         normalizeUom(continuous ? continuous.Uom : "Euc")
       ),
-      RealizationIndices: xml.RealizationIndices
-        ? [xml.RealizationIndices as any as number]
-        : undefined,
+      RealizationIndices: realization.indices,
       StdDeviation,
       TimeIndices: undefined,
       TimeSeriesID: undefined,

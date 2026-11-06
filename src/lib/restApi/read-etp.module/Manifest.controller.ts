@@ -653,6 +653,7 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
 - Uses \`OSDU_MILESTONE\` env var (default M27) for OSDU schema versions
 - GridConnectionSet records report \`HasTransmissibilityMultipliers\` when attached transmissibility properties are found
 - WellLog records populate TopMeasuredDepth/BottomMeasuredDepth from frame index arrays
+- GenericProperty records populate \`RealizationIndices\` from the RESQML realisation-index join key: the scalar \`RealizationIndex\` (2.0.1 / 2.2) unioned with any inline \`RealizationIndices\` integer array (constant / range / lattice, resqml20 or eml23). HDF5-backed or multi-dimensional index arrays are left unresolved (and logged) rather than emitted as malformed values
 
 **createMissingReferences**: When true, creates placeholder records for unresolved data object references (DORs). When false, missing references appear in the error list.`,
     servers: swaggerServers

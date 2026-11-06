@@ -967,6 +967,18 @@ hand. `npm run build` runs this step automatically.
   exits non-zero on no match, so the `|| echo 0` fallback appended a second line, yielding a
   `"0\n0"` value that broke the `[[ … -eq 0 ]]` arithmetic test. Switched the five count
   expressions to `|| true`. File: `test-preship-integration.sh`.
+- **`GenericProperty` realisation-index join key (`RealizationIndices`).** The OSDU
+  `GenericProperty` record carries `RealizationIndices: number[]`, but the converters only
+  emitted the RESQML *scalar* `RealizationIndex` and dropped the inline `RealizationIndices`
+  integer array — and the 2.2 path (`GenericProperty22`) blindly cast the whole
+  `AbstractIntegerArray` **object** to a number, producing a malformed `[{…}]` element and
+  ignoring the 2.2 scalar entirely. Both converters now route through one shared
+  `collectRealizationIndices` helper that unions the scalar with any inline
+  `IntegerConstant` / `IntegerRange` / `IntegerLattice` array (in the `resqml20` or `eml23`
+  namespace), de-duplicates and sorts. HDF5-backed or multi-dimensional index arrays are left
+  unresolved and logged (`[U6]`) rather than emitted as garbage. Files:
+  `src/lib/jsonTypes/WorkProductComponent.ts`, `GenericProperty.ts`, `GenericProperty22.ts`;
+  tests in `src/__tests__/TestReservoirConverters.ts` and `TestManifest.ts`.
 
 > Server-side companion: the reidentify/clone round-trip failure (`ETP-8 … vector::reserve`) on
 > large dataspaces is fixed in **open-etp-server** (partial-final-batch clamp `1115d82`,

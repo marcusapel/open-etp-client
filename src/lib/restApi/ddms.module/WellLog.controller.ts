@@ -382,7 +382,7 @@ interface WriteSummary {
     }
 })
 @UseGuards(HasDataPartitionGuard())
-@ApiTags("Wellbore DDMS")
+@ApiTags("Well")
 @ApiForbiddenResponse(errorMessageSchema("Forbidden", 403))
 @ApiNotFoundResponse(errorMessageSchema("Not found", 404))
 @ApiInternalServerErrorResponse(errorMessageSchema(`Unknown Error`, 500))
