@@ -735,6 +735,58 @@ still without ever downloading the 3-D array. Client half of the server's
 - **Back-compat** — additive; the markers are opaque to servers without the
   extension, and non-extension `GetDataArrayMetadata` behaviour is unchanged.
 
+### Verified semantics, guards & numbers (validated against open-etp-server !611/!612)
+
+What the store actually computes — asserted by the client test suites rather than
+assumed:
+
+- **`stddev` is the population standard deviation** (`sqrt(m2 / count)`), not the
+  sample one. `count + nullCount == Nk·Nj·Ni`; `sum == mean · count`; integer-null
+  sentinels (`INT32_MIN`, …) are excluded from `count` and the folds.
+- **Percentiles are clamped to `[minimum, maximum]`.** A percentile falling in the
+  under-tail returns `min(minimum, rangeLo)`, in the over-tail `max(maximum,
+  rangeHi)`; inside a bin it is linearly interpolated (accuracy one bin width). So a
+  window entirely above the data yields all-underflow, zero bins and three finite
+  percentiles equal to the minimum.
+- **Conservation across paths** (checked on Drogon PORO, `[31,73,46]`):
+  `histUnderflow + Σbins + histOverflow == count`, `Σbins == inRangeCount`,
+  `Σ reduce(sum) == stats.sum`, `Σ reduce(count,[lo,hi]) == stats.inRangeCount ==
+  where.count` (49 535), `Σ reduce(net, dz) == dz · inRangeCount`, full K-zone
+  `[0, Nk)` == un-zoned, single-predicate `whereMulti` == `where`.
+- **Guards (REST status ← ETP code).** `400 ← EINVALID_ARGUMENT`: `rangeLo >
+  rangeHi`, non-finite bound, `bins` without a range, `bins > 65536`, `op=count`
+  without a range, unknown `op`, `k0 >= Nk` (`k1 > Nk` is clamped), `cellDz <= 0`,
+  more than 16 `where-multi` predicates. `404 ← ENOT_FOUND`: any missing array
+  (also inside a `where-multi` batch). `412 ← EINVALID_STATE`: `where-multi`
+  predicates on arrays of different shape. `501 ← ENOTSUPPORTED`: store without
+  the extension.
+- **Marker grammar fix (client side).** `REDUCE|<op>|k0|k1|lo|hi|dz` is positional;
+  `DataArrayCustomer.reduce()` used to send `0|0` for "no K-zone", which the store
+  rejects as `k1 <= k0`, so every range-only `count` / `net` reduce failed with
+  `400`. It now emits the documented `-|-` placeholder. No server change.
+- **Coverage.** Bruno `Drogon/D41–D71` (31 requests, 83 assertions: the invariants
+  above, the tails cases, integer-valued properties, every guard) and jest
+  `TestClient` exact-value cases on a `[3,2,2]` grid with `V[g] = g` (e.g. `sum 66`,
+  `mean 5.5`, `stddev √(143/12)`, `p10/p50/p90 = 1.2/6/10.8` over 12 unit bins,
+  `reduce sum [12,15,18,21]`, `where [3,8] → bbox i[0,1] j[0,1] k[0,2], centroid
+  (0.5,0.5,1.0)`) plus the rejection matrix. Run: `cd bruno && npx @usebruno/cli
+  run Drogon/D4*.bru Drogon/D5*.bru Drogon/D6*.bru Drogon/D7*.bru --env Local`.
+- **Indicative cost** through this gateway against a debug (+coverage) server build
+  on one host, 5-run median — the M27 alternative is `GET …/arrays/{path}` and
+  compute client-side:
+
+  | Path | 104 098 cells | 899 944 cells |
+  | ---- | ------------- | ------------- |
+  | M27: GET full array (JSON) | 50 ms · 1.47 MB | 167 ms · 1.80 MB |
+  | `stats` (+range, 10 bins, p10/50/90) | 13 ms · 176–429 B | 31–36 ms · 145–356 B |
+  | `reduce` (`sum` / `count` / `net` → `[nj,ni]` map) | 13–16 ms · 10–62 KB | 23–28 ms · 36–45 KB |
+  | `where` (bbox + centroid) | 14 ms · 195 B | 28 ms · 191 B |
+  | `where-multi` (2 predicates + bodies) | 23 ms · 349 B | 77 ms · 346 B |
+
+  Reply size is the hard number (O(1) for `stats`/`where`, O(nj·ni) for `reduce`);
+  the time ratio on this host is dominated by JSON serialisation of the full array
+  and is not a throughput claim.
+
 ## First-class array ingest (ProdML / WITSML unification)
 
 Inline, XML-encoded sample data (WITSML logs & trajectories, ProdML time-series /
@@ -1001,6 +1053,14 @@ hand. `npm run build` runs this step automatically.
 > and the server M28 release notes.
 
 ## Not yet included
+
+- **EPC + H5 upload against a store that enforces the orphan-array rule (#247).**
+  `POST /dataspaces/{id}/epc/upload` commits in sub-transactions of
+  `RDMS_COMMIT_BATCH_SIZE` (default 49) objects and puts each array in the batch
+  that commits its *container* (`EpcExternalPartReference`, batch 1) rather than
+  its *owner* object (a later batch). An M28 open-etp-server rejects batch 1 with
+  `412 "N Orphan array(s)"` and the whole upload fails. Workaround until fixed:
+  `RDMS_COMMIT_BATCH_SIZE=0` (single transaction).
 
 - **Real-time channel streaming (Protocol 21)** - `SubscribeChannels` /
   `UnsubscribeChannels` return `ENOTSUPPORTED` server-side; `channels/metadata` is
