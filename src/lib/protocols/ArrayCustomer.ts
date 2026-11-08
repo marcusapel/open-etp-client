@@ -1338,13 +1338,19 @@ export default class ArrayCustomer extends BaseHandler {
     if (this.serverLacksArrayCompute()) {
       return null;
     }
+    // Marker grammar (server `is_array_reduce_req`):
+    //   REDUCE|<op>[|<k0>|<k1>[|<lo>|<hi>[|<dz>]]]
+    // Fields are positional: a range implies a K-zone slot, which must be the
+    // explicit "no K-zone" placeholder `-|-` when no zone is requested. The
+    // server rejects a `0|0` placeholder (k1 <= k0) as malformed.
     let cid = `${REDUCE_CID}|${op}`;
     const hasK = opts?.kRange !== undefined;
     const hasRange = opts?.range !== undefined;
     if (hasK || hasRange) {
-      const k0 = hasK ? Math.floor(opts!.kRange!.k0) : 0;
-      const k1 = hasK ? Math.floor(opts!.kRange!.k1) : 0;
-      cid = `${REDUCE_CID}|${op}|${k0}|${k1}`;
+      const kSlot = hasK
+        ? `${Math.floor(opts!.kRange!.k0)}|${Math.floor(opts!.kRange!.k1)}`
+        : "-|-";
+      cid = `${REDUCE_CID}|${op}|${kSlot}`;
       if (hasRange) {
         cid += `|${opts!.range!.lo}|${opts!.range!.hi}`;
         if (opts?.cellDz !== undefined && opts.cellDz !== 1) {

@@ -28,13 +28,17 @@ script:post-response {
       const dims = body[0].dimensions;
       if (Array.isArray(dims) && dims.length === 3) {
         bru.setVar("drogonStatCount", dims.reduce((a, b) => a * b, 1));
+        // RESQML C-order: dims = [Nk, Nj, Ni]; the reduce column map is [Nj, Ni].
+        bru.setVar("drogonNk", dims[0]);
+        bru.setVar("drogonNj", dims[1]);
+        bru.setVar("drogonNi", dims[2]);
       }
     }
   }
 }
 
 docs {
-  Array-compute coverage (1/8). Confirms the chosen 3-D ContinuousProperty is a
+  Array-compute coverage (1/31). Confirms the chosen 3-D ContinuousProperty is a
   grid-shaped [Nk, Nj, Ni] array and captures the canonical values array path
   (URL-encoded) used by the stats / reduce / where / where-multi requests that
   follow. These endpoints fold or mask the array INSIDE the store without

@@ -45,7 +45,7 @@ import { ETPClient } from "../lib/client/ETPClient";
 
 import * as controlUtils from "../lib/restApi/ControllerUtils";
 
-import { EtpDataValue, MessageFlags } from "../lib/common/EtpTypes";
+import { ErrorCode, EtpDataValue, MessageFlags } from "../lib/common/EtpTypes";
 
 import restApp from "../lib/restApi/App";
 
@@ -801,9 +801,11 @@ describe("Resource Graph", () => {
       b[g] = g;
     }
 
+    const computeDataspace =
+      projects.find(p => p.path.includes(dataspaceName)) ?? projects[0];
     const transaction = await client.startTransaction(
       false,
-      [projects[0].uri],
+      [computeDataspace.uri],
       "Create multi-where arrays"
     );
     try {
@@ -870,6 +872,315 @@ describe("Resource Graph", () => {
         expect(one!.count).toBe(4);
         expect(one!.kMin).toBe(2);
         expect(one!.kMax).toBe(2);
+      }
+
+      await client.rollbackTransaction(transaction);
+    } catch (e) {
+      await client.rollbackTransaction(transaction);
+      throw e;
+    }
+    await client.closeSession();
+  });
+
+  it("Array compute (STATS/REDUCE/WHERE) returns exact values on a known grid", async () => {
+    await client.openSession(etpServerUrl, jwt, testDataPartitionId);
+    const projects = await client.getDataspaces();
+    expect(client.isConnected()).toBe(true);
+    if (!projects) {
+      return;
+    }
+
+    // Grid [Nk=3, Nj=2, Ni=2] in C-order, V[g] = g (0..11), so every result
+    // below is a closed-form integer/rational we can assert exactly.
+    const ni = 2;
+    const nj = 2;
+    const nk = 3;
+    const ncells = ni * nj * nk;
+    const v = new Float64Array(ncells);
+    for (let g = 0; g < ncells; ++g) {
+      v[g] = g;
+    }
+    // Same grid as int32 with two null sentinels (INT32_MIN) at g=0 and g=5.
+    const INT32_MIN = -2147483648;
+    const w = new Int32Array(ncells);
+    for (let g = 0; g < ncells; ++g) {
+      w[g] = g;
+    }
+    w[0] = INT32_MIN;
+    w[5] = INT32_MIN;
+
+    const computeDataspace =
+      projects.find(p => p.path.includes(dataspaceName)) ?? projects[0];
+    const transaction = await client.startTransaction(
+      false,
+      [computeDataspace.uri],
+      "Create compute arrays"
+    );
+    try {
+      const uri = EtpUri.createObjectUri(
+        dataspaceName,
+        "eml",
+        "2.0",
+        "obj_EpcExternalPartReference",
+        "53395ada-6f93-4bac-b506-d45997ded2a2"
+      ).uri;
+      const pathV = `/Resqml/${tSurfUid}/cmpV`;
+      const pathW = `/Resqml/${tSurfUid}/cmpW`;
+      await client.putDataArray({ uri, pathInResource: pathV }, [nk, nj, ni], v);
+      await client.putDataArray({ uri, pathInResource: pathW }, [nk, nj, ni], w);
+
+      const stats = await client.getDataArrayStats(uri, pathV);
+      if (stats === null) {
+        logger.warning(
+          "Server does not support the array-compute extensions; skipping assertions."
+        );
+      } else {
+        // --- STATS: sum 0..11 = 66, mean 5.5, population variance 143/12.
+        expect(stats.valid).toBe(true);
+        expect(stats.count).toBe(12);
+        expect(stats.nullCount).toBe(0);
+        expect(stats.minimum).toBe(0);
+        expect(stats.maximum).toBe(11);
+        expect(stats.sum).toBe(66);
+        expect(stats.mean).toBeCloseTo(5.5, 12);
+        expect(stats.stddev).toBeCloseTo(Math.sqrt(143 / 12), 12);
+        expect(stats.schema).toBeGreaterThanOrEqual(1);
+
+        // --- STATS with an inclusive window [3, 8] -> 6 values, summary unchanged.
+        const ranged = await client.getDataArrayStats(uri, pathV, { lo: 3, hi: 8 });
+        expect(ranged).not.toBeNull();
+        expect(ranged!.inRangeCount).toBe(6);
+        expect(ranged!.rangeLo).toBe(3);
+        expect(ranged!.rangeHi).toBe(8);
+        expect(ranged!.sum).toBe(66);
+        expect(ranged!.count).toBe(12);
+
+        // --- Histogram: 12 unit bins over [0, 12): one value per bin, no tails.
+        // Percentiles interpolate linearly inside the bin that holds the target
+        // rank q*N: p10 -> 1.2, p50 -> 6, p90 -> 10.8.
+        const hist = await client.getDataArrayStats(uri, pathV, { lo: 0, hi: 12 }, 12);
+        expect(hist).not.toBeNull();
+        expect(hist!.histBins).toBe(12);
+        expect(hist!.histogram).toEqual(new Array(12).fill(1));
+        expect(hist!.histUnderflow).toBe(0);
+        expect(hist!.histOverflow).toBe(0);
+        expect(hist!.inRangeCount).toBe(12);
+        expect(hist!.histLo).toBe(0);
+        expect(hist!.histHi).toBe(12);
+        expect(hist!.p10).toBeCloseTo(1.2, 9);
+        expect(hist!.p50).toBeCloseTo(6, 9);
+        expect(hist!.p90).toBeCloseTo(10.8, 9);
+
+        // --- Histogram window entirely above the data: all mass in the under
+        // tail, every percentile clamps to the minimum (never extrapolated).
+        const above = await client.getDataArrayStats(uri, pathV, { lo: 100, hi: 200 }, 10);
+        expect(above).not.toBeNull();
+        expect(above!.histogram).toEqual(new Array(10).fill(0));
+        expect(above!.histUnderflow).toBe(12);
+        expect(above!.histOverflow).toBe(0);
+        expect(above!.inRangeCount).toBe(0);
+        expect(above!.p10).toBe(0);
+        expect(above!.p50).toBe(0);
+        expect(above!.p90).toBe(0);
+
+        // --- Narrow window [4.5, 6.5] with 2 bins (width 1): bins hold {5} and
+        // {6}; 5 values under, 5 over. p10 (rank 1.2) is in the under tail ->
+        // clamps to minimum 0; p50 (rank 6) is the top of bin 0 -> 5.5; p90
+        // (rank 10.8) is in the over tail -> clamps to maximum 11.
+        const narrow = await client.getDataArrayStats(uri, pathV, { lo: 4.5, hi: 6.5 }, 2);
+        expect(narrow).not.toBeNull();
+        expect(narrow!.histogram).toEqual([1, 1]);
+        expect(narrow!.histUnderflow).toBe(5);
+        expect(narrow!.histOverflow).toBe(5);
+        expect(narrow!.inRangeCount).toBe(2);
+        expect(narrow!.p10).toBe(0);
+        expect(narrow!.p50).toBeCloseTo(5.5, 9);
+        expect(narrow!.p90).toBe(11);
+
+        // --- Integer array with null sentinels: g=0 and g=5 are excluded.
+        const istats = await client.getDataArrayStats(uri, pathW);
+        expect(istats).not.toBeNull();
+        expect(istats!.count).toBe(10);
+        expect(istats!.nullCount).toBe(2);
+        expect(istats!.minimum).toBe(1);
+        expect(istats!.maximum).toBe(11);
+        expect(istats!.sum).toBe(61);
+        expect(istats!.mean).toBeCloseTo(6.1, 12);
+
+        // --- REDUCE: column c holds {c, 4+c, 8+c}.
+        const sum = await client.getDataArrayReduce(uri, pathV, "sum");
+        expect(sum).not.toBeNull();
+        expect(sum!.op).toBe("sum");
+        expect(sum!.ni).toBe(ni);
+        expect(sum!.nj).toBe(nj);
+        expect(sum!.columns).toBe(4);
+        expect(sum!.map).toEqual([12, 15, 18, 21]);
+        expect(sum!.map.reduce((a, c) => a + c, 0)).toBe(stats.sum);
+
+        const mean = await client.getDataArrayReduce(uri, pathV, "mean");
+        expect(mean!.map).toEqual([4, 5, 6, 7]);
+        const min = await client.getDataArrayReduce(uri, pathV, "min");
+        expect(min!.map).toEqual([0, 1, 2, 3]);
+        const max = await client.getDataArrayReduce(uri, pathV, "max");
+        expect(max!.map).toEqual([8, 9, 10, 11]);
+
+        // count over [3, 8]: col0 {4,8}, col1 {5}, col2 {6}, col3 {3,7}.
+        const count = await client.getDataArrayReduce(uri, pathV, "count", {
+          range: { lo: 3, hi: 8 }
+        });
+        expect(count!.map).toEqual([2, 1, 1, 2]);
+        expect(count!.map.reduce((a, c) => a + c, 0)).toBe(ranged!.inRangeCount);
+
+        // K-zone [1, 2) restricts to layer k=1 (values 4..7): one hit per column.
+        const zoned = await client.getDataArrayReduce(uri, pathV, "count", {
+          kRange: { k0: 1, k1: 2 },
+          range: { lo: 3, hi: 8 }
+        });
+        expect(zoned!.map).toEqual([1, 1, 1, 1]);
+
+        // Full explicit K-zone [0, Nk) is a no-op relative to the un-zoned call.
+        const full = await client.getDataArrayReduce(uri, pathV, "count", {
+          kRange: { k0: 0, k1: nk },
+          range: { lo: 3, hi: 8 }
+        });
+        expect(full!.map).toEqual(count!.map);
+
+        // net = count * cellDz over [4, 11] (layers k=1,2 -> 2 cells per column).
+        const net = await client.getDataArrayReduce(uri, pathV, "net", {
+          range: { lo: 4, hi: 11 },
+          cellDz: 2.5
+        });
+        expect(net!.op).toBe("net");
+        expect(net!.map).toEqual([5, 5, 5, 5]);
+
+        // --- WHERE [3, 8]: cells g=3..8 -> bbox i[0,1] j[0,1] k[0,2],
+        // centroid (0.5, 0.5, 1.0); count agrees with STATS and REDUCE.
+        const where = await client.getDataArrayWhere(uri, pathV, { lo: 3, hi: 8 });
+        expect(where).not.toBeNull();
+        expect(where!.valid).toBe(true);
+        expect(where!.count).toBe(6);
+        expect(where!.count).toBe(ranged!.inRangeCount);
+        expect(where!.iMin).toBe(0);
+        expect(where!.iMax).toBe(1);
+        expect(where!.jMin).toBe(0);
+        expect(where!.jMax).toBe(1);
+        expect(where!.kMin).toBe(0);
+        expect(where!.kMax).toBe(2);
+        expect(where!.ci).toBeCloseTo(0.5, 9);
+        expect(where!.cj).toBeCloseTo(0.5, 9);
+        expect(where!.ck).toBeCloseTo(1.0, 9);
+
+        // Single-predicate WHEREN must equal plain WHERE.
+        const one = await client.getDataArrayWhereMulti([
+          { uri, pathInResource: pathV, range: { lo: 3, hi: 8 } }
+        ]);
+        expect(one!.count).toBe(where!.count);
+        expect(one!.ck).toBeCloseTo(where!.ck!, 9);
+      }
+
+      await client.rollbackTransaction(transaction);
+    } catch (e) {
+      await client.rollbackTransaction(transaction);
+      throw e;
+    }
+    await client.closeSession();
+  });
+
+  it("Array compute rejects malformed requests with EINVALID_ARGUMENT / ENOT_FOUND", async () => {
+    await client.openSession(etpServerUrl, jwt, testDataPartitionId);
+    const projects = await client.getDataspaces();
+    expect(client.isConnected()).toBe(true);
+    if (!projects) {
+      return;
+    }
+
+    const ni = 2;
+    const nj = 2;
+    const nk = 3;
+    const v = new Float64Array(ni * nj * nk);
+    for (let g = 0; g < v.length; ++g) {
+      v[g] = g;
+    }
+
+    const computeDataspace =
+      projects.find(p => p.path.includes(dataspaceName)) ?? projects[0];
+    const transaction = await client.startTransaction(
+      false,
+      [computeDataspace.uri],
+      "Create compute guard array"
+    );
+    try {
+      const uri = EtpUri.createObjectUri(
+        dataspaceName,
+        "eml",
+        "2.0",
+        "obj_EpcExternalPartReference",
+        "53395ada-6f93-4bac-b506-d45997ded2a2"
+      ).uri;
+      const path = `/Resqml/${tSurfUid}/cmpGuard`;
+      await client.putDataArray({ uri, pathInResource: path }, [nk, nj, ni], v);
+
+      const probe = await client.getDataArrayStats(uri, path);
+      if (probe === null) {
+        logger.warning(
+          "Server does not support the array-compute extensions; skipping assertions."
+        );
+      } else {
+        const invalid = { code: ErrorCode.EINVALID_ARGUMENT };
+
+        // Inverted window is rejected, not swapped.
+        await expect(
+          client.getDataArrayStats(uri, path, { lo: 8, hi: 3 })
+        ).rejects.toMatchObject(invalid);
+        await expect(
+          client.getDataArrayWhere(uri, path, { lo: 8, hi: 3 })
+        ).rejects.toMatchObject(invalid);
+
+        // Non-finite bounds are rejected by the store.
+        await expect(
+          client.getDataArrayStats(uri, path, { lo: -Infinity, hi: 3 })
+        ).rejects.toMatchObject(invalid);
+
+        // Histogram bin ceiling (65536) is enforced.
+        await expect(
+          client.getDataArrayStats(uri, path, { lo: 0, hi: 12 }, 70000)
+        ).rejects.toMatchObject(invalid);
+
+        // K-zone starting at Nk lies outside the grid; k1 <= k0 is malformed.
+        await expect(
+          client.getDataArrayReduce(uri, path, "mean", { kRange: { k0: nk, k1: nk + 1 } })
+        ).rejects.toMatchObject(invalid);
+        await expect(
+          client.getDataArrayReduce(uri, path, "mean", { kRange: { k0: 1, k1: 1 } })
+        ).rejects.toMatchObject(invalid);
+
+        // Net thickness needs a strictly positive cell thickness.
+        await expect(
+          client.getDataArrayReduce(uri, path, "net", {
+            range: { lo: 0, hi: 12 },
+            cellDz: 0
+          })
+        ).rejects.toMatchObject(invalid);
+
+        // WHEREN accepts at most 16 predicates.
+        const seventeen = new Array(17).fill(null).map(() => ({
+          uri,
+          pathInResource: path,
+          range: { lo: 0, hi: 12 }
+        }));
+        await expect(
+          client.getDataArrayWhereMulti(seventeen)
+        ).rejects.toMatchObject(invalid);
+
+        // A missing array is a not-found, not a silent empty result.
+        await expect(
+          client.getDataArrayWhere(uri, `/Resqml/${tSurfUid}/doesNotExist`, { lo: 0, hi: 1 })
+        ).rejects.toMatchObject({ code: ErrorCode.ENOT_FOUND });
+
+        // The array is still intact after the rejected requests.
+        const after = await client.getDataArrayStats(uri, path);
+        expect(after!.count).toBe(12);
+        expect(after!.sum).toBe(66);
       }
 
       await client.rollbackTransaction(transaction);
