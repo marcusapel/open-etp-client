@@ -13,6 +13,7 @@
 import "jest";
 
 import {
+    multiWhereCid,
     parseArrayMultiWhere,
     parseArrayWhere
 } from "../lib/protocols/ArrayCustomer";
@@ -188,5 +189,30 @@ describe("parseArrayWhere regression (single-array WHERE unchanged)", () => {
 
     it("returns null when the single-array where result is absent", () => {
         expect(parseArrayWhere({ customData: new Map() } as any)).toBeNull();
+    });
+});
+
+// ---------------------------------------------------------------------------
+// WHEREN correlation-id wire contract (one marker per predicate, evaluated in
+// lockstep by the store; the AND result comes back under the FIRST cid).
+// ---------------------------------------------------------------------------
+describe("multiWhereCid (WHEREN marker encoding)", () => {
+    it("encodes WHEREN|<idx 3-digit>|<lo>|<hi>", () => {
+        expect(multiWhereCid(0, { lo: 0.1, hi: 0.3 })).toBe("WHEREN|000|0.1|0.3");
+        expect(multiWhereCid(7, { lo: -5, hi: 12 })).toBe("WHEREN|007|-5|12");
+    });
+
+    it("keeps predicate order stable for up to 1000 predicates", () => {
+        const cids = [0, 1, 9, 10, 99, 100, 999].map((i) => multiWhereCid(i, { lo: 0, hi: 1 }));
+        expect([...cids].sort()).toEqual(cids);
+        expect(new Set(cids).size).toBe(cids.length);
+    });
+
+    it("round-trips through a cid-keyed map (distinct keys per predicate)", () => {
+        const m = new Map<string, number>();
+        [{ lo: 0.1, hi: 0.3 }, { lo: 0.05, hi: 0.2 }].forEach((r, i) => m.set(multiWhereCid(i, r), i));
+        expect(m.size).toBe(2);
+        expect(m.get("WHEREN|000|0.1|0.3")).toBe(0);
+        expect(m.get("WHEREN|001|0.05|0.2")).toBe(1);
     });
 });

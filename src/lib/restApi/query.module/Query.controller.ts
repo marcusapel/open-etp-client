@@ -15,6 +15,7 @@
 // ============================================================================
 
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -179,6 +180,22 @@ class GetPartsByRangeDto {
   @IsOptional()
   @IsBoolean()
   includeOverlapping?: boolean;
+}
+
+/**
+ * Reject object URIs that do not identify a single data object (e.g. an
+ * unresolved template `witsml21.WellLog({{guid}})` or `WellLog()`), so the
+ * caller gets a 400 instead of an opaque ETP error from the store.
+ */
+export function requireObjectUri(uri: string): EtpUri {
+  const parsed = new EtpUri(uri);
+  const uuid = parsed.isValid ? parsed.uuid : "";
+  if (!uuid || !new RegExp(EtpUri.uuidTokenPattern.source, "i").test(uuid)) {
+    throw new BadRequestException(
+      `uri must identify a data object with a UUID, got: ${uri}`
+    );
+  }
+  return parsed;
 }
 
 class ChannelMetadataDto {
@@ -646,6 +663,7 @@ For each URI, traverses the relationship graph with the given scope and depth, t
     @Body() body: GrowingObjectPartsDto,
     @Req() request?: express.Request
   ) {
+    requireObjectUri(body.uri);
     let c;
     try {
       c = await createSession(
@@ -684,6 +702,7 @@ For each URI, traverses the relationship graph with the given scope and depth, t
     @Body() body: GetPartsByRangeDto,
     @Req() request?: express.Request
   ) {
+    requireObjectUri(body.uri);
     let c;
     try {
       c = await createSession(
@@ -742,6 +761,7 @@ For each URI, traverses the relationship graph with the given scope and depth, t
     @Body() body: ChannelMetadataDto,
     @Req() request?: express.Request
   ) {
+    requireObjectUri(body.uri);
     let c;
     try {
       c = await createSession(

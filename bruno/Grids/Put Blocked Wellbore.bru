@@ -1,17 +1,13 @@
 meta {
-  name: Put Blocked Wellbore
+  name: Put Blocked Wellbore Dangling Trajectory 412
   type: http
-  seq: 3
+  seq: 9
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/grids/blocked-wellbore?transactionId={{transactionId}}
+  url: {{host}}/dataspaces/{{testDataspaceId}}/grids/blocked-wellbore
   body: json
   auth: none
-}
-
-params:query {
-  transactionId: {{transactionId}}
 }
 
 headers {
@@ -24,22 +20,27 @@ body:json {
     "title": "Bruno blocked wellbore",
     "trajectoryUuid": "11111111-1111-4111-8111-111111111111",
     "nodeMd": [2500, 2510, 2520, 2530],
-    "gridUuids": ["11111111-1111-4111-8111-111111111111"],
+    "gridUuids": ["{{gridsGridUuid}}"],
     "gridIndices": [-1, 0, 0],
-    "cellIndices": [120, 121],
+    "cellIndices": [0, 1],
     "version": "2.0.1"
   }
 }
 
 docs {
-  Route coverage: PUT /dataspaces/{dataspaceId}/grids/blocked-wellbore.
-  Creates a BlockedWellbore representation. References a placeholder trajectory
-  and grid; a permissive assertion accepts the documented reference/validation
-  errors when those objects are absent in the CI seed dataspace.
+  Route coverage: PUT /dataspaces/{dataspaceId}/grids/blocked-wellbore —
+  negative test. The test dataspace has no WellboreTrajectoryRepresentation,
+  so the BlockedWellbore carries a dangling Trajectory reference. On auto-
+  commit the store rejects missing references immediately and the client maps
+  EINVALID_STATE to HTTP 412 with the store's "Missing reference(s)" message.
 }
 
 tests {
-  test("status is documented (200/201/400/403/404)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 403, 404]);
+  test("status is 412", function () {
+    expect(res.getStatus()).to.equal(412);
+  });
+
+  test("missing reference reported", function () {
+    expect(JSON.stringify(res.getBody())).to.match(/Missing reference/i);
   });
 }

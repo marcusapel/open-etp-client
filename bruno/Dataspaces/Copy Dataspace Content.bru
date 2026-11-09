@@ -1,0 +1,44 @@
+meta {
+  name: Copy Dataspace Content
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{host}}/dataspaces/{{copyTargetDataspaceId}}/copy
+  body: json
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "sourceDataspace": "{{seededDataspaceIdRaw}}"
+  }
+}
+
+docs {
+  Copy flow (2/3): PUT /dataspaces/:id/copy imports every object and array of
+  the seeded dataspace into the freshly created target (reference copy, same
+  UUIDs; ETP DataspaceOSDU CopyDataspacesContent). The source is locked for the
+  duration of the copy and unlocked afterwards. Response carries recordCount =
+  number of objects now present in the target.
+}
+
+tests {
+  test("copy succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("reports status, dataspaces and a positive recordCount", function () {
+    const body = res.getBody();
+    expect(body.status).to.equal("ok");
+    expect(body.sourceDataspace).to.equal(bru.getEnvVar("seededDataspaceIdRaw"));
+    expect(body.targetDataspace).to.equal(bru.getVar("copyTargetDataspaceIdRaw"));
+    expect(body.recordCount).to.be.a("number").and.to.be.greaterThan(0);
+  });
+}

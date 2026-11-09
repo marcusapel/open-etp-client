@@ -203,7 +203,7 @@ npm run test:single pattern1              # sequential, no coverage (debugging)
 Require a running ETP server:
 
 ```sh
-npm run test:integration                  # TestClient + TestProtocols + TestWitsmlQuery
+npm run test:integration                  # TestClient + TestWitsmlQuery (live ETP server; ignored by `npm test`)
 ```
 
 ### Bruno API tests

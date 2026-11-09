@@ -23,6 +23,7 @@ import {
   NotFoundException,
   Param,
   Post,
+  Put,
   Query,
   Req,
   UseGuards
@@ -138,6 +139,23 @@ export class DataspaceDto {
 }
 
 const partitionId = process.env.DATA_PARTITION_ID ?? "data-partition-id";
+
+export class CopyDataspaceDto {
+  @ApiProperty({
+    name: "sourceDataspace",
+    description:
+      "Name of the dataspace whose content is copied into the target dataspace",
+    type: "string",
+    example: "demo/drogon",
+    maxLength: 2048,
+    pattern: patternString(dataspaceNamePattern)
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(2048)
+  @Matches(dataspaceNamePattern)
+  sourceDataspace!: string;
+}
 
 /**
  * Creation and deletion of dataspaces
@@ -428,6 +446,119 @@ export default class DataspaceMutationsAPI {
       }
       logger.error("Error cloning dataspace:", err);
       throw httpErrorFromEtpError(err);
+    }
+  }
+
+  /**
+   * Copy the content of one dataspace into an existing dataspace
+   *
+   * @memberof DataspaceMutationsAPI
+   */
+  @Put(":dataspaceId/copy")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Copy (import) the content of a dataspace into an existing dataspace",
+    description: `Copy every data object and array of \`sourceDataspace\` into the target dataspace \`:dataspaceId\`, which must already exist.
+
+Objects keep their UUIDs (a reference copy, as with \`/clone\`); arrays are imported by reference. The source dataspace is locked for the duration of the copy and unlocked afterwards. Use \`POST /dataspaces/:dataspaceId/clone\` when the target dataspace should be created in the same call.`,
+    servers: swaggerServers
+  })
+  @ApiBody({
+    description: "Source dataspace",
+    schema: getSchemasForType(CopyDataspaceDto),
+    examples: {
+      "Import Drogon into a sandbox": {
+        value: { sourceDataspace: "demo/drogon" }
+      }
+    }
+  })
+  @ApiOkResponse({
+    description: "Success",
+    schema: {
+      type: "object",
+      properties: {
+        status: { type: "string", example: "ok" },
+        sourceDataspace: { type: "string", example: "demo/drogon" },
+        targetDataspace: { type: "string", example: "sandbox/drogon-copy" },
+        recordCount: {
+          type: "integer",
+          description: "Number of data objects in the target dataspace after the copy",
+          example: 346
+        }
+      }
+    }
+  })
+  public async CopyDataspace(
+    @Param() params: FindInDataSpaceParams,
+    @Body() requestBody: CopyDataspaceDto,
+    @Req() request?: express.Request
+  ): Promise<{
+    status: string;
+    sourceDataspace: string;
+    targetDataspace: string;
+    recordCount: number;
+  }> {
+    if (
+      typeof requestBody !== "object" ||
+      requestBody === null ||
+      !requestBody.sourceDataspace ||
+      typeof requestBody.sourceDataspace !== "string"
+    ) {
+      throw new BadRequestException({
+        description: "sourceDataspace is required"
+      });
+    }
+    if (requestBody.sourceDataspace === params.dataspaceId) {
+      throw new BadRequestException({
+        description: "sourceDataspace must differ from the target dataspace"
+      });
+    }
+    let c: ResqmlClient | undefined = undefined;
+    try {
+      c = await createSession(
+        extractToken(request),
+        extractDataPartitionId(request)
+      );
+      const sourceUri = EtpUri.createDataSpaceUri(
+        requestBody.sourceDataspace
+      ).uri;
+      const targetUri = EtpUri.createDataSpaceUri(params.dataspaceId).uri;
+
+      // ETP requires the source to be read-only while its content is copied.
+      await c.lockDataspaces([sourceUri]);
+      try {
+        const copied = await c.copyDataspacesContent(targetUri, [sourceUri]);
+        if (!copied) {
+          throw new NotFoundException({
+            description: `Could not copy ${requestBody.sourceDataspace} into ${params.dataspaceId}: source or target dataspace not found, or server lacks DataspaceOSDU copy support`
+          });
+        }
+      } finally {
+        try {
+          await c.unlockDataspaces([sourceUri]);
+        } catch (unlockErr) {
+          logger.error("Failed to unlock source dataspace after copy:", unlockErr);
+        }
+      }
+      const resources = await c.getResources(
+        targetUri,
+        Energistics.Etp.v12.Datatypes.Object.ContextScopeKind.self
+      );
+      return {
+        status: "ok",
+        sourceDataspace: requestBody.sourceDataspace,
+        targetDataspace: params.dataspaceId,
+        recordCount: resources.length
+      };
+    } catch (err) {
+      logger.error("Error copying dataspace content:", err);
+      throw httpErrorFromEtpError(err);
+    } finally {
+      try {
+        await c?.closeSession();
+      } catch {
+        // ignore close errors
+      }
     }
   }
 

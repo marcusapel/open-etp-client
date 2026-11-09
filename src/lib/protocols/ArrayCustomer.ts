@@ -138,6 +138,19 @@ const WHERE_CID = "WHERE";
 const WHEREN_CID = "WHEREN";
 
 /**
+ * Correlation-id marker for one predicate of a multi-array (`WHEREN`) query:
+ * `WHEREN|<idx 3-digit>|<lo>|<hi>`. The zero-padded index keeps the store's
+ * lockstep evaluation order stable regardless of map iteration order; the
+ * range travels inline because `GetDataArrayMetadata` has no payload slot.
+ */
+export function multiWhereCid(
+  idx: number,
+  range: { lo: number; hi: number }
+): string {
+  return `${WHEREN_CID}|${String(idx).padStart(3, "0")}|${range.lo}|${range.hi}`;
+}
+
+/**
  * Correlation-id markers recognised by the server's array-arithmetic extension.
  * The result target `C` is keyed `ARITH|<op>` (binary), `ARITH|<op>|SCALAR|<k>[|<k2>]`
  * (scalar) or `ARITH|<op>|UNARY|<k>|<k2>` (unary); the operands are keyed
@@ -1498,8 +1511,7 @@ export default class ArrayCustomer extends BaseHandler {
     // The store returns the single AND result under the FIRST predicate's cid.
     let firstCid = "";
     predicates.forEach((p, idx) => {
-      const cid = `${WHEREN_CID}|${String(idx).padStart(3, "0")}|${p.range.lo
-        }|${p.range.hi}`;
+      const cid = multiWhereCid(idx, p.range);
       if (idx === 0) {
         firstCid = cid;
       }

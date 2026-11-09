@@ -5,13 +5,9 @@ meta {
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/grids/11111111-1111-4111-8111-111111111111/stratigraphic-units?transactionId={{transactionId}}
+  url: {{host}}/dataspaces/{{testDataspaceId}}/grids/{{gridsGridUuid}}/stratigraphic-units
   body: json
   auth: none
-}
-
-params:query {
-  transactionId: {{transactionId}}
 }
 
 headers {
@@ -21,21 +17,26 @@ headers {
 
 body:json {
   {
-    "stratigraphicColumnRankUuid": "0a0ae03b-aee1-4651-8f11-5433eeda0ec2",
-    "unitIndices": [0, 0, 1, 2],
+    "stratigraphicColumnRankUuid": "{{gridsRankUuid}}",
+    "unitIndices": [0],
     "version": "2.0.1"
   }
 }
 
 docs {
-  Route coverage: PUT /dataspaces/{dataspaceId}/grids/{gridUuid}/stratigraphic-units.
-  Assigns per-interval stratigraphic-unit indices for a grid. References a
-  placeholder grid + stratigraphic-column rank; a permissive assertion accepts
-  the documented reference/validation errors when those objects are absent.
+  Route coverage: PUT /dataspaces/{dataspaceId}/grids/{gridUuid}/stratigraphic-
+  units — binds the grid's single K interval to zone 0 of the column rank from
+  seq 4 (IntervalStratigraphicUnits on the grid's existing HDF proxy).
 }
 
 tests {
-  test("status is documented (200/201/400/403/404)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 403, 404]);
+  test("status is 200 or 201", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
+  });
+
+  test("grid updated with one interval array", function () {
+    const b = res.getBody();
+    expect(b.gridUuid).to.equal(bru.getVar("gridsGridUuid"));
+    expect(b.arrays).to.be.a("number").greaterThan(0);
   });
 }

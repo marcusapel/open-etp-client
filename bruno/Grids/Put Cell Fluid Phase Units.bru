@@ -1,17 +1,13 @@
 meta {
   name: Put Cell Fluid Phase Units
   type: http
-  seq: 5
+  seq: 7
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/grids/11111111-1111-4111-8111-111111111111/fluid-phase-units?transactionId={{transactionId}}
+  url: {{host}}/dataspaces/{{testDataspaceId}}/grids/{{gridsGridUuid}}/fluid-phase-units
   body: json
   auth: none
-}
-
-params:query {
-  transactionId: {{transactionId}}
 }
 
 headers {
@@ -21,21 +17,27 @@ headers {
 
 body:json {
   {
-    "fluidOrganizationUuid": "2fa2a15a-cdc9-4233-9259-069b94f73b47",
+    "fluidOrganizationUuid": "{{gridsOrgUuid}}",
+    "fluidOrganizationVersion": "2.2.0",
     "phaseUnitIndices": [0, 0, 1, -1],
     "version": "2.0.1"
   }
 }
 
 docs {
-  Route coverage: PUT /dataspaces/{dataspaceId}/grids/{gridUuid}/fluid-phase-units.
-  Assigns per-cell fluid-phase-unit indices for a grid. References a placeholder
-  grid + fluid organization; a permissive assertion accepts the documented
-  reference/validation errors when those objects are absent.
+  Route coverage: PUT /dataspaces/{dataspaceId}/grids/{gridUuid}/fluid-phase-
+  units — per-cell fluid unit index (4 cells; -1 = none) pointing at the 2.2
+  organization from seq 5 (cross-version DOR from a 2.0.1 grid).
 }
 
 tests {
-  test("status is documented (200/201/400/403/404)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 403, 404]);
+  test("status is 200 or 201", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
+  });
+
+  test("grid updated with one phase-unit array", function () {
+    const b = res.getBody();
+    expect(b.gridUuid).to.equal(bru.getVar("gridsGridUuid"));
+    expect(b.arrays).to.be.a("number").greaterThan(0);
   });
 }

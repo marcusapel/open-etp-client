@@ -1,0 +1,41 @@
+meta {
+  name: Capabilities
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{host}}/health/capabilities
+  body: none
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+docs {
+  Route coverage: GET /health/capabilities — proxies the ETP backend's
+  `.well-known/etp-server-capabilities` document. On the M28 open-etp-server
+  the supported-protocol list must include Protocol 13 (DiscoveryQuery),
+  Protocol 6 (GrowingObject) and Protocol 21 (ChannelSubscribe) in addition to
+  the M27 baseline (0, 3, 4, 9, 18), because the /query/resources/find,
+  /query/growing/* and /query/channels/metadata routes negotiate those.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("advertises the ETP protocols the REST surface negotiates", function () {
+    const b = res.getBody();
+    const protocols = Array.isArray(b.supportedProtocols) ? b.supportedProtocols : [];
+    expect(protocols.length, "supportedProtocols").to.be.greaterThan(0);
+    const ids = protocols.map(function (p) { return Number(p.protocol); });
+    [0, 3, 4, 6, 9, 13, 18, 21].forEach(function (id) {
+      expect(ids, "protocol " + id).to.include(id);
+    });
+  });
+}

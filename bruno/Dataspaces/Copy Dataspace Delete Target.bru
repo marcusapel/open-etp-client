@@ -1,0 +1,26 @@
+meta {
+  name: Copy Dataspace Delete Target
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{host}}/dataspaces/{{copyTargetDataspaceId}}
+  body: none
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+docs {
+  Copy flow (3/3): remove the copy target created two requests earlier.
+}
+
+tests {
+  test("target dataspace deleted", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 204]);
+  });
+}

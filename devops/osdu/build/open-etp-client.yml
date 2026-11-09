@@ -135,11 +135,20 @@ bruno-integration-test:
     - bru run _Setup     $BRU_ENV --reporter-junit ../bruno-report-setup.xml      --reporter-html ../bruno-report-setup.html      || true
     - bru run Health     $BRU_ENV --reporter-junit ../bruno-report-health.xml     --reporter-html ../bruno-report-health.html     || true
     - bru run Dataspaces $BRU_ENV --reporter-junit ../bruno-report-dataspaces.xml --reporter-html ../bruno-report-dataspaces.html || true
-    # RESQML grid + reservoir PUT/GET route-coverage gap folders (permissive asserts).
+    # RESQML grid + reservoir chain (GRDECL import -> export -> connection set -> zones/fluids
+    # -> grid child arrays -> region set -> dangling-reference 412); strict asserts, self-seeded.
     - bru run Grids      $BRU_ENV --reporter-junit ../bruno-report-grids.xml      --reporter-html ../bruno-report-grids.html      || true
-    - bru run Reservoir  $BRU_ENV --reporter-junit ../bruno-report-reservoir.xml  --reporter-html ../bruno-report-reservoir.html  || true
     # GraphQL (Apollo endpoint at root /graphql): introspection + dataspaces query.
     - bru run GraphQL    $BRU_ENV --reporter-junit ../bruno-report-graphql.xml    --reporter-html ../bruno-report-graphql.html    || true
+    # Graph query languages over the seeded test dataspace (read-only subsets, strict asserts).
+    - bru run Cypher     $BRU_ENV --reporter-junit ../bruno-report-cypher.xml     --reporter-html ../bruno-report-cypher.html     || true
+    - bru run Sparql     $BRU_ENV --reporter-junit ../bruno-report-sparql.xml     --reporter-html ../bruno-report-sparql.html     || true
+    # Seismic / generic write routes against the _Setup-seeded test dataspace (auto-commit).
+    - bru run Seismic    $BRU_ENV --reporter-junit ../bruno-report-seismic.xml    --reporter-html ../bruno-report-seismic.html    || true
+    - bru run Write      $BRU_ENV --reporter-junit ../bruno-report-write.xml      --reporter-html ../bruno-report-write.html      || true
+    # Manifest build (sync + async job poll) and PWLS vocabulary lookups.
+    - bru run Manifest   $BRU_ENV --reporter-junit ../bruno-report-manifest.xml   --reporter-html ../bruno-report-manifest.html   || true
+    - bru run PWLS       $BRU_ENV --reporter-junit ../bruno-report-pwls.xml       --reporter-html ../bruno-report-pwls.html       || true
     # Rich reads against the CI-seeded demo/Volve dataset (strict 200-with-content).
     - bru run Seeded     $BRU_ENV --reporter-junit ../bruno-report-seeded.xml     --reporter-html ../bruno-report-seeded.html     || true
     # Drogon happy-path lifecycle (create -> upload reduced EPC+H5 -> rich reads/

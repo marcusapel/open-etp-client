@@ -41,6 +41,12 @@ script:post-response {
       if (wellFrameGuid) bru.setVar("drogonWellFrameGuid", wellFrameGuid);
       if (lookupGuid) bru.setVar("drogonLookupGuid", lookupGuid);
       if (catPropGuid) bru.setVar("drogonCatPropGuid", catPropGuid);
+      // Capture the trajectory + HDF proxy for the marker-frame / column-based
+      // table writes (D78-D79).
+      const trajectoryGuid = findGuid("WellboreTrajectoryRepresentation");
+      const hdfProxyGuid = findGuid("EpcExternalPartReference");
+      if (trajectoryGuid) bru.setVar("drogonTrajectoryGuid", trajectoryGuid);
+      if (hdfProxyGuid) bru.setVar("drogonHdfProxyGuid", hdfProxyGuid);
       // Capture the grid object uri for the multi-resources get-content probe (D13).
       const gridItem = body.find(function (it) {
         const s = (it && (it.uri || it.name)) || "";

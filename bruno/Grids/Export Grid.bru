@@ -5,13 +5,9 @@ meta {
 }
 
 get {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/grids/11111111-1111-4111-8111-111111111111/export?format=grdecl
+  url: {{host}}/dataspaces/{{testDataspaceId}}/grids/{{gridsGridUuid}}/export?format=grdecl
   body: none
   auth: none
-}
-
-params:query {
-  format: grdecl
 }
 
 headers {
@@ -20,13 +16,19 @@ headers {
 }
 
 docs {
-  Route coverage: GET /dataspaces/{dataspaceId}/grids/{uuid}/export.
-  Exports an IJK grid as GRDECL text. Uses a placeholder grid uuid; a permissive
-  assertion accepts 404 when the grid is absent in the CI seed dataspace.
+  Route coverage: GET /dataspaces/{dataspaceId}/grids/{uuid}/export — round-
+  trips the grid imported by seq 1 back to a GRDECL ASCII deck.
 }
 
 tests {
-  test("status is documented (200/400/403/404)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 400, 403, 404]);
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("GRDECL deck with geometry keywords", function () {
+    const text = typeof res.getBody() === "string" ? res.getBody() : JSON.stringify(res.getBody());
+    expect(text).to.include("SPECGRID");
+    expect(text).to.include("COORD");
+    expect(text).to.include("ZCORN");
   });
 }
