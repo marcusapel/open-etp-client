@@ -112,7 +112,7 @@ const computeOwnerKey = (
         description: "Transaction requires caller credentials"
       });
     }
-    principal = ["basic", basicUserInfo];
+    principal = ["basic", basicUserInfo.replace(/^Basic\s+/i, "")];
   } else if (!jwt.trim()) {
     throw new UnauthorizedException({
       description: "Transaction requires caller credentials"
@@ -132,8 +132,8 @@ const computeOwnerKey = (
           (typeof claims[name] !== "string" || !claims[name].trim())
       ) ||
       !claims.iss ||
-      (claims.oid !== undefined || claims.tid !== undefined
-        ? !claims.oid || !claims.tid
+      (claims.oid !== undefined
+        ? !claims.tid
         : !claims.sub)
     ) {
       throw new UnauthorizedException({
@@ -979,8 +979,27 @@ const authorizeTransaction = async (
     undefined,
     callerUserInfo
   );
-  await authenticationSession.closeSession();
-  const callerKey = computeOwnerKey(jwt, dataPartitionId, callerUserInfo);
+  let callerKey: string;
+  try {
+    callerKey = computeOwnerKey(jwt, dataPartitionId, callerUserInfo);
+  } finally {
+    try {
+      await authenticationSession.closeSession();
+    } catch (err) {
+      logger.warn("Transaction authentication session close failed", {
+        err: sanitizeErrorForLog(err)
+      });
+      if (authenticationSession.isConnected()) {
+        try {
+          await authenticationSession.disconnect();
+        } catch (disconnectError) {
+          logger.warn("Transaction authentication session disconnect failed", {
+            err: sanitizeErrorForLog(disconnectError)
+          });
+        }
+      }
+    }
+  }
   if (original.ownerKey !== callerKey) {
     throw new ForbiddenException({
       description: `Transaction ${transactionId} does not belong to the caller`

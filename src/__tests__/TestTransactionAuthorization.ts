@@ -123,6 +123,7 @@ describe("authenticated transaction ownership", () => {
       .spyOn(ResqmlClient.prototype, "rollbackTransaction")
       .mockResolvedValue(true);
     jest.spyOn(ResqmlClient.prototype, "closeSession").mockResolvedValue();
+    jest.spyOn(ResqmlClient.prototype, "disconnect").mockResolvedValue();
   });
 
   afterEach(async () => {
@@ -208,16 +209,77 @@ describe("authenticated transaction ownership", () => {
       await rollbackTransaction(id, "", partition, basic);
     });
 
-    it("supports issuer-qualified subjects for non-Entra JWTs", async () => {
-      const token = makeToken({ oid: undefined, tid: undefined });
-      const id = await create(token);
-      await expect(
-        operation(
-          id,
-          makeToken({ oid: undefined, tid: undefined, exp: 2000003600 }),
-          partition
-        )
-      ).resolves.toBeDefined();
+    it.each([undefined, "tenant-hint"])(
+      "supports issuer-qualified subjects with tenant hint %s",
+      async tid => {
+        const token = makeToken({ oid: undefined, tid });
+        const id = await create(token);
+        await expect(
+          operation(
+            id,
+            makeToken({ oid: undefined, tid, exp: 2000003600 }),
+            partition
+          )
+        ).resolves.toBeDefined();
+      }
+    );
+
+    it("rejects another subject when the token has a tenant hint", async () => {
+      const id = await create(makeToken({ oid: undefined }));
+      await expectStatus(
+        operation(id, makeToken({ oid: undefined, sub: "other" }), partition),
+        403
+      );
+    });
+
+    it.each(["basic ", "BASIC ", "Basic  "])(
+      "matches Basic credentials with scheme/separator %s",
+      async prefix => {
+        const id = await create("", basic);
+        await expect(
+          operation(id, "", partition, basic.replace(/^Basic /, prefix))
+        ).resolves.toBeDefined();
+      }
+    );
+
+    it.each([true, false])(
+      "preserves authenticated operations when auth-session close fails (connected=%s)",
+      async connected => {
+        const id = await create();
+        jest
+          .mocked(ResqmlClient.prototype.closeSession)
+          .mockRejectedValueOnce(
+            new EtpError("Close failed", ErrorCode.EINVALID_STATE)
+          );
+        jest
+          .mocked(ResqmlClient.prototype.isConnected)
+          .mockReturnValueOnce(connected);
+        await expect(
+          operation(id, renewedToken, partition)
+        ).resolves.toBeDefined();
+        expect(ResqmlClient.prototype.disconnect).toHaveBeenCalledTimes(
+          connected ? 1 : 0
+        );
+      }
+    );
+
+    it("does not bypass ownership when auth-session cleanup fails", async () => {
+      const id = await create();
+      jest
+        .mocked(ResqmlClient.prototype.closeSession)
+        .mockRejectedValueOnce(
+          new EtpError("Close failed", ErrorCode.EINVALID_STATE)
+        );
+      jest
+        .mocked(ResqmlClient.prototype.disconnect)
+        .mockRejectedValueOnce(new Error("Disconnect failed"));
+      await expectStatus(
+        operation(id, makeToken({ oid: "other" }), partition),
+        403
+      );
+      expect(ResqmlClient.prototype.disconnect).toHaveBeenCalledTimes(1);
+      expect(ResqmlClient.prototype.commitTransaction).not.toHaveBeenCalled();
+      expect(ResqmlClient.prototype.rollbackTransaction).not.toHaveBeenCalled();
     });
 
     it("rejects another non-Entra subject or issuer", async () => {
@@ -342,7 +404,7 @@ describe("authenticated transaction ownership", () => {
     makeToken({ oid: 42 }),
     makeToken({ oid: "" }),
     makeToken({ tid: undefined }),
-    makeToken({ oid: undefined }),
+    makeToken({ oid: undefined, sub: undefined }),
     makeToken({ oid: undefined, tid: undefined, sub: undefined })
   ])(
     "rejects missing or malformed identity without opaque fallback",
@@ -360,6 +422,22 @@ describe("authenticated transaction ownership", () => {
     );
     expect(ResqmlClient.prototype.openSession).toHaveBeenCalledTimes(2);
     expect(ResqmlClient.prototype.closeSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("cleans up the authenticated session even when identity parsing and close fail", async () => {
+    const id = await create();
+    jest
+      .mocked(ResqmlClient.prototype.closeSession)
+      .mockRejectedValueOnce(
+        new EtpError("Close failed", ErrorCode.EINVALID_STATE)
+      );
+    await expectStatus(
+      createSession(makeToken({ oid: [] }), partition, undefined, id),
+      401
+    );
+    expect(ResqmlClient.prototype.closeSession).toHaveBeenCalledTimes(1);
+    expect(ResqmlClient.prototype.disconnect).toHaveBeenCalledTimes(1);
+    expect(ResqmlClient.prototype.commitTransaction).not.toHaveBeenCalled();
   });
 
   it("keeps timeout rollback independent of incoming credentials", async () => {
