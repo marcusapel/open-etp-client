@@ -1,0 +1,23 @@
+vars {
+  host: https://equinorswedev.energy.azure.com/api/reservoir-ddms/v2
+  access_token:
+  data-partition-id: dev
+  dataspaceId: test%2Fbruno-collection
+  dataspaceIdRaw: test/bruno-collection
+  dataObjectType: resqml20.obj_PointSetRepresentation
+  guid:
+  pathInResource:
+  testDataspaceId: test%2Fbruno-collection
+  testDataspaceIdRaw: test/bruno-collection
+  transactionId:
+  defaultLegalTag: dev-equinor-private-default
+  defaultOwners: data.ores.owners@dev.dataservices.energy
+  defaultViewers: data.office.global.viewers@dev.dataservices.energy
+}
+vars:secret [
+  token_url:https://login.microsoftonline.com/3aa4a235-b6e2-48d5-9195-7fcf05b459b0/oauth2/v2.0/token,
+  client_id:21b442a9-6c1c-4551-b234-afdf010dd3be,
+  client_secret:{{process.env.INSTANCE_EQNDEV_CLIENT_SECRET}},
+  client_scope:bd0c9d90-89ad-4bb3-97bc-d787b9f69cdc/.default,
+  refresh_token:
+]

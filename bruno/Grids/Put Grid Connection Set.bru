@@ -1,0 +1,44 @@
+meta {
+  name: Put Grid Connection Set
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{host}}/dataspaces/{{testDataspaceId}}/grids/connection-set
+  body: json
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "title": "Bruno grid connections",
+    "gridUuids": ["{{gridsGridUuid}}"],
+    "cellIndexPairs": [0, 1, 1, 2],
+    "version": "2.0.1"
+  }
+}
+
+docs {
+  Route coverage: PUT /dataspaces/{dataspaceId}/grids/connection-set — writes a
+  GridConnectionSetRepresentation (two cell-pair connections) on the grid from
+  seq 1.
+}
+
+tests {
+  test("status is 200 or 201", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
+  });
+
+  test("connection set written", function () {
+    const b = res.getBody();
+    expect(b.uuid).to.be.a("string").with.length(36);
+    expect(b.objects).to.be.a("number").greaterThan(0);
+    expect(b.arrays).to.be.a("number").greaterThan(0);
+  });
+}

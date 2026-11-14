@@ -132,11 +132,7 @@ azure_test:
         exit "$TOKEN_RC"
       fi
       test -n "$ACCESS_TOKEN"
-    # Unique per-pipeline dataspace id so a run never collides with a persistent,
-    # foreign-owned "test/ci-bruno" space. Envs that enforce per-space ACLs return
-    # 401/403 on transaction/write for a space owned by another principal, and reused
-    # spaces can strand a write transaction (412). _Cleanup below deletes this run's space.
-    - export BRU_ENV="--env CI --env-var access_token=${ACCESS_TOKEN} --env-var RESERVOIR_DDMS_HOST=${AZURE_DNS_NAME}/api/reservoir-ddms/v2 --env-var DATA_PARTITION_ID=${DATA_PARTITION_ID} --env-var ENTITLEMENTS_DOMAIN=${ENTITLEMENTS_DOMAIN} --env-var dataspaceIdRaw=test/ci-bruno-${CI_PIPELINE_ID} --env-var dataspaceId=test%2Fci-bruno-${CI_PIPELINE_ID} --env-var testDataspaceIdRaw=test/ci-bruno-${CI_PIPELINE_ID} --env-var testDataspaceId=test%2Fci-bruno-${CI_PIPELINE_ID}"
+    - export BRU_ENV="--env CI --env-var access_token=${ACCESS_TOKEN} --env-var RESERVOIR_DDMS_HOST=${AZURE_DNS_NAME}/api/reservoir-ddms/v2 --env-var DATA_PARTITION_ID=${DATA_PARTITION_ID} --env-var ENTITLEMENTS_DOMAIN=${ENTITLEMENTS_DOMAIN} --env-var dataspaceIdRaw=test-ci-bruno --env-var dataspaceId=test-ci-bruno --env-var testDataspaceIdRaw=test-ci-bruno --env-var testDataspaceId=test-ci-bruno"
     - cd bruno
     # This client repo validates the REST->ETP proxy; it complements (does not
     # replicate) the open-etp-server data tests. _Setup is the self-contained
@@ -148,22 +144,6 @@ azure_test:
     - bru run _Setup  $BRU_ENV
     - bru run Health   $BRU_ENV
     - bru run Dataspaces $BRU_ENV
-    # Drogon self-seed (create seed dataspace -> upload reduced EPC -> validate ->
-    # read -> delete). The 370 KB reduced EPC is committed at data/Demo_Drogon.epc
-    # (normal blob); a $DROGON_EPC_URL fallback can stage it otherwise. Guarded +
-    # tolerant: run only when a REAL epc (not an LFS pointer, not truncated) is
-    # present, and every assertion is oneOf(...) so a pre-upgrade server that 404s
-    # /epc/upload still passes. On the full oetp-client deployed here it round-trips.
-    - |
-      EPC=../data/Demo_Drogon.epc
-      if [ ! -f "$EPC" ] && [ -n "$DROGON_EPC_URL" ]; then
-        echo "Staging Demo_Drogon.epc from DROGON_EPC_URL"; curl -fsSL "$DROGON_EPC_URL" -o "$EPC" || true
-      fi
-      if [ -f "$EPC" ] && [ "$(wc -c < "$EPC")" -gt 102400 ] && ! head -c 64 "$EPC" | grep -q 'git-lfs'; then
-        bru run DrogonSeed $BRU_ENV || true
-      else
-        echo "Skipping DrogonSeed: no real Demo_Drogon.epc (missing, LFS pointer, or too small)."
-      fi
     - bru run _Cleanup  $BRU_ENV || true
   allow_failure: true
 

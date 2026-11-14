@@ -1,0 +1,35 @@
+meta {
+  name: D08 Drogon Array Metadata
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonGridType}}/{{drogonGridGuid}}/arrays/{{drogonArrayPath}}/metadata
+  body: none
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+docs {
+  Drogon lifecycle (7/15). Reads array metadata (dimensions, element type,
+  transport) for the array captured in D06 — the ETP GetDataArrayMetadata path.
+  Accepts 400/404 when no array path was captured so the folder stays robust.
+}
+
+tests {
+  test("status is documented (200/400/404)", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 400, 404]);
+  });
+
+  test("metadata has array shape when 200", function () {
+    if (res.getStatus() === 200) {
+      const body = res.getBody();
+      expect(body, JSON.stringify(body)).to.be.an("object");
+    }
+  });
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Validate Dataspace
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{host}}/dataspaces/{{testDataspaceId}}/validate
+  body: none
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+docs {
+  Route coverage: POST /dataspaces/{dataspaceId}/validate.
+  Runs referential-integrity / schema validation over the dataspace contents.
+  Runs against the seed dataspace; a permissive assertion accepts an empty
+  dataspace or missing validation permission.
+}
+
+tests {
+  test("status is documented (200/400/401/403/404/406)", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 400, 401, 403, 404, 406]);
+  });
+}

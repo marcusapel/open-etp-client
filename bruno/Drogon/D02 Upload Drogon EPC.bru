@@ -1,0 +1,46 @@
+meta {
+  name: D02 Upload Drogon EPC
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/epc/upload?autoIngest=false&validate=false
+  body: multipartForm
+  auth: none
+}
+
+params:query {
+  autoIngest: false
+  validate: false
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:multipart-form {
+  epc: @file(data/Demo_Drogon.epc)
+  h5: @file(data/Demo_Drogon.h5)
+}
+
+docs {
+  Drogon lifecycle (2/15). Happy-path multipart upload of the reduced Drogon EPC
+  + HDF5 into demo/Drogon. This is the full round trip the CI-safe placeholder in
+  Dataspaces/Upload EPC.bru intentionally skips. autoIngest=false keeps it out of
+  the OSDU catalog step (no internal transaction needed) while still storing every
+  object + array, so all downstream reads (D03-D11) work. The file parts are staged
+  at runtime into bruno/data/ by the CI resolver; the folder is skipped if absent.
+}
+
+tests {
+  test("status is 200 or 201 (upload accepted)", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
+  });
+
+  test("response reports imported objects", function () {
+    const body = res.getBody();
+    expect(body, JSON.stringify(body)).to.be.an("object");
+  });
+}

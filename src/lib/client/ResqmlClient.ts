@@ -14,7 +14,6 @@
 // limitations under the License.
 // ============================================================================
 
-import { monitorEventLoopDelay } from "perf_hooks";
 import { v5 as uuidNameSpace, v4 as uuidRandom } from "uuid";
 
 import * as websocket from "websocket";
@@ -53,6 +52,11 @@ import { AvroString, Energistics, Integer64 } from "../common/Etp12";
 import ArrayCustomer from "../protocols/ArrayCustomer";
 import type {
   AnyTypedArray,
+  IArrayStatsSummary,
+  IArrayReduceResult,
+  IArrayWhereResult,
+  IArrayMultiWhereResult,
+  IArrayArithResult,
   IHDF5ArrayInput
 } from "../protocols/ArrayCustomer";
 
@@ -63,6 +67,9 @@ import { StoreNotificationCustomer } from "../protocols/StoreNotificationCustome
 import { SupportedTypesCustomer } from "../protocols/SupportedTypesCustomer";
 import { TransactionCustomer } from "../protocols/TransactionCustomer";
 import { StoreQueryCustomer } from "../protocols/StoreQueryCustomer";
+import { DiscoveryQueryCustomer } from "../protocols/DiscoveryQueryCustomer";
+import { GrowingObjectCustomer } from "../protocols/GrowingObjectCustomer";
+import { ChannelSubscribeCustomer } from "../protocols/ChannelSubscribeCustomer";
 
 import { ResourceGraph, Timer } from "../common/ResponseHandlers";
 import { SimpleJson, simpleJson, xml2typescript } from "../mlTypes/XmlJsonUtil";
@@ -111,6 +118,16 @@ export { EtpQualifiedType } from "../common/EtpQualifiedType";
 export { EtpUri } from "../common/EtpUri";
 export type { ArrayByteUuid } from "../common/EtpUri";
 export { AnyTypedArray, IHDF5ArrayInput } from "../protocols/ArrayCustomer";
+export { parseArrayStats } from "../protocols/ArrayCustomer";
+export type { IArrayStatsSummary } from "../protocols/ArrayCustomer";
+export { parseArrayReduce, parseArrayWhere } from "../protocols/ArrayCustomer";
+export { parseArrayMultiWhere, parseArrayArith } from "../protocols/ArrayCustomer";
+export type {
+  IArrayReduceResult,
+  IArrayWhereResult,
+  IArrayMultiWhereResult,
+  IArrayArithResult
+} from "../protocols/ArrayCustomer";
 
 export * as ODataUtils from "../oDataParser/oDataUtils";
 
@@ -225,6 +242,14 @@ export class ResqmlClient {
     this.client
   );
   readonly storeQuery: StoreQueryCustomer = new StoreQueryCustomer(this.client);
+  readonly discoveryQuery: DiscoveryQueryCustomer = new DiscoveryQueryCustomer(
+    this.client
+  );
+  readonly growingObject: GrowingObjectCustomer = new GrowingObjectCustomer(
+    this.client
+  );
+  readonly channelSubscribe: ChannelSubscribeCustomer =
+    new ChannelSubscribeCustomer(this.client);
   private connected = false;
 
   private readonly overhead = 1024; // Represents the overhead to add on top of array size
@@ -279,6 +304,18 @@ export class ResqmlClient {
     this.client.registerHandler(
       Energistics.Etp.v12.Datatypes.Protocol.StoreQuery,
       this.storeQuery
+    );
+    this.client.registerHandler(
+      Energistics.Etp.v12.Datatypes.Protocol.DiscoveryQuery,
+      this.discoveryQuery
+    );
+    this.client.registerHandler(
+      Energistics.Etp.v12.Datatypes.Protocol.GrowingObject,
+      this.growingObject
+    );
+    this.client.registerHandler(
+      Energistics.Etp.v12.Datatypes.Protocol.ChannelSubscribe,
+      this.channelSubscribe
     );
     if (opt) {
       this.options = opt;
@@ -502,97 +539,25 @@ export class ResqmlClient {
   public async closeSession(disconnectionWait = 5000): Promise<void> {
     if (this.client.isInSession()) {
       return new Promise((resolve, reject) => {
-        const closeOperationId = uuidRandom();
-        const startedAt = Date.now();
-        const eventLoopDelay = monitorEventLoopDelay({ resolution: 20 });
-        const initialState = this.client.getConnectionState();
-        let settled = false;
-
-        const state = () => this.client.getConnectionState();
-        const eventLoopDelayMs = () => {
-          const delay = eventLoopDelay.max / 1_000_000;
-          return Number.isFinite(delay) ? Math.round(delay * 100) / 100 : null;
-        };
-        const cleanup = () => {
+        const timer = new Timer(() => reject("timeout"), disconnectionWait);
+        this.client.on("disconnect", () => {
           timer.cancel(false);
-          eventLoopDelay.disable();
-          this.client.off("disconnect", onDisconnect);
-          this.client.off("exception", onException);
-          this.client.off("error", onError);
-        };
-        const finish = (
-          outcome: "disconnect" | "exception" | "error" | "timeout",
-          error?: Error
-        ) => {
-          if (settled) {
-            return;
+          resolve();
+        });
+        this.client.on(
+          "exception",
+          (_, m: Energistics.Etp.v12.Protocol.Core.ProtocolException) => {
+            timer.cancel(false);
+            const err = errorFromProtocolException(m);
+            err.message = `Cannot close session: ${err.message}`;
+            reject(err);
           }
-          settled = true;
-          cleanup();
-          const diagnostic = JSON.stringify({
-            event: "etpCloseSession",
-            closeOperationId,
-            outcome,
-            disconnectionWaitMs: disconnectionWait,
-            elapsedMs: Date.now() - startedAt,
-            eventLoopDelayMaxMs: eventLoopDelayMs(),
-            initialReadyState: initialState.readyState,
-            initialSessionActive: initialState.sessionActive,
-            ...state()
-          });
-          if (error) {
-            this.logger.error(diagnostic);
-            reject(error);
-          } else {
-            this.logger.info(diagnostic);
-            resolve();
-          }
-        };
-        const onDisconnect = () => finish("disconnect");
-        const onException = (
-          _: unknown,
-          message: Energistics.Etp.v12.Protocol.Core.ProtocolException
-        ) => {
-          const error = errorFromProtocolException(message);
-          error.message = `Cannot close session: ${error.message}`;
-          finish("exception", error);
-        };
-        const onError = () =>
-          finish("error", new Error("Cannot close session"));
-
-        const timer = new Timer(
-          () =>
-            finish(
-              "timeout",
-              new EtpError(
-                `Timed out waiting ${disconnectionWait}ms for ETP session disconnect`,
-                ErrorCode.ETIMED_OUT
-              )
-            ),
-          disconnectionWait
         );
-        eventLoopDelay.enable();
-        this.client.on("disconnect", onDisconnect);
-        this.client.on("exception", onException);
-        this.client.on("error", onError);
-        this.logger.debug(
-          JSON.stringify({
-            event: "etpCloseSession",
-            closeOperationId,
-            outcome: "started",
-            disconnectionWaitMs: disconnectionWait,
-            ...state()
-          })
-        );
-        try {
-          this.client.closeSession();
-        } catch (err) {
-          const error =
-            err instanceof Error
-              ? err
-              : new Error(`Cannot close session: ${String(err)}`);
-          finish("error", error);
-        }
+        this.client.on("error", () => {
+          timer.cancel(false);
+          reject("Cannot close session");
+        });
+        this.client.closeSession();
       });
     } else {
       return Promise.resolve();
@@ -2340,6 +2305,200 @@ export class ResqmlClient {
   }
 
   /**
+   * Ask the store to compute a fixed-size statistical summary of an array
+   * (count, null-count, min/max/mean/stddev/sum) without transferring the
+   * array bytes. Returns null when the store does not support the STATS
+   * extension, so callers can fall back to a client-side reduction.
+   *
+   * @param {URI} uri object owning the array
+   * @param {string} pathInResource path of the array within the object
+   * @param {{ lo: number; hi: number }} [range] optional inclusive predicate
+   *   whose matching count is returned as `inRangeCount` in the same pass
+   * @param {number} [histogramBins] optional number of fixed bins over the
+   *   `[lo, hi]` range; when supplied (and > 0, with a range) the summary also
+   *   carries `histogram`/`histUnderflow`/`histOverflow` and `p10`/`p50`/`p90`
+   * @returns {Promise<IArrayStatsSummary | null>}
+   * @memberof ResqmlClient
+   */
+  public async getDataArrayStats(
+    uri: URI,
+    pathInResource: string,
+    range?: { lo: number; hi: number },
+    histogramBins?: number
+  ): Promise<IArrayStatsSummary | null> {
+    return this.getArrayId(uri, pathInResource).then(id =>
+      this.dataArray.stats(id, range, histogramBins)
+    );
+  }
+
+  /**
+   * Ask the store to collapse a 3-D property `[Nk, Nj, Ni]` over the K axis into
+   * a 2-D `[Nj, Ni]` column map (net-pay / targeting maps) without transferring
+   * the array bytes. Returns null when the store does not support the REDUCE
+   * extension, so callers can fall back to a client-side reduction.
+   *
+   * @param {URI} uri object owning the array
+   * @param {string} pathInResource path of the array within the object
+   * @param {"sum"|"mean"|"min"|"max"|"count"|"net"} op reduction operator
+   * @param {object} [opts] optional K-zone `[k0, k1)`, `[lo, hi]` predicate
+   *   (count/net), and per-cell thickness `cellDz` (net-thickness only)
+   * @returns {Promise<IArrayReduceResult | null>}
+   * @memberof ResqmlClient
+   */
+  public async getDataArrayReduce(
+    uri: URI,
+    pathInResource: string,
+    op: "sum" | "mean" | "min" | "max" | "count" | "net",
+    opts?: {
+      kRange?: { k0: number; k1: number };
+      range?: { lo: number; hi: number };
+      cellDz?: number;
+    }
+  ): Promise<IArrayReduceResult | null> {
+    return this.getArrayId(uri, pathInResource).then(id =>
+      this.dataArray.reduce(id, op, opts)
+    );
+  }
+
+  /**
+   * Ask the store to evaluate a `[lo, hi]` predicate over one property and
+   * return the count of matching cells, their inclusive ijk bounding box and
+   * their ijk centroid (aim point) without transferring the array bytes.
+   * Returns null when the store does not support the WHERE extension.
+   *
+   * @param {URI} uri object owning the array
+   * @param {string} pathInResource path of the array within the object
+   * @param {{ lo: number; hi: number }} range inclusive predicate
+   * @param {Array<{ uri: URI; pathInResource: string; range: { lo: number; hi: number } }>} [andAlso]
+   *   optional extra predicates; when supplied (and non-empty) the call ANDs every
+   *   predicate over the shared grid and resolves to an {@link IArrayMultiWhereResult}
+   *   instead (a convenience over {@link getDataArrayWhereMulti}).
+   * @returns {Promise<IArrayWhereResult | null>}
+   * @memberof ResqmlClient
+   */
+  public async getDataArrayWhere(
+    uri: URI,
+    pathInResource: string,
+    range: { lo: number; hi: number }
+  ): Promise<IArrayWhereResult | null>;
+  public async getDataArrayWhere(
+    uri: URI,
+    pathInResource: string,
+    range: { lo: number; hi: number },
+    andAlso: {
+      uri: URI;
+      pathInResource: string;
+      range: { lo: number; hi: number };
+    }[]
+  ): Promise<IArrayMultiWhereResult | null>;
+  public async getDataArrayWhere(
+    uri: URI,
+    pathInResource: string,
+    range: { lo: number; hi: number },
+    andAlso?: {
+      uri: URI;
+      pathInResource: string;
+      range: { lo: number; hi: number };
+    }[]
+  ): Promise<IArrayWhereResult | IArrayMultiWhereResult | null> {
+    if (andAlso && andAlso.length > 0) {
+      return this.getDataArrayWhereMulti([
+        { uri, pathInResource, range },
+        ...andAlso
+      ]);
+    }
+    return this.getArrayId(uri, pathInResource).then(id =>
+      this.dataArray.where(id, range)
+    );
+  }
+
+  /**
+   * Ask the store to AND several `[lo, hi]` predicates over several properties of
+   * the same grid and return the count of cells satisfying EVERY predicate,
+   * their inclusive ijk bounding box and their ijk centroid (aim point) without
+   * transferring any array bytes. Returns null when the store does not support
+   * the WHEREN extension.
+   *
+   * All referenced arrays must share the same `[Nk, Nj, Ni]` shape.
+   *
+   * @param {Array<{ uri: URI; pathInResource: string; range: { lo: number; hi: number } }>} predicates
+   *   one entry per property to AND together
+   * @returns {Promise<IArrayMultiWhereResult | null>}
+   * @memberof ResqmlClient
+   */
+  public async getDataArrayWhereMulti(
+    predicates: {
+      uri: URI;
+      pathInResource: string;
+      range: { lo: number; hi: number };
+    }[]
+  ): Promise<IArrayMultiWhereResult | null> {
+    if (predicates.length === 0) {
+      return null;
+    }
+    const resolved = await Promise.all(
+      predicates.map(p =>
+        this.getArrayId(p.uri, p.pathInResource).then(id => ({
+          dataArrayId: id,
+          range: p.range
+        }))
+      )
+    );
+    return this.dataArray.whereMulti(resolved);
+  }
+
+  /**
+   * Ask the store to evaluate array arithmetic **inside the store** and upsert
+   * the promoted-double result into the pre-declared target array `C`, without
+   * transferring any operand or result bytes. Three forms, selected by `kind`:
+   *   - binary `C = op(A, B)` — pass `opts.operandB`;
+   *   - scalar `C = op(A, k)` — pass `opts.scalar`, `kind: "scalar"`;
+   *   - unary  `C = op(A)`    — pass `kind: "unary"` (`affine` uses `scalar`/`scalar2`).
+   * The target `C` array must already exist (be pre-declared) and be writable.
+   * Returns null when the store does not support the ARITH extension; a failed
+   * operation (unknown op, shape mismatch, missing/un-writable target) is
+   * surfaced as a thrown ETP error.
+   *
+   * @param {URI} result object owning the pre-declared target array `C`
+   * @param {string} resultPathInResource path of the target array within `result`
+   * @param {string} op operator token (`add`/`sub`/.../`sqrt`/`affine`)
+   * @param {URI} operandA object owning operand `A`
+   * @param {string} operandAPathInResource path of operand `A`
+   * @param {object} [opts] `operandB`/`operandBPathInResource` (binary),
+   *   `scalar`/`scalar2` (scalar/affine) and the `kind` discriminator
+   * @returns {Promise<IArrayArithResult | null>}
+   * @memberof ResqmlClient
+   */
+  public async getDataArrayArith(
+    result: URI,
+    resultPathInResource: string,
+    op: string,
+    operandA: URI,
+    operandAPathInResource: string,
+    opts?: {
+      operandB?: URI;
+      operandBPathInResource?: string;
+      scalar?: number;
+      scalar2?: number;
+      kind?: "binary" | "scalar" | "unary";
+    }
+  ): Promise<IArrayArithResult | null> {
+    const [cId, aId, bId] = await Promise.all([
+      this.getArrayId(result, resultPathInResource),
+      this.getArrayId(operandA, operandAPathInResource),
+      opts?.operandB !== undefined && opts.operandBPathInResource !== undefined
+        ? this.getArrayId(opts.operandB, opts.operandBPathInResource)
+        : Promise.resolve(undefined)
+    ]);
+    return this.dataArray.arith(cId, op, aId, {
+      operandB: bId,
+      scalar: opts?.scalar,
+      scalar2: opts?.scalar2,
+      kind: opts?.kind
+    });
+  }
+
+  /**
    * Get the information about multiple data arrays
    *
    * @param {IArrayId[]} dataArrays
@@ -3404,7 +3563,7 @@ export class ResqmlClient {
         await this.putDataObjects(copies);
       }
     } catch (e) {
-      this.rollbackTransaction(transactionId);
+      await this.rollbackTransaction(transactionId);
       return false;
     }
     return this.commitTransaction(transactionId);

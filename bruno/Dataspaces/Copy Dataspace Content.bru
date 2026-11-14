@@ -1,0 +1,50 @@
+meta {
+  name: Copy Dataspace Content
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{host}}/dataspaces/{{seededDataspaceId}}/clone?intoExisting=true
+  body: json
+  auth: none
+}
+
+params:query {
+  intoExisting: true
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "DataspaceId": "{{copyTargetDataspaceIdRaw}}"
+  }
+}
+
+docs {
+  Copy flow (2/3): POST /dataspaces/:source/clone?intoExisting=true imports
+  every object and array of the seeded dataspace into the freshly created
+  target (reference copy, same UUIDs; ETP DataspaceOSDU CopyDataspacesContent).
+  Replaces the former PUT /dataspaces/:id/copy; without intoExisting the same
+  route creates a brand new dataspace (see "Clone Dataspace"). The source is locked for the
+  duration of the copy and unlocked afterwards. Response carries recordCount =
+  number of objects now present in the target.
+}
+
+tests {
+  test("copy succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("reports status, dataspaces and a positive recordCount", function () {
+    const body = res.getBody();
+    expect(body.status).to.equal("ok");
+    expect(body.sourceDataspace).to.equal(bru.getEnvVar("seededDataspaceIdRaw"));
+    expect(body.targetDataspace).to.equal(bru.getVar("copyTargetDataspaceIdRaw"));
+    expect(body.recordCount).to.be.a("number").and.to.be.greaterThan(0);
+  });
+}

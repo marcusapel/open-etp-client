@@ -1,0 +1,36 @@
+meta {
+  name: Upload EPC
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{host}}/dataspaces/{{testDataspaceId}}/epc/upload?autoIngest=false&validate=false
+  body: none
+  auth: none
+}
+
+params:query {
+  autoIngest: false
+  validate: false
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+docs {
+  Route coverage: POST /dataspaces/{dataspaceId}/epc/upload (multipart/form-data).
+  This CI-safe test intentionally omits the required `epc` file part so it
+  exercises route dispatch + multipart validation without shipping a large EPC
+  fixture. The documented "missing/invalid upload" statuses are accepted. The
+  full happy-path upload is covered by the local-integration suite, which ships
+  the Drogon EPC.
+}
+
+tests {
+  test("status is documented (200/400/403/404/406/413/415)", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 400, 403, 404, 406, 413, 415]);
+  });
+}

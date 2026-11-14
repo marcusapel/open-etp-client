@@ -1,0 +1,50 @@
+meta {
+  name: Put Region Set
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{host}}/dataspaces/{{testDataspaceId}}/reservoir/regions
+  body: json
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "title": "SATNUM",
+    "supportingRepUuid": "{{gridsGridUuid}}",
+    "kind": "index",
+    "regionCodes": [1, 1, 2, 2],
+    "indexable": "cells",
+    "legend": [
+      { "code": 1, "name": "Crest" },
+      { "code": 2, "name": "Flank" }
+    ],
+    "version": "2.0.1"
+  }
+}
+
+docs {
+  Route coverage: PUT /dataspaces/{dataspaceId}/reservoir/regions — per-cell
+  region codes on the grid from seq 1. The legend turns the property into a
+  CategoricalProperty + StringTableLookup.
+}
+
+tests {
+  test("status is 200 or 201", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
+  });
+
+  test("region property and lookup written", function () {
+    const b = res.getBody();
+    expect(b.propertyUuid).to.be.a("string").with.length(36);
+    expect(b.lookupUuid).to.be.a("string").with.length(36);
+    expect(b.arrays).to.be.a("number").greaterThan(0);
+  });
+}

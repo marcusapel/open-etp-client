@@ -1,0 +1,53 @@
+meta {
+  name: W08 Ingest LAS Well Log
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{host}}/ddms/v3/welllogs
+  body: json
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "dataspace": "{{witsmlDataspaceIdRaw}}",
+    "format": "las",
+    "title": "Bruno LAS Log",
+    "data": "~VERSION INFORMATION\nVERS.   2.0 : CWLS LOG ASCII STANDARD - VERSION 2.0\nWRAP.   NO  : ONE LINE PER DEPTH STEP\n~WELL INFORMATION\nSTRT.M  1000.0 : START DEPTH\nSTOP.M  1002.0 : STOP DEPTH\nSTEP.M  0.5    : STEP\nNULL.   -999.25 : NULL VALUE\nWELL.   BRUNO-1 : WELL\n~CURVE INFORMATION\nDEPT.M      : DEPTH\nGR  .GAPI   : GAMMA RAY\nRHOB.G/CM3  : BULK DENSITY\n~ASCII\n1000.0  45.1  2.31\n1000.5  47.9  2.33\n1001.0  52.3  2.35\n1001.5  -999.25  2.36\n1002.0  60.0  2.38\n"
+  }
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (b && b.channelSetUuid) {
+    bru.setVar("witsmlChannelSetGuid", b.channelSetUuid);
+  }
+}
+
+docs {
+  WITSML growing-object lifecycle (8/11). Route coverage: POST /ddms/v3/welllogs
+  — ingests an inline LAS 2.0 document (DEPT + GR + RHOB, one NULL sample) as a
+  WITSML ChannelSet + Channels in the test/witsml dataspace. The ChannelSet uuid
+  is stored in `witsmlChannelSetGuid` for the W09 read-back and the W10 align
+  probe.
+}
+
+tests {
+  test("status is 200 or 201", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
+  });
+
+  test("returns the channel set uuid and parsed mnemonics", function () {
+    const b = res.getBody();
+    expect(b.channelSetUuid).to.be.a("string").with.length.greaterThan(0);
+    expect(b.mnemonics).to.be.an("array").that.includes("GR");
+    expect(b.mnemonics).to.include("RHOB");
+  });
+}

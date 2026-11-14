@@ -5,7 +5,7 @@ vars {
   dataspaceId: test%2Fbruno-collection
   dataspaceIdRaw: test/bruno-collection
   dataObjectType: resqml20.obj_PointSetRepresentation
-  guid: 
+  guid:
   pathInResource:
   testDataspaceId: test%2Fbruno-collection
   testDataspaceIdRaw: test/bruno-collection
@@ -16,8 +16,8 @@ vars {
 }
 vars:secret [
   token_url:https://login.microsoftonline.com/58975fd3-4977-44d0-bea8-37af0baac100/oauth2/v2.0/token,
-  client_id:e91be4a4-0a7b-4f98-86b6-77e794415075,
+  client_id:04b07795-8ddb-461a-bbee-02f9e1bf7b46,
   client_secret:,
-  client_scope:e91be4a4-0a7b-4f98-86b6-77e794415075/.default,
-  refresh_token:
+  client_scope:e91be4a4-0a7b-4f98-86b6-77e794415075/.default offline_access,
+  refresh_token:{{process.env.INSTANCE_INTEROP_REFRESH_TOKEN}}
 ]

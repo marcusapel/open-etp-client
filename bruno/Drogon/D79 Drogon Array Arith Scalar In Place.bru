@@ -1,0 +1,61 @@
+meta {
+  name: D79 Drogon Array Arith Scalar In Place
+  type: http
+  seq: 79
+}
+
+post {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
+  body: json
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "op": "arith",
+    "arith": {
+      "op": "mul",
+      "kind": "scalar",
+      "scalar": 1.0,
+      "operandA": {
+        "dataObjectType": "{{drogonPropType}}",
+        "guid": "{{drogonStatGuid}}",
+        "pathInResource": "/RESQML/{{drogonStatGuid}}/values_patch0"
+      },
+      "result": {
+        "dataObjectType": "{{drogonPropType}}",
+        "guid": "{{drogonStatGuid}}",
+        "pathInResource": "/RESQML/{{drogonStatGuid}}/values_patch0"
+      }
+    }
+  }
+}
+
+docs {
+  Route coverage: POST …/arrays/compute (op=arith) — server-side array arithmetic
+  (open-etp-server M28 array-compute). The result array C must be
+  pre-declared in its container, so this uses the identity C = A * 1.0 written
+  back in place over the stat property's own value array: a full compute
+  round-trip (read A, materialise the promoted-double result, upsert C) that
+  leaves the Drogon data unchanged for the remaining fixtures. Only the
+  summary travels back; no array bytes cross the wire.
+}
+
+tests {
+  test("status is 200 or 201", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
+  });
+
+  test("arith summary", function () {
+    const b = res.getBody();
+    expect(b.op).to.equal("mul");
+    expect(b.kind).to.equal("scalar");
+    expect(b.total).to.be.a("number").greaterThan(0);
+    expect(b.count + b.nullCount).to.equal(b.total);
+  });
+}

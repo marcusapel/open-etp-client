@@ -40,7 +40,7 @@ ARG VERSION=0.1
 ARG DIST=dist.tgz
 
 # Build identity, injected by cimpl-containerize-gitlab (CIMPL_BUILD_ARGS) so
-# GET /health/info can report the real commit/build the same way open-etp-server
+# GET /info can report the real commit/build the same way open-etp-server
 # does. Uses the SAME env var names as the OSDU Dockerfile.runtime.
 ARG GIT_COMMIT_HASH=unknown
 ARG GIT_COMMIT_TIMESTAMP=unknown

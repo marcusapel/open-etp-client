@@ -1,0 +1,28 @@
+meta {
+  name: Seeded Export EPC
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{host}}/dataspaces/{{seededDataspaceId}}/epc
+  body: none
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+docs {
+  Rich read against the CI-seeded `demo/Volve` dataspace: exports its contents
+  as an EPC (ZIP) archive. Asserts a real 200, proving the export path can
+  serialize the imported Volve horizons back out.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

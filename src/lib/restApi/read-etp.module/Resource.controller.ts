@@ -278,8 +278,6 @@ export const dataspacePathPattern = /^[^\r\n'"]+$/;
 
 export const validNamePattern = /^[^\r\n]+$/;
 
-export const versionPattern = /^[^\r\n]+$/;
-
 export const datePattern =
   /^((?:(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2}(?:.\d+)?))(Z|[+-]\d{2}:\d{2})?)$/;
 
@@ -298,7 +296,7 @@ export class DataspaceDto {
     name: "uri",
     maxLength: 2048,
     pattern: patternString(dataspaceUriPattern),
-    example: "eml:///dataspace('demo/Volve')"
+    example: "eml:///dataspace('demo/drogon')"
   })
   @Matches(dataspaceUriPattern)
   uri!: string;
@@ -306,7 +304,7 @@ export class DataspaceDto {
     name: "path",
     maxLength: 2048,
     pattern: patternString(dataspacePathPattern),
-    example: "demo/Volve"
+    example: "demo/drogon"
   })
   path!: string;
   @ApiProperty({
@@ -345,7 +343,7 @@ class ResourceDto {
   @ApiProperty({
     name: "uri",
     description: "Unique Resource Identifier of the resource",
-    example: `eml:///dataspace('demo/Volve')/resqml20.obj_TriangulatedSetRepresentation(a3f31b20-c93a-4682-8f6c-71be087202a4)`,
+    example: `eml:///dataspace('demo/drogon')/resqml20.obj_TriangulatedSetRepresentation(a3f31b20-c93a-4682-8f6c-71be087202a4)`,
     maxLength: 2048,
     pattern: patternString(emlUriPattern)
   })
@@ -366,7 +364,7 @@ class ResourceDto {
   @ApiProperty({
     name: "name",
     description: "Resource title",
-    example: "Depth_Hugin_Fm_Top_t",
+    example: "Depth_TopVolantis",
     maxLength: 2048,
     pattern: patternString(validNamePattern)
   })
@@ -445,7 +443,7 @@ class EdgeDto {
     name: "source",
     description: "Source resource uri",
     example:
-      "eml:///dataspace('demo/Volve')/resqml20.obj_TriangulatedSetRepresentation(a3f31b20-c93a-4682-8f6c-71be087202a4)",
+      "eml:///dataspace('demo/drogon')/resqml20.obj_TriangulatedSetRepresentation(a3f31b20-c93a-4682-8f6c-71be087202a4)",
     maxLength: 2048,
     pattern: patternString(emlUriPattern)
   })
@@ -457,7 +455,7 @@ class EdgeDto {
     name: "target",
     description: "Target resource uri",
     example:
-      "eml:///dataspace('demo/Volve')/resqml20.obj_TriangulatedSetRepresentation(a3f31b20-c93a-4682-8f6c-71be087202a4)",
+      "eml:///dataspace('demo/drogon')/resqml20.obj_TriangulatedSetRepresentation(a3f31b20-c93a-4682-8f6c-71be087202a4)",
     maxLength: 2048,
     pattern: patternString(pathPattern)
   })

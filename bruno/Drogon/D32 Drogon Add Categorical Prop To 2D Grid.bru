@@ -1,0 +1,92 @@
+meta {
+  name: D32 Drogon Add Categorical Prop To 2D Grid
+  type: http
+  seq: 32
+}
+
+put {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources?transactionId={{drogonPropsTxnId}}
+  body: json
+  auth: none
+}
+
+params:query {
+  transactionId: {{drogonPropsTxnId}}
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+script:pre-request {
+  function uuid() {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0;
+      var v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  }
+  bru.setVar("drogon2dCatGuid", uuid());
+  if (!bru.getVar("drogon2dCount")) {
+    bru.setVar("drogon2dCount", "100");
+  }
+}
+
+body:json {
+  [
+    {
+      "$type": "resqml20.obj_CategoricalProperty",
+      "SchemaVersion": "2.0",
+      "Uuid": "{{drogon2dCatGuid}}",
+      "Citation": {
+        "Title": "Bruno 2D Grid Categorical Facies",
+        "Originator": "BrunoCLI",
+        "Creation": "2026-01-01T00:00:00Z",
+        "Format": "[ADME:BrunoCLI:1.0]"
+      },
+      "Count": 1,
+      "IndexableElement": "nodes",
+      "SupportingRepresentation": {
+        "$type": "eml20.DataObjectReference",
+        "ContentType": "application/x-resqml+xml;version=2.0;type=obj_Grid2dRepresentation",
+        "Title": "Drogon 2D Grid",
+        "UUID": "{{drogonGrid2dGuid}}"
+      },
+      "PropertyKind": {
+        "$type": "resqml20.StandardPropertyKind",
+        "Kind": "facies"
+      },
+      "Lookup": {
+        "$type": "eml20.DataObjectReference",
+        "ContentType": "application/x-resqml+xml;version=2.0;type=obj_StringTableLookup",
+        "Title": "Drogon Lookup",
+        "UUID": "{{drogonLookupGuid}}"
+      },
+      "PatchOfValues": [
+        {
+          "$type": "resqml20.PatchOfValues",
+          "RepresentationPatchIndex": 0,
+          "Values": {
+            "$type": "resqml20.IntegerConstantArray",
+            "Value": 0,
+            "Count": {{drogon2dCount}}
+          }
+        }
+      ]
+    }
+  ]
+}
+
+docs {
+  Geometry/property coverage (3/10). Adds a NEW CategoricalProperty on the existing
+  Drogon Grid2dRepresentation, valued by a constant IntegerConstantArray (index 0)
+  and keyed to the existing StringTableLookup discovered in D04. Exercises the write
+  path for categorical (discrete) properties on a 2D grid.
+}
+
+tests {
+  test("status is 200 or 201 (2D categorical written)", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
+  });
+}
