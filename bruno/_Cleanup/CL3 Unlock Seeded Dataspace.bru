@@ -24,7 +24,7 @@ docs {
 }
 
 tests {
-  test("status is 200 (404 = not found / not locked)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 404]);
+  test("status is 200 (404 = not found, 409 = not locked)", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 404, 409]);
   });
 }

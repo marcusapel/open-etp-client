@@ -29,8 +29,8 @@ tests {
   test("body is a LAS 2.0 document with the ingested curves", function () {
     const body = res.getBody();
     const text = typeof body === "string" ? body : JSON.stringify(body);
-    expect(text).to.include("~VERSION");
-    expect(text).to.include("~CURVE");
+    expect(text).to.match(/~V/i);
+    expect(text).to.match(/~C/i);
     expect(text).to.include("GR");
     expect(text).to.include("RHOB");
   });

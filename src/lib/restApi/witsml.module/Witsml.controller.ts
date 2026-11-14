@@ -876,14 +876,15 @@ export default class WitsmlController {
       logger.info(
         `Storing ${dataObjects.length} WITSML object(s) in ${dataspace}`
       );
-      const putResult = await c.putDataObjects(dataObjects);
-      if (!putResult) {
+      try {
+        // Surface the store's own rejection (unknown dataspace, invalid UUID,
+        // dangling reference, ...) instead of a generic 400.
+        await c.putDataObjects(dataObjects, { throwOnError: true });
+      } catch (putErr) {
         if (txId) {
           await c.rollbackTransaction(txId).catch(() => { });
         }
-        throw new BadRequestException(
-          "PutDataObjects failed - check UUID format (must be valid UUID) and dataspace existence"
-        );
+        throw putErr;
       }
 
       // ─── Store channel data arrays in the SAME transaction ──

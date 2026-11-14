@@ -1377,14 +1377,18 @@ export default class EpcUploadAPI {
                 for (let i = 0; i < items.length; i += OBJECT_BATCH_SIZE) {
                     checkTimeout("putObjects");
                     const batch = items.slice(i, i + OBJECT_BATCH_SIZE);
-                    const result = await c!.putDataObjects(batch);
-                    if (!result) {
+                    try {
+                        await c!.putDataObjects(batch, { throwOnError: true });
+                    } catch (putErr) {
                         if (rollbackTx) {
                             await c!.rollbackTransaction(rollbackTx).catch(() => { });
                         }
-                        throw new InternalServerErrorException({
-                            description: `PutDataObjects failed at ${label} batch starting from index ${i}`
-                        });
+                        // Keep the store's reason (invalid object, dangling
+                        // reference, locked dataspace, ...) and its status.
+                        throw httpErrorFromEtpError(
+                            putErr,
+                            `EPC upload ${label} batch starting from index ${i}`
+                        );
                     }
                     stored += batch.length;
                 }

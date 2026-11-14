@@ -2780,1101 +2780,1146 @@
       "name": "06 Query",
       "item": [
         {
-          "name": "Q1 Find Resources With Content",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/query/resources/find",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "query",
-                "resources",
-                "find"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
+          "name": "Find",
+          "description": "`POST /query/resources/find` (DiscoveryQuery): content and edge discovery.",
+          "item": [
+            {
+              "name": "Q1 Find Resources With Content",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/query/resources/find",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "query",
+                    "resources",
+                    "find"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "var ds = pm.collectionVariables.get(\"test_ds\");",
-                  "pm.request.body.raw = JSON.stringify({",
-                  "    uri: \"eml:///dataspace('\" + ds + \"')\",",
-                  "    scope: \"self\", depth: 1,",
-                  "    dataObjectTypes: [\"resqml20.obj_LocalDepth3dCrs\"],",
-                  "    includeContent: true, format: \"json\"",
-                  "});"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"resources carry inline content\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.resources).to.be.an(\"array\");",
-                  "    b.resources.forEach(function (r) { pm.expect(r).to.have.property(\"data\"); });",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q2 Find Resources With Edges",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
               },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/query/resources/find",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "query",
-                "resources",
-                "find"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "var ds = pm.collectionVariables.get(\"test_ds\");",
-                  "var psr = pm.collectionVariables.get(\"psr_guid\");",
-                  "var uri = \"eml:///dataspace('\" + ds + \"')/resqml20.obj_PointSetRepresentation(\" + psr + \")\";",
-                  "pm.request.body.raw = JSON.stringify({ uri: [uri], depth: 1, includeEdges: true });"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"returns resources and links\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.resources).to.be.an(\"array\");",
-                  "    pm.expect(b.links).to.be.an(\"array\");",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q3 Array Stats (GET compute)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/eml20.obj_EpcExternalPartReference/{{ext_guid}}/arrays/{{array_path_encoded}}/compute?op=stats&rangeLo=2&rangeHi=7&bins=4",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "dataspaces",
-                "{{test_ds_encoded}}",
-                "resources",
-                "eml20.obj_EpcExternalPartReference",
-                "{{ext_guid}}",
-                "arrays",
-                "{{array_path_encoded}}",
-                "compute"
-              ],
-              "query": [
+              "response": [],
+              "event": [
                 {
-                  "key": "op",
-                  "value": "stats"
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var ds = pm.collectionVariables.get(\"test_ds\");",
+                      "pm.request.body.raw = JSON.stringify({",
+                      "    uri: \"eml:///dataspace('\" + ds + \"')\",",
+                      "    scope: \"self\", depth: 1,",
+                      "    dataObjectTypes: [\"resqml20.obj_LocalDepth3dCrs\"],",
+                      "    includeContent: true, format: \"json\"",
+                      "});"
+                    ]
+                  }
                 },
                 {
-                  "key": "rangeLo",
-                  "value": "2"
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"resources carry inline content\", function () {",
+                      "    var b = pm.response.json();",
+                      "    pm.expect(b.resources).to.be.an(\"array\");",
+                      "    b.resources.forEach(function (r) { pm.expect(r).to.have.property(\"data\"); });",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Q2 Find Resources With Edges",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/query/resources/find",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "query",
+                    "resources",
+                    "find"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var ds = pm.collectionVariables.get(\"test_ds\");",
+                      "var psr = pm.collectionVariables.get(\"psr_guid\");",
+                      "var uri = \"eml:///dataspace('\" + ds + \"')/resqml20.obj_PointSetRepresentation(\" + psr + \")\";",
+                      "pm.request.body.raw = JSON.stringify({ uri: [uri], depth: 1, includeEdges: true });"
+                    ]
+                  }
                 },
                 {
-                  "key": "rangeHi",
-                  "value": "7"
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"returns resources and links\", function () {",
+                      "    var b = pm.response.json();",
+                      "    pm.expect(b.resources).to.be.an(\"array\");",
+                      "    pm.expect(b.links).to.be.an(\"array\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Compute",
+          "description": "In-store array compute: `GET .../arrays/{path}/compute`, `POST .../arrays/compute` (sync and async) and the `/compute/jobs` lifecycle.",
+          "item": [
+            {
+              "name": "Q3 Array Stats (GET compute)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/eml20.obj_EpcExternalPartReference/{{ext_guid}}/arrays/{{array_path_encoded}}/compute?op=stats&rangeLo=2&rangeHi=7&bins=4",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "resources",
+                    "eml20.obj_EpcExternalPartReference",
+                    "{{ext_guid}}",
+                    "arrays",
+                    "{{array_path_encoded}}",
+                    "compute"
+                  ],
+                  "query": [
+                    {
+                      "key": "op",
+                      "value": "stats"
+                    },
+                    {
+                      "key": "rangeLo",
+                      "value": "2"
+                    },
+                    {
+                      "key": "rangeHi",
+                      "value": "7"
+                    },
+                    {
+                      "key": "bins",
+                      "value": "4"
+                    }
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"summary matches the seeded 3x3 array 1..9\", function () {",
+                      "    var b = pm.response.json();",
+                      "    pm.expect(b.valid).to.equal(true);",
+                      "    pm.expect(b.count).to.equal(9);",
+                      "    pm.expect(b.minimum).to.equal(1);",
+                      "    pm.expect(b.maximum).to.equal(9);",
+                      "    pm.expect(b.sum).to.equal(45);",
+                      "    pm.expect(b.mean).to.equal(5);",
+                      "    pm.expect(b.inRangeCount).to.equal(6);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Q4 Array Stats (POST compute)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/arrays/compute",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "arrays",
+                    "compute"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"op\": \"stats\",\n  \"target\": {\n    \"dataObjectType\": \"eml20.obj_EpcExternalPartReference\",\n    \"guid\": \"{{ext_guid}}\",\n    \"pathInResource\": \"/RESQML/{{psr_guid}}/points_patch0\"\n  },\n  \"rangeLo\": 2,\n  \"rangeHi\": 7\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"POST and GET compute agree\", function () {",
+                      "    var b = pm.response.json();",
+                      "    pm.expect(b.count).to.equal(9);",
+                      "    pm.expect(b.sum).to.equal(45);",
+                      "    pm.expect(b.inRangeCount).to.equal(6);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Q5 Array Where (POST compute)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/arrays/compute",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "arrays",
+                    "compute"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"op\": \"where\",\n  \"target\": {\n    \"dataObjectType\": \"eml20.obj_EpcExternalPartReference\",\n    \"guid\": \"{{ext_guid}}\",\n    \"pathInResource\": \"/RESQML/{{psr_guid}}/points_patch0\"\n  },\n  \"rangeLo\": 2,\n  \"rangeHi\": 7\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"six of nine values lie in [2, 7]\", function () {",
+                      "    var b = pm.response.json();",
+                      "    pm.expect(b.count).to.equal(6);",
+                      "    pm.expect(b.valid).to.equal(true);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Q6 Submit Compute Job (where-multi, async)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/arrays/compute",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "arrays",
+                    "compute"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"op\": \"where-multi\",\n  \"async\": true,\n  \"batches\": [\n    {\n      \"predicates\": [\n        {\n          \"dataObjectType\": \"eml20.obj_EpcExternalPartReference\",\n          \"guid\": \"{{ext_guid}}\",\n          \"pathInResource\": \"/RESQML/{{psr_guid}}/points_patch0\",\n          \"rangeLo\": 2,\n          \"rangeHi\": 7\n        }\n      ]\n    },\n    {\n      \"predicates\": [\n        {\n          \"dataObjectType\": \"eml20.obj_EpcExternalPartReference\",\n          \"guid\": \"{{ext_guid}}\",\n          \"pathInResource\": \"/RESQML/{{psr_guid}}/points_patch0\",\n          \"rangeLo\": 1,\n          \"rangeHi\": 3\n        }\n      ]\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 202 (accepted job)\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201, 202]); });",
+                      "pm.test(\"returns a job view with id, type, status and progress\", function () {",
+                      "    var b = pm.response.json();",
+                      "    pm.expect(b.id).to.be.a(\"string\").and.not.be.empty;",
+                      "    pm.expect(b.type).to.be.a(\"string\");",
+                      "    pm.expect(b.status).to.be.oneOf([\"queued\", \"running\", \"succeeded\", \"failed\", \"canceled\"]);",
+                      "    pm.expect(b.progress).to.be.an(\"object\");",
+                      "    pm.expect(b.progress.total).to.equal(2);",
+                      "    pm.collectionVariables.set(\"compute_job_id\", b.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Q7 List Compute Jobs",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/compute/jobs",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "compute",
+                    "jobs"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"submitted job is listed\", function () {",
+                      "    var b = pm.response.json();",
+                      "    var jobs = Array.isArray(b) ? b : (b.jobs || b.items || []);",
+                      "    var ids = jobs.map(function (j) { return j.id; });",
+                      "    pm.expect(ids).to.include(pm.collectionVariables.get(\"compute_job_id\"));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Q8 Poll Compute Job",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/compute/jobs/{{compute_job_id}}",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "compute",
+                    "jobs",
+                    "{{compute_job_id}}"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Drive the async job to a terminal state before the asserted GET (30 s budget).",
+                      "var id = pm.collectionVariables.get('compute_job_id');",
+                      "var url = pm.variables.get('RDDMS_URL') + '/compute/jobs/' + id;",
+                      "var hdr = { 'Authorization': 'Bearer ' + pm.variables.get('access_token'), 'data-partition-id': pm.variables.get('data-partition-id') };",
+                      "var deadline = Date.now() + 30000;",
+                      "function poll() {",
+                      "    pm.sendRequest({ url: url, method: 'GET', header: hdr }, function (err, res) {",
+                      "        if (err || res.code !== 200) { return; }",
+                      "        var status; try { status = res.json().status; } catch (e) { return; }",
+                      "        if ([\"succeeded\", \"failed\", \"canceled\"].indexOf(status) >= 0 || Date.now() > deadline) { return; }",
+                      "        setTimeout(poll, 500);",
+                      "    });",
+                      "}",
+                      "poll();"
+                    ]
+                  }
                 },
                 {
-                  "key": "bins",
-                  "value": "4"
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"job succeeded with full progress\", function () {",
+                      "    var b = pm.response.json();",
+                      "    pm.expect(b.status, b.error || \"\").to.equal(\"succeeded\");",
+                      "    pm.expect(b.progress.done).to.equal(b.progress.total);",
+                      "    pm.expect(b.progress.total).to.equal(2);",
+                      "});",
+                      "pm.test(\"one where-multi result per batch with the expected counts\", function () {",
+                      "    var b = pm.response.json();",
+                      "    pm.expect(b.result).to.be.an(\"array\").with.lengthOf(2);",
+                      "    pm.expect(b.result[0].valid).to.equal(true);",
+                      "    pm.expect(b.result[0].count).to.equal(6);",
+                      "    pm.expect(b.result[1].count).to.equal(3);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Q9 Cancel Compute Job",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/compute/jobs/{{compute_job_id}}",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "compute",
+                    "jobs",
+                    "{{compute_job_id}}"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"cancel of a finished job is 200 or 409\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 202, 204, 409]); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Q10 Unknown Compute Job 404",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/compute/jobs/00000000-0000-4000-8000-000000000000",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "compute",
+                    "jobs",
+                    "00000000-0000-4000-8000-000000000000"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 404\", function () { pm.response.to.have.status(404); });"
+                    ]
+                  }
                 }
               ]
             }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"summary matches the seeded 3x3 array 1..9\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.valid).to.equal(true);",
-                  "    pm.expect(b.count).to.equal(9);",
-                  "    pm.expect(b.minimum).to.equal(1);",
-                  "    pm.expect(b.maximum).to.equal(9);",
-                  "    pm.expect(b.sum).to.equal(45);",
-                  "    pm.expect(b.mean).to.equal(5);",
-                  "    pm.expect(b.inRangeCount).to.equal(6);",
-                  "});"
-                ]
-              }
-            }
           ]
         },
         {
-          "name": "Q4 Array Stats (POST compute)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/arrays/compute",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "dataspaces",
-                "{{test_ds_encoded}}",
-                "arrays",
-                "compute"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"op\": \"stats\",\n  \"target\": {\n    \"dataObjectType\": \"eml20.obj_EpcExternalPartReference\",\n    \"guid\": \"{{ext_guid}}\",\n    \"pathInResource\": \"/RESQML/{{psr_guid}}/points_patch0\"\n  },\n  \"rangeLo\": 2,\n  \"rangeHi\": 7\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+          "name": "Graph languages",
+          "description": "openCypher (`/cypher`), SPARQL (`/sparql`) and GraphQL (`/graphql`) over the same object graph.",
+          "item": [
+            {
+              "name": "Q11 Cypher Match CRS",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/cypher",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "cypher"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"POST and GET compute agree\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.count).to.equal(9);",
-                  "    pm.expect(b.sum).to.equal(45);",
-                  "    pm.expect(b.inRangeCount).to.equal(6);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q5 Array Where (POST compute)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
               },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/arrays/compute",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "dataspaces",
-                "{{test_ds_encoded}}",
-                "arrays",
-                "compute"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"op\": \"where\",\n  \"target\": {\n    \"dataObjectType\": \"eml20.obj_EpcExternalPartReference\",\n    \"guid\": \"{{ext_guid}}\",\n    \"pathInResource\": \"/RESQML/{{psr_guid}}/points_patch0\"\n  },\n  \"rangeLo\": 2,\n  \"rangeHi\": 7\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var ds = pm.collectionVariables.get(\"test_ds\");",
+                      "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"MATCH (c:LocalDepth3dCrs) RETURN c.name AS crs, c.type AS crsType ORDER BY crs LIMIT 100\" });"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"aliased columns and one seeded CRS row\", function () {",
+                      "    var b = pm.response.json();",
+                      "    pm.expect(b.columns).to.eql([\"crs\", \"crsType\"]);",
+                      "    pm.expect(b.data).to.be.an(\"array\").with.lengthOf(1);",
+                      "});"
+                    ]
+                  }
                 }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"six of nine values lie in [2, 7]\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.count).to.equal(6);",
-                  "    pm.expect(b.valid).to.equal(true);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q6 Submit Compute Job (where-multi, async)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/arrays/compute",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "dataspaces",
-                "{{test_ds_encoded}}",
-                "arrays",
-                "compute"
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"op\": \"where-multi\",\n  \"async\": true,\n  \"batches\": [\n    {\n      \"predicates\": [\n        {\n          \"dataObjectType\": \"eml20.obj_EpcExternalPartReference\",\n          \"guid\": \"{{ext_guid}}\",\n          \"pathInResource\": \"/RESQML/{{psr_guid}}/points_patch0\",\n          \"rangeLo\": 2,\n          \"rangeHi\": 7\n        }\n      ]\n    },\n    {\n      \"predicates\": [\n        {\n          \"dataObjectType\": \"eml20.obj_EpcExternalPartReference\",\n          \"guid\": \"{{ext_guid}}\",\n          \"pathInResource\": \"/RESQML/{{psr_guid}}/points_patch0\",\n          \"rangeLo\": 1,\n          \"rangeHi\": 3\n        }\n      ]\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            {
+              "name": "Q12 Cypher Write Rejected 400",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/cypher",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "cypher"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 202 (accepted job)\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201, 202]); });",
-                  "pm.test(\"returns a job view with id, type, status and progress\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.id).to.be.a(\"string\").and.not.be.empty;",
-                  "    pm.expect(b.type).to.be.a(\"string\");",
-                  "    pm.expect(b.status).to.be.oneOf([\"queued\", \"running\", \"succeeded\", \"failed\", \"canceled\"]);",
-                  "    pm.expect(b.progress).to.be.an(\"object\");",
-                  "    pm.expect(b.progress.total).to.equal(2);",
-                  "    pm.collectionVariables.set(\"compute_job_id\", b.id);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q7 List Compute Jobs",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
               },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/compute/jobs",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "compute",
-                "jobs"
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"submitted job is listed\", function () {",
-                  "    var b = pm.response.json();",
-                  "    var jobs = Array.isArray(b) ? b : (b.jobs || b.items || []);",
-                  "    var ids = jobs.map(function (j) { return j.id; });",
-                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"compute_job_id\"));",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q8 Poll Compute Job",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/compute/jobs/{{compute_job_id}}",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "compute",
-                "jobs",
-                "{{compute_job_id}}"
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// Drive the async job to a terminal state before the asserted GET (30 s budget).",
-                  "var id = pm.collectionVariables.get('compute_job_id');",
-                  "var url = pm.variables.get('RDDMS_URL') + '/compute/jobs/' + id;",
-                  "var hdr = { 'Authorization': 'Bearer ' + pm.variables.get('access_token'), 'data-partition-id': pm.variables.get('data-partition-id') };",
-                  "var deadline = Date.now() + 30000;",
-                  "function poll() {",
-                  "    pm.sendRequest({ url: url, method: 'GET', header: hdr }, function (err, res) {",
-                  "        if (err || res.code !== 200) { return; }",
-                  "        var status; try { status = res.json().status; } catch (e) { return; }",
-                  "        if ([\"succeeded\", \"failed\", \"canceled\"].indexOf(status) >= 0 || Date.now() > deadline) { return; }",
-                  "        setTimeout(poll, 500);",
-                  "    });",
-                  "}",
-                  "poll();"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"job succeeded with full progress\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.status, b.error || \"\").to.equal(\"succeeded\");",
-                  "    pm.expect(b.progress.done).to.equal(b.progress.total);",
-                  "    pm.expect(b.progress.total).to.equal(2);",
-                  "});",
-                  "pm.test(\"one where-multi result per batch with the expected counts\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.result).to.be.an(\"array\").with.lengthOf(2);",
-                  "    pm.expect(b.result[0].valid).to.equal(true);",
-                  "    pm.expect(b.result[0].count).to.equal(6);",
-                  "    pm.expect(b.result[1].count).to.equal(3);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q9 Cancel Compute Job",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/compute/jobs/{{compute_job_id}}",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "compute",
-                "jobs",
-                "{{compute_job_id}}"
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"cancel of a finished job is 200 or 409\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 202, 204, 409]); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q10 Unknown Compute Job 404",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/compute/jobs/00000000-0000-4000-8000-000000000000",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "compute",
-                "jobs",
-                "00000000-0000-4000-8000-000000000000"
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 404\", function () { pm.response.to.have.status(404); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q11 Cypher Match CRS",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/cypher",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "cypher"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var ds = pm.collectionVariables.get(\"test_ds\");",
+                      "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"CREATE (n:Grid) RETURN n\" });"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });",
+                      "pm.test(\"descriptive error\", function () { pm.expect(JSON.stringify(pm.response.json())).to.match(/CREATE|not supported/i); });"
+                    ]
+                  }
                 }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "var ds = pm.collectionVariables.get(\"test_ds\");",
-                  "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"MATCH (c:LocalDepth3dCrs) RETURN c.name AS crs, c.type AS crsType ORDER BY crs LIMIT 100\" });"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"aliased columns and one seeded CRS row\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.columns).to.eql([\"crs\", \"crsType\"]);",
-                  "    pm.expect(b.data).to.be.an(\"array\").with.lengthOf(1);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q12 Cypher Write Rejected 400",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/cypher",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "cypher"
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            {
+              "name": "Q13 SPARQL Select CRS",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/sparql",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "sparql"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "var ds = pm.collectionVariables.get(\"test_ds\");",
-                  "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"CREATE (n:Grid) RETURN n\" });"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });",
-                  "pm.test(\"descriptive error\", function () { pm.expect(JSON.stringify(pm.response.json())).to.match(/CREATE|not supported/i); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q13 SPARQL Select CRS",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
               },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/sparql",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "sparql"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var ds = pm.collectionVariables.get(\"test_ds\");",
+                      "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"SELECT ?c ?n WHERE { ?c a rddmst:resqml20.LocalDepth3dCrs ; rdfs:label ?n } LIMIT 50\" });"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"SPARQL JSON results shape\", function () {",
+                      "    var b = pm.response.json();",
+                      "    pm.expect(b.form).to.equal(\"SELECT\");",
+                      "    pm.expect(b.head.vars).to.eql([\"c\", \"n\"]);",
+                      "    pm.expect(b.results.bindings).to.be.an(\"array\").with.lengthOf(1);",
+                      "});"
+                    ]
+                  }
                 }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "var ds = pm.collectionVariables.get(\"test_ds\");",
-                  "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"SELECT ?c ?n WHERE { ?c a rddmst:resqml20.LocalDepth3dCrs ; rdfs:label ?n } LIMIT 50\" });"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"SPARQL JSON results shape\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.form).to.equal(\"SELECT\");",
-                  "    pm.expect(b.head.vars).to.eql([\"c\", \"n\"]);",
-                  "    pm.expect(b.results.bindings).to.be.an(\"array\").with.lengthOf(1);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q14 SPARQL Ask References",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/sparql",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "sparql"
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            {
+              "name": "Q14 SPARQL Ask References",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/sparql",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "sparql"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "var ds = pm.collectionVariables.get(\"test_ds\");",
-                  "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"ASK { ?s rddms:references ?o }\" });"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"boolean result\", function () { var b = pm.response.json(); pm.expect(b.form).to.equal(\"ASK\"); pm.expect(b.boolean).to.be.a(\"boolean\"); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q15 SPARQL Unsupported Construct 400",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
               },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/sparql",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "sparql"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var ds = pm.collectionVariables.get(\"test_ds\");",
+                      "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"ASK { ?s rddms:references ?o }\" });"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"boolean result\", function () { var b = pm.response.json(); pm.expect(b.form).to.equal(\"ASK\"); pm.expect(b.boolean).to.be.a(\"boolean\"); });"
+                    ]
+                  }
                 }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "var ds = pm.collectionVariables.get(\"test_ds\");",
-                  "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"SELECT ?s WHERE { ?s ?p ?o OPTIONAL { ?s ?p ?o } }\" });"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });",
-                  "pm.test(\"descriptive error\", function () { pm.expect(JSON.stringify(pm.response.json())).to.match(/OPTIONAL|not supported|unsupported/i); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q16 GraphQL Introspect Schema",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{graphql_url}}",
-              "host": [
-                "{{graphql_url}}"
               ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"query\": \"{ __schema { queryType { name } types { name } } }\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
+            {
+              "name": "Q15 SPARQL Unsupported Construct 400",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/sparql",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "sparql"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
-              }
-            }
-          },
-          "response": [],
-          "event": [
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "var ds = pm.collectionVariables.get(\"test_ds\");",
+                      "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"SELECT ?s WHERE { ?s ?p ?o OPTIONAL { ?s ?p ?o } }\" });"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 400\", function () { pm.response.to.have.status(400); });",
+                      "pm.test(\"descriptive error\", function () { pm.expect(JSON.stringify(pm.response.json())).to.match(/OPTIONAL|not supported|unsupported/i); });"
+                    ]
+                  }
+                }
+              ]
+            },
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "// GraphQL is a separate gateway process; tolerate it being absent in CI.",
-                  "pm.test(\"reachable (200) or not deployed (404/502/503)\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 404, 502, 503]); });",
-                  "if (pm.response.code === 200) { pm.test(\"schema has a query type\", function () { pm.expect(pm.response.json().data.__schema.queryType.name).to.be.a(\"string\"); }); }"
-                ]
-              }
+              "name": "Q16 GraphQL Introspect Schema",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{graphql_url}}",
+                  "host": [
+                    "{{graphql_url}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"query\": \"{ __schema { queryType { name } types { name } } }\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// GraphQL is a separate gateway process; tolerate it being absent in CI.",
+                      "pm.test(\"reachable (200) or not deployed (404/502/503)\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 404, 502, 503]); });",
+                      "if (pm.response.code === 200) { pm.test(\"schema has a query type\", function () { pm.expect(pm.response.json().data.__schema.queryType.name).to.be.a(\"string\"); }); }"
+                    ]
+                  }
+                }
+              ]
             }
           ]
         },
         {
-          "name": "Q17 JSON-LD Context",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/ld+json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/rdf/context",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "rdf",
-                "context"
-              ]
-            }
-          },
-          "response": [],
-          "event": [
+          "name": "Linked data",
+          "description": "`GET /rdf/{artifact}` vocabularies: `context` (JSON-LD), `ontology` and `alignment` (Turtle).",
+          "item": [
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q18 Graph Ontology (Turtle)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "text/turtle",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/rdf/ontology",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "rdf",
-                "ontology"
+              "name": "Q17 JSON-LD Context",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/ld+json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/rdf/:artifact",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "rdf",
+                    ":artifact"
+                  ],
+                  "variable": [
+                    {
+                      "key": "artifact",
+                      "value": "context",
+                      "description": "context | ontology | alignment"
+                    }
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
               ]
-            }
-          },
-          "response": [],
-          "event": [
+            },
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Q19 RESQML→OSDU Alignment (Turtle)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "text/turtle",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/rdf/alignment",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "rdf",
-                "alignment"
+              "name": "Q18 Graph Ontology (Turtle)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "text/turtle",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/rdf/:artifact",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "rdf",
+                    ":artifact"
+                  ],
+                  "variable": [
+                    {
+                      "key": "artifact",
+                      "value": "ontology",
+                      "description": "context | ontology | alignment"
+                    }
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
               ]
-            }
-          },
-          "response": [],
-          "event": [
+            },
             {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
+              "name": "Q19 RESQML→OSDU Alignment (Turtle)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "text/turtle",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/rdf/:artifact",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "rdf",
+                    ":artifact"
+                  ],
+                  "variable": [
+                    {
+                      "key": "artifact",
+                      "value": "alignment",
+                      "description": "context | ontology | alignment"
+                    }
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ]
             }
           ]
         }
@@ -4901,7 +4946,7 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/seismic/checkshots?version=2.2.0",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/seismic/checkshots?version=2.0.1",
               "host": [
                 "{{RDDMS_URL}}"
               ],
@@ -4914,7 +4959,7 @@
               "query": [
                 {
                   "key": "version",
-                  "value": "2.2.0"
+                  "value": "2.0.1"
                 }
               ]
             },
@@ -4927,7 +4972,7 @@
                 }
               }
             },
-            "description": "References the trajectory authored by 07 Well / WB2 so the DOR resolves (M28 rejects dangling references with 412)."
+            "description": "References the trajectory authored by 07 Well / WB2 so the DOR resolves (M28 rejects dangling references with 412).\n\nWritten as RESQML 2.0.1 so the data object reference matches the resqml20 WellboreTrajectoryRepresentation created by WB2; a cross-version reference (2.2.0 checkshot to a 2.0.1 trajectory) is rejected by the store with 412 Missing reference(s)."
           },
           "response": [],
           "event": [
@@ -4939,9 +4984,11 @@
                   "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
                   "pm.test(\"checkshot written against the WB2 trajectory\", function () {",
                   "    var b = pm.response.json();",
-                  "    pm.expect(b.uuids).to.be.an(\"array\").with.lengthOf(1);",
-                  "    pm.expect(b.uuids[0]).to.be.a(\"string\").with.lengthOf(36);",
-                  "    pm.expect(b.objects).to.be.at.least(1);",
+                  "    // RESQML 2.0.1 has no SeismicWellboreFrameRepresentation: the checkshot decomposes",
+                  "    // into a WellboreFrameRepresentation plus a time ContinuousProperty on its nodes.",
+                  "    pm.expect(b.uuids).to.be.an(\"array\").with.lengthOf(2);",
+                  "    b.uuids.forEach(function (u) { pm.expect(u).to.be.a(\"string\").with.lengthOf(36); });",
+                  "    pm.expect(b.objects).to.equal(2);",
                   "    pm.expect(b.arrays).to.be.at.least(1);",
                   "});"
                 ]
@@ -6881,6 +6928,63 @@
           ]
         },
         {
+          "name": "L1b Lock Already Locked 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "data-partition-id",
+                "value": "{{data-partition-id}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/lock",
+              "host": [
+                "{{RDDMS_URL}}"
+              ],
+              "path": [
+                "dataspaces",
+                "{{test_ds_encoded}}",
+                "lock"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Second POST on a locked dataspace. The store reports the lock state as a conflict (409), not as a missing dataspace."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 409 (already locked)\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"body names the lock state\", function () { pm.expect(pm.response.json().description).to.match(/already locked/i); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "L2 Attempt Delete Locked DS",
           "request": {
             "method": "DELETE",
@@ -7037,7 +7141,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status is 200 or 404\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 404]); });"
+                  "pm.test(\"status is 409 (already unlocked)\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"body names the lock state\", function () { pm.expect(pm.response.json().description).to.match(/already unlocked/i); });"
                 ]
               }
             }
@@ -9719,7 +9824,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is 200 or 201', function(){ pm.expect(pm.response.code).to.be.oneOf([200,201]); });"
+                  "pm.test('status is 200 or 201', function(){ pm.expect(pm.response.code).to.be.oneOf([200,201]); });",
+                  "pm.test('well stored', function(){ var b = pm.response.json(); pm.expect(b.success).to.be.true; pm.expect(b.stored[0].objectType).to.equal('Well'); pm.expect(b.stored[0].uuid).to.equal(pm.collectionVariables.get('witsml_well_guid')); });"
                 ]
               }
             }

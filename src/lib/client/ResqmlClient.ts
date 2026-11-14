@@ -1439,15 +1439,22 @@ export class ResqmlClient {
    * Lock dataspaces as read only
    *
    * @param dataspaces List of dataspaces URI to lock
+   * @param {{ throwOnError?: boolean }} [options] rethrow the store error (e.g. "already locked") instead of returning false
    * @returns {Promise<boolean>} Success of locking
    */
-  public async lockDataspaces(dataspaces: URI[]): Promise<boolean> {
+  public async lockDataspaces(
+    dataspaces: URI[],
+    options?: { throwOnError?: boolean }
+  ): Promise<boolean> {
     return this.client.dataSpaceOSDUSupported && dataspaces.length > 0
       ? this.dataspaceOSDU
         .lockDataspaces(dataspaces)
         .then(this.checkErrors.bind(this))
         .catch(reason => {
           this.logger.error(reason);
+          if (options?.throwOnError) {
+            throw reason;
+          }
           return false;
         })
       : false;
@@ -1457,15 +1464,22 @@ export class ResqmlClient {
    * Unlock dataspaces as read write
    *
    * @param dataspaces List of dataspaces URI to unlock
+   * @param {{ throwOnError?: boolean }} [options] rethrow the store error (e.g. "already unlocked") instead of returning false
    * @returns {Promise<boolean>} Success of unlocking
    */
-  public async unlockDataspaces(dataspaces: URI[]): Promise<boolean> {
+  public async unlockDataspaces(
+    dataspaces: URI[],
+    options?: { throwOnError?: boolean }
+  ): Promise<boolean> {
     return this.client.dataSpaceOSDUSupported && dataspaces.length > 0
       ? this.dataspaceOSDU
         .lockDataspaces(dataspaces, false)
         .then(this.checkErrors.bind(this))
         .catch(reason => {
           this.logger.error(reason);
+          if (options?.throwOnError) {
+            throw reason;
+          }
           return false;
         })
       : false;

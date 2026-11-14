@@ -34,7 +34,13 @@ tests {
     // the checkshot references a trajectory that does not exist. The client
     // builds and writes the object anyway; whether the store accepts a
     // dangling DOR on a non-transactional put is store policy (M28 rejects
-    // missing references at commit with 412).
+    // missing references with 412).
     expect(res.getStatus()).to.be.oneOf([200, 201, 412]);
+  });
+
+  test("a 412 names the missing reference (store reason is propagated)", function () {
+    if (res.getStatus() === 412) {
+      expect(String(res.getBody().description)).to.match(/Missing reference/i);
+    }
   });
 }
