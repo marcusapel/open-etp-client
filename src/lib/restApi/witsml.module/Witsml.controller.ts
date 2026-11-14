@@ -1009,6 +1009,12 @@ export default class WitsmlController {
         : "xml";
     let c: ResqmlClient | undefined;
 
+    // The global ValidationPipe runs with skipUndefinedProperties, so a
+    // missing required property is not rejected by class-validator.
+    if (!dataspace) {
+      throw new BadRequestException("Body property 'dataspace' is required");
+    }
+
     try {
       c = await createSession(
         extractToken(request),

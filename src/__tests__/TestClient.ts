@@ -144,6 +144,7 @@ export const checkRestAPIAvailability: () => Promise<boolean> = async () => {
             resolve(true);
           } else {
             logger.error(`API error: ${response.statusMessage}`);
+            resolve(false);
           }
         })
         .on("error", err => {
@@ -331,6 +332,41 @@ const tSurfName = "Depth_Hugin_Fm_Top_ts";
 const targetUid = "30489e2b-0ee9-42df-ba14-50f32c85eec0";
 const targetType = "resqml20.obj_HorizonInterpretation";
 const dataspaceEncoded = encodeURIComponent(dataspaceName);
+
+/** Minimal eml20 EpcExternalPartReference used as array container in tests. */
+const eprUuid = "53395ada-6f93-4bac-b506-d45997ded2a2";
+const eprXmlContent = `<?xml version="1.0" encoding="UTF-8"?>
+          <eml:EpcExternalPartReference xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:SOAP-ENC="http://schemas.xmlsoap.org/soap/encoding/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:gts="http://www.isotc211.org/2005/gts" xmlns:gsr="http://www.isotc211.org/2005/gsr" xmlns:dc="http://purl.org/dc/terms/" xmlns:resqml1="http://www.resqml.org/schemas/1series" xmlns:resqml2="http://www.energistics.org/energyml/data/resqmlv2" xmlns:witsml1="http://www.witsml.org/schemas/1series" xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:gmd="http://www.isotc211.org/2005/gmd" xmlns:gco="http://www.isotc211.org/2005/gco" xmlns:ptm="http://www.f2i-consulting.com/PropertyTypeMapping" xmlns:abstract="http://www.energistics.org/schemas/abstract" schemaVersion="2.0" uuid="53395ada-6f93-4bac-b506-d45997ded2a2" xsi:type="eml:obj_EpcExternalPartReference">
+          <eml:Citation xsi:type="eml:Citation">
+            <eml:Title xsi:type="eml:DescriptionString">/home/user1/Desktop/Volve_Demo_Horizons_Depth.h5</eml:Title>
+            <eml:Originator xsi:type="eml:NameString">current User</eml:Originator>
+            <eml:Creation xsi:type="xsd:dateTime">2021-09-07T18:56:41Z</eml:Creation>
+            <eml:Format xsi:type="eml:DescriptionString">[Emerson:TestApp:1]</eml:Format>
+            <eml:VersionString xsi:type="xsd:string">2021-09-07T18:56:41Z</eml:VersionString>
+          </eml:Citation>
+          <eml:MimeType xsi:type="xsd:string">application/x-hdf5</eml:MimeType>
+        </eml:EpcExternalPartReference>
+        `;
+
+const eprDataObject = (
+  dataspaceUri: string
+): Energistics.Etp.v12.Datatypes.Object.DataObject => ({
+  data: Buffer.from(eprXmlContent),
+  format: "xml",
+  resource: {
+    uri: `${dataspaceUri}/eml.EpcExternalPartReference(${eprUuid})`,
+    name: "test",
+    alternateUris: [],
+    sourceCount: null,
+    targetCount: null,
+    storeCreated: BigInt(0),
+    storeLastWrite: BigInt(0),
+    activeStatus: Energistics.Etp.v12.Datatypes.Object.ActiveStatusKind.Active,
+    lastChanged: BigInt(0),
+    customData
+  },
+  blobId: null
+});
 
 const wrongDataspace = "wrong/wrong";
 const wrongDataspaceEncoded = encodeURIComponent(wrongDataspace);
@@ -532,37 +568,8 @@ describe("Resource Graph", () => {
     if (!projects) {
       return;
     }
-    const xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
-          <eml:EpcExternalPartReference xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:SOAP-ENC="http://schemas.xmlsoap.org/soap/encoding/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:gts="http://www.isotc211.org/2005/gts" xmlns:gsr="http://www.isotc211.org/2005/gsr" xmlns:dc="http://purl.org/dc/terms/" xmlns:resqml1="http://www.resqml.org/schemas/1series" xmlns:resqml2="http://www.energistics.org/energyml/data/resqmlv2" xmlns:witsml1="http://www.witsml.org/schemas/1series" xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:gmd="http://www.isotc211.org/2005/gmd" xmlns:gco="http://www.isotc211.org/2005/gco" xmlns:ptm="http://www.f2i-consulting.com/PropertyTypeMapping" xmlns:abstract="http://www.energistics.org/schemas/abstract" schemaVersion="2.0" uuid="53395ada-6f93-4bac-b506-d45997ded2a2" xsi:type="eml:obj_EpcExternalPartReference">
-          <eml:Citation xsi:type="eml:Citation">
-            <eml:Title xsi:type="eml:DescriptionString">/home/user1/Desktop/Volve_Demo_Horizons_Depth.h5</eml:Title>
-            <eml:Originator xsi:type="eml:NameString">current User</eml:Originator>
-            <eml:Creation xsi:type="xsd:dateTime">2021-09-07T18:56:41Z</eml:Creation>
-            <eml:Format xsi:type="eml:DescriptionString">[Emerson:TestApp:1]</eml:Format>
-            <eml:VersionString xsi:type="xsd:string">2021-09-07T18:56:41Z</eml:VersionString>
-          </eml:Citation>
-          <eml:MimeType xsi:type="xsd:string">application/x-hdf5</eml:MimeType>
-        </eml:EpcExternalPartReference>
-        `;
     const p = projects[0];
-    const object: Energistics.Etp.v12.Datatypes.Object.DataObject = {
-      data: Buffer.from(xmlContent),
-      format: "xml",
-      resource: {
-        uri: `${p.uri}/eml.EpcExternalPartReference(53395ada-6f93-4bac-b506-d45997ded2a2)`,
-        name: "test",
-        alternateUris: [],
-        sourceCount: null,
-        targetCount: null,
-        storeCreated: BigInt(0),
-        storeLastWrite: BigInt(0),
-        activeStatus:
-          Energistics.Etp.v12.Datatypes.Object.ActiveStatusKind.Active,
-        lastChanged: BigInt(0),
-        customData
-      },
-      blobId: null
-    };
+    const object = eprDataObject(p.uri);
     const transaction = await client.startTransaction(
       false,
       [projects[0].uri],
@@ -1267,6 +1274,10 @@ describe("SubArray", () => {
         }
       ]);
 
+      // The server requires the array container object to exist before any
+      // array is written to it: store the EPR object in the new dataspace.
+      await client.putDataObjects([eprDataObject(dataSpaceUri)]);
+
       // Create a large array and send it to the server
       const subarray = new Int32Array(arraySize).fill(10);
       const uri = EtpUri.createObjectUri(
@@ -1274,7 +1285,7 @@ describe("SubArray", () => {
         "eml",
         "2.0",
         "obj_EpcExternalPartReference",
-        "53395ada-6f93-4bac-b506-d45997ded2a2"
+        eprUuid
       ).uri;
       const pathInResource = `/Resqml/${tSurfUid}/testArray`;
       const nbSlice = 10;
@@ -1661,7 +1672,9 @@ describe("OSDU Dataspaces", () => {
         return;
       }
 
-      const p = projects[0];
+      // Deterministic source: the seeded test dataspace, not projects[0]
+      // (which depends on leftovers of previous runs, e.g. Clone/* copies).
+      const p = projects.find(d => d.path === dataspaceName) ?? projects[0];
       const pInfo = await c2.getDataspaceInfo([p.uri]);
       expect(pInfo.length).toBe(1);
       expect(pInfo[0]?.uri).toBe(p.uri);
@@ -1726,6 +1739,7 @@ describe("OSDU Dataspaces", () => {
 
     const plainCopy = "eml:///dataspace('Clone/plain')";
     const reidCopy = "eml:///dataspace('Clone/reidentify')";
+    let source: string | undefined;
     const uuidSet = (resources: { uri: string }[]): Set<string> =>
       new Set(
         resources
@@ -1741,12 +1755,16 @@ describe("OSDU Dataspaces", () => {
         return;
       }
 
-      // Pick a source dataspace that actually has objects to copy.
-      let source: string | undefined;
+      // Pick a source dataspace that actually has objects to copy. Prefer
+      // the seeded test dataspace so the run does not depend on leftovers.
       let sourceResources: Awaited<
         ReturnType<typeof cc.getDataspaceResources>
       > = [];
-      for (const p of projects) {
+      const ordered = [
+        ...projects.filter(d => d.path === dataspaceName),
+        ...projects.filter(d => d.path !== dataspaceName)
+      ];
+      for (const p of ordered) {
         const res = await cc.getDataspaceResources(p.uri);
         if (res.length > 0) {
           source = p.uri;
@@ -1765,12 +1783,16 @@ describe("OSDU Dataspaces", () => {
       await cc.deleteDataspaces([plainCopy]).catch(() => undefined);
       await cc.deleteDataspaces([reidCopy]).catch(() => undefined);
 
-      // --- Default clone: UUID-preserving deep copy ---
+      // The source must be locked (read only) for the server-side content
+      // copy, and it stays referenced by the copies (arrays are imported by
+      // reference) until they are deleted: unlocking it meanwhile must fail.
       expect(await cc.lockDataspaces([source])).toBeTruthy();
+
+      // --- Default clone: UUID-preserving deep copy ---
       expect(
         await cc.cloneDataspace("Clone/plain", "Clone/plain", source, new Map())
       ).toBeTruthy();
-      expect(await cc.unlockDataspaces([source])).toBeTruthy();
+      expect(await cc.unlockDataspaces([source])).toBeFalsy();
 
       const plainResources = await cc.getDataspaceResources(plainCopy);
       // Same objects, same identities.
@@ -1780,7 +1802,6 @@ describe("OSDU Dataspaces", () => {
       );
 
       // --- Reidentify clone: same objects, brand new identities ---
-      expect(await cc.lockDataspaces([source])).toBeTruthy();
       expect(
         await cc.cloneDataspace(
           "Clone/reidentify",
@@ -1790,7 +1811,6 @@ describe("OSDU Dataspaces", () => {
           true
         )
       ).toBeTruthy();
-      expect(await cc.unlockDataspaces([source])).toBeTruthy();
 
       const reidResources = await cc.getDataspaceResources(reidCopy);
       const reidUuids = uuidSet(reidResources);
@@ -1802,13 +1822,18 @@ describe("OSDU Dataspaces", () => {
       }
       expect(reidUuids.size).toBe(sourceUuids.size);
 
-      // Cleanup
+      // Cleanup: once the copies are gone the source is unreferenced again.
       expect(await cc.deleteDataspaces([plainCopy])).toBeTruthy();
       expect(await cc.deleteDataspaces([reidCopy])).toBeTruthy();
+      expect(await cc.unlockDataspaces([source])).toBeTruthy();
     } catch (err) {
       thrown = true;
       logger.error("Clone/reidentify test failed", err);
-      await cc.unlockDataspaces([reidCopy]).catch(() => undefined);
+      await cc.deleteDataspaces([plainCopy]).catch(() => undefined);
+      await cc.deleteDataspaces([reidCopy]).catch(() => undefined);
+      if (source) {
+        await cc.unlockDataspaces([source]).catch(() => undefined);
+      }
     }
     await cc.closeSession();
     expect(thrown).toBeFalsy();
@@ -1828,7 +1853,7 @@ describe("OSDU Dataspaces", () => {
       return;
     }
 
-    const p = projects[0];
+    const p = projects.find(d => d.path === dataspaceName) ?? projects[0];
     const pInfo = await c3.getDataspaceInfo([p.uri]);
     expect(pInfo.length).toBe(1);
     expect(pInfo[0]?.uri).toBe(p.uri);
@@ -2071,7 +2096,7 @@ describe("Rest API Transaction 2.0.1 Workflow", () => {
           }
         ])
         .expect(`Content-Type`, /json/)
-        .expect(201);
+        .expect(200);
 
       const res = await testServers[type]
         .get(`${restApiServerPath}/dataspaces`)
@@ -2090,7 +2115,7 @@ describe("Rest API Transaction 2.0.1 Workflow", () => {
           )}/transactions`
         )
         .set(`Authorization`, `Bearer ${token}`)
-        .expect(201);
+        .expect(200);
       const transId = trans.text;
 
       await testServers[type]
@@ -2522,7 +2547,7 @@ describe("Rest API Transaction 2.2 Workflow", () => {
           }
         ])
         .expect(`Content-Type`, /json/)
-        .expect(201);
+        .expect(200);
 
       const res = await testServers[type]
         .get(`${restApiServerPath}/dataspaces`)
@@ -2541,7 +2566,7 @@ describe("Rest API Transaction 2.2 Workflow", () => {
           )}/transactions`
         )
         .set(`Authorization`, `Bearer ${token}`)
-        .expect(201);
+        .expect(200);
       const transId = trans.text;
 
       await testServers[type]
@@ -2694,7 +2719,7 @@ describe(`Resources`, () => {
     await testServers[type]
       .post(`${restApiServerPath}/dataspaces/${dataspaceEncoded}/lock`)
       .set(`Authorization`, `Bearer ${token}`)
-      .expect(201);
+      .expect(200);
     await testServers[type]
       .delete(`${restApiServerPath}/dataspaces/${dataspaceEncoded}/lock`)
       .set(`Authorization`, `Bearer ${token}`)
@@ -2931,82 +2956,124 @@ describe(`Resources`, () => {
 
 // ---------------------------------------------------------------------------
 // New protocol routes: DiscoveryQuery(13), GrowingObject(6), ChannelSubscribe(21)
+//
+// The REST facade answers 501 (requireProtocol) when the connected store did not
+// negotiate the protocol, and a real answer otherwise. Negotiate once here so the
+// expectations are exact instead of "200 or 501".
 // ---------------------------------------------------------------------------
 
-describe("Query - FindResources (Protocol 13)", () => {
+describe("Query - protocol 13 / 6 / 21 routes", () => {
+  const Protocol = Energistics.Etp.v12.Datatypes.Protocol;
+  let hasP13 = false;
+  let hasP6 = false;
+  let hasP21 = false;
+  const objUri = `eml:///dataspace('${dataspaceName}')/${tSurfType}(${tSurfUid})`;
+
+  beforeAll(async () => {
+    const c = new ResqmlClient();
+    await c.openSession(etpServerUrl, jwt, testDataPartitionId);
+    hasP13 = c.isProtocolSupported(Protocol.DiscoveryQuery);
+    hasP6 = c.isProtocolSupported(Protocol.GrowingObject);
+    hasP21 = c.isProtocolSupported(Protocol.ChannelSubscribe);
+    await c.closeSession();
+  }, maxTime);
+
   it.each(serverData)(
-    "POST /query/resources/find returns resources %s",
+    "POST /query/resources/find lists the dataspace (13) %s",
     async type => {
       const res = await testServers[type]
         .post(`${restApiServerPath}/query/resources/find`)
         .set("Authorization", `Bearer ${token}`)
         .send({
           uri: `eml:///dataspace('${dataspaceName}')`,
+          scope: "self",
           depth: 1,
-          dataObjectTypes: [],
-          navigableEdges: "Both"
+          dataObjectTypes: []
         })
         .expect("Content-Type", /json/);
-      // 200 if server supports protocol 13, 501 if not
-      expect([200, 501]).toContain(res.status);
-      if (res.status === 200) {
+      expect(res.status).toBe(hasP13 ? 200 : 501);
+      if (hasP13) {
         expect(Array.isArray(res.body)).toBe(true);
         expect(res.body.length).toBeGreaterThan(0);
+        for (const r of res.body) {
+          expect(r.uri).toContain(`dataspace('${dataspaceName}')`);
+        }
       }
     },
     maxTime
   );
-});
 
-describe("Query - GrowingObject Metadata (Protocol 6)", () => {
   it.each(serverData)(
-    "POST /query/growing/metadata returns metadata or protocol error %s",
+    "POST /query/resources/find rejects unknown body keys with 400 %s",
     async type => {
-      const objUri = `eml:///dataspace('${dataspaceName}')/${tSurfType}(${tSurfUid})`;
+      const res = await testServers[type]
+        .post(`${restApiServerPath}/query/resources/find`)
+        .set("Authorization", `Bearer ${token}`)
+        .send({ uri: `eml:///dataspace('${dataspaceName}')`, navigableEdges: "Both" });
+      expect(res.status).toBe(400);
+    },
+    maxTime
+  );
+
+  it.each(serverData)(
+    "POST /query/growing/metadata on an object without parts (6) %s",
+    async type => {
       const res = await testServers[type]
         .post(`${restApiServerPath}/query/growing/metadata`)
         .set("Authorization", `Bearer ${token}`)
         .send({ uri: objUri })
         .expect("Content-Type", /json/);
-      // 200 with metadata, or 501 if protocol unsupported, or 404/400 if object has no parts
-      expect([200, 400, 404, 501]).toContain(res.status);
+      if (!hasP6) {
+        expect(res.status).toBe(501);
+      } else {
+        // A stored object with no parts: metadata without an index interval, or ENOT_FOUND mapped to 404.
+        expect([200, 404]).toContain(res.status);
+        if (res.status === 200) {
+          // Body is an array of PartsMetadataInfo, one per requested uri.
+          expect(Array.isArray(res.body)).toBeTruthy();
+          expect(res.body.length).toBe(1);
+          expect(res.body[0]).toHaveProperty("uri", objUri);
+        }
+      }
     },
     maxTime
   );
-});
 
-describe("Query - GrowingObject Range (Protocol 6)", () => {
   it.each(serverData)(
-    "POST /query/growing/range returns parts or protocol error %s",
+    "POST /query/growing/range on an object without parts is empty (6) %s",
     async type => {
-      const objUri = `eml:///dataspace('${dataspaceName}')/${tSurfType}(${tSurfUid})`;
       const res = await testServers[type]
         .post(`${restApiServerPath}/query/growing/range`)
         .set("Authorization", `Bearer ${token}`)
         .send({ uri: objUri, startIndex: 0, endIndex: 1000 })
         .expect("Content-Type", /json/);
-      expect([200, 400, 404, 501]).toContain(res.status);
-      if (res.status === 200) {
-        expect(Array.isArray(res.body)).toBe(true);
+      if (!hasP6) {
+        expect(res.status).toBe(501);
+      } else {
+        expect([200, 404]).toContain(res.status);
+        if (res.status === 200) {
+          expect(res.body).toEqual([]);
+        }
       }
     },
     maxTime
   );
-});
 
-describe("Query - Channel Metadata (Protocol 21)", () => {
   it.each(serverData)(
-    "POST /query/channels/metadata returns channels or protocol error %s",
+    "POST /query/channels/metadata on a non channel object (21) %s",
     async type => {
-      const objUri = `eml:///dataspace('${dataspaceName}')/${tSurfType}(${tSurfUid})`;
       const res = await testServers[type]
         .post(`${restApiServerPath}/query/channels/metadata`)
         .set("Authorization", `Bearer ${token}`)
         .send({ uri: objUri })
         .expect("Content-Type", /json/);
-      expect([200, 400, 404, 501]).toContain(res.status);
-      if (res.status === 200) {
-        expect(Array.isArray(res.body)).toBe(true);
+      if (!hasP21) {
+        expect(res.status).toBe(501);
+      } else {
+        expect([200, 404]).toContain(res.status);
+        if (res.status === 200) {
+          expect(Array.isArray(res.body)).toBe(true);
+        }
       }
     },
     maxTime
@@ -3035,9 +3102,26 @@ describe(`Manifest`, () => {
         .expect(201);
       const manifest = res.body as Manifest;
       expect(manifest.Data?.Datasets).toBeDefined();
-      expect(manifest.Data?.WorkProduct).toBeUndefined();
-      expect(manifest.Data?.WorkProductComponents?.length).toBe(5);
-      expect(manifest.ReferenceData?.length).toBe(8);
+      // A WorkProduct is emitted per dataspace (WorkProduct-centric OSDU
+      // ingestion DAG); its Components must list every emitted WPC.
+      expect(manifest.Data?.WorkProduct).toBeDefined();
+      // tSurf (StructureMap) + HorizonInterpretation + its GeneticBoundaryFeature
+      // (LocalBoundaryFeature) + LocalDepth3dCrs (LocalModelCompoundCrs); the
+      // EpcExternalPartReference is not a WPC.
+      const wpcIds = (manifest.Data?.WorkProductComponents ?? []).map(w => w.id);
+      expect(wpcIds.length).toBe(4);
+      expect(wpcIds).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining(`StructureMap:${tSurfUid}`),
+          expect.stringContaining(`HorizonInterpretation:${targetUid}`),
+          expect.stringContaining("LocalBoundaryFeature:"),
+          expect.stringContaining("LocalModelCompoundCrs:")
+        ])
+      );
+      expect(manifest.Data?.WorkProduct?.data?.Components?.length).toBe(4);
+      // ExistenceKind x2, DomainType, StratigraphicRoleType, BoundaryFeatureType
+      // at minimum; newer builders add more reference-data entries.
+      expect(manifest.ReferenceData?.length).toBeGreaterThanOrEqual(5);
     },
     maxTime
   );

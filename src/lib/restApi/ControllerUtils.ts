@@ -62,7 +62,8 @@ import {
   etpServerUrl,
   restApiMainUrl,
   restApiPort,
-  restApiRoutePath
+  restApiRoutePath,
+  restApiServerPath
 } from "../common/config";
 import { ResourceGraph } from "../common/ResponseHandlers";
 import {
@@ -81,7 +82,9 @@ const logger = logging.getLogger("EtpClient");
 
 export { restApiMainUrl, restApiPort, restApiRoutePath };
 
-export const swaggerUIUrl = `${restApiMainUrl}:${restApiPort}${restApiRoutePath}`;
+// restApiServerPath is restApiRoutePath without its trailing slash, so the
+// composed URL never contains "//" when RDMS_REST_ROOT_PATH ends with "/".
+export const swaggerUIUrl = `${restApiMainUrl}:${restApiPort}${restApiServerPath}`;
 
 // No per-operation server override - all operations inherit the global
 // relative-path server declared via .addServer() in App.ts.
