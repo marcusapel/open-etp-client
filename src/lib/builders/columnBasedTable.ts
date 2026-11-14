@@ -19,7 +19,7 @@
  */
 
 import type { DataObject, DataArrayInput } from "./types";
-import { BuiltObject, ResqmlVersion, arrayNode, citation, etype, newUuid, ref, resolveIdentity, schemaVersion, uuidV5, versionInfo } from "./core";
+import { BuiltObject, ResqmlVersion, arrayNode, citation, emlSchemaVersion, etype, newUuid, ref, resolveIdentity, uuidV5, versionInfo } from "./core";
 
 /** One column of a {@link ColumnBasedTableSpec}. */
 export interface TableColumnSpec {
@@ -116,7 +116,7 @@ export function buildColumnBasedTable(spec: ColumnBasedTableSpec): BuiltObject {
     const object = {
         $type: etype("ColumnBasedTable", v),
         Uuid: uuid,
-        SchemaVersion: schemaVersion(v),
+        SchemaVersion: emlSchemaVersion(v),
         Citation: citation(spec.title, { originator: spec.originator }),
         Column: columns,
         ...(keyColumns.length ? { KeyColumn: keyColumns } : {}),

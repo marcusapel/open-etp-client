@@ -143,87 +143,50 @@ export default async function app(): Promise<NestExpressApplication> {
       "HTTPBearer"
     )
     .addServer(restApiRoutePath.replace(/\/$/, ""))
+    .addTag("Health",
+      "Service identity and operational probes: `GET /info` (version, build, connected store, capabilities), liveness/readiness, " +
+      "converter and capability registries, and the Prometheus `GET /metrics` scrape endpoint."
+    )
+    .addTag("Authentication", "Token info and session management.")
     .addTag("Dataspaces",
       "Manage dataspaces: list, create, get info, lock/unlock, validate, clone, and delete. " +
       "A dataspace is the top-level container; pass its URL-encoded id as the `dataspaceId` path segment for all resource operations."
     )
     .addTag("Manifest",
-      "OSDU manifest generation from ETP dataspaces - read-only, no transaction required. " +
-      "Common use case: browse resources, then generate a manifest in a single call. " +
-      "Supported source domains: RESQML 2.0.1 & 2.2, PRODML 2.3, WITSML 2.1, EML 2.3. " +
-      "Use `GET /health/converters` to list all registered source types and their target OSDU kinds."
+      "OSDU manifest generation from ETP dataspaces (read-only, no transaction required). " +
+      "`GET /health/converters` lists the registered source types and their target OSDU kinds."
     )
     .addTag("Resources",
-      "Read-only access to ETP dataspaces, objects, relationships, and data arrays. " +
-      "Use `dataspaceId` as a URL-encoded path (e.g., `foo%2Fdrogon` for `foo/drogon`). " +
-      "Graph endpoints (`/graph/…`) return edges between resources; flat endpoints (`/resources/…`) return lists without edges. " +
-      "**Graph scope**: `self` (direct), `targets` (referenced by), `sources` (referencing), `targetsOrSelf`, `sourcesOrSelf`. " +
-      "**Depth**: 1 = immediate, N = recursive, 0 = unlimited (may timeout). " +
-      "**Pagination**: `$skip`/`$top` are applied client-side after fetch (ETP has no server-side pagination). " +
-      "**EPC export**: `GET /epc` gathers the dataspace (or a `uuids` subset) plus every DOR-referenced child and their HDF5 arrays into a self-contained `.epc` package — the read-side inverse of the EPC upload under Write. " +
-      "No transaction required."
+      "Read-only, path-addressed access to objects, relationships and data arrays of one dataspace, plus EPC export. " +
+      "`dataspaceId` is URL-encoded (`foo%2Fdrogon`). Graph endpoints (`/graph/...`) return edges; flat endpoints (`/resources/...`) return lists. " +
+      "`$skip`/`$top` paginate client-side (ETP has no server-side pagination). No transaction required."
     )
     .addTag("Query",
-      "Body-driven search and semantic-web metadata — everything you reach by a filter or batch rather than a single path-addressed `GET /resources/…` call. " +
-      "**Search**: `POST /query/objects/find` returns matching objects with full content; `POST /query/graph/search` runs a batch graph search across multiple URIs (Discovery Protocol 3). " +
-      "**Linked data**: the public, read-only `GET /rdf/context` (JSON-LD context), `GET /rdf/ontology` (graph ontology), and `GET /rdf/alignment` (RESQML→OSDU OWL alignment) complement the RDF/CSV/GraphML serializations of the resource graph."
-    )
-    .addTag("GraphQL",
-      "Typed, field-selection access to the RESQML/ETP graph (Apollo at `POST /graphql`). " +
-      "The record-retrieval sibling of the relationship-centric `/cypher` and the RDF `/sparql` endpoints: ask for exactly the objects, fields, arrays and nested `targets`/`sources` you need in one round-trip, with an interactive playground in non-production. " +
-      "Body: `{ query, variables?, operationName? }`. An SDL snapshot is committed at `src/schema.gql` and served via introspection."
-    )
-    .addTag("Cypher",
-      "Read-only openCypher over the RESQML/ETP property graph — the relationship/lineage sibling of `/graphql` and `/sparql`. " +
-      "Nodes are RESQML resources; relationships are DataObjectReferences whose role is inferred from the RESQML tier chain (labels match the data-object type by substring, e.g. `Grid`, `Interpretation`, or a fully-qualified `resqml20.obj_IjkGridRepresentation`). " +
-      "`POST /cypher` runs a single read-only `MATCH … [WHERE …] RETURN … [ORDER BY] [SKIP] [LIMIT]` over one dataspace, supporting directed/undirected and variable-length `*min..max` paths (capped at 10 hops), `AND/OR/NOT`, string predicates, `DISTINCT` and `AS` aliases. " +
-      "Writes (`CREATE/MERGE/SET/DELETE`), `WITH`, `UNWIND`, `CALL` and `OPTIONAL MATCH` are rejected with HTTP 400."
-    )
-    .addTag("SPARQL",
-      "Read-only SPARQL 1.1 subset over the RESQML/ETP graph as **RDF** — the semantic-web sibling of `/graphql` and `/cypher`, and the query counterpart to the `/rdf/*` endpoints that emit the same triples. " +
-      "`POST /sparql` queries one dataspace projected into the published `rddms:`/`rddmst:` vocabulary (`rdf`, `rdfs`, `xsd`, `dcterms`, `rddms`, `rddmst` prefixes are pre-declared). " +
-      "`SELECT`/`ASK` return the W3C SPARQL JSON results shape; `CONSTRUCT`/`DESCRIBE` return triples (optionally Turtle/JSON-LD). Supports BGP, `FILTER` (comparisons, `regex`/`CONTAINS`/`STRSTARTS`/`STRENDS`/`BOUND`/`isIRI`/`isLiteral`), and fixed-predicate property paths `pred*`/`pred+` (capped at 10 hops). " +
-      "Updates, `SERVICE`, `OPTIONAL`, `UNION`, `BIND`, `VALUES`, named graphs and aggregation are rejected with HTTP 400."
-    )
-    .addTag("Compute",
-      "Server-side array compute on the ETP compute lane. One envelope, `POST /dataspaces/{dataspaceId}/arrays/compute`, selects the operation with `op` (`stats`, `reduce`, `where`, `where-multi`, `arith`) and runs it synchronously, or with `async: true` queues it as a job to list (`GET /compute/jobs`), poll (`GET /compute/jobs/{id}`) or cancel (`DELETE /compute/jobs/{id}`). " +
-      "`GET .../arrays/{pathInResource}/stats` and `.../where` under Resources remain as query-string shortcuts for the two most common operations."
-    )
-    .addTag("Transactions",
-      "Start, commit, or rollback a transaction. Required before any write operation. " +
-      "Auto-rollback after timeout (default 300 s). One active transaction per dataspace."
+      "Everything reached by a filter, a query language or a computation rather than a single path: " +
+      "object/graph search and growing-object reads (`/query/*`), the three graph query languages (`/graphql` typed records, `/cypher` traversal, `/sparql` RDF), " +
+      "linked-data metadata (`/rdf/{artifact}`), and server-side array compute with its async jobs (`/arrays/compute`, `/compute/jobs`). " +
+      "Each operation documents its own dialect and limits."
     )
     .addTag("Write",
-      "Create, update, and delete objects and upload EPC+H5 files. " +
-      "**Requires a transaction** - start one first via Transactions, then pass `transactionId`. " +
-      "Typical flow: create dataspace → start transaction → put objects → put arrays → commit."
+      "Transactions and writes. Start a transaction (`POST /transactions`), pass its `transactionId` to put objects, arrays, tables or an EPC+H5 upload, then commit (or rollback). " +
+      "One active transaction per dataspace; auto-rollback after the timeout (default 300 s). " +
+      "Domain writes under Well, Seismic and Reservoir auto-open a transaction when none is supplied."
     )
     .addTag("Well",
-      "Wells, wellbores and well logs in ETP dataspaces — one section for the whole well lifecycle. " +
-      "WITSML 2.1 is the authoritative store; a thin RESQML graph carries the geomodelling representations the reservoir model references. " +
-      "**Discover**: `GET /wells` runs a well-centric, hierarchy-resolved search across dataspaces. " +
-      "**Store / read WITSML**: `PUT /witsml/store` and `POST /witsml/query` persist and retrieve WITSML/EnergyML containers (WITSML 2.1 and 1.4.1 — Well, Wellbore, WellLog/ChannelSet, Trajectory). " +
-      "**Log file I/O**: `POST /ddms/v3/welllogs` ingests a LAS/CSV/DLIS log as WITSML channels; `GET /ddms/v3/welllogs/{id}` exports a stored ChannelSet back to LAS. " +
-      "**WITSML ↔ RESQML bridge** (so the geomodel can reference the well, and vice-versa): `POST /ddms/v3/wellbores/resqml` authors a native, design-first RESQML wellbore (a planned well with no WITSML backing yet); `POST /ddms/v3/wellbores/{id}/resqml` bridges an existing WITSML wellbore into a WellboreFeature + WellboreInterpretation by reference; `POST /ddms/v3/wellboretrajectories/{id}/resqml` builds a WellboreTrajectoryRepresentation from survey stations; `POST /ddms/v3/welllogs/{id}/resqml` authors a WellboreFrameRepresentation + ContinuousProperty curves. " +
-      "**Enrich**: `PUT /dataspaces/{dataspaceId}/wells/markers` writes a WellboreMarkerFrameRepresentation with per-marker stratigraphy/FIRP linkage (reuse / OSDU-SRN masterdata / auto-create). " +
-      "The `/ddms/v3/*` routes are an OSDU Wellbore-DDMS-compatible surface; the data lives natively in RDDMS. A well may start life in either store — drilled-and-sampled in WITSML, or designed in RESQML — and the two cross-reference each other; whichever is authoritative, both resolve to the same OSDU **Well** masterdata record so the catalog identity stays single.")
-    .addTag("PWLS", "PWLS v4.0 curve mnemonic resolution and validation. Domain-specific - maps vendor mnemonics to standard property names.")
+      "Well lifecycle: discover wells, store/read WITSML 2.1 and 1.4.1, ingest/export log files (`/ddms/v3/*`, an OSDU Wellbore-DDMS-compatible surface), " +
+      "bridge WITSML objects into the RESQML geomodel, enrich with marker frames, align log curves, and resolve/validate curve mnemonics with PWLS v4 (`/pwls/*`)."
+    )
     .addTag("Seismic",
-      "Seismic-domain interpretation writes and validation: velocity models (`PUT /seismic/velocity`), checkshot surveys (`PUT /seismic/checkshots`), gridded horizons (`PUT /seismic/horizons/gridded`) and picked horizon control points (`PUT /seismic/horizons/control-points`), plus fault geometry — fault sticks (`PUT /seismic/faults/sticks`) and fault control points (`PUT /seismic/faults/control-points`) — and a standalone `POST /seismic/validate` shape check. " +
-      "Horizon and fault writes are FIRP-complete (feature + interpretation created when no `interpretationUuid` is given) and share one masterdata identity resolver: an `interpretationSrn`/`featureSrn` derives a deterministic UUID so a re-PUT upserts the same object. " +
-      "Writes auto-open a transaction unless a `transactionId` is supplied."
+      "Seismic interpretation writes: one route, `PUT /seismic/{kind}`, for bin grids, horizons, faults, velocity models and checkshots, " +
+      "plus a standalone `POST /seismic/validate` shape check. Horizon and fault writes are FIRP-complete and upsert by SRN-derived UUID."
     )
     .addTag("Reservoir",
-      "The reservoir layer: grid geometry I/O, grid-attached features, and the reservoir **model** organisation objects bound onto the grid. " +
-      "**Grid I/O**: import a GRDECL deck (`PUT /grids?format=grdecl`); export a grid as GRDECL, binary EGRID (geometry) or INIT (static properties) via one route (`GET /grids/{uuid}/export?format=grdecl|egrid|init`). " +
-      "**Grid-attached features**: fault connections + transmissibility multipliers (`PUT /grids/connection-set`, RESQML `GridConnectionSetRepresentation` + MULTFLT) and blocked wellbores with per-cell properties (`PUT /grids/blocked-wellbore`). `GET /grid-property-mappings` exposes the canonical OSDU↔RESQML↔GRDECL keyword registry. " +
-      "**Model layer**: `PUT /reservoir/zones` writes a `StratigraphicColumnRankInterpretation` (N units + `OrganizationFeature` + optional `StratigraphicColumn`); `PUT /reservoir/regions` writes a per-cell region-code array (`CategoricalProperty` + `StringTableLookup` when a `legend` is given, else `DiscreteProperty`); `PUT /reservoir/fluid-model` writes a multi-region `RockFluidOrganizationInterpretation` (RESQML 2.2) with optional GOC/WOC/FWL contacts. " +
-      "**Grid binding**: `PUT /grids/{gridUuid}/stratigraphic-units` (`IntervalStratigraphicUnits`, interval→zone) and `PUT /grids/{gridUuid}/fluid-phase-units` (`CellFluidPhaseUnits`, cell→fluid unit). " +
-      "Writes auto-open a transaction unless a `transactionId` is supplied."
+      "Reservoir layer: grid import/export (`/grids`, `/grids/{uuid}/export`), the two organisation " +
+      "interpretations that are tedious to hand-assemble (`PUT /reservoir/{kind}`: zones, fluid-model) " +
+      "and the OSDU/RESQML/GRDECL keyword registry. Grid-referencing representations (connection sets, " +
+      "blocked wellbores, stratigraphic/fluid-phase units, region properties) go through the generic " +
+      "`PUT /resources` + `PUT /resources/arrays` routes or the SDK builders."
     )
-    .addTag("Health", "Liveness, readiness probes, and server metadata. Use `GET /health/converters` to list all registered RESQML/WITSML → OSDU converter mappings.")
-    .addTag("Authentication", "Token info and session management")
-    .addTag("Metrics", "Prometheus metrics endpoint")
     .build();
 
   const document = SwaggerModule.createDocument(nestApp, config);
@@ -233,20 +196,20 @@ export default async function app(): Promise<NestExpressApplication> {
   // ahead of Resources, instead of being split between Resources and Write.
   // Then order operations to follow the natural workflow: manage dataspaces,
   // drill down into resources (list -> object -> references/arrays -> array
-  // content), search, write, transactions, manifest, domain-specific
-  // (WITSML/PWLS) and operational endpoints. This drives both the generated
-  // JSON/YAML and (with operationsSorter off) the Swagger UI order.
+  // content), query, write, then the domain sections (Well, Seismic,
+  // Reservoir); Health and Authentication lead, as in the M27 base. This drives
+  // both the generated JSON/YAML and (with operationsSorter off) the Swagger UI order.
   if (document.paths) {
     const paths: any = document.paths;
 
     // 0) Document the Apollo-served GraphQL endpoint. `/graphql` is mounted by
     // the Apollo driver (not a NestJS controller), so it is absent from the
     // generated spec; inject a documentation-only POST so GraphQL sits in the
-    // spec/UI alongside its graph-query siblings /cypher and /sparql.
+    // Query section alongside its graph-query siblings /cypher and /sparql.
     if (!paths["/graphql"]) {
       paths["/graphql"] = {
         post: {
-          tags: ["GraphQL"],
+          tags: ["Query"],
           summary: "Execute a GraphQL query over the RESQML/ETP graph",
           description:
             "Apollo GraphQL endpoint (code-first schema, SDL at `src/schema.gql`, " +
@@ -336,41 +299,48 @@ export default async function app(): Promise<NestExpressApplication> {
     }
 
     // 1b) Normalise section membership. NestJS merges class-level and
-    // method-level @ApiTags, so grid endpoints could end up double-tagged and
-    // appear twice. Assign each operation exactly one canonical tag here so the
-    // sections are clean: fold search + growing-object + channel + linked-data
-    // reads into Query, and everything grid/model/EPC into one "Reservoir"
-    // section. This map is the single source of truth and overrides whatever
-    // the decorators produced.
+    // method-level @ApiTags, so an operation could end up double-tagged and
+    // appear twice. Assign each operation exactly one of the ten canonical
+    // sections here (Health, Authentication, Dataspaces, Manifest, Resources,
+    // Query, Write, Well, Seismic, Reservoir). This map is the single source
+    // of truth and overrides whatever the decorators produced.
     const sectionByPath: Record<string, string> = {
-      // Query — body-driven search, streaming reads, and semantic-web metadata.
+      // Health: identity, probes, registries, metrics.
+      "/info": "Health",
+      "/health/info": "Health",
+      "/health/liveness": "Health",
+      "/health/readiness": "Health",
+      "/health/capabilities": "Health",
+      "/health/converters": "Health",
+      "/metrics": "Health",
+      // Query: search, growing/channel reads, graph query languages,
+      // linked-data metadata, array compute + jobs.
       "/query/resources/find": "Query",
       "/query/growing": "Query",
       "/rdf/{artifact}": "Query",
-      // Resources — read-side, whole-dataspace/subset EPC+H5 export and the
-      // GET array compute shortcuts.
+      "/graphql": "Query",
+      "/cypher": "Query",
+      "/sparql": "Query",
+      "/dataspaces/{dataspaceId}/arrays/compute": "Query",
+      "/compute/jobs": "Query",
+      "/compute/jobs/{id}": "Query",
+      // Resources: read-side EPC export and the GET array compute shortcut.
       "/dataspaces/{dataspaceId}/epc": "Resources",
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/stats": "Resources",
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/where": "Resources",
-      // Compute — the array compute envelope and its async jobs.
-      "/dataspaces/{dataspaceId}/arrays/compute": "Compute",
-      "/compute/jobs": "Compute",
-      "/compute/jobs/{id}": "Compute",
-      // Well — log-structure alignment is a well-log helper, not its own
-      // section.
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/compute": "Resources",
+      // Write: transactions belong with the writes they guard.
+      "/dataspaces/{dataspaceId}/transactions": "Write",
+      "/dataspaces/{dataspaceId}/transactions/{transactionId}": "Write",
+      // Well: PWLS mnemonics and log-structure alignment are well-log helpers.
+      "/pwls/resolve": "Well",
+      "/pwls/validate": "Well",
+      "/pwls/catalog": "Well",
+      "/pwls/status": "Well",
       "/dataspaces/{dataspaceId}/log-structure/align": "Well",
-      // Reservoir — grid geometry I/O, grid-attached features, and the
-      // model organisation objects + their grid binding.
+      // Reservoir: grid I/O, framework objects, grid re-authoring, registry.
       "/dataspaces/{dataspaceId}/grids": "Reservoir",
       "/dataspaces/{dataspaceId}/grids/{uuid}/export": "Reservoir",
-      "/dataspaces/{dataspaceId}/grids/connection-set": "Reservoir",
-      "/dataspaces/{dataspaceId}/grids/blocked-wellbore": "Reservoir",
-      "/dataspaces/grid-property-mappings": "Reservoir",
-      "/dataspaces/{dataspaceId}/reservoir/zones": "Reservoir",
-      "/dataspaces/{dataspaceId}/reservoir/regions": "Reservoir",
-      "/dataspaces/{dataspaceId}/reservoir/fluid-model": "Reservoir",
-      "/dataspaces/{dataspaceId}/grids/{gridUuid}/stratigraphic-units": "Reservoir",
-      "/dataspaces/{dataspaceId}/grids/{gridUuid}/fluid-phase-units": "Reservoir"
+      "/dataspaces/{dataspaceId}/reservoir/{kind}": "Reservoir",
+      "/dataspaces/grid-property-mappings": "Reservoir"
     };
     for (const [p, tag] of Object.entries(sectionByPath)) {
       const item = paths[p];
@@ -385,6 +355,16 @@ export default async function app(): Promise<NestExpressApplication> {
     // deprecated ones sit at the bottom. Every route must be listed here:
     // anything missing falls to the end alphabetically.
     const workflowOrder = [
+      // ── Health (identity → probes → registries → metrics → deprecated) ──
+      "/info",
+      "/health/readiness",
+      "/health/liveness",
+      "/health/capabilities",
+      "/health/converters",
+      "/metrics",
+      "/health/info",                                     // deprecated (M26), use /info
+      // ── Authentication ──
+      "/auth/token",
       // ── Dataspaces (lifecycle: create → inspect → lock → validate → clone → delete) ──
       "/dataspaces",                                                              // list & create
       "/dataspaces/{dataspaceId}/info",                                           // info
@@ -405,9 +385,7 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays",       // arrays of an object
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/metadata", // array metadata
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}",          // array content (sub-array)
-      // ── Resources: GET compute shortcuts (stats, where) ──
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/stats",    // STATS
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/where",    // WHERE
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/compute",  // ?op=stats|where
       // ── Resources: export, projections, rarely used / deprecated (section bottom) ──
       "/dataspaces/{dataspaceId}/epc",                                            // export dataspace / uuid subset as EPC+H5
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/rdf",          // single-object RDF projection
@@ -416,26 +394,23 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/graph/all",                                      // deprecated graph variants
       "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets",
       "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources",
-      // ── Query (find → growing/channel reads → linked-data metadata) ──
+      // ── Query (find → growing/channel reads → graph languages → linked data → compute → jobs) ──
       "/query/resources/find",                                                    // DiscoveryQuery (13) / Discovery (3): find, content, edges
       "/query/growing",                                                           // GrowingObject (6) + ChannelSubscribe (21)
+      "/graphql",                                                                 // typed record retrieval
+      "/cypher",                                                                  // property-graph traversal
+      "/sparql",                                                                  // RDF / semantic web
       "/rdf/{artifact}",                                                          // linked-data metadata (context, ontology, alignment)
-      // ── Graph queries (GraphQL record retrieval, Cypher traversal, SPARQL/RDF) ──
-      "/graphql",
-      "/cypher",
-      "/sparql",
-      // ── Compute (envelope → list → poll/cancel) ──
-      "/dataspaces/{dataspaceId}/arrays/compute",
-      "/compute/jobs",
-      "/compute/jobs/{id}",
-      // ── Transactions ──
+      "/dataspaces/{dataspaceId}/arrays/compute",                                 // compute envelope (sync or async)
+      "/compute/jobs",                                                            // list jobs
+      "/compute/jobs/{id}",                                                       // poll / cancel
+      // ── Write (transaction → objects → arrays → tables → EPC upload) ──
       "/dataspaces/{dataspaceId}/transactions",
       "/dataspaces/{dataspaceId}/transactions/{transactionId}",
-      // ── Write (objects → arrays → tables → EPC upload) ──
       "/dataspaces/{dataspaceId}/resources/arrays",
       "/dataspaces/{dataspaceId}/resources/tables/column-based",
       "/dataspaces/{dataspaceId}/epc/upload",
-      // ── Well (discover → store/read WITSML → log I/O → RESQML bridge → enrich → helpers) ──
+      // ── Well (discover → store/read WITSML → log I/O → RESQML bridge → enrich → helpers → PWLS) ──
       "/wells",                                           // discover wells across dataspaces
       "/witsml/store",                                    // ingest WITSML/EnergyML containers
       "/witsml/query",                                    // read stored WITSML objects back
@@ -447,38 +422,18 @@ export default async function app(): Promise<NestExpressApplication> {
       "/ddms/v3/wellbores/resqml",                        // design-first native RESQML wellbore (no WITSML backing)
       "/dataspaces/{dataspaceId}/wells/markers",          // marker frame enrichment
       "/dataspaces/{dataspaceId}/log-structure/align",    // co-index curves onto one index axis (helper)
-      // ── PWLS (resolve → validate → browse → maintain) ──
       "/pwls/resolve",                                    // mnemonic or property, ?include=hierarchy
       "/pwls/validate",
       "/pwls/catalog",
       "/pwls/status",
-      // ── Seismic (survey geometry → horizons → faults → time/depth → standalone check) ──
-      "/dataspaces/{dataspaceId}/seismic/bingrid",
-      "/dataspaces/{dataspaceId}/seismic/horizons",            // ?representation=gridded|control-points
-      "/dataspaces/{dataspaceId}/seismic/faults",              // ?representation=sticks|control-points
-      "/dataspaces/{dataspaceId}/seismic/velocity",
-      "/dataspaces/{dataspaceId}/seismic/checkshots",
+      // ── Seismic (one write route per kind → standalone check) ──
+      "/dataspaces/{dataspaceId}/seismic/{kind}",         // bingrid | horizons | faults | velocity | checkshots
       "/seismic/validate",
-      // ── Reservoir (grid I/O → grid-attached features → model → grid binding → registry) ──
+      // ── Reservoir (grid I/O → framework interpretations → registry) ──
       "/dataspaces/{dataspaceId}/grids",                                          // import grid (GRDECL)
       "/dataspaces/{dataspaceId}/grids/{uuid}/export",                            // export grid (grdecl|egrid|init)
-      "/dataspaces/{dataspaceId}/grids/connection-set",                           // fault connections + MULTFLT
-      "/dataspaces/{dataspaceId}/grids/blocked-wellbore",                         // blocked wellbore
-      "/dataspaces/{dataspaceId}/reservoir/zones",                                // stratigraphic zonation
-      "/dataspaces/{dataspaceId}/reservoir/regions",                              // SATNUM/PVTNUM/… regions
-      "/dataspaces/{dataspaceId}/reservoir/fluid-model",                          // multi-region fluid organisation
-      "/dataspaces/{dataspaceId}/grids/{gridUuid}/stratigraphic-units",           // bind zones → grid intervals
-      "/dataspaces/{dataspaceId}/grids/{gridUuid}/fluid-phase-units",             // bind fluid model → grid cells
-      "/dataspaces/grid-property-mappings",                                       // keyword registry
-      // ── Operational (health → capabilities → auth → metrics) ──
-      "/health/readiness",
-      "/health/liveness",
-      "/info",
-      "/health/capabilities",
-      "/health/converters",
-      "/auth/token",
-      "/metrics",
-      "/health/info"                                      // deprecated (M26), use /info
+      "/dataspaces/{dataspaceId}/reservoir/{kind}",                               // zones | fluid-model
+      "/dataspaces/grid-property-mappings"                                        // keyword registry
     ];
     const orderIndex = (p: string): number => {
       const i = workflowOrder.indexOf(p);

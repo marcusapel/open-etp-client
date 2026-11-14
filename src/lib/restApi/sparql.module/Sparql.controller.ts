@@ -127,7 +127,7 @@ const swaggerServers: any = undefined;
 // ── Controller ───────────────────────────────────────────────────────────────
 
 @Controller("sparql")
-@ApiTags("SPARQL")
+@ApiTags("Query")
 @ApiBearerAuth("HTTPBearer")
 @UseGuards(HasBearerGuard("jwt"))
 @ApiHeader({

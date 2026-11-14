@@ -57,6 +57,7 @@ import {
 import {
     ApiBearerAuth,
     ApiBody,
+    ApiExtraModels,
     ApiForbiddenResponse,
     ApiHeader,
     ApiInternalServerErrorResponse,
@@ -69,10 +70,13 @@ import {
     ApiParam,
     ApiQuery,
     ApiResponse,
+    getSchemaPath,
     ApiTags
 } from "@nestjs/swagger";
 
-import { IsBoolean, IsNotEmpty, IsOptional, IsString, IsUUID, Matches } from "class-validator";
+import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, validate } from "class-validator";
+import { ClassConstructor, plainToInstance } from "class-transformer";
+import { SchemaObject } from "@nestjs/swagger/dist/interfaces/open-api-spec.interface";
 
 import express from "express";
 
@@ -109,19 +113,15 @@ import {
     BuiltObject,
     CornerPointGrid,
     IjkDecodeInput,
+    RESQML_VERSIONS,
     ResqmlVersion,
-    buildBlockedWellbore,
+    isResqmlVersion,
     buildDiscreteProperty,
     buildContinuousProperty,
-    buildFaultTransmissibilityMultiplier,
-    buildGridConnectionSet,
     buildHdfProxy,
     buildIjkGrid,
     buildStratigraphicColumn,
-    buildRegionSet,
     buildRockFluidModel,
-    buildIntervalStratigraphicUnits,
-    buildCellFluidPhaseUnits,
     etype,
     ijkGridToCornerPoint, parseGrdecl,
     rtype,
@@ -136,8 +136,6 @@ import {
     type OrderingCriteria,
     type FluidPhase,
     type FluidContact,
-    type GridChildResult,
-    type GridChildKey,
     gridPropertyMappings,
     registerGridProperties,
     resqmlKindForKeyword,
@@ -204,7 +202,7 @@ export class GrdeclImportDto {
 
     @ApiPropertyOptional({ description: "RESQML version to emit (default 2.0.1)", example: "2.0.1" })
     @IsOptional()
-    @IsString()
+    @IsIn(RESQML_VERSIONS)
     version?: ResqmlVersion;
 
     @ApiPropertyOptional({
@@ -238,236 +236,6 @@ export class GrdeclImportDto {
     interpretationType?: string;
 }
 
-/**
- * Body for creating a `BlockedWellboreRepresentation` — the intersection of a
- * wellbore trajectory with grid cells (and their entry/exit faces).
- */
-export class BlockedWellboreDto {
-    @ApiProperty({ description: "Citation title for the blocked wellbore", example: "31/2-1 blocked in Geogrid" })
-    @IsString()
-    @IsNotEmpty()
-    title!: string;
-
-    @ApiProperty({ description: "UUID of the WellboreTrajectoryRepresentation the blocked wellbore is sampled along", format: "uuid" })
-    @IsUUID()
-    trajectoryUuid!: string;
-
-    @ApiPropertyOptional({ description: "Qualified type of the trajectory (default obj_WellboreTrajectoryRepresentation)" })
-    @IsOptional()
-    @IsString()
-    trajectoryType?: string;
-
-    @ApiProperty({
-        description:
-            "Measured-depth of each frame node, monotonically increasing. There are " +
-            "N nodes and N-1 intervals between them.",
-        type: [Number],
-        example: [2500, 2510, 2520, 2530]
-    })
-    @IsNotEmpty()
-    nodeMd!: number[];
-
-    @ApiProperty({
-        description: "UUIDs of the grids the wellbore intersects. `gridIndices` values index into this list.",
-        type: [String]
-    })
-    @IsNotEmpty()
-    gridUuids!: string[];
-
-    @ApiPropertyOptional({ description: "Qualified type of the referenced grids (default obj_IjkGridRepresentation)" })
-    @IsOptional()
-    @IsString()
-    gridType?: string;
-
-    @ApiPropertyOptional({ description: "Citation titles for the referenced grids (aligned with gridUuids)", type: [String] })
-    @IsOptional()
-    gridTitles?: string[];
-
-    @ApiProperty({
-        description:
-            "Per-interval grid index (length = nodeMd.length-1). Each value indexes into " +
-            "`gridUuids`, or -1 when the interval is not inside any grid cell.",
-        type: [Number],
-        example: [-1, 0, 0]
-    })
-    @IsNotEmpty()
-    gridIndices!: number[];
-
-    @ApiProperty({
-        description:
-            "Flat cell index within the referenced grid for each blocked interval. Length " +
-            "must equal the number of non-null gridIndices entries (CellCount).",
-        type: [Number],
-        example: [120, 121]
-    })
-    @IsNotEmpty()
-    cellIndices!: number[];
-
-    @ApiPropertyOptional({
-        description:
-            "Optional entry/exit local face-per-cell index pair for each blocked cell " +
-            "(length 2·CellCount). Use -1 for an unknown face. Defaults to all -1.",
-        type: [Number]
-    })
-    @IsOptional()
-    localFacePairPerCellIndices?: number[];
-
-    @ApiPropertyOptional({ description: "UUID of a wellbore interpretation this representation represents", format: "uuid" })
-    @IsOptional()
-    @IsUUID()
-    interpretationUuid?: string;
-
-    @ApiPropertyOptional({ description: "Qualified type of the represented interpretation" })
-    @IsOptional()
-    @IsString()
-    interpretationType?: string;
-
-    @ApiPropertyOptional({ description: "RESQML version to emit (default 2.0.1)", example: "2.0.1" })
-    @IsOptional()
-    @IsString()
-    version?: ResqmlVersion;
-
-    @ApiPropertyOptional({
-        description:
-            "Optional properties sampled along the blocked wellbore (e.g. per-cell PERM, SW). " +
-            "Each references this blocked wellbore as its supporting representation.",
-        type: () => [BlockedWellborePropertyDto]
-    })
-    @IsOptional()
-    properties?: BlockedWellborePropertyDto[];
-}
-
-/**
- * A property sampled along a blocked wellbore (indexable element `cells` by
- * default). Continuous unless `discrete` is set.
- */
-export class BlockedWellborePropertyDto {
-    @ApiProperty({ description: "Citation title", example: "Blocked PERMX" })
-    @IsString()
-    @IsNotEmpty()
-    title!: string;
-
-    @ApiProperty({ description: "RESQML property kind (e.g. permeability rock, saturation, index)", example: "permeability rock" })
-    @IsString()
-    @IsNotEmpty()
-    kind!: string;
-
-    @ApiProperty({ description: "One value per indexed element (per blocked cell by default)", type: [Number] })
-    @IsNotEmpty()
-    values!: number[];
-
-    @ApiPropertyOptional({ description: "Unit of measure for a continuous property (default Euc)", example: "mD" })
-    @IsOptional()
-    @IsString()
-    uom?: string;
-
-    @ApiPropertyOptional({ description: "Indexable element (default cells)", example: "cells" })
-    @IsOptional()
-    @IsString()
-    indexable?: string;
-
-    @ApiPropertyOptional({ description: "Emit a DiscreteProperty (integer codes) instead of a ContinuousProperty" })
-    @IsOptional()
-    @IsBoolean()
-    discrete?: boolean;
-}
-
-/**
- * Body for creating a `GridConnectionSetRepresentation` — the set of
- * cell-to-cell connections across faults for one or more grids, optionally
- * carrying per-connection fault transmissibility multipliers (GRDECL
- * `FAULTS` + `MULTFLT`).
- */
-export class GridConnectionSetDto {
-    @ApiProperty({ description: "Citation title for the grid connection set", example: "Geogrid fault connections" })
-    @IsString()
-    @IsNotEmpty()
-    title!: string;
-
-    @ApiProperty({
-        description: "UUIDs of the grids the cell indices resolve against. `gridIndexPairs` values index into this list.",
-        type: [String]
-    })
-    @IsNotEmpty()
-    gridUuids!: string[];
-
-    @ApiPropertyOptional({ description: "Qualified type of the referenced grids (default obj_IjkGridRepresentation)" })
-    @IsOptional()
-    @IsString()
-    gridType?: string;
-
-    @ApiPropertyOptional({ description: "Citation titles for the referenced grids (aligned with gridUuids)", type: [String] })
-    @IsOptional()
-    gridTitles?: string[];
-
-    @ApiProperty({
-        description:
-            "Flat (Cell1, Cell2) cell-index pairs, length 2·count: [c1_0, c2_0, c1_1, c2_1, …]. " +
-            "Each pair is one connection between two cells across a fault.",
-        type: [Number],
-        example: [0, 1, 1, 2]
-    })
-    @IsNotEmpty()
-    cellIndexPairs!: number[];
-
-    @ApiPropertyOptional({
-        description:
-            "Flat (Grid1, Grid2) index pairs, length 2·count. Required only when more than one " +
-            "grid is referenced; each value indexes into `gridUuids`.",
-        type: [Number]
-    })
-    @IsOptional()
-    gridIndexPairs?: number[];
-
-    @ApiPropertyOptional({
-        description:
-            "Flat (Face1, Face2) local-face-per-cell pairs, length 2·count (-1 = undefined). " +
-            "Omit for block-centred grids without face definitions.",
-        type: [Number]
-    })
-    @IsOptional()
-    localFacePerCellIndexPairs?: number[];
-
-    @ApiPropertyOptional({
-        description: "Fault (or other feature) interpretation UUIDs the connections are associated with.",
-        type: [String]
-    })
-    @IsOptional()
-    featureInterpretationUuids?: string[];
-
-    @ApiPropertyOptional({ description: "Qualified type of the referenced interpretations (default obj_FaultInterpretation)" })
-    @IsOptional()
-    @IsString()
-    featureInterpretationType?: string;
-
-    @ApiPropertyOptional({ description: "Citation titles for the referenced interpretations", type: [String] })
-    @IsOptional()
-    featureInterpretationTitles?: string[];
-
-    @ApiPropertyOptional({
-        description:
-            "Per-connection interpretation index into `featureInterpretationUuids` (length = count). " +
-            "Required when `featureInterpretationUuids` is supplied.",
-        type: [Number]
-    })
-    @IsOptional()
-    interpretationIndexPerConnection?: number[];
-
-    @ApiPropertyOptional({
-        description:
-            "Per-connection fault transmissibility multiplier (GRDECL MULTFLT), length = count. " +
-            "When supplied, a ContinuousProperty (kind `property multiplier`, indexed on `contacts`) " +
-            "is written alongside the connection set.",
-        type: [Number]
-    })
-    @IsOptional()
-    transmissibilityMultipliers?: number[];
-
-    @ApiPropertyOptional({ description: "RESQML version to emit (default 2.0.1)", example: "2.0.1" })
-    @IsOptional()
-    @IsString()
-    version?: ResqmlVersion;
-}
 
 /** One stratigraphic zone (K-layer grouping) in a stratigraphic column. */
 export class ZoneDto {
@@ -529,69 +297,10 @@ export class StratigraphicColumnDto {
 
     @ApiPropertyOptional({ description: "RESQML version to emit (default 2.0.1)", example: "2.0.1" })
     @IsOptional()
-    @IsString()
+    @IsIn(RESQML_VERSIONS)
     version?: ResqmlVersion;
 }
 
-/** One region legend entry: integer code → human name. */
-export class RegionLegendEntryDto {
-    @ApiProperty({ description: "Integer region code", example: 1 })
-    code!: number;
-
-    @ApiProperty({ description: "Region name", example: "Aquifer" })
-    @IsString()
-    @IsNotEmpty()
-    name!: string;
-}
-
-/**
- * Body for assigning a reservoir region (SATNUM / PVTNUM / EQLNUM / FIPNUM …)
- * to a grid. With a `legend` a CategoricalProperty + StringTableLookup are
- * written (named regions); without one, a plain DiscreteProperty is written.
- */
-export class RegionSetDto {
-    @ApiProperty({ description: "Citation title / region keyword", example: "SATNUM" })
-    @IsString()
-    @IsNotEmpty()
-    title!: string;
-
-    @ApiProperty({ description: "UUID of the grid (or other representation) the codes attach to" })
-    @IsString()
-    @IsNotEmpty()
-    supportingRepUuid!: string;
-
-    @ApiPropertyOptional({ description: "Qualified type of the supporting representation (default obj_IjkGridRepresentation)" })
-    @IsOptional()
-    @IsString()
-    supportingRepType?: string;
-
-    @ApiPropertyOptional({ description: "RESQML property kind for the region array (default 'index')", example: "index" })
-    @IsOptional()
-    @IsString()
-    kind?: string;
-
-    @ApiProperty({ description: "Per-cell integer region code (length = cell count)", type: [Number], example: [1, 1, 2, 2] })
-    @IsNotEmpty()
-    regionCodes!: number[];
-
-    @ApiPropertyOptional({ description: "Indexable element (default 'cells')", example: "cells" })
-    @IsOptional()
-    @IsString()
-    indexable?: IndexableElement;
-
-    @ApiPropertyOptional({ description: "Region legend (code → name). Triggers CategoricalProperty + StringTableLookup.", type: () => [RegionLegendEntryDto] })
-    @IsOptional()
-    legend?: RegionLegendEntryDto[];
-
-    @ApiPropertyOptional({ description: "Explicit array dimensions (default [regionCodes.length])", type: [Number] })
-    @IsOptional()
-    dimensions?: number[];
-
-    @ApiPropertyOptional({ description: "RESQML version to emit (default 2.0.1)", example: "2.0.1" })
-    @IsOptional()
-    @IsString()
-    version?: ResqmlVersion;
-}
 
 /** One fluid unit (phase compartment) of a rock-fluid organisation. */
 export class FluidUnitDto {
@@ -656,79 +365,10 @@ export class RockFluidModelDto {
 
     @ApiPropertyOptional({ description: "RESQML version to emit (default 2.2.0; must be 2.2.0+)", example: "2.2.0" })
     @IsOptional()
-    @IsString()
+    @IsIn(RESQML_VERSIONS)
     version?: ResqmlVersion;
 }
 
-/**
- * Body for re-authoring a grid with an `IntervalStratigraphicUnits` child —
- * the per-K-interval map from grid layers to stratigraphic units (zones).
- */
-export class IntervalStratigraphicUnitsDto {
-    @ApiProperty({
-        description: "StratigraphicColumnRankInterpretation UUID (the rankUuid from PUT /reservoir/zones)",
-        example: "0a0ae03b-aee1-4651-8f11-5433eeda0ec2"
-    })
-    @IsString()
-    @IsNotEmpty()
-    stratigraphicColumnRankUuid!: string;
-
-    @ApiProperty({
-        description: "Stratigraphic unit index per grid K-interval (layers + K gaps); -1 = none (e.g. salt)",
-        type: [Number],
-        example: [0, 0, 1, 2]
-    })
-    @IsNotEmpty()
-    unitIndices!: number[];
-
-    @ApiPropertyOptional({ description: "Qualified type of the grid (default obj_IjkGridRepresentation)" })
-    @IsOptional()
-    @IsString()
-    gridType?: string;
-
-    @ApiPropertyOptional({ description: "RESQML version of the grid (default 2.0.1)", example: "2.0.1" })
-    @IsOptional()
-    @IsString()
-    version?: ResqmlVersion;
-}
-
-/**
- * Body for re-authoring a grid with a `CellFluidPhaseUnits` child — the
- * per-cell map from grid cells to fluid-phase units (the initial hydrostatic
- * fluid column) of a rock-fluid organisation.
- */
-export class CellFluidPhaseUnitsDto {
-    @ApiProperty({
-        description: "RockFluidOrganizationInterpretation UUID (the orgUuid from PUT /reservoir/fluid-model)",
-        example: "2fa2a15a-cdc9-4233-9259-069b94f73b47"
-    })
-    @IsString()
-    @IsNotEmpty()
-    fluidOrganizationUuid!: string;
-
-    @ApiProperty({
-        description: "Fluid-unit index per cell (organisation unit order); -1 = none (seal)",
-        type: [Number],
-        example: [0, 0, 1, -1]
-    })
-    @IsNotEmpty()
-    phaseUnitIndices!: number[];
-
-    @ApiPropertyOptional({ description: "RESQML version of the referenced fluid organisation (default 2.2.0)", example: "2.2.0" })
-    @IsOptional()
-    @IsString()
-    fluidOrganizationVersion?: ResqmlVersion;
-
-    @ApiPropertyOptional({ description: "Qualified type of the grid (default obj_IjkGridRepresentation)" })
-    @IsOptional()
-    @IsString()
-    gridType?: string;
-
-    @ApiPropertyOptional({ description: "RESQML version of the grid (default 2.0.1)", example: "2.0.1" })
-    @IsOptional()
-    @IsString()
-    version?: ResqmlVersion;
-}
 
 /** One canonical grid-property mapping entry (request/response shape). */
 export class GridPropertyMappingDto {
@@ -795,6 +435,77 @@ export class RegisterGridPropertyMappingsDto {
  * @export
  * @class GridAPI
  */
+/** `kind` values of `PUT /dataspaces/{id}/reservoir/{kind}` (dataspace-level reservoir framework objects). */
+export const RESERVOIR_KINDS = ["zones", "fluid-model"] as const;
+export type ReservoirKind = (typeof RESERVOIR_KINDS)[number];
+
+
+// Per-kind operation docs and response schemas, surfaced as titled oneOf
+// variants on the two merged routes.
+const zonesOp = {
+    summary: "Create a stratigraphic zonation (zones)",
+    description:
+        "Writes a StratigraphicColumnRankInterpretation ordering N stratigraphic units (zones), " +
+        "each with its own StratigraphicUnitFeature + StratigraphicUnitInterpretation, plus an " +
+        "OrganizationFeature and (optionally) a top-level StratigraphicColumn. Fully RESQML " +
+        "2.0.1-native; the returned rank UUID can drive a grid's IntervalStratigraphicUnits."
+};
+const zonesResponse = {
+    type: "object",
+    properties: {
+        rankUuid: { type: "string" },
+        featureUuid: { type: "string" },
+        columnUuid: { type: "string" },
+        unitInterpretationUuids: { type: "array", items: { type: "string" } },
+        objects: { type: "number" },
+        arrays: { type: "number" }
+    }
+};
+const fluidModelOp = {
+    summary: "Create a multi-region rock-fluid organisation (fluid-in-place model)",
+    description:
+        "Writes a genuine multi-region rock-fluid organisation: a `Model` organisation feature, a " +
+        "`RockVolumeFeature` + phase-tagged `RockFluidUnitInterpretation` per fluid unit, an optional " +
+        "`BoundaryFeature` + `FluidBoundaryInterpretation` per fluid contact (GOC / WOC / FWL …), and the " +
+        "`RockFluidOrganizationInterpretation` that lists every unit. Requires RESQML 2.2+ (unbounded " +
+        "units); RESQML 2.0.1 caps the organisation at a single unit. The returned `orgUuid` can drive a " +
+        "grid's `CellFluidPhaseUnits` (SDK `buildCellFluidPhaseUnits` or a generic `PUT /resources`)."
+};
+const fluidModelResponse = {
+    type: "object",
+    properties: {
+        orgUuid: { type: "string" },
+        orgFeatureUuid: { type: "string" },
+        unitInterpretationUuids: { type: "array", items: { type: "string" } },
+        boundaryInterpretationUuids: { type: "array", items: { type: "string" } },
+        objects: { type: "number" },
+        arrays: { type: "number" }
+    }
+};
+
+const kindDescription = (entries: [string, { summary?: string; description?: string }][]): string =>
+    entries.map(([k, op]) => `**${k}**: ${op.summary ?? ""}. ${op.description ?? ""}`).join("\n\n");
+
+/** Per-kind request DTO (validated with the same rules as the global pipe: whitelist + forbid unknown). */
+const RESERVOIR_DTOS: Record<ReservoirKind, ClassConstructor<object>> = {
+    zones: StratigraphicColumnDto,
+    "fluid-model": RockFluidModelDto
+};
+
+async function validateKindBody<T extends object>(dto: ClassConstructor<T>, body: unknown): Promise<T> {
+    const instance = plainToInstance(dto, body ?? {});
+    const errors = await validate(instance, {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        skipUndefinedProperties: true
+    });
+    if (errors.length > 0) {
+        const messages = errors.flatMap(e => Object.values(e.constraints ?? {}));
+        throw new BadRequestException({ description: messages.join("; ") || "Invalid body" });
+    }
+    return instance;
+}
+
 @ApiBearerAuth("HTTPBearer")
 @UseGuards(HasBearerGuard("jwt"))
 @ApiHeader({
@@ -981,6 +692,11 @@ export default class GridAPI {
         if (format !== "grdecl" && format !== "egrid" && format !== "init") {
             throw new BadRequestException({
                 description: `Unsupported export format '${format}'. Use grdecl, egrid or init.`
+            });
+        }
+        if (version !== undefined && !isResqmlVersion(version)) {
+            throw new BadRequestException({
+                description: `version must be one of ${RESQML_VERSIONS.join(", ")} (got "${version}")`
             });
         }
 
@@ -1178,212 +894,83 @@ export default class GridAPI {
     }
 
     // ──────────────────────────────────────────────────────────────────────
-    // Blocked wellbore: wellbore ⇄ grid-cell intersection
+    // Reservoir framework objects: one route per level, `kind` selects the object
     // ──────────────────────────────────────────────────────────────────────
 
-    @Put(":dataspaceId/grids/blocked-wellbore")
-    @ApiQuery(transactionIdQueryParam)
-    @ApiOperation({
-        summary: "Create a blocked wellbore (trajectory ⇄ grid-cell intersection)",
-        description:
-            "Build and write a RESQML BlockedWellboreRepresentation: the intersection of a " +
-            "wellbore trajectory frame (NodeMd) with the cells of one or more grids. " +
-            "`gridIndices` (length nodeMd.length-1) selects a grid per interval (-1 = outside " +
-            "any grid); `cellIndices` (length CellCount = non-null gridIndices) gives the flat " +
-            "cell per blocked interval; optional `localFacePairPerCellIndices` (length 2·CellCount) " +
-            "carries entry/exit faces.",
-        servers: swaggerServers
-    })
-    @ApiOkResponse({
-        description: "Blocked wellbore written",
-        schema: {
-            type: "object",
-            properties: {
-                uuid: { type: "string" },
-                cellCount: { type: "number" },
-                objects: { type: "number" },
-                arrays: { type: "number" }
-            }
-        }
-    })
-    public async putBlockedWellbore(
-        @Body() body: BlockedWellboreDto,
-        @Param("dataspaceId") dataspaceId: string,
-        @Query("transactionId") transactionId?: string,
-        @Req() request?: express.Request
-    ): Promise<Record<string, unknown>> {
-        const proxy = buildHdfProxy({ version: body.version });
-        let built: BuiltObject;
-        const propertyParts: BuiltObject[] = [];
-        try {
-            built = buildBlockedWellbore({
-                title: body.title,
-                hdfUuid: proxy.uuid,
-                version: body.version,
-                trajectoryUuid: body.trajectoryUuid,
-                trajectoryType: body.trajectoryType,
-                interpretationUuid: body.interpretationUuid,
-                interpretationType: body.interpretationType,
-                nodeMd: body.nodeMd,
-                gridUuids: body.gridUuids,
-                gridType: body.gridType,
-                gridTitles: body.gridTitles,
-                gridIndices: body.gridIndices,
-                cellIndices: body.cellIndices,
-                localFacePairPerCellIndices: body.localFacePairPerCellIndices
-            });
-            const bwUuid = built.object.Uuid as string;
-            for (const p of body.properties ?? []) {
-                const common = {
-                    title: p.title,
-                    hdfUuid: proxy.uuid,
-                    version: body.version,
-                    supportingRepUuid: bwUuid,
-                    supportingRepType: "obj_BlockedWellboreRepresentation",
-                    kind: p.kind,
-                    indexable: (p.indexable ?? "cells") as IndexableElement,
-                    values: p.values
-                };
-                propertyParts.push(
-                    p.discrete ? buildDiscreteProperty(common) : buildContinuousProperty({ ...common, uom: p.uom ?? "Euc" })
-                );
-            }
-        } catch (err) {
-            throw new BadRequestException({ description: (err as Error).message });
-        }
-
-        const parts: BuiltObject[] = [{ object: proxy.object, arrays: [] }, built, ...propertyParts];
-        const written = await this.execute(request, dataspaceId, transactionId, parts);
-        return {
-            uuid: built.object.Uuid,
-            proxyUuid: proxy.uuid,
-            cellCount: built.object.CellCount,
-            propertyUuids: propertyParts.map((p) => p.object.Uuid),
-            ...written
-        };
-    }
-
-    // ──────────────────────────────────────────────────────────────────────
-    // Grid connection set: fault cell-connections + transmissibility multipliers
-    // ──────────────────────────────────────────────────────────────────────
-
-    @Put(":dataspaceId/grids/connection-set")
-    @ApiQuery(transactionIdQueryParam)
-    @ApiOperation({
-        summary: "Create a grid connection set (fault cell-connections + MULTFLT)",
-        description:
-            "Build and write a RESQML GridConnectionSetRepresentation: the cell-to-cell " +
-            "connections across faults for one or more grids. `cellIndexPairs` (length 2·count) " +
-            "carries the (Cell1,Cell2) pair per connection; optional `featureInterpretationUuids` + " +
-            "`interpretationIndexPerConnection` associate each connection with a FaultInterpretation; " +
-            "optional `transmissibilityMultipliers` (length count) writes the GRDECL MULTFLT values " +
-            "as a per-connection ContinuousProperty.",
-        servers: swaggerServers
-    })
-    @ApiOkResponse({
-        description: "Grid connection set written",
-        schema: {
-            type: "object",
-            properties: {
-                uuid: { type: "string" },
-                proxyUuid: { type: "string" },
-                count: { type: "number" },
-                transmissibilityUuid: { type: "string" },
-                objects: { type: "number" },
-                arrays: { type: "number" }
-            }
-        }
-    })
-    public async putGridConnectionSet(
-        @Body() body: GridConnectionSetDto,
-        @Param("dataspaceId") dataspaceId: string,
-        @Query("transactionId") transactionId?: string,
-        @Req() request?: express.Request
-    ): Promise<Record<string, unknown>> {
-        const proxy = buildHdfProxy({ version: body.version });
-        let built: BuiltObject;
-        let transmissibility: BuiltObject | undefined;
-        try {
-            built = buildGridConnectionSet({
-                title: body.title,
-                hdfUuid: proxy.uuid,
-                version: body.version,
-                gridUuids: body.gridUuids,
-                gridType: body.gridType,
-                gridTitles: body.gridTitles,
-                cellIndexPairs: body.cellIndexPairs,
-                gridIndexPairs: body.gridIndexPairs,
-                localFacePerCellIndexPairs: body.localFacePerCellIndexPairs,
-                interpretations: body.featureInterpretationUuids?.length
-                    ? {
-                        featureInterpretationUuids: body.featureInterpretationUuids,
-                        featureInterpretationType: body.featureInterpretationType,
-                        featureInterpretationTitles: body.featureInterpretationTitles,
-                        interpretationIndexPerConnection: body.interpretationIndexPerConnection ?? []
-                    }
-                    : undefined
-            });
-            if (body.transmissibilityMultipliers?.length) {
-                transmissibility = buildFaultTransmissibilityMultiplier({
-                    title: `${body.title} MULTFLT`,
-                    hdfUuid: proxy.uuid,
-                    version: body.version,
-                    connectionSetUuid: built.object.Uuid as string,
-                    multipliers: body.transmissibilityMultipliers
-                });
-            }
-        } catch (err) {
-            throw new BadRequestException({ description: (err as Error).message });
-        }
-
-        const parts: BuiltObject[] = [{ object: proxy.object, arrays: [] }, built];
-        if (transmissibility) parts.push(transmissibility);
-        const written = await this.execute(request, dataspaceId, transactionId, parts);
-        return {
-            uuid: built.object.Uuid,
-            proxyUuid: proxy.uuid,
-            count: built.object.Count,
-            ...(transmissibility ? { transmissibilityUuid: transmissibility.object.Uuid } : {}),
-            ...written
-        };
-    }
-
-    // ──────────────────────────────────────────────────────────────────────
-    // Reservoir model — zones (stratigraphy) & regions (rock-fluid tags)
-    // ──────────────────────────────────────────────────────────────────────
-
-    @Put(":dataspaceId/reservoir/zones")
-    @ApiOperation({
-        summary: "Create a stratigraphic zonation (zones)",
-        description:
-            "Writes a StratigraphicColumnRankInterpretation ordering N stratigraphic units (zones), " +
-            "each with its own StratigraphicUnitFeature + StratigraphicUnitInterpretation, plus an " +
-            "OrganizationFeature and (optionally) a top-level StratigraphicColumn. Fully RESQML " +
-            "2.0.1-native; the returned rank UUID can drive a grid's IntervalStratigraphicUnits."
-    })
+    @Put(":dataspaceId/reservoir/:kind")
     @ApiParam({ name: "dataspaceId", description: "Dataspace id (URL-encoded, e.g. demo%2FVolve)" })
-    @ApiQuery({ name: "transactionId", required: false, description: "Join an existing transaction; omit to auto-commit" })
-    @ApiBody({ type: StratigraphicColumnDto })
-    @ApiResponse({
-        status: 200,
-        description: "Zonation written",
+    @ApiParam({
+        name: "kind",
+        enum: RESERVOIR_KINDS,
+        description:
+            "`zones` (StratigraphicColumnRankInterpretation + units), " +
+            "`fluid-model` (RockFluidOrganizationInterpretation + units)."
+    })
+    @ApiQuery(transactionIdQueryParam)
+    @ApiExtraModels(StratigraphicColumnDto, RockFluidModelDto)
+    @ApiBody({
+        description: "Spec for the selected `kind` (titled variants below).",
         schema: {
-            type: "object",
-            properties: {
-                rankUuid: { type: "string" },
-                featureUuid: { type: "string" },
-                columnUuid: { type: "string" },
-                unitInterpretationUuids: { type: "array", items: { type: "string" } },
-                objects: { type: "number" },
-                arrays: { type: "number" }
-            }
+            oneOf: [
+                { title: "zones", $ref: getSchemaPath(StratigraphicColumnDto) },
+                { title: "fluid-model", $ref: getSchemaPath(RockFluidModelDto) }
+            ]
         }
     })
-    public async putZones(
-        @Body() body: StratigraphicColumnDto,
+    @ApiOperation({
+        summary: "Put a reservoir framework interpretation (zones | fluid-model)",
+        description:
+            "Dataspace-level organisation interpretations that are tedious to assemble by hand " +
+            "(a feature + one interpretation per unit/boundary + the organisation that lists them). " +
+            "Written through the ETP write path; auto-opens a transaction unless `transactionId` is supplied. " +
+            "Representations that reference grids (GridConnectionSet, BlockedWellbore, IntervalStratigraphicUnits, " +
+            "CellFluidPhaseUnits, region properties) are written with the generic `PUT /resources` + `PUT /resources/arrays` " +
+            "routes or the SDK builders.\n\n" +
+            kindDescription([
+                ["zones", zonesOp],
+                ["fluid-model", fluidModelOp]
+            ]),
+        servers: swaggerServers
+    })
+    @ApiOkResponse({
+        description: "Object written; shape depends on `kind`.",
+        schema: {
+            oneOf: [
+                { title: "zones", ...zonesResponse },
+                { title: "fluid-model", ...fluidModelResponse }
+            ]
+        } as SchemaObject
+    })
+    public async putReservoirObject(
+        @Body() body: Record<string, unknown>,
         @Param("dataspaceId") dataspaceId: string,
+        @Param("kind") kind: string,
         @Query("transactionId") transactionId?: string,
         @Req() request?: express.Request
+    ): Promise<Record<string, unknown>> {
+        switch (kind as ReservoirKind) {
+            case "zones":
+                return this.putZones(
+                    await validateKindBody(StratigraphicColumnDto, body), dataspaceId, transactionId, request);
+            case "fluid-model":
+                return this.putFluidModel(
+                    await validateKindBody(RockFluidModelDto, body), dataspaceId, transactionId, request);
+            default:
+                throw new BadRequestException({
+                    description: `kind must be one of ${RESERVOIR_KINDS.join(", ")}`
+                });
+        }
+    }
+
+    // ──────────────────────────────────────────────────────────────────────
+    // Reservoir model — zones (stratigraphy) & fluid model (rock-fluid organisation)
+    // ──────────────────────────────────────────────────────────────────────
+
+    private async putZones(
+        body: StratigraphicColumnDto,
+        dataspaceId: string,
+        transactionId?: string,
+        request?: express.Request
     ): Promise<Record<string, unknown>> {
         let result: ReturnType<typeof buildStratigraphicColumn>;
         try {
@@ -1411,108 +998,12 @@ export default class GridAPI {
         };
     }
 
-    @Put(":dataspaceId/reservoir/regions")
-    @ApiOperation({
-        summary: "Assign a reservoir region (SATNUM / PVTNUM / EQLNUM / FIPNUM)",
-        description:
-            "Writes a per-cell region code array on a grid. With a `legend` a CategoricalProperty + " +
-            "StringTableLookup are written (named regions, RESQML-native); without one a plain " +
-            "DiscreteProperty is written. RESQML 2.0.1-native. (Structured multi-phase " +
-            "RockFluidOrganization graphs require RESQML 2.2/2.3 and are not emitted here.)"
-    })
-    @ApiParam({ name: "dataspaceId", description: "Dataspace id (URL-encoded, e.g. demo%2FVolve)" })
-    @ApiQuery({ name: "transactionId", required: false, description: "Join an existing transaction; omit to auto-commit" })
-    @ApiBody({ type: RegionSetDto })
-    @ApiResponse({
-        status: 200,
-        description: "Region written",
-        schema: {
-            type: "object",
-            properties: {
-                propertyUuid: { type: "string" },
-                proxyUuid: { type: "string" },
-                lookupUuid: { type: "string" },
-                objects: { type: "number" },
-                arrays: { type: "number" }
-            }
-        }
-    })
-    public async putRegions(
-        @Body() body: RegionSetDto,
-        @Param("dataspaceId") dataspaceId: string,
-        @Query("transactionId") transactionId?: string,
-        @Req() request?: express.Request
-    ): Promise<Record<string, unknown>> {
-        const proxy = buildHdfProxy({ version: body.version });
-        let result: ReturnType<typeof buildRegionSet>;
-        try {
-            result = buildRegionSet({
-                title: body.title,
-                hdfUuid: proxy.uuid,
-                version: body.version,
-                supportingRepUuid: body.supportingRepUuid,
-                supportingRepType: body.supportingRepType,
-                kind: body.kind,
-                regionCodes: body.regionCodes,
-                indexable: body.indexable,
-                legend: body.legend?.map(e => ({ code: e.code, name: e.name })),
-                dimensions: body.dimensions
-            });
-        } catch (err) {
-            throw new BadRequestException({ description: (err as Error).message });
-        }
 
-        const parts: BuiltObject[] = [
-            { object: proxy.object, arrays: [] },
-            ...result.objects.map(object => ({
-                object,
-                // The property object carries the bulk region-code array; legend/lookup has none.
-                arrays: object.Uuid === result.propertyUuid ? result.arrays : []
-            }))
-        ];
-        const written = await this.execute(request, dataspaceId, transactionId, parts);
-        return {
-            propertyUuid: result.propertyUuid,
-            proxyUuid: proxy.uuid,
-            ...(result.lookupUuid ? { lookupUuid: result.lookupUuid } : {}),
-            ...written
-        };
-    }
-
-    @Put(":dataspaceId/reservoir/fluid-model")
-    @ApiOperation({
-        summary: "Create a multi-region rock-fluid organisation (fluid-in-place model)",
-        description:
-            "Writes a genuine multi-region rock-fluid organisation: a `Model` organisation feature, a " +
-            "`RockVolumeFeature` + phase-tagged `RockFluidUnitInterpretation` per fluid unit, an optional " +
-            "`BoundaryFeature` + `FluidBoundaryInterpretation` per fluid contact (GOC / WOC / FWL …), and the " +
-            "`RockFluidOrganizationInterpretation` that lists every unit. Requires RESQML 2.2+ (unbounded " +
-            "units); RESQML 2.0.1 caps the organisation at a single unit. The returned `orgUuid` can drive a " +
-            "grid's `CellFluidPhaseUnits` (see PUT /grids/{gridUuid}/fluid-phase-units)."
-    })
-    @ApiParam({ name: "dataspaceId", description: "Dataspace id (URL-encoded, e.g. demo%2FVolve)" })
-    @ApiQuery({ name: "transactionId", required: false, description: "Join an existing transaction; omit to auto-commit" })
-    @ApiBody({ type: RockFluidModelDto })
-    @ApiResponse({
-        status: 200,
-        description: "Rock-fluid organisation written",
-        schema: {
-            type: "object",
-            properties: {
-                orgUuid: { type: "string" },
-                orgFeatureUuid: { type: "string" },
-                unitInterpretationUuids: { type: "array", items: { type: "string" } },
-                boundaryInterpretationUuids: { type: "array", items: { type: "string" } },
-                objects: { type: "number" },
-                arrays: { type: "number" }
-            }
-        }
-    })
-    public async putFluidModel(
-        @Body() body: RockFluidModelDto,
-        @Param("dataspaceId") dataspaceId: string,
-        @Query("transactionId") transactionId?: string,
-        @Req() request?: express.Request
+    private async putFluidModel(
+        body: RockFluidModelDto,
+        dataspaceId: string,
+        transactionId?: string,
+        request?: express.Request
     ): Promise<Record<string, unknown>> {
         let result: ReturnType<typeof buildRockFluidModel>;
         try {
@@ -1538,139 +1029,6 @@ export default class GridAPI {
         };
     }
 
-    @Put(":dataspaceId/grids/:gridUuid/stratigraphic-units")
-    @ApiOperation({
-        summary: "Map grid K-intervals to stratigraphic units (re-author grid)",
-        description:
-            "Re-authors an existing grid by adding an `IntervalStratigraphicUnits` child that maps each grid " +
-            "K-interval to a stratigraphic unit of a `StratigraphicColumnRankInterpretation` (the `rankUuid` " +
-            "from PUT /reservoir/zones). The grid geometry is preserved byte-for-byte; only the grid object " +
-            "gains the child element (plus a fresh HDF proxy holding the per-interval index array). " +
-            "`unitIndices` length must equal the grid's interval count (layers + K gaps); -1 = none."
-    })
-    @ApiParam({ name: "dataspaceId", description: "Dataspace id (URL-encoded, e.g. demo%2FVolve)" })
-    @ApiParam({ name: "gridUuid", description: "UUID of the grid to re-author" })
-    @ApiQuery({ name: "transactionId", required: false, description: "Join an existing transaction; omit to auto-commit" })
-    @ApiBody({ type: IntervalStratigraphicUnitsDto })
-    @ApiResponse({
-        status: 200,
-        description: "Grid re-authored with an interval→stratigraphic-unit map",
-        schema: {
-            type: "object",
-            properties: {
-                gridUuid: { type: "string" },
-                proxyUuid: { type: "string" },
-                intervals: { type: "number" },
-                objects: { type: "number" },
-                arrays: { type: "number" }
-            }
-        }
-    })
-    public async putGridStratigraphicUnits(
-        @Body() body: IntervalStratigraphicUnitsDto,
-        @Param("dataspaceId") dataspaceId: string,
-        @Param("gridUuid") gridUuid: string,
-        @Query("transactionId") transactionId?: string,
-        @Req() request?: express.Request
-    ): Promise<Record<string, unknown>> {
-        const version = body.version ?? "2.0.1";
-        const gridType = body.gridType ?? "obj_IjkGridRepresentation";
-        const result = await this.reauthorGridChild(
-            request,
-            dataspaceId,
-            transactionId,
-            gridUuid,
-            gridType,
-            version,
-            (gUuid, hdfUuid, gVersion) => {
-                try {
-                    return buildIntervalStratigraphicUnits({
-                        gridUuid: gUuid,
-                        hdfUuid,
-                        stratigraphicColumnRankUuid: body.stratigraphicColumnRankUuid,
-                        unitIndices: body.unitIndices,
-                        version: gVersion
-                    });
-                } catch (err) {
-                    throw new BadRequestException({ description: (err as Error).message });
-                }
-            }
-        );
-        return {
-            gridUuid,
-            proxyUuid: result.proxyUuid,
-            intervals: body.unitIndices.length,
-            ...result.written
-        };
-    }
-
-    @Put(":dataspaceId/grids/:gridUuid/fluid-phase-units")
-    @ApiOperation({
-        summary: "Map grid cells to fluid-phase units (re-author grid)",
-        description:
-            "Re-authors an existing grid by adding a `CellFluidPhaseUnits` child that maps each grid cell to a " +
-            "fluid-phase unit of a `RockFluidOrganizationInterpretation` (the `orgUuid` from PUT " +
-            "/reservoir/fluid-model) — the grid's initial hydrostatic fluid column. The grid geometry is " +
-            "preserved byte-for-byte; only the grid object gains the child element (plus a fresh HDF proxy " +
-            "holding the per-cell index array). `phaseUnitIndices` length must equal the grid's cell count; " +
-            "-1 = none (e.g. a sealing cell)."
-    })
-    @ApiParam({ name: "dataspaceId", description: "Dataspace id (URL-encoded, e.g. demo%2FVolve)" })
-    @ApiParam({ name: "gridUuid", description: "UUID of the grid to re-author" })
-    @ApiQuery({ name: "transactionId", required: false, description: "Join an existing transaction; omit to auto-commit" })
-    @ApiBody({ type: CellFluidPhaseUnitsDto })
-    @ApiResponse({
-        status: 200,
-        description: "Grid re-authored with a cell→fluid-phase-unit map",
-        schema: {
-            type: "object",
-            properties: {
-                gridUuid: { type: "string" },
-                proxyUuid: { type: "string" },
-                cells: { type: "number" },
-                objects: { type: "number" },
-                arrays: { type: "number" }
-            }
-        }
-    })
-    public async putGridFluidPhaseUnits(
-        @Body() body: CellFluidPhaseUnitsDto,
-        @Param("dataspaceId") dataspaceId: string,
-        @Param("gridUuid") gridUuid: string,
-        @Query("transactionId") transactionId?: string,
-        @Req() request?: express.Request
-    ): Promise<Record<string, unknown>> {
-        const version = body.version ?? "2.0.1";
-        const gridType = body.gridType ?? "obj_IjkGridRepresentation";
-        const result = await this.reauthorGridChild(
-            request,
-            dataspaceId,
-            transactionId,
-            gridUuid,
-            gridType,
-            version,
-            (gUuid, hdfUuid, gVersion) => {
-                try {
-                    return buildCellFluidPhaseUnits({
-                        gridUuid: gUuid,
-                        hdfUuid,
-                        fluidOrganizationUuid: body.fluidOrganizationUuid,
-                        fluidOrganizationVersion: body.fluidOrganizationVersion,
-                        phaseUnitIndices: body.phaseUnitIndices,
-                        version: gVersion
-                    });
-                } catch (err) {
-                    throw new BadRequestException({ description: (err as Error).message });
-                }
-            }
-        );
-        return {
-            gridUuid,
-            proxyUuid: result.proxyUuid,
-            cells: body.phaseUnitIndices.length,
-            ...result.written
-        };
-    }
 
     // ──────────────────────────────────────────────────────────────────────
     // Shared paths
@@ -2169,204 +1527,7 @@ export default class GridAPI {
             : Float64Array.from(data);
     }
 
-    /**
-     * Re-author an existing grid by injecting a child element (a per-interval
-     * or per-cell mapping) without disturbing its geometry.
-     *
-     * The grid geometry stays in HDF, referenced verbatim by the grid object's
-     * XML — so rather than round-trip the whole grid through JSON (which the
-     * builder-convention serializer cannot faithfully reverse), we fetch the
-     * grid's raw XML, splice in the child element, and re-PUT the same bytes
-     * plus one changed element. The child's small index array is written to a
-     * fresh HDF proxy so the grid's original geometry proxy is untouched.
-     */
-    private async reauthorGridChild(
-        request: express.Request | undefined,
-        dataspaceId: string,
-        transactionId: string | undefined,
-        gridUuid: string,
-        gridType: string,
-        version: ResqmlVersion,
-        build: (gridUuid: string, hdfUuid: string, gridVersion: ResqmlVersion) => GridChildResult
-    ): Promise<{ proxyUuid: string; written: WriteSummary }> {
-        const qType = rtype(gridType, version);
-        const gm = qualifiedTypeRegex.exec(qType);
-        if (!gm?.groups) {
-            throw new InternalServerErrorException({
-                description: `Cannot resolve qualified type for grid '${gridType}'`
-            });
-        }
-        const uri = EtpUri.createObjectUri(
-            dataspaceId,
-            gm.groups.domainFamily ?? "",
-            gm.groups.domainVersion ?? "",
-            gm.groups.dataType ?? "",
-            gridUuid
-        ).uri;
 
-        let c: ResqmlClient | undefined = undefined;
-        let localTx:
-            | Awaited<ReturnType<ResqmlClient["startTransaction"]>>
-            | undefined = undefined;
-        try {
-            c = await createSession(
-                extractToken(request),
-                extractDataPartitionId(request),
-                undefined,
-                transactionId
-            );
-
-            // Fetch the grid's current XML.
-            const objects = await c.getDataObjects([uri]);
-            const existing = objects?.[0];
-            if (!existing || !existing.data || existing.data.length === 0) {
-                throw new NotFoundException({
-                    description: `Grid ${gridUuid} not found in dataspace ${dataspaceId}`
-                });
-            }
-            const gridXml = byteToString(existing.data);
-
-            // Build the child + its index array against a fresh HDF proxy.
-            const proxy = buildHdfProxy({ version });
-            const childResult = build(gridUuid, proxy.uuid, version);
-
-            // Serialise the child to an XML fragment and splice it into the grid.
-            const fragment = this.gridChildFragment(gridType, gridUuid, version, childResult);
-            const patchedXml = this.injectGridChild(gridXml, childResult.childKey, fragment);
-
-            const gridName = existing.resource?.name ?? gridXml.match(/<(?:\w+:)?Title[^>]*>([^<]*)</)?.[1] ?? "";
-
-            // Auto-commit mode opens its own transaction (array writes need one).
-            if (!transactionId) {
-                const dsUri = EtpUri.createDataSpaceUri(dataspaceId).uri;
-                localTx = await c.startTransaction(false, [dsUri], `Grid re-authoring in ${dataspaceId}`);
-            }
-
-            // Write the new HDF proxy + the child index array, then the patched grid.
-            const proxyWrite = await this.writeParts(c, dataspaceId, [
-                { object: proxy.object, arrays: [childResult.array] }
-            ]);
-            await this.putRawObject(c, dataspaceId, uri, gridName, patchedXml);
-
-            if (localTx) {
-                await c.commitTransaction(localTx);
-            }
-            if (!transactionId) {
-                await c.closeSession();
-            }
-            return {
-                proxyUuid: proxy.uuid,
-                written: { objects: proxyWrite.objects + 1, arrays: proxyWrite.arrays }
-            };
-        } catch (err) {
-            logger.error(`Error during grid re-authoring: ${err}`);
-            if (localTx && c) {
-                await c
-                    .rollbackTransaction(localTx)
-                    .catch(e => logger.error(`Grid re-authoring rollback failed: ${e}`));
-            }
-            if (!transactionId) {
-                await c?.closeSession();
-            }
-            throw httpErrorFromEtpError(err);
-        }
-    }
-
-    /** PUT a single object from already-serialised XML bytes (no re-serialisation). */
-    private async putRawObject(
-        c: ResqmlClient,
-        dataspaceId: string,
-        uri: string,
-        name: string,
-        xml: string
-    ): Promise<void> {
-        const etpObject = {
-            resource: {
-                uri,
-                name,
-                alternateUris: [],
-                sourceCount: null,
-                targetCount: null,
-                lastChanged: BigInt(0),
-                storeCreated: BigInt(0),
-                storeLastWrite: BigInt(0),
-                activeStatus: Energistics.Etp.v12.Datatypes.Object.ActiveStatusKind.Active,
-                customData: new Map()
-            },
-            data: Buffer.from(xml),
-            format: "xml",
-            blobId: null
-        };
-        await c.putDataObjects([etpObject] as unknown as EtpDataObject[]);
-    }
-
-    /**
-     * Serialise a grid child element (`IntervalStratigraphicUnits` /
-     * `CellFluidPhaseUnits`) to a namespace-clean XML fragment by serialising a
-     * throwaway grid stub that carries only that child, then extracting the
-     * child element. The fragment's namespace prefixes are rewritten to match
-     * the target grid's declared prefixes so it splices in without dangling
-     * namespaces.
-     */
-    private gridChildFragment(
-        gridType: string,
-        gridUuid: string,
-        version: ResqmlVersion,
-        childResult: GridChildResult
-    ): string {
-        const stub = {
-            $type: rtype(gridType, version),
-            Uuid: gridUuid,
-            SchemaVersion: schemaVersion(version),
-            [childResult.childKey]: childResult.child
-        };
-        const stubXml = new XMLBuilder().JSONtoEnergistics(JSON.stringify(stub, bigIntToString));
-        const re = new RegExp(
-            `<([A-Za-z0-9]+):${childResult.childKey}(?:\\s[^>]*)?>[\\s\\S]*?</\\1:${childResult.childKey}>`
-        );
-        const m = re.exec(stubXml);
-        if (!m) {
-            throw new InternalServerErrorException({
-                description: `Failed to serialise the ${childResult.childKey} grid child`
-            });
-        }
-        return m[0];
-    }
-
-    /**
-     * Splice a grid child fragment into a grid's XML at the RESQML-schema-valid
-     * position. In the column-layer-grid content model the element order is
-     * `CellFluidPhaseUnits`, `CellStratigraphicUnits`, `ParentWindow` (from
-     * `AbstractGridRepresentation`) then `IntervalStratigraphicUnits`, `Nk`
-     * (from `AbstractColumnLayerGridRepresentation`). Each child is therefore
-     * inserted immediately before the first element that must follow it, so the
-     * result stays schema-valid even when the other child is already present.
-     */
-    private injectGridChild(gridXml: string, childKey: GridChildKey, fragment: string): string {
-        if (new RegExp(`<(?:[A-Za-z0-9]+:)?${childKey}[\\s>]`).test(gridXml)) {
-            throw new BadRequestException({
-                description: `Grid already carries a ${childKey} child; re-authoring would duplicate it`
-            });
-        }
-        // Elements that, per the schema sequence, must appear *after* this child.
-        const successors =
-            childKey === "CellFluidPhaseUnits"
-                ? ["CellStratigraphicUnits", "ParentWindow", "IntervalStratigraphicUnits", "Nk"]
-                : ["Nk"];
-        let anchor = -1;
-        for (const name of successors) {
-            const m = new RegExp(`<(?:[A-Za-z0-9]+:)?${name}[\\s>]`).exec(gridXml);
-            if (m && (anchor === -1 || m.index < anchor)) {
-                anchor = m.index;
-            }
-        }
-        if (anchor === -1) {
-            throw new BadRequestException({
-                description: "Grid XML has no <Nk> element; only column-layer grids can carry this child"
-            });
-        }
-        return gridXml.slice(0, anchor) + fragment + "\n  " + gridXml.slice(anchor);
-    }
 }
 
 /**

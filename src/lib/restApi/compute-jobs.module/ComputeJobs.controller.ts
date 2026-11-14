@@ -24,7 +24,7 @@ import { ApiOkResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
 
 import { computeJobQueue, ComputeJobView } from "./ComputeJobQueue";
 
-@ApiTags("Compute")
+@ApiTags("Query")
 @Controller()
 export default class ComputeJobsController {
   @Get("compute/jobs")

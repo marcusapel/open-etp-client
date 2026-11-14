@@ -544,7 +544,7 @@ export function planCompute(
   }
 })
 @UseGuards(HasDataPartitionGuard())
-@ApiTags("Compute")
+@ApiTags("Query")
 @ApiExtraModels(
   DataArrayStatsDto,
   DataArrayReduceDto,
@@ -576,7 +576,7 @@ export default class ArrayComputeAPI {
 
 **async**: with \`async: true\` the request is queued and answered with 202 and a job view; poll \`GET /compute/jobs/{id}\`, cancel with \`DELETE\`. Synchronous calls answer the result of the op directly (an array of results for \`batches\`).
 
-Returns 501 when the connected store does not implement the requested extension. The curl-friendly \`GET .../resources/{type}/{guid}/arrays/{path}/stats|where\` routes are shortcuts for the \`stats\`/\`where\` ops.`,
+Returns 501 when the connected store does not implement the requested extension. The curl-friendly \`GET .../resources/{type}/{guid}/arrays/{path}/compute?op=stats|where\` route (under Resources) is a shortcut for the \`stats\`/\`where\` ops.`,
     servers: swaggerServers
   })
   @ApiQuery(transactionIdQueryParam)

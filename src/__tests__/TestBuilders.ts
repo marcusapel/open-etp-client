@@ -37,6 +37,8 @@ import {
     buildStringTableLookup,
     toOsduWellLog,
     versionInfo,
+    isResqmlVersion,
+    RESQML_VERSIONS,
     resolvePropertyKind,
     resolveSeismicKind,
     uomCompatible,
@@ -336,7 +338,7 @@ describe("version awareness (2.0.1 / 2.0.2 / 2.2.0)", () => {
 
     it("emits 2.2.0 with resqml22 prefixes and eml23 ExternalDataArray geometry", () => {
         const hdf = buildHdfProxy({ version: "2.2.0" });
-        expect(hdf.object.$type).toBe("eml23.obj_EpcExternalPartReference");
+        expect(hdf.object.$type).toBe("eml23.EpcExternalPartReference");
         const g = buildGrid2d({
             title: "map",
             hdfUuid: hdf.uuid,
@@ -349,7 +351,7 @@ describe("version awareness (2.0.1 / 2.0.2 / 2.2.0)", () => {
             jSpacing: 1,
             zValues: [1, 2, 3, 4],
         });
-        expect(g.object.$type).toBe("resqml22.obj_Grid2dRepresentation");
+        expect(g.object.$type).toBe("resqml22.Grid2dRepresentation");
         const zv = (g.object as any).Grid2dPatch.Geometry.Points.ZValues;
         expect(zv.$type).toBe("eml23.FloatingPointExternalArray");
         expect(zv.Values.$type).toBe("eml23.ExternalDataArray");
@@ -364,7 +366,7 @@ describe("version awareness (2.0.1 / 2.0.2 / 2.2.0)", () => {
             version: "2.2.0",
             points: [0, 0, 0, 1, 1, 1],
         });
-        expect(ps.object.$type).toBe("resqml22.obj_PointSetRepresentation");
+        expect(ps.object.$type).toBe("resqml22.PointSetRepresentation");
         const pts = (ps.object as any).NodePatch[0].Geometry.Points;
         expect(pts.$type).toBe("resqml22.Point3dExternalArray");
         expect(pts.Coordinates.$type).toBe("eml23.ExternalDataArray");
@@ -488,7 +490,7 @@ describe("velocity model (RESQML 2.0.2 / 2.2.0) + OSDU round-trip", () => {
             velocityKind: "rms",
             values: [1500, 1600, 1700],
         });
-        expect(vm.object.$type).toBe("resqml22.obj_ContinuousProperty");
+        expect(vm.object.$type).toBe("resqml22.ContinuousProperty");
         expect((vm.object as any).PropertyKind.Kind).toBe("RMS velocity");
     });
 
@@ -520,6 +522,23 @@ describe("velocity model (RESQML 2.0.2 / 2.2.0) + OSDU round-trip", () => {
 describe("checkshot / TZ curve (RESQML 2.0.2 vs 2.2.0) + OSDU round-trip", () => {
     const mds = [500, 1000, 1500, 2000];
     const times = [400, 780, 1150, 1510];
+
+    it("rejects an unknown RESQML version with a clear error (2.3.0 is EML, not RESQML)", () => {
+        expect(isResqmlVersion("2.2.0")).toBe(true);
+        expect(isResqmlVersion("2.3.0")).toBe(false);
+        expect(RESQML_VERSIONS).toEqual(["2.0.1", "2.0.2", "2.2.0"]);
+        expect(() => versionInfo("2.3.0" as any)).toThrow(/unsupported RESQML version "2.3.0"/);
+        expect(() =>
+            buildCheckshot({
+                title: "CS-bad",
+                hdfUuid: "hdf",
+                version: "2.3.0" as any,
+                trajectoryUuid: "traj",
+                mds,
+                times,
+            })
+        ).toThrow(/unsupported RESQML version/);
+    });
 
     it("2.0.2 decomposes into a WellboreFrame + two-way-time property", () => {
         const parts = buildCheckshot({
@@ -555,7 +574,7 @@ describe("checkshot / TZ curve (RESQML 2.0.2 vs 2.2.0) + OSDU round-trip", () =>
         });
         expect(parts).toHaveLength(1);
         const o = parts[0].object as any;
-        expect(o.$type).toBe("resqml22.obj_SeismicWellboreFrameRepresentation");
+        expect(o.$type).toBe("resqml22.SeismicWellboreFrameRepresentation");
         expect(o.NodeCount).toBe(4);
         expect(o.SeismicReferenceDatum).toBe(30);
         expect(o.WeatheringVelocity).toBe(1800);
@@ -1660,7 +1679,7 @@ describe("wellbore marker frame (WellboreMarkerFrameRepresentation)", () => {
             markers: [{ md: 1585, title: "Top Volantis" }],
         });
         const o = parts[parts.length - 1].object as any;
-        expect(o.$type).toBe("resqml22.obj_WellboreMarkerFrameRepresentation");
+        expect(o.$type).toBe("resqml22.WellboreMarkerFrameRepresentation");
         expect(o.RepresentedInterpretation.Uuid).toBe("wbi");
         expect(o.NodeMd.$type).toBe("eml23.FloatingPointExternalArray");
     });
@@ -1688,7 +1707,10 @@ describe("column-based table (ColumnBasedTable)", () => {
         });
         const o = object as any;
         expect(o.$type).toBe("eml23.ColumnBasedTable");
-        expect(o.SchemaVersion).toBe("2.2");
+        // EML-rooted objects carry the EML schema version (2.3), not the RESQML
+        // line version (2.2): the store resolves the qualified type from
+        // namespace + SchemaVersion and "2.2" yields an undeletable ".ColumnBasedTable".
+        expect(o.SchemaVersion).toBe("2.3");
         expect(o.Column).toHaveLength(2);
         expect(o.KeyColumn).toHaveLength(1);
         // Each column references a PropertyKind DOR and carries an external value array.
@@ -1721,7 +1743,7 @@ describe("column-based table (ColumnBasedTable)", () => {
     });
 
     it("defaults to 2.2.0 and rejects the 2.0.x lines (EML 2.3 object)", () => {
-        expect((buildColumnBasedTable({ ...base, columns: [{ propertyKind: "k", values: [1] }] }).object as any).SchemaVersion).toBe("2.2");
+        expect((buildColumnBasedTable({ ...base, columns: [{ propertyKind: "k", values: [1] }] }).object as any).SchemaVersion).toBe("2.3");
         expect(() =>
             buildColumnBasedTable({ ...base, version: "2.0.1", columns: [{ propertyKind: "k", values: [1] }] }),
         ).toThrow(/EML 2\.3/);

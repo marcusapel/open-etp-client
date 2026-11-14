@@ -481,8 +481,18 @@ function parseWitsmlXml(xmlInput: string): ParsedWitsmlObject[] {
       `$1 xmlns:eml="http://www.energistics.org/energyml/data/commonv2"$2`
     );
   }
-  if (!xml.includes('<eml:Citation>') && !xml.includes('<Citation>')) {
-    // Inject minimal Citation if missing
+  // Prefix-agnostic Citation detection: accepts <Citation>, <eml:Citation>,
+  // <eml23:Citation ...> etc. Injecting a second Citation when one already
+  // exists under another prefix produces XML the ETP server cannot parse.
+  if (!/<(?:[\w]+:)?Citation[\s>]/.test(xml)) {
+    // Inject minimal Citation if missing. It uses the eml prefix, so make sure
+    // that prefix is declared on the root element first.
+    if (!xml.includes('xmlns:eml=')) {
+      xml = xml.replace(
+        /(<[\w:]+)(\s)/,
+        `$1 xmlns:eml="http://www.energistics.org/energyml/data/commonv2"$2`
+      );
+    }
     const insertPoint = xml.match(/<[\w:]+[^>]*>/);
     if (insertPoint && insertPoint.index != null) {
       const after = insertPoint.index + insertPoint[0].length;

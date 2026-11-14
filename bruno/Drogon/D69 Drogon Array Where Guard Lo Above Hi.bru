@@ -5,12 +5,13 @@ meta {
 }
 
 get {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/{{drogonStatArray}}/where?rangeLo=0.3&rangeHi=0.1
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/{{drogonStatArray}}/compute?op=where&rangeLo=0.3&rangeHi=0.1
   body: none
   auth: none
 }
 
 params:query {
+  op: where
   rangeLo: 0.3
   rangeHi: 0.1
 }
