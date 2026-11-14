@@ -1052,6 +1052,42 @@ hand. `npm run build` runs this step automatically.
 > `typ_id` array-escape `f1461fe`) — see [open-etp-server !586](https://community.opengroup.org/osdu/platform/domain-data-mgmt-services/reservoir/open-etp-server/-/merge_requests/586)
 > and the server M28 release notes.
 
+## Verified against open-etp-server (live integration, 2026-11-14)
+
+The whole M28 delta was exercised against a live open-etp-server built from
+`maap/3-growing-channel` `d06dce6` (DiscoveryQuery 13, GrowingObject 6,
+ChannelSubscribe 21 and the array compute extensions, stacked on server !583 `d91e958`
+and !616), started with `--authN none` on port 9002, `demo/Volve` seeded from
+`tests/data/eml/WELL_RESQML.epc` (91 objects, 16 types), REST gateway on port 8080.
+
+| Suite | What it covers | Result |
+|---|---|---|
+| `npm run test:integration` (`TestClient.ts`) | store / discovery / arrays / dataspace copy, lock, reidentify / REST round trips | 131 passed, 2 skipped |
+| `TestProtocolsIntegration.ts` (new) | P13 `FindResources` x 5 scopes x depth 1..3 compared with P3 on the same seed; P6 parts round trip (Md and DTim indexed parts, ranges, metadata, change annotations, upsert, delete); P21 `GetChannelMetadata` on object and dataspace URIs; REST `/query/*` facade | 35 passed |
+| `TestWitsmlQuery.ts` functional | `/witsml/store` and `/witsml/query` against a self-contained `test/witsml-<ts>` dataspace with canonical UUIDs | 23 passed |
+
+Bugs found by the live run and fixed in this delta:
+
+- `Manifest.ts`: ACL key ordering regression in the generated OSDU manifest.
+- `Metrics.provider.ts`: Prometheus counters were registered against the global
+  registry instead of the module registry (duplicate registration on hot reload).
+- `Witsml.controller.ts`: a store request without a dataspace returned 500; it is
+  now a 400 with a problem message.
+- WITSML sample Well used a non-canonical UUID; the server rejects those with 400
+  "ETP requires standard UUID format", so fixtures and tests use canonical UUIDs.
+- P21 dataspace-scope test derives its expectation from P3: a dataspace without
+  Log / Channel / Trajectory objects correctly yields 0 channels.
+
+Server facts the tests now rely on: `CopyToDataspace` / `CopyDataspacesContent`
+require the source dataspace to be locked and leave an `admin.space_rel` reference that
+blocks a later unlock of the referenced dataspace; `PutDataArrays` needs the container
+data object to exist first; `activeStatusFilter` was accepted but ignored by P3 / P13
+until server `d91e958`.
+
+Against a stock server `main` (without !583 / !616) the `/query/*` routes and the
+P13 / P6 / P21 customers answer 501 Not Implemented; everything else in this delta is
+compatible with the M27 server.
+
 ## Not yet included
 
 - **EPC + H5 upload against a store that enforces the orphan-array rule (#247).**
