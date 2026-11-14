@@ -1292,11 +1292,22 @@ export default class DataArrayReadAPI {
     }
   }
 
-  @Get("arrays/:pathInResource/stats")
+  /**
+   * One GET shortcut for the two most common server-side array computations
+   * (`op=stats`, `op=where`). The full envelope (reduce, where-multi, arith,
+   * async jobs) is `POST /dataspaces/{dataspaceId}/arrays/compute`.
+   */
+  @Get("arrays/:pathInResource/compute")
   @ApiOperation({
-    summary: "Get a server-computed statistical summary of an array",
-    description: `Folds an array into a fixed-size summary (count, null-count, min/max/mean/stddev/sum) **inside the store**, without transferring the array bytes. Optionally pass \`rangeLo\`&\`rangeHi\` to also get \`inRangeCount\` (values within the inclusive window) computed in the same pass. Add \`bins\` (with a range) to also fold a histogram over \`[rangeLo, rangeHi]\` and derive \`p10\`/\`p50\`/\`p90\` — feeding net-pay / saturation **distributions** for geology-screening without downloading the array.\n\nReturns 501 when the connected store does not support the stats extension.`,
+    summary: "Server-side array statistics or predicate count (op=stats | where)",
+    description: `GET shortcut for the two most common server-side array computations; the full envelope (\`reduce\`, \`where-multi\`, \`arith\`, async jobs) is \`POST /dataspaces/{dataspaceId}/arrays/compute\` under Query.\n\n**op=stats** folds the array into a fixed-size summary (count, null-count, min/max/mean/stddev/sum) **inside the store**, without transferring the array bytes. Optionally pass \`rangeLo\`&\`rangeHi\` to also get \`inRangeCount\` (values within the inclusive window) in the same pass; add \`bins\` (with a range) to also fold a histogram over \`[rangeLo, rangeHi]\` and derive \`p10\`/\`p50\`/\`p90\` (net-pay / saturation distributions without downloading the array).\n\n**op=where** evaluates the \`[rangeLo, rangeHi]\` predicate (both required) over the array **inside the store** and returns the count of matching cells, their inclusive ijk bounding box and their ijk centroid (aim point), the primitive behind targeting queries.\n\nReturns 501 when the connected store does not support the compute extensions.`,
     servers: swaggerServers
+  })
+  @ApiQuery({
+    name: "op",
+    required: true,
+    enum: ["stats", "where"],
+    description: "Computation to run: `stats` (summary, optional range + histogram) or `where` (range predicate count + ijk bbox/centroid; `rangeLo`/`rangeHi` required)."
   })
   @ApiQuery(versionQueryParam)
   @ApiQuery(rangeLoQueryParam)
@@ -1304,17 +1315,50 @@ export default class DataArrayReadAPI {
   @ApiQuery(binsQueryParam)
   @ApiQuery(transactionIdQueryParam)
   @ApiOkResponse({
-    description: "Success",
-    schema: getSchemasForType(DataArrayStatsDto)
+    description: "Success. `op=stats` returns the statistics summary; `op=where` returns the predicate result.",
+    schema: {
+      oneOf: [
+        { title: "stats", ...getSchemasForType(DataArrayStatsDto) },
+        { title: "where", ...getSchemasForType(DataArrayWhereDto) }
+      ]
+    }
   })
-  public async GetArrayStats(
+  public async GetArrayCompute(
     @Param() params: DataArrayParams,
+    @Query("op") op?: string,
     @Query("version") version?: string,
     @Query("rangeLo") rangeLo?: string,
     @Query("rangeHi") rangeHi?: string,
     @Query("bins") bins?: string,
     @Query("transactionId") transactionId?: string,
     @Req() request?: express.Request
+  ): Promise<IArrayStatsSummary | IArrayWhereResult> {
+    switch (op) {
+      case "stats":
+        return this.getArrayStats(params, version, rangeLo, rangeHi, bins, transactionId, request);
+      case "where":
+        if (bins !== undefined) {
+          throw new BadRequestException({
+            description: `bins is only valid with op=stats`
+          });
+        }
+        return this.getArrayWhere(params, version, rangeLo, rangeHi, transactionId, request);
+      default:
+        throw new BadRequestException({
+          description: `op must be one of stats, where`
+        });
+    }
+  }
+
+  /** `op=stats`: server-side statistical summary (optional range + histogram). */
+  private async getArrayStats(
+    params: DataArrayParams,
+    version?: string,
+    rangeLo?: string,
+    rangeHi?: string,
+    bins?: string,
+    transactionId?: string,
+    request?: express.Request
   ): Promise<IArrayStatsSummary> {
     const m = dataObjectTypeRegexp.exec(params.dataObjectType);
     const uri = EtpUri.createObjectUri(
@@ -1388,27 +1432,14 @@ export default class DataArrayReadAPI {
     }
   }
 
-  @Get("arrays/:pathInResource/where")
-  @ApiOperation({
-    summary: "Count cells matching a predicate and return their ijk bbox + centroid",
-    description: `Evaluates a \`[rangeLo, rangeHi]\` predicate over one property **inside the store** and returns the count of matching cells, their inclusive ijk bounding box and their ijk centroid (aim point), without transferring the array bytes — the primitive behind targeting queries.\n\nReturns 501 when the connected store does not support the where extension.`,
-    servers: swaggerServers
-  })
-  @ApiQuery(versionQueryParam)
-  @ApiQuery(rangeLoQueryParam)
-  @ApiQuery(rangeHiQueryParam)
-  @ApiQuery(transactionIdQueryParam)
-  @ApiOkResponse({
-    description: "Success",
-    schema: getSchemasForType(DataArrayWhereDto)
-  })
-  public async GetArrayWhere(
-    @Param() params: DataArrayParams,
-    @Query("version") version?: string,
-    @Query("rangeLo") rangeLo?: string,
-    @Query("rangeHi") rangeHi?: string,
-    @Query("transactionId") transactionId?: string,
-    @Req() request?: express.Request
+  /** `op=where`: range-predicate count with ijk bbox + centroid. */
+  private async getArrayWhere(
+    params: DataArrayParams,
+    version?: string,
+    rangeLo?: string,
+    rangeHi?: string,
+    transactionId?: string,
+    request?: express.Request
   ): Promise<IArrayWhereResult> {
     const lo = Number(rangeLo);
     const hi = Number(rangeHi);

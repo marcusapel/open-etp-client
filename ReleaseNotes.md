@@ -96,15 +96,19 @@ marked deprecated in favour of `GET /info`.
 
 | Area | Before (M27 / early M28) | Now |
 | ---- | ------------------------ | --- |
-| Array compute | `GET …/arrays/{path}/reduce`, `POST …/arrays/where-multi`, `POST …/arrays/arith`, `POST …/compute/batch` | `POST /dataspaces/{ds}/arrays/compute` with `op` = `stats\|reduce\|where\|where-multi\|arith`, optional `async: true` (202 + job) and `batches`. `GET …/arrays/{path}/stats` and `…/where` stay as GET shortcuts. Jobs: `GET /compute/jobs`, `GET\|DELETE /compute/jobs/{id}`. |
+| Array compute | `GET …/arrays/{path}/reduce`, `POST …/arrays/where-multi`, `POST …/arrays/arith`, `POST …/compute/batch` | `POST /dataspaces/{ds}/arrays/compute` with `op` = `stats\|reduce\|where\|where-multi\|arith`, optional `async: true` (202 + job) and `batches`. Jobs: `GET /compute/jobs`, `GET\|DELETE /compute/jobs/{id}`. |
+| Array compute (GET shortcut) | `GET …/arrays/{path}/stats`, `GET …/arrays/{path}/where` | `GET …/arrays/{path}/compute?op=stats\|where` (same query parameters: `rangeLo`, `rangeHi`, `bins`, `version`, `transactionId`). |
 | Query | `/query/objects/find`, `/query/graph/search` | `POST /query/resources/find` with `includeContent` / `includeEdges`. |
 | Growing | `/query/growing/metadata`, `/query/growing/range`, `/query/channels/metadata` | `POST /query/growing` (see table above). |
 | PWLS | `GET /pwls/hierarchy` | `GET /pwls/resolve?mnemonic=&include=hierarchy` (adds `hierarchy[]`, `depth`). |
 | Linked data | `/rdf/context`, `/rdf/ontology`, `/rdf/alignment` | `GET /rdf/{artifact}` (`?format=`). |
-| Seismic | `/seismic/horizons/gridded`, `/seismic/horizons/control-points`, `/seismic/faults/sticks`, `/seismic/faults/control-points` | `PUT /seismic/horizons?representation=gridded\|control-points`, `PUT /seismic/faults?representation=sticks\|control-points` (auto-detected from the body when omitted). `POST /seismic/validate` stays separate. |
+| Seismic | `/seismic/velocity`, `/seismic/checkshots`, `/seismic/bingrid`, `/seismic/horizons/gridded`, `/seismic/horizons/control-points`, `/seismic/faults/sticks`, `/seismic/faults/control-points` | One route, `PUT /dataspaces/{ds}/seismic/{kind}` with `kind` = `bingrid\|horizons\|faults\|velocity\|checkshots`; `?representation=gridded\|control-points` (horizons) / `sticks\|control-points` (faults), auto-detected from the body when omitted; `?version=` for checkshots/bingrid. The concrete URLs (`/seismic/velocity`, `/seismic/horizons?representation=gridded`, ...) are unchanged. `POST /seismic/validate` stays separate. |
+| Reservoir | `PUT /grids/connection-set`, `PUT /grids/blocked-wellbore`, `PUT /reservoir/zones`, `PUT /reservoir/regions`, `PUT /reservoir/fluid-model`, `PUT /grids/{gridUuid}/stratigraphic-units`, `PUT /grids/{gridUuid}/fluid-phase-units` | `PUT /dataspaces/{ds}/reservoir/{kind}` with `kind` = `zones\|fluid-model` (body validated against the per-kind DTO). The five grid-referencing writes (connection set, blocked wellbore, region property, interval stratigraphic units, cell fluid-phase units) are removed as REST routes: they were thin wrappers over the SDK builders that duplicated the generic write path (`PUT /resources` + `PUT /resources/arrays`) and repeated the same `transactionId`/`crsUuid`/`hdfProxyUuid`/citation body plumbing. Use the SDK builders (`buildGridConnectionSet`, `buildBlockedWellbore`, `buildRegionSet`, `buildIntervalStratigraphicUnits`, `buildCellFluidPhaseUnits`) and write the result generically. The former route test data is replayed that way in Postman (`09 Reservoir / Grid bindings via generic PUT`) and Bruno (`Grids/Put Grid Bindings` onward): objects through `PUT /resources`, their integer arrays onto the grid's HDF proxy through `PUT /resources/arrays`, and the two grid child elements by fetching, patching and rewriting the grid. |
+| Sections | 17 Swagger tags (Dataspaces, Manifest, Resources, Query, GraphQL, Cypher, SPARQL, Compute, Transactions, Write, Well, PWLS, Seismic, Reservoir, Health, Authentication, Metrics) | 10 sections in M27 order with Health first: **Health** (+ Metrics), **Authentication**, **Dataspaces**, **Manifest**, **Resources**, **Query** (+ GraphQL, Cypher, SPARQL, Compute and jobs, `/rdf`), **Write** (+ Transactions), **Well** (+ PWLS, log-structure), **Seismic**, **Reservoir**. Tag headers are short; the detail lives on each operation. |
 | Dataspaces | `PUT /dataspaces/{id}/copy` | `POST /dataspaces/{id}/clone?intoExisting=true` (body `DataspaceId` = existing target). |
 | WITSML | `POST /witsml/query?$format=` | `?format=` (the M26 `$format` on `/dataspaces/{ds}/resources` is unchanged). |
 | Health | `GET /health/info` | Deprecated (still served); use `GET /info`. |
+| Write | `PUT /dataspaces/{ds}/resources` answered HTTP 200 with body `false` when the store rejected the batch (dangling reference, malformed UUID, unknown dataspace), leaving the caller to guess | The ETP error is mapped like every other write: 400 for invalid URI/object, 412 for store state rejections, with the store message in `description`. A successful put still answers `true`. |
 
 ## SDK additions (`sdk/RddmsClient.ts`)
 
@@ -458,19 +462,12 @@ format:
 
 ### Grid-attached features
 
-| Method | Path | Use case |
-| ------ | ---- | -------- |
-| PUT | `/dataspaces/{ds}/grids/connection-set` | Write a `GridConnectionSetRepresentation` — cell-to-cell fault connections + optional transmissibility multipliers (GRDECL `FAULTS`+`MULTFLT`). |
-| PUT | `/dataspaces/{ds}/grids/blocked-wellbore` | Write a `BlockedWellboreRepresentation` — a trajectory's intersection with grid cells (entry/exit faces) plus per-cell properties. |
-
-- **Motivation** — attach flow-relevant features (sealing/transmissive faults,
-  well–grid intersections for perforations) to an existing grid as first-class
-  RESQML objects rather than opaque arrays.
-- **Example** — `PUT …/grids/connection-set` with `cellIndexPairs:[0,1,1,2]` and
-  a `multipliers` array writes the connections + a per-connection MULTFLT
-  property in one call.
-- **Performance** — cell-index pairs are flat typed arrays streamed as HDF5;
-  batch a whole fault network in one request rather than per-fault.
+Connection sets and blocked wellbores are no longer separate REST routes. Build
+them with the SDK (`buildGridConnectionSet`, `buildBlockedWellbore`,
+`buildFaultTransmissibilityMultiplier`) and write the parts with the generic
+`PUT /dataspaces/{ds}/resources` + `PUT …/resources/arrays` routes (or
+`RddmsClient.atomicWrite(dataspace, objects, arrays)`). The builders carry the RESQML correctness (XSD order,
+DOR envelopes, HDF paths); the REST wrappers only added a second body schema.
 
 ### Property-keyword registry
 
@@ -483,27 +480,23 @@ format:
   `Water saturation`→`SWAT`, etc., without editing code.
 - **Performance** — in-memory, read-only GET; no ETP session.
 
-### Reservoir model organisation (built on a grid)
+### Reservoir model organisation
 
 | Method | Path | Use case |
 | ------ | ---- | -------- |
 | PUT | `/dataspaces/{ds}/reservoir/zones` | Stratigraphic zonation → `StratigraphicColumnRankInterpretation` (+ features, optional `StratigraphicColumn`). Returns `rankUuid`. |
-| PUT | `/dataspaces/{ds}/reservoir/regions` | Per-cell region codes (SATNUM/PVTNUM/EQLNUM/FIPNUM). With a `legend`: `CategoricalProperty` + `StringTableLookup`; else `DiscreteProperty`. |
-| PUT | `/dataspaces/{ds}/reservoir/fluid-model` | Multi-region `RockFluidOrganizationInterpretation` (RESQML 2.2) with phase-tagged units + optional GOC/WOC/FWL contacts. |
-| PUT | `/dataspaces/{ds}/grids/{gridUuid}/stratigraphic-units` | Bind zones onto a grid: re-authors `IntervalStratigraphicUnits` (interval→zone). |
-| PUT | `/dataspaces/{ds}/grids/{gridUuid}/fluid-phase-units` | Bind fluid model onto a grid: `CellFluidPhaseUnits` (cell→fluid unit). |
+| PUT | `/dataspaces/{ds}/reservoir/fluid-model` | Multi-region `RockFluidOrganizationInterpretation` (RESQML 2.2) with phase-tagged units + optional GOC/WOC/FWL contacts. Returns `orgUuid`. |
 
-- **Motivation** — each route encapsulates a *cluster* of interrelated RESQML
-  objects (feature + interpretation + representation + DORs + HDF proxy) with the
-  correct XSD ordering and cross-version DOR envelopes. Doing this via generic
-  `PUT /resources` means hand-authoring the whole graph.
-- **Example** — `POST …/reservoir/zones` returns `{ rankUuid }`; feed it to
-  `PUT …/grids/{gridUuid}/stratigraphic-units` to bind zones to the grid's
-  layering in a second call.
-- **Performance** — the two `grids/{gridUuid}/…` binding routes **re-author** the
-  grid object (read-modify-write); keep them in the same transaction as the grid
-  import when you can, and run zones/regions/fluid-model builds first so their
-  UUIDs are available to the binding step.
+- **Motivation**: these two kinds encapsulate a *cluster* of interrelated
+  RESQML objects (one feature + one interpretation per unit or boundary + the
+  organisation that lists them) with the correct XSD ordering and cross-version
+  DOR envelopes. Authoring that via generic `PUT /resources` means hand-writing
+  the whole graph.
+- **Binding to a grid**: `rankUuid` / `orgUuid` feed the SDK builders
+  `buildIntervalStratigraphicUnits` and `buildCellFluidPhaseUnits`; region codes
+  (SATNUM/PVTNUM/...) are plain `DiscreteProperty`/`CategoricalProperty` writes
+  (`buildRegionSet`). Write those parts generically; the dedicated binding
+  routes were removed (see migration table).
 
 ## Seismic interpretation routes
 
@@ -638,7 +631,7 @@ primitive in the stack.
 | ----- | ------- | ------- |
 | ETP    | `DataArrayCustomer.stats(dataArrayId, range?, histogramBins?)` | Sends the `STATS` / `STATS\|lo\|hi` / `STATS\|lo\|hi\|bins` correlation-id marker on `GetDataArrayMetadata`; parses `stats.*` (incl. the `stats.histogram` `ArrayOfLong` and `stats.p10/p50/p90`) from `customData`. |
 | Client | `ResqmlClient.getDataArrayStats(uri, pathInResource, range?, histogramBins?)` | Resolves the array id then calls `stats()`; returns `IArrayStatsSummary \| null`. |
-| REST   | `GET /dataspaces/{ds}/resources/{...}/arrays/{pathInResource}/stats?rangeLo=&rangeHi=&bins=` | HTTP surface; `501` when the server lacks the extension, `400` on a malformed range or `bins` without a range. |
+| REST   | `GET /dataspaces/{ds}/resources/{...}/arrays/{pathInResource}/compute?op=stats&rangeLo=&rangeHi=&bins=` | HTTP surface; `501` when the server lacks the extension, `400` on a malformed range or `bins` without a range. |
 
 - **Return shape** — `IArrayStatsSummary { valid, count, nullCount, minimum?,
   maximum?, mean?, stddev?, sum?, inRangeCount?, rangeLo?, rangeHi?, histogram?,
@@ -657,7 +650,7 @@ primitive in the stack.
   GraphQL targeting / fitness routes need for net-pay & saturation **distributions**
   and the OWC/HCPV **uncertainty** screen (`app/grid_geometry.py`
   `score_target_fitness` + the §9.3 push-compute roadmap): a single
-  `GET …/arrays/{path}/stats?rangeLo&rangeHi&bins` answers "what fraction of this
+  `GET …/arrays/{path}/compute?op=stats&rangeLo&rangeHi&bins` answers "what fraction of this
   property is pay, and how is it distributed" without ever downloading the 3-D
   array.
 - **RESQML property fast-path** — `GenericProperty` / `GenericProperty22`
@@ -684,7 +677,7 @@ primitive in the stack.
   series), still emitting `SampleCount`.
 - **Domain reach** — the stats capability itself is domain-agnostic (keyed by
   array URI + path), so WITSML / ProdML / EML arrays are summarisable through the
-  generic `GET …/arrays/{path}/stats` route today; the typed fast-paths above are
+  generic `GET …/arrays/{path}/compute?op=stats` route today; the typed fast-paths above are
   the RESQML/well/ProdML convenience wrappers. (WITSML per-curve stats and a
   seismic-lane accessor remain follow-ups — see `ToDo`.)
 - **Back-compat** — the marker is opaque to servers without the extension, so a
@@ -712,7 +705,7 @@ still without ever downloading the 3-D array. Client half of the server's
 | ----- | ------- | ------- |
 | ETP    | `DataArrayCustomer.reduce(id, op, { kRange?, range?, cellDz? })` · `DataArrayCustomer.where(id, { lo, hi })` · `DataArrayCustomer.whereMulti(predicates)` | Sends the `REDUCE\|<op>\|…` / `WHERE\|lo\|hi` / per-array `WHEREN\|<idx>\|lo\|hi` correlation-id marker on `GetDataArrayMetadata`; parses `reduce.*` (incl. the `reduce.map` `ArrayOfDouble`) / `where.*` (incl. `where.arrays`) from `customData`. |
 | Client | `ResqmlClient.getDataArrayReduce(uri, path, op, opts?)` · `ResqmlClient.getDataArrayWhere(uri, path, range)` · `ResqmlClient.getDataArrayWhereMulti(predicates)` | Resolves the array id(s) then calls `reduce()` / `where()` / `whereMulti()`; returns `IArrayReduceResult \| null` / `IArrayWhereResult \| null` / `IArrayMultiWhereResult \| null`. |
-| REST   | `POST …/arrays/compute` (`op=reduce`, `reducer=`, `k0`/`k1`/`rangeLo`/`rangeHi`/`cellDz`; `op=where-multi` with `predicates`) · `GET …/arrays/{path}/where?rangeLo=&rangeHi=` | HTTP surface; `501` when the server lacks the extension, `400` on a bad operator / range / K-zone. |
+| REST   | `POST …/arrays/compute` (`op=reduce`, `reducer=`, `k0`/`k1`/`rangeLo`/`rangeHi`/`cellDz`; `op=where-multi` with `predicates`) · `GET …/arrays/{path}/compute?op=where&rangeLo=&rangeHi=` | HTTP surface; `501` when the server lacks the extension, `400` on a bad operator / range / K-zone. |
 
 - **`reduce` — column maps.** Collapses a 3-D property `[Nk, Nj, Ni]` down the K
   axis into a 2-D `[Nj, Ni]` map. `op` ∈ `sum`/`mean`/`min`/`max`/`count` (cells in

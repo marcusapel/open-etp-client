@@ -437,6 +437,12 @@ ResqmlOSDU.add(
   () => getKindOrFallback("ColumnBasedTable"),
   ColumnBasedTable23Manifest
 );
+// Canonical 2.2 token (no 2.0-style obj_ prefix), as produced by ETP URIs.
+ResqmlOSDU.add(
+  "resqml22.StringTableLookup",
+  () => getKindOrFallback("ColumnBasedTable"),
+  ColumnBasedTable23Manifest
+);
 ResqmlOSDU.add(
   "eml23.ColumnBasedTable",
   () => getKindOrFallback("ColumnBasedTable"),

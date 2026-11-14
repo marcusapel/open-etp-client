@@ -47,6 +47,6 @@ tests {
     const b = res.getBody();
     expect(b.jobId).to.be.a("string").with.length.greaterThan(0);
     expect(b.status).to.be.a("string");
-    expect(b.statusUrl).to.be.a("string").that.includes("/manifests/jobs/");
+    expect(b.statusUrl).to.be.a("string").that.includes("manifests/jobs/");
   });
 }

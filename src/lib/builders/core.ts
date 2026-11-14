@@ -37,6 +37,14 @@ export type Domain = "depth" | "time";
 /** Supported RESQML schema lines. */
 export type ResqmlVersion = "2.0.1" | "2.0.2" | "2.2.0";
 
+/** Runtime list of the supported lines (for query validation / Swagger enums). */
+export const RESQML_VERSIONS: readonly ResqmlVersion[] = ["2.0.1", "2.0.2", "2.2.0"];
+
+/** Type guard for a user-supplied version string. */
+export function isResqmlVersion(v: unknown): v is ResqmlVersion {
+    return typeof v === "string" && (RESQML_VERSIONS as readonly string[]).includes(v);
+}
+
 /** Default emit version — the production baseline. */
 export const DEFAULT_VERSION: ResqmlVersion = "2.0.1";
 
@@ -49,24 +57,42 @@ interface VersionDescriptor {
     ct: string;
     /** `SchemaVersion` stamped on objects. */
     schema: string;
+    /** `SchemaVersion` stamped on EML/common-rooted objects (ColumnBasedTable...). */
+    emlSchema: string;
     /** Array-referencing model. */
     arrays: "hdf5" | "external";
 }
 
 const VERSIONS: Record<ResqmlVersion, VersionDescriptor> = {
-    "2.0.1": { resqml: "resqml20", eml: "eml20", ct: "2.0", schema: "2.0.0.20140822", arrays: "hdf5" },
-    "2.0.2": { resqml: "resqml20", eml: "eml20", ct: "2.0", schema: "2.0.2", arrays: "hdf5" },
-    "2.2.0": { resqml: "resqml22", eml: "eml23", ct: "2.2", schema: "2.2", arrays: "external" },
+    "2.0.1": { resqml: "resqml20", eml: "eml20", ct: "2.0", schema: "2.0.0.20140822", emlSchema: "2.0", arrays: "hdf5" },
+    "2.0.2": { resqml: "resqml20", eml: "eml20", ct: "2.0", schema: "2.0.2", emlSchema: "2.0", arrays: "hdf5" },
+    "2.2.0": { resqml: "resqml22", eml: "eml23", ct: "2.2", schema: "2.2", emlSchema: "2.3", arrays: "external" },
 };
 
 /** Resolve a version descriptor (defaults to 2.0.1). */
 export function versionInfo(v: ResqmlVersion = DEFAULT_VERSION): VersionDescriptor {
-    return VERSIONS[v];
+    const d = VERSIONS[v];
+    if (!d) {
+        throw new Error(
+            `unsupported RESQML version "${String(v)}" (supported: ${RESQML_VERSIONS.join(", ")}; RESQML 2.2 is the line that uses EML 2.3)`
+        );
+    }
+    return d;
 }
 
 /** The `SchemaVersion` stamp for a given line. */
 export function schemaVersion(v: ResqmlVersion = DEFAULT_VERSION): string {
     return versionInfo(v).schema;
+}
+
+/**
+ * The `SchemaVersion` stamp for EML/common-rooted objects of a given line.
+ * The ETP store derives the qualified type from namespace + SchemaVersion, so an
+ * eml23 object stamped "2.2" resolves to an unknown type (".ColumnBasedTable")
+ * that can be stored but never deleted or re-identified.
+ */
+export function emlSchemaVersion(v: ResqmlVersion = DEFAULT_VERSION): string {
+    return versionInfo(v).emlSchema;
 }
 
 /** A representation/property builder result: the object plus the bulk arrays it references. */
@@ -79,12 +105,23 @@ export interface BuiltObject {
 
 /** Version-qualified RESQML `$type`, e.g. rtype("obj_Grid2dRepresentation","2.2.0"). */
 export function rtype(bare: string, v: ResqmlVersion = DEFAULT_VERSION): string {
-    return `${versionInfo(v).resqml}.${bare}`;
+    return `${versionInfo(v).resqml}.${bareTypeName(bare, v)}`;
 }
 
-/** Version-qualified EML/common `$type`, e.g. etype("obj_EpcExternalPartReference","2.2.0"). */
+/**
+ * Version-qualified EML/common `$type`, e.g. etype("obj_EpcExternalPartReference","2.2.0")
+ * gives "eml23.EpcExternalPartReference": the 2.0 `obj_` prefix does not exist in
+ * EML 2.3 / RESQML 2.2, so it is dropped for that line (a URI such as
+ * `eml23.obj_EpcExternalPartReference(...)` is unknown to the store and the arrays
+ * written under it can never be read back).
+ */
 export function etype(bare: string, v: ResqmlVersion = DEFAULT_VERSION): string {
-    return `${versionInfo(v).eml}.${bare}`;
+    return `${versionInfo(v).eml}.${bareTypeName(bare, v)}`;
+}
+
+/** Strip the 2.0-only `obj_` prefix when targeting the 2.2 / EML 2.3 line. */
+export function bareTypeName(bare: string, v: ResqmlVersion = DEFAULT_VERSION): string {
+    return versionInfo(v).arrays === "external" && bare.startsWith("obj_") ? bare.slice(4) : bare;
 }
 
 /** Generate an RFC-4122 v4 UUID, preferring the platform crypto when present. */

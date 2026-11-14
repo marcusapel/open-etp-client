@@ -1265,14 +1265,18 @@ export default class EpcUploadAPI {
             );
 
             // Build deduplicated array work items. Each item is keyed to the UUID
-            // of the object that CONTAINS the array (its ETP array container):
-            //   v2.0.1 -> the EpcExternalPartReference object (externalPartUuid)
-            //   v2.2/2.3 -> the parent RESQML object itself (== objectUuid)
-            // In both cases that container UUID is `ref.externalPartUuid`.
+            // of the object that OWNS (references) the array, `ref.objectUuid`, not
+            // to its ETP array container. For v2.0.1 the container is the shared
+            // EpcExternalPartReference, which is committed in the first
+            // sub-transaction; keying on it would push every array into that
+            // batch before its owner object exists and the server would reject
+            // the commit with "N Orphan array(s)". Keying on the owner puts each
+            // array in the same sub-transaction as the object that binds it.
+            // For v2.2/2.3 owner and container are the same object.
             interface ArrayWorkItem {
                 ref: H5Reference;
                 info: { shape: number[]; typedArrayName: string };
-                containerUuid: string;
+                ownerUuid: string;
             }
             const workItems: ArrayWorkItem[] = [];
             let arraysStored = 0;
@@ -1281,7 +1285,10 @@ export default class EpcUploadAPI {
             if (h5FileHandle && h5Refs.length > 0) {
                 const seen = new Set<string>();
                 for (const ref of h5Refs) {
-                    const dedupeKey = `${ref.externalPartUuid}::${ref.pathInHdfFile}`;
+                    // Dedupe per owner: a dataset shared by two objects is put
+                    // once per owner (idempotent upsert) so each owner's batch
+                    // binds it regardless of commit order.
+                    const dedupeKey = `${ref.objectUuid}::${ref.externalPartUuid}::${ref.pathInHdfFile}`;
                     if (seen.has(dedupeKey)) continue;
                     seen.add(dedupeKey);
 
@@ -1291,7 +1298,7 @@ export default class EpcUploadAPI {
                         skippedArrays++;
                         continue;
                     }
-                    workItems.push({ ref, info, containerUuid: ref.externalPartUuid });
+                    workItems.push({ ref, info, ownerUuid: ref.objectUuid });
                 }
             }
 
@@ -1384,14 +1391,14 @@ export default class EpcUploadAPI {
                 return stored;
             };
 
-            // Put every array whose container object is in `containerUuids`, with
+            // Put every array whose owner object is in `ownerUuids`, with
             // bounded concurrency and the same failure-threshold rollback policy.
-            const putArraysForContainers = async (
-                containerUuids: Set<string>,
+            const putArraysForOwners = async (
+                ownerUuids: Set<string>,
                 rollbackTx: ArrayByteUuid | undefined
             ): Promise<void> => {
                 if (!h5FileHandle || workItems.length === 0) return;
-                const items = workItems.filter(w => containerUuids.has(w.containerUuid));
+                const items = workItems.filter(w => ownerUuids.has(w.ownerUuid));
                 for (let i = 0; i < items.length; i += ARRAY_CONCURRENCY) {
                     checkTimeout("putArrays");
                     const batch = items.slice(i, i + ARRAY_CONCURRENCY);
@@ -1475,7 +1482,7 @@ export default class EpcUploadAPI {
                         extPartObjects.map(toDataObject), "EpcExternalPartReference", undefined
                     );
                 }
-                await putArraysForContainers(new Set(workItems.map(w => w.containerUuid)), undefined);
+                await putArraysForOwners(new Set(workItems.map(w => w.ownerUuid)), undefined);
                 if (remainingObjects.length > 0) {
                     objectsStored += await putObjectsBatched(
                         remainingObjects.map(toDataObject), "objects", undefined
@@ -1541,10 +1548,11 @@ export default class EpcUploadAPI {
                         );
                         timings.putObjects += performance.now() - t;
 
-                        // Arrays whose container object is committed in this batch. Infra
-                        // objects carry no arrays, so re-including them here is a no-op.
+                        // Arrays owned by objects committed in this batch. Infra and
+                        // EpcExternalPartReference objects own no arrays, so including
+                        // them here is a no-op.
                         t = performance.now();
-                        await putArraysForContainers(new Set(chunk.map(o => o.uuid)), subTx);
+                        await putArraysForOwners(new Set(chunk.map(o => o.uuid)), subTx);
                         timings.putArrays += performance.now() - t;
 
                         t = performance.now();

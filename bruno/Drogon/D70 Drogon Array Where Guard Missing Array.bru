@@ -5,12 +5,13 @@ meta {
 }
 
 get {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/%2FRESQML%2F{{drogonStatGuid}}%2Fdoes_not_exist/where?rangeLo=0&rangeHi=1
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/%2FRESQML%2F{{drogonStatGuid}}%2Fdoes_not_exist/compute?op=where&rangeLo=0&rangeHi=1
   body: none
   auth: none
 }
 
 params:query {
+  op: where
   rangeLo: 0
   rangeHi: 1
 }

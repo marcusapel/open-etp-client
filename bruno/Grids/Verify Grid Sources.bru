@@ -1,0 +1,33 @@
+meta {
+  name: Verify Grid Sources
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{host}}/dataspaces/{{testDataspaceId}}/graph/resqml20.obj_IjkGridRepresentation/{{gridsGridUuid}}/sources
+  body: none
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+docs {
+  The grid's sources must now include the connection set, blocked wellbore and region property.
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("connection set, blocked wellbore and region property reference the grid", function () {
+    const text = JSON.stringify(res.getBody());
+    ["gridsGcsUuid", "gridsBwUuid", "gridsRegionUuid"].forEach(function (k) {
+      expect(text, k).to.include(bru.getVar(k));
+    });
+  });
+}

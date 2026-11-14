@@ -1,11 +1,11 @@
 meta {
   name: Put Cell Fluid Phase Units
   type: http
-  seq: 7
+  seq: 14
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/grids/{{gridsGridUuid}}/fluid-phase-units
+  url: {{host}}/dataspaces/{{testDataspaceId}}/resources
   body: json
   auth: none
 }
@@ -15,19 +15,42 @@ headers {
   Authorization: Bearer {{access_token}}
 }
 
+script:pre-request {
+  const grid = JSON.parse(bru.getVar("gridsGridJson"));
+  grid["CellFluidPhaseUnits"] = {
+    "FluidOrganization": {
+      "$type": "eml20.DataObjectReference",
+      "ContentType": "application/x-resqml+xml;version=2.2;type=RockFluidOrganizationInterpretation",
+      "Title": "Rock-fluid organisation",
+      "UUID": bru.getVar("gridsOrgUuid")
+    },
+    "PhaseUnitIndices": {
+      "$type": "resqml20.IntegerHdf5Array",
+      "NullValue": -1,
+      "Values": {
+        "$type": "eml20.Hdf5Dataset",
+        "PathInHdfFile": "/RESQML/" + bru.getVar("gridsGridUuid") + "/cellFluidPhaseUnits",
+        "HdfProxy": {
+          "$type": "eml20.DataObjectReference",
+          "ContentType": "application/x-resqml+xml;version=2.0;type=obj_EpcExternalPartReference",
+          "Title": "Hdf Proxy",
+          "UUID": bru.getVar("gridsProxyUuid")
+        }
+      }
+    }
+  };
+  bru.setVar("gridsGridJson", JSON.stringify(grid));
+  req.setBody([grid]);
+}
+
 body:json {
-  {
-    "fluidOrganizationUuid": "{{gridsOrgUuid}}",
-    "fluidOrganizationVersion": "2.2.0",
-    "phaseUnitIndices": [0, 0, 1, -1],
-    "version": "2.0.1"
-  }
+  []
 }
 
 docs {
-  Route coverage: PUT /dataspaces/{dataspaceId}/grids/{gridUuid}/fluid-phase-
-  units — per-cell fluid unit index (4 cells; -1 = none) pointing at the 2.2
-  organization from seq 5 (cross-version DOR from a 2.0.1 grid).
+  Replaces PUT /grids/{uuid}/fluid-phase-units: buildCellFluidPhaseUnits child
+  (phaseUnitIndices [0,0,1,-1] against the RockFluidOrganizationInterpretation
+  from Put Rock Fluid Model) merged onto the grid and rewritten.
 }
 
 tests {
@@ -35,9 +58,7 @@ tests {
     expect(res.getStatus()).to.be.oneOf([200, 201]);
   });
 
-  test("grid updated with one phase-unit array", function () {
-    const b = res.getBody();
-    expect(b.gridUuid).to.equal(bru.getVar("gridsGridUuid"));
-    expect(b.arrays).to.be.a("number").greaterThan(0);
+  test("store accepted the objects (body is true)", function () {
+    expect(res.getBody()).to.equal(true);
   });
 }

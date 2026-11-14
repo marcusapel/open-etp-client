@@ -5,12 +5,13 @@ meta {
 }
 
 get {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid2}}/arrays/%2FRESQML%2F{{drogonStatGuid2}}%2Fvalues_patch0/stats?rangeLo=1&rangeHi=1
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid2}}/arrays/%2FRESQML%2F{{drogonStatGuid2}}%2Fvalues_patch0/compute?op=stats&rangeLo=1&rangeHi=1
   body: none
   auth: none
 }
 
 params:query {
+  op: stats
   rangeLo: 1
   rangeHi: 1
 }

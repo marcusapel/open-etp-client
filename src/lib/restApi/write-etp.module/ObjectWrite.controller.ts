@@ -707,7 +707,12 @@ Each object must conform to the Energistics JSON schema for its type and include
       }
 
       logger.info("Sending data objects...");
-      const r = await c.putDataObjects(dataObjects as DataObject[]);
+      // Rethrow store rejections (dangling references, bad UUIDs, unknown
+      // dataspace) so they reach the caller as 4xx with the ETP reason instead
+      // of an HTTP 200 whose body is `false`.
+      const r = await c.putDataObjects(dataObjects as DataObject[], {
+        throwOnError: true
+      });
       logger.info("Data objects sent successfully.");
 
       // Store extracted ProdML time-series arrays in the same session/transaction.

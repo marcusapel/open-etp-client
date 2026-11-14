@@ -399,7 +399,7 @@ describe("csvToCbt (CSV -> RESQML ColumnBasedTable)", () => {
         });
         expect((object as { KeyColumn?: unknown[] }).KeyColumn).toHaveLength(2);
         expect((object as { Column?: unknown[] }).Column).toHaveLength(1);
-        expect(object.SchemaVersion).toBe("2.2");
+        expect(object.SchemaVersion).toBe("2.3"); // ColumnBasedTable is an eml23 object;
     });
 });
 

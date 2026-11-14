@@ -30,7 +30,10 @@ const DATASPACE_SUBRESOURCES = new Set<string>([
     "validate",
     "seismic",
     "grids",
-    "reservoir"
+    "reservoir",
+    "arrays",
+    "log-structure",
+    "wells"
 ]);
 
 /**

@@ -17,6 +17,7 @@
 import {
   Controller,
   Get,
+  NotFoundException,
   Param,
   Query,
   Req,
@@ -440,6 +441,18 @@ export default class ObjectsReadAPI {
         arrayMetadata
       );
       logger.info("Data object fetched successfully.");
+
+      // A single-object GET must 404 on a missing object instead of
+      // answering 200 with an empty list / empty DataObjects envelope.
+      const empty =
+        typeof b === "string"
+          ? b.trim() === "[]" || /<DataObjects>\s*<\/DataObjects>$/.test(b)
+          : Array.isArray(b) && b.length === 0;
+      if (empty) {
+        throw new NotFoundException({
+          description: `Object not found: ${uris[0]}`
+        });
+      }
 
       if (!transactionId) {
         logger.info("Closing session...");

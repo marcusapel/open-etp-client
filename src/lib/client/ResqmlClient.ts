@@ -741,15 +741,22 @@ export class ResqmlClient {
    * Send xml objects to server
    *
    * @param {Array<DataObject>} objects
+   * @param {{ throwOnError?: boolean }} [options] rethrow the store error instead of returning false
    * @returns {Promise<boolean>} Put success
    * @memberof ResqmlClient
    */
-  public async putDataObjects(objects: DataObject[]): Promise<boolean> {
+  public async putDataObjects(
+    objects: DataObject[],
+    options?: { throwOnError?: boolean }
+  ): Promise<boolean> {
     return this.store
       .put(objects)
       .then(this.checkErrors.bind(this))
       .catch(reason => {
         this.logger.error(reason);
+        if (options?.throwOnError) {
+          throw reason;
+        }
         return false;
       });
   }
@@ -1196,11 +1203,20 @@ export class ResqmlClient {
     });
 
     // 4. Build the rewritten object bodies with their new identities.
+    //    GetResources may list entries whose body can no longer be fetched
+    //    (e.g. stale listing after a delete in the source). Those cannot be
+    //    rewritten and must not be deleted either, or the whole transaction
+    //    fails with "Object not Found".
     const newObjects: DataObject[] = [];
-    for (const dob of rawObjects) {
+    const fetchedOldUris: URI[] = [];
+    rawObjects.forEach((dob, i) => {
       if (!dob) {
-        continue;
+        this.logger.warn(
+          `Reidentify: resource ${oldUris[i]} listed but not fetchable, skipping`
+        );
+        return;
       }
+      fetchedOldUris.push(oldUris[i]);
       const newXml = EtpUri.remapUuids(byteToString(dob.data), uuidMap);
       const newUri = EtpUri.remapUuids(dob.resource.uri, uuidMap);
       newObjects.push({
@@ -1209,6 +1225,9 @@ export class ResqmlClient {
         format: dob.format || "xml",
         blobId: null
       });
+    });
+    if (newObjects.length === 0) {
+      return true;
     }
 
     // 5. Apply everything atomically.
@@ -1235,7 +1254,16 @@ export class ResqmlClient {
         );
       }
 
-      await this.deleteObjects(oldUris).then(this.checkErrors.bind(this));
+      await this.deleteObjects(
+        Array.from(
+          new Set(
+            fetchedOldUris.map(u => {
+              const q = u.indexOf("?");
+              return q === -1 ? u : u.slice(0, q);
+            })
+          )
+        )
+      ).then(this.checkErrors.bind(this));
       await this.commitTransaction(transaction);
       return true;
     } catch (err) {
@@ -3351,10 +3379,27 @@ export class ResqmlClient {
         }
       });
     } else if (obj.$type && obj.$type === "eml23.ExternalDataArrayPart") {
-      dataArrays.set(uri + obj.PathInExternalFile, {
+      // EML 2.3 names the array container by URI: when the part URI carries a
+      // valid data-object identity (e.g. eml:///eml23.EpcExternalPartReference(uuid))
+      // the store keys the array on THAT object, in the owner's dataspace. A
+      // bare file name (arrays.h5) means the owner itself is the container.
+      let containerUri: URI = uri;
+      if (typeof obj.URI === "string" && obj.URI.startsWith("eml:///")) {
+        const partUri = new EtpUri(obj.URI);
+        if (partUri.isValid && partUri.uuid && partUri.objectType) {
+          containerUri = EtpUri.createObjectUri(
+            etpUri.dataSpace,
+            partUri.domainFamily,
+            partUri.domainVersion,
+            partUri.objectType,
+            partUri.uuid
+          ).uriPath;
+        }
+      }
+      dataArrays.set(containerUri + obj.PathInExternalFile, {
         uid: {
           pathInResource: obj.PathInExternalFile,
-          uri
+          uri: containerUri
         }
       });
     } else {

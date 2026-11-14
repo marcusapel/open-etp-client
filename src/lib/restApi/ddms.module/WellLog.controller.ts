@@ -814,19 +814,29 @@ export default class DdmsWellLogAPI {
                 transactionId
             );
             const dataspaceUri = `eml:///dataspace('${dataspace}')`;
-            const txId = transactionId
-                ? undefined
-                : await c.startTransaction(false, [dataspaceUri], "DDMS RESQML write");
+            let txId: Awaited<ReturnType<ResqmlClient["startTransaction"]>> | undefined;
+            try {
+                txId = transactionId
+                    ? undefined
+                    : await c.startTransaction(false, [dataspaceUri], "DDMS RESQML write");
 
-            const written = await this.putResqmlParts(c, dataspace, parts);
+                const written = await this.putResqmlParts(c, dataspace, parts);
 
-            if (txId) {
-                await c.commitTransaction(txId);
+                if (txId) {
+                    await c.commitTransaction(txId);
+                }
+                if (!transactionId) {
+                    await c.closeSession();
+                }
+                return written;
+            } catch (err) {
+                // Roll back the transaction we opened so a failed write does not
+                // leave the dataspace with a dangling write transaction.
+                if (txId) {
+                    await c.rollbackTransaction(txId).catch(() => { });
+                }
+                throw err;
             }
-            if (!transactionId) {
-                await c.closeSession();
-            }
-            return written;
         } catch (err) {
             logger.error(`Error during DDMS RESQML write: ${err}`);
             if (!transactionId) {

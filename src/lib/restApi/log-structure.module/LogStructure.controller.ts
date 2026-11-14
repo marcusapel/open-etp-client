@@ -360,7 +360,7 @@ function sameIndex(a: number[], b: number[]): boolean {
   }
 })
 @UseGuards(HasDataPartitionGuard())
-@ApiTags("LogStructure")
+@ApiTags("Well")
 @Controller("/dataspaces/:dataspaceId/log-structure")
 export default class LogStructureAPI {
   /**

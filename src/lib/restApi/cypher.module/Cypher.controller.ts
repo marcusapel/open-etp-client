@@ -123,7 +123,7 @@ const swaggerServers: any = undefined;
 // ── Controller ───────────────────────────────────────────────────────────────
 
 @Controller("cypher")
-@ApiTags("Cypher")
+@ApiTags("Query")
 @ApiBearerAuth("HTTPBearer")
 @UseGuards(HasBearerGuard("jwt"))
 @ApiHeader({
