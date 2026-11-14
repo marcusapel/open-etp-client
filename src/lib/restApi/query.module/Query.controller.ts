@@ -31,7 +31,6 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiDefaultResponse,
-  ApiExcludeEndpoint,
   ApiForbiddenResponse,
   ApiGoneResponse,
   ApiHeader,
@@ -648,14 +647,15 @@ For each URI, traverses the relationship graph with the given scope and depth, t
    */
   @Post("growing/metadata")
   @HttpCode(200)
-  @ApiExcludeEndpoint()
   @ApiOperation({
     summary: "Get parts metadata for a growing object (ETP GrowingObject Protocol 6)",
     description: `Retrieve metadata about the parts/segments of a growing object (WellLog, MudLog, Trajectory).
 
 **Returns**: Available index ranges, part UIDs, and part metadata. Use this to discover what depth/time intervals exist before calling POST /query/growing/range.
 
-**Typical workflow**: 1) Find object URI via /query/resources/find → 2) Get parts metadata here → 3) Fetch specific range via /query/growing/range.`,
+**Typical workflow**: 1) Find object URI via /query/resources/find → 2) Get parts metadata here → 3) Fetch specific range via /query/growing/range.
+
+**Server support**: requires a store that negotiates ETP Protocol 6 (open-etp-server with GrowingObject support); otherwise the gateway answers 501 Not Implemented.`,
     servers: swaggerServers
   })
   @ApiBody({ type: GrowingObjectPartsDto })
@@ -685,7 +685,6 @@ For each URI, traverses the relationship graph with the given scope and depth, t
    */
   @Post("growing/range")
   @HttpCode(200)
-  @ApiExcludeEndpoint()
   @ApiOperation({
     summary: "Get parts by index range (ETP GrowingObject Protocol 6)",
     description: `Retrieve data from a growing object (WellLog, MudLog, Trajectory) within a specified index range.
@@ -694,7 +693,9 @@ For each URI, traverses the relationship graph with the given scope and depth, t
 
 **includeOverlapping**: When true, includes parts that partially overlap the requested range boundaries (useful for continuous curves).
 
-**Note**: The unit of measure is currently fixed to meters (\`m\`). Time-indexed growing objects should use microsecond epoch values.`,
+**Note**: The unit of measure is currently fixed to meters (\`m\`). Time-indexed growing objects should use microsecond epoch values.
+
+**Server support**: requires a store that negotiates ETP Protocol 6 (open-etp-server with GrowingObject support); otherwise the gateway answers 501 Not Implemented.`,
     servers: swaggerServers
   })
   @ApiBody({ type: GetPartsByRangeDto })
@@ -744,7 +745,6 @@ For each URI, traverses the relationship graph with the given scope and depth, t
    */
   @Post("channels/metadata")
   @HttpCode(200)
-  @ApiExcludeEndpoint()
   @ApiOperation({
     summary: "Get channel metadata (ETP ChannelSubscribe Protocol 21)",
     description: `Discover available channels (curves/mnemonics) for a WellLog, ChannelSet, or similar object.
@@ -753,7 +753,9 @@ For each URI, traverses the relationship graph with the given scope and depth, t
 
 **When to use**: Before streaming channel data or calling growing object range queries - lets you know what mnemonics exist and their measurement units.
 
-**Example flow**: Find WellLog URI → Get channel metadata here → Subscribe to specific channels via ETP streaming, or fetch ranges via POST /query/growing/range.`,
+**Example flow**: Find WellLog URI → Get channel metadata here → Subscribe to specific channels via ETP streaming, or fetch ranges via POST /query/growing/range.
+
+**Server support**: requires a store that negotiates ETP Protocol 21 (open-etp-server with ChannelSubscribe support); otherwise the gateway answers 501 Not Implemented.`,
     servers: swaggerServers
   })
   @ApiBody({ type: ChannelMetadataDto })

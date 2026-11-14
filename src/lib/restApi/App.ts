@@ -143,9 +143,6 @@ export default async function app(): Promise<NestExpressApplication> {
       "HTTPBearer"
     )
     .addServer(restApiRoutePath.replace(/\/$/, ""))
-    .addTag("Health", "Liveness, readiness probes, and server metadata. Use `GET /health/converters` to list all registered RESQML/WITSML → OSDU converter mappings.")
-    .addTag("Authentication", "Token info and session management")
-    .addTag("Metrics", "Prometheus metrics endpoint")
     .addTag("Dataspaces",
       "Manage dataspaces: list, create, get info, lock/unlock, validate, clone, and delete. " +
       "A dataspace is the top-level container; pass its URL-encoded id as the `dataspaceId` path segment for all resource operations."
@@ -188,6 +185,10 @@ export default async function app(): Promise<NestExpressApplication> {
       "`SELECT`/`ASK` return the W3C SPARQL JSON results shape; `CONSTRUCT`/`DESCRIBE` return triples (optionally Turtle/JSON-LD). Supports BGP, `FILTER` (comparisons, `regex`/`CONTAINS`/`STRSTARTS`/`STRENDS`/`BOUND`/`isIRI`/`isLiteral`), and fixed-predicate property paths `pred*`/`pred+` (capped at 10 hops). " +
       "Updates, `SERVICE`, `OPTIONAL`, `UNION`, `BIND`, `VALUES`, named graphs and aggregation are rejected with HTTP 400."
     )
+    .addTag("Compute jobs",
+      "Asynchronous array compute: submit a batch of multi-array `where-multi` targeting queries as one job (`POST /compute/jobs/where-multi`), then list (`GET /compute/jobs`), poll (`GET /compute/jobs/{id}`) or cancel (`DELETE /compute/jobs/{id}`) it. " +
+      "The synchronous single-array counterparts live under Resources (`.../arrays/{pathInResource}/stats|reduce|where`, `.../arrays/where-multi`, `.../arrays/arith`); use a job when the batch would exceed the request deadline."
+    )
     .addTag("Transactions",
       "Start, commit, or rollback a transaction. Required before any write operation. " +
       "Auto-rollback after timeout (default 300 s). One active transaction per dataspace."
@@ -220,6 +221,9 @@ export default async function app(): Promise<NestExpressApplication> {
       "**Grid binding**: `PUT /grids/{gridUuid}/stratigraphic-units` (`IntervalStratigraphicUnits`, interval→zone) and `PUT /grids/{gridUuid}/fluid-phase-units` (`CellFluidPhaseUnits`, cell→fluid unit). " +
       "Writes auto-open a transaction unless a `transactionId` is supplied."
     )
+    .addTag("Health", "Liveness, readiness probes, and server metadata. Use `GET /health/converters` to list all registered RESQML/WITSML → OSDU converter mappings.")
+    .addTag("Authentication", "Token info and session management")
+    .addTag("Metrics", "Prometheus metrics endpoint")
     .build();
 
   const document = SwaggerModule.createDocument(nestApp, config);
@@ -321,6 +325,7 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/lock": ["post", "delete"],
       "/dataspaces/{dataspaceId}/validate": ["post"],
       "/dataspaces/{dataspaceId}/clone": ["post"],
+      "/dataspaces/{dataspaceId}/copy": ["put"],
       "/dataspaces/{dataspaceId}": ["delete"]
     };
     for (const [p, methods] of Object.entries(dataspaceOps)) {
@@ -340,6 +345,7 @@ export default async function app(): Promise<NestExpressApplication> {
     // the decorators produced.
     const sectionByPath: Record<string, string> = {
       // Query — body-driven search, streaming reads, and semantic-web metadata.
+      "/query/resources/find": "Query",
       "/query/objects/find": "Query",
       "/query/graph/search": "Query",
       "/query/growing/metadata": "Query",
@@ -348,8 +354,20 @@ export default async function app(): Promise<NestExpressApplication> {
       "/rdf/context": "Query",
       "/rdf/ontology": "Query",
       "/rdf/alignment": "Query",
-      // Resources — read-side, whole-dataspace/subset EPC+H5 export.
+      // Resources — read-side, whole-dataspace/subset EPC+H5 export and the
+      // synchronous array compute routes.
       "/dataspaces/{dataspaceId}/epc": "Resources",
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/reduce": "Resources",
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/where": "Resources",
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/where-multi": "Resources",
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/arith": "Resources",
+      // Compute jobs — asynchronous batch compute.
+      "/compute/jobs/where-multi": "Compute jobs",
+      "/compute/jobs": "Compute jobs",
+      "/compute/jobs/{id}": "Compute jobs",
+      // Well — log-structure alignment is a well-log helper, not its own
+      // section.
+      "/dataspaces/{dataspaceId}/log-structure/align": "Well",
       // Reservoir — grid geometry I/O, grid-attached features, and the
       // model organisation objects + their grid binding.
       "/dataspaces/{dataspaceId}/grids": "Reservoir",
@@ -371,99 +389,116 @@ export default async function app(): Promise<NestExpressApplication> {
       }
     }
 
-    // 2) Order the paths.
+    // 2) Order the paths. One section per topic, in the order a user meets
+    // them; inside a section the common calls come first and the niche /
+    // deprecated ones sit at the bottom. Every route must be listed here:
+    // anything missing falls to the end alphabetically.
     const workflowOrder = [
-      // ── Dataspaces (lifecycle) ──
-      "/dataspaces",                                                                              // list & create dataspaces
-      "/dataspaces/{dataspaceId}/info",                                                           // dataspace info
-      "/dataspaces/{dataspaceId}/lock",                                                           // lock / unlock
-      "/dataspaces/{dataspaceId}/validate",                                                       // validate
-      "/dataspaces/{dataspaceId}/clone",                                                          // clone
-      "/dataspaces/{dataspaceId}",                                                                // delete
-      // ── Manifest ──
+      // ── Dataspaces (lifecycle: create → inspect → lock → validate → clone/copy → delete) ──
+      "/dataspaces",                                                              // list & create
+      "/dataspaces/{dataspaceId}/info",                                           // info
+      "/dataspaces/{dataspaceId}/lock",                                           // lock / unlock
+      "/dataspaces/{dataspaceId}/validate",                                       // validate content
+      "/dataspaces/{dataspaceId}/clone",                                          // clone (new dataspace)
+      "/dataspaces/{dataspaceId}/copy",                                           // copy content into an existing dataspace
+      "/dataspaces/{dataspaceId}",                                                // delete
+      // ── Manifest (build → poll the async job) ──
       "/manifests/build",
-      // ── Resources: read / drill-down ──
-      "/dataspaces/{dataspaceId}/resources/all",                                                  // all resources in a dataspace
-      "/dataspaces/{dataspaceId}/resources",                                                      // resource types (+ put objects)
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}",                                     // resources by type
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}",                              // one object (+ delete)
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/targets",                      // referenced-by
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/sources",                      // referencing
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/rdf",                          // single-object RDF projection
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays",                       // list arrays of an object
+      "/manifests/jobs/{jobId}",
+      // ── Resources: drill-down (dataspace → type → object → references → arrays → array content) ──
+      "/dataspaces/{dataspaceId}/resources/all",                                  // all resources
+      "/dataspaces/{dataspaceId}/resources",                                      // types (+ put objects)
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}",                     // by type
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}",              // one object (+ delete)
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/targets",      // referenced-by
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/sources",      // referencing
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays",       // arrays of an object
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/metadata", // array metadata
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/stats", // array stats
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}",      // array content
-      // ── Resources: rarely used / deprecated (section bottom) ──
-      "/dataspaces/{dataspaceId}/deleted",                                                        // tombstones
-      "/dataspaces/{dataspaceId}/graph/all",                                                      // deprecated graph variants
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}",          // array content (sub-array)
+      // ── Resources: server-side array compute (common → specialised) ──
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/stats",    // STATS
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/reduce",   // REDUCE
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/where",    // WHERE
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/where-multi",               // WHEREN (multi-array)
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/arith",                     // ARITH
+      // ── Resources: export, projections, rarely used / deprecated (section bottom) ──
+      "/dataspaces/{dataspaceId}/epc",                                            // export dataspace / uuid subset as EPC+H5
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/rdf",          // single-object RDF projection
+      "/dataspaces/multi-resources/get-content",                                  // batch get object content
+      "/dataspaces/{dataspaceId}/deleted",                                        // tombstones
+      "/dataspaces/{dataspaceId}/graph/all",                                      // deprecated graph variants
       "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets",
       "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources",
-      "/dataspaces/multi-resources/get-content",                                                  // batch get object content (heavy; keep last)
-      "/dataspaces/{dataspaceId}/epc",                                                            // export dataspace / uuid subset as EPC+H5
-      // ── Query (search, growing objects, channels, linked-data metadata) ──
-      "/query/objects/find",
-      "/query/graph/search",
-      "/query/growing/metadata",
+      // ── Query (find → fetch → growing/channel reads → linked-data metadata) ──
+      "/query/resources/find",                                                    // DiscoveryQuery (13)
+      "/query/objects/find",                                                      // find + content
+      "/query/graph/search",                                                      // batch graph search (3)
+      "/query/growing/metadata",                                                  // GrowingObject (6)
       "/query/growing/range",
-      "/query/channels/metadata",
-      "/rdf/context",
+      "/query/channels/metadata",                                                 // ChannelSubscribe (21)
+      "/rdf/context",                                                             // linked-data metadata
       "/rdf/ontology",
       "/rdf/alignment",
       // ── Graph queries (GraphQL record retrieval, Cypher traversal, SPARQL/RDF) ──
       "/graphql",
       "/cypher",
       "/sparql",
+      // ── Compute jobs (submit → list → poll/cancel) ──
+      "/compute/jobs/where-multi",
+      "/compute/jobs",
+      "/compute/jobs/{id}",
       // ── Transactions ──
       "/dataspaces/{dataspaceId}/transactions",
       "/dataspaces/{dataspaceId}/transactions/{transactionId}",
-      // ── Write (objects / arrays / epc) ──
+      // ── Write (objects → arrays → tables → EPC upload) ──
       "/dataspaces/{dataspaceId}/resources/arrays",
       "/dataspaces/{dataspaceId}/resources/tables/column-based",
       "/dataspaces/{dataspaceId}/epc/upload",
-      // ── Well (discover → store/read WITSML → log I/O → RESQML bridge → enrich) ──
-      "/wells",                                           // discover wells across dataspaces (hierarchy-resolved)
-      "/witsml/store",                                    // ingest WITSML/EnergyML well & wellbore containers
+      // ── Well (discover → store/read WITSML → log I/O → RESQML bridge → enrich → helpers) ──
+      "/wells",                                           // discover wells across dataspaces
+      "/witsml/store",                                    // ingest WITSML/EnergyML containers
       "/witsml/query",                                    // read stored WITSML objects back
       "/ddms/v3/welllogs",                                // ingest a LAS/CSV/DLIS log as WITSML channels
       "/ddms/v3/welllogs/{id}",                           // export a stored ChannelSet back to LAS
-      "/ddms/v3/wellbores/resqml",                        // author a native (design-first) RESQML wellbore (no WITSML backing)
       "/ddms/v3/wellbores/{id}/resqml",                   // bridge WITSML wellbore → RESQML feature + interpretation
-      "/ddms/v3/wellboretrajectories/{id}/resqml",        // survey stations → RESQML trajectory representation
+      "/ddms/v3/wellboretrajectories/{id}/resqml",        // survey stations → RESQML trajectory
       "/ddms/v3/welllogs/{id}/resqml",                    // curves → RESQML frame + ContinuousProperty
-      "/dataspaces/{dataspaceId}/wells/markers",          // enrich a wellbore with a marker frame
-      // ── PWLS ──
-      "/pwls/status",
+      "/ddms/v3/wellbores/resqml",                        // design-first native RESQML wellbore (no WITSML backing)
+      "/dataspaces/{dataspaceId}/wells/markers",          // marker frame enrichment
+      "/dataspaces/{dataspaceId}/log-structure/align",    // co-index curves onto one index axis (helper)
+      // ── PWLS (resolve → validate → browse → maintain) ──
       "/pwls/resolve",
       "/pwls/validate",
+      "/pwls/hierarchy",
       "/pwls/catalog",
-      // ── Seismic ──
-      "/seismic/validate",
+      "/pwls/status",
+      // ── Seismic (survey geometry → horizons → faults → time/depth → standalone check) ──
       "/dataspaces/{dataspaceId}/seismic/bingrid",
-      "/dataspaces/{dataspaceId}/seismic/velocity",
-      "/dataspaces/{dataspaceId}/seismic/checkshots",
       "/dataspaces/{dataspaceId}/seismic/horizons/gridded",
       "/dataspaces/{dataspaceId}/seismic/horizons/control-points",
       "/dataspaces/{dataspaceId}/seismic/faults/sticks",
       "/dataspaces/{dataspaceId}/seismic/faults/control-points",
-      // ── Reservoir (grid I/O, grid-attached features, model) ──
-      "/dataspaces/{dataspaceId}/grids",                                                          // import grid (GRDECL)
-      "/dataspaces/{dataspaceId}/grids/{uuid}/export",                                            // export grid (grdecl|egrid|init)
-      "/dataspaces/{dataspaceId}/grids/connection-set",                                           // fault connections + MULTFLT
-      "/dataspaces/{dataspaceId}/grids/blocked-wellbore",                                         // blocked wellbore
-      "/dataspaces/grid-property-mappings",                                                       // keyword registry
-      "/dataspaces/{dataspaceId}/reservoir/zones",                                                // stratigraphic zonation
-      "/dataspaces/{dataspaceId}/reservoir/regions",                                              // SATNUM/PVTNUM/… regions
-      "/dataspaces/{dataspaceId}/reservoir/fluid-model",                                          // multi-region fluid organisation
-      "/dataspaces/{dataspaceId}/grids/{gridUuid}/stratigraphic-units",                           // bind zones → grid intervals
-      "/dataspaces/{dataspaceId}/grids/{gridUuid}/fluid-phase-units",                             // bind fluid model → grid cells
-      // ── Operational ──
-      "/info",
+      "/dataspaces/{dataspaceId}/seismic/velocity",
+      "/dataspaces/{dataspaceId}/seismic/checkshots",
+      "/seismic/validate",
+      // ── Reservoir (grid I/O → grid-attached features → model → grid binding → registry) ──
+      "/dataspaces/{dataspaceId}/grids",                                          // import grid (GRDECL)
+      "/dataspaces/{dataspaceId}/grids/{uuid}/export",                            // export grid (grdecl|egrid|init)
+      "/dataspaces/{dataspaceId}/grids/connection-set",                           // fault connections + MULTFLT
+      "/dataspaces/{dataspaceId}/grids/blocked-wellbore",                         // blocked wellbore
+      "/dataspaces/{dataspaceId}/reservoir/zones",                                // stratigraphic zonation
+      "/dataspaces/{dataspaceId}/reservoir/regions",                              // SATNUM/PVTNUM/… regions
+      "/dataspaces/{dataspaceId}/reservoir/fluid-model",                          // multi-region fluid organisation
+      "/dataspaces/{dataspaceId}/grids/{gridUuid}/stratigraphic-units",           // bind zones → grid intervals
+      "/dataspaces/{dataspaceId}/grids/{gridUuid}/fluid-phase-units",             // bind fluid model → grid cells
+      "/dataspaces/grid-property-mappings",                                       // keyword registry
+      // ── Operational (health → capabilities → auth → metrics) ──
       "/health/readiness",
       "/health/liveness",
       "/health/info",
-      "/health/converters",
+      "/info",
       "/health/capabilities",
+      "/health/converters",
       "/auth/token",
       "/metrics"
     ];
