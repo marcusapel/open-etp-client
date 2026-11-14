@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/query/growing/metadata
+  url: {{host}}/query/growing
   body: json
   auth: none
 }
@@ -23,7 +23,7 @@ body:json {
 
 docs {
   WITSML growing-object lifecycle (5/7). Probes ETP GrowingObject Protocol 6 via
-  POST /query/growing/metadata for the object captured in W04 - the read side that
+  POST /query/growing (no range) for the object captured in W04 - the read side that
   discovers available part index ranges/uids before fetching a range (W06).
 
   Tolerant by design: for objects stored over REST there may be no growing parts
@@ -40,9 +40,8 @@ tests {
   test("metadata is an array when 200", function () {
     if (res.getStatus() === 200) {
       const body = res.getBody();
-      expect(body, JSON.stringify(body).slice(0, 200)).to.satisfy(function (b) {
-        return Array.isArray(b) || typeof b === "object";
-      });
+      expect(body.metadata, JSON.stringify(body).slice(0, 200)).to.be.an("array");
+      expect(body).to.not.have.property("parts");
     }
   });
 }

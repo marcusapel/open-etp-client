@@ -185,9 +185,9 @@ export default async function app(): Promise<NestExpressApplication> {
       "`SELECT`/`ASK` return the W3C SPARQL JSON results shape; `CONSTRUCT`/`DESCRIBE` return triples (optionally Turtle/JSON-LD). Supports BGP, `FILTER` (comparisons, `regex`/`CONTAINS`/`STRSTARTS`/`STRENDS`/`BOUND`/`isIRI`/`isLiteral`), and fixed-predicate property paths `pred*`/`pred+` (capped at 10 hops). " +
       "Updates, `SERVICE`, `OPTIONAL`, `UNION`, `BIND`, `VALUES`, named graphs and aggregation are rejected with HTTP 400."
     )
-    .addTag("Compute jobs",
-      "Asynchronous array compute: submit a batch of multi-array `where-multi` targeting queries as one job (`POST /compute/jobs/where-multi`), then list (`GET /compute/jobs`), poll (`GET /compute/jobs/{id}`) or cancel (`DELETE /compute/jobs/{id}`) it. " +
-      "The synchronous single-array counterparts live under Resources (`.../arrays/{pathInResource}/stats|reduce|where`, `.../arrays/where-multi`, `.../arrays/arith`); use a job when the batch would exceed the request deadline."
+    .addTag("Compute",
+      "Server-side array compute on the ETP compute lane. One envelope, `POST /dataspaces/{dataspaceId}/arrays/compute`, selects the operation with `op` (`stats`, `reduce`, `where`, `where-multi`, `arith`) and runs it synchronously, or with `async: true` queues it as a job to list (`GET /compute/jobs`), poll (`GET /compute/jobs/{id}`) or cancel (`DELETE /compute/jobs/{id}`). " +
+      "`GET .../arrays/{pathInResource}/stats` and `.../where` under Resources remain as query-string shortcuts for the two most common operations."
     )
     .addTag("Transactions",
       "Start, commit, or rollback a transaction. Required before any write operation. " +
@@ -325,7 +325,6 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/lock": ["post", "delete"],
       "/dataspaces/{dataspaceId}/validate": ["post"],
       "/dataspaces/{dataspaceId}/clone": ["post"],
-      "/dataspaces/{dataspaceId}/copy": ["put"],
       "/dataspaces/{dataspaceId}": ["delete"]
     };
     for (const [p, methods] of Object.entries(dataspaceOps)) {
@@ -346,25 +345,17 @@ export default async function app(): Promise<NestExpressApplication> {
     const sectionByPath: Record<string, string> = {
       // Query — body-driven search, streaming reads, and semantic-web metadata.
       "/query/resources/find": "Query",
-      "/query/objects/find": "Query",
-      "/query/graph/search": "Query",
-      "/query/growing/metadata": "Query",
-      "/query/growing/range": "Query",
-      "/query/channels/metadata": "Query",
-      "/rdf/context": "Query",
-      "/rdf/ontology": "Query",
-      "/rdf/alignment": "Query",
+      "/query/growing": "Query",
+      "/rdf/{artifact}": "Query",
       // Resources — read-side, whole-dataspace/subset EPC+H5 export and the
-      // synchronous array compute routes.
+      // GET array compute shortcuts.
       "/dataspaces/{dataspaceId}/epc": "Resources",
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/reduce": "Resources",
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/stats": "Resources",
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/where": "Resources",
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/where-multi": "Resources",
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/arith": "Resources",
-      // Compute jobs — asynchronous batch compute.
-      "/compute/jobs/where-multi": "Compute jobs",
-      "/compute/jobs": "Compute jobs",
-      "/compute/jobs/{id}": "Compute jobs",
+      // Compute — the array compute envelope and its async jobs.
+      "/dataspaces/{dataspaceId}/arrays/compute": "Compute",
+      "/compute/jobs": "Compute",
+      "/compute/jobs/{id}": "Compute",
       // Well — log-structure alignment is a well-log helper, not its own
       // section.
       "/dataspaces/{dataspaceId}/log-structure/align": "Well",
@@ -394,13 +385,12 @@ export default async function app(): Promise<NestExpressApplication> {
     // deprecated ones sit at the bottom. Every route must be listed here:
     // anything missing falls to the end alphabetically.
     const workflowOrder = [
-      // ── Dataspaces (lifecycle: create → inspect → lock → validate → clone/copy → delete) ──
+      // ── Dataspaces (lifecycle: create → inspect → lock → validate → clone → delete) ──
       "/dataspaces",                                                              // list & create
       "/dataspaces/{dataspaceId}/info",                                           // info
       "/dataspaces/{dataspaceId}/lock",                                           // lock / unlock
       "/dataspaces/{dataspaceId}/validate",                                       // validate content
-      "/dataspaces/{dataspaceId}/clone",                                          // clone (new dataspace)
-      "/dataspaces/{dataspaceId}/copy",                                           // copy content into an existing dataspace
+      "/dataspaces/{dataspaceId}/clone",                                          // clone (new dataspace, or ?intoExisting)
       "/dataspaces/{dataspaceId}",                                                // delete
       // ── Manifest (build → poll the async job) ──
       "/manifests/build",
@@ -415,12 +405,9 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays",       // arrays of an object
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/metadata", // array metadata
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}",          // array content (sub-array)
-      // ── Resources: server-side array compute (common → specialised) ──
+      // ── Resources: GET compute shortcuts (stats, where) ──
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/stats",    // STATS
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/reduce",   // REDUCE
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/where",    // WHERE
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/where-multi",               // WHEREN (multi-array)
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/arith",                     // ARITH
       // ── Resources: export, projections, rarely used / deprecated (section bottom) ──
       "/dataspaces/{dataspaceId}/epc",                                            // export dataspace / uuid subset as EPC+H5
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/rdf",          // single-object RDF projection
@@ -429,22 +416,16 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/graph/all",                                      // deprecated graph variants
       "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets",
       "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources",
-      // ── Query (find → fetch → growing/channel reads → linked-data metadata) ──
-      "/query/resources/find",                                                    // DiscoveryQuery (13)
-      "/query/objects/find",                                                      // find + content
-      "/query/graph/search",                                                      // batch graph search (3)
-      "/query/growing/metadata",                                                  // GrowingObject (6)
-      "/query/growing/range",
-      "/query/channels/metadata",                                                 // ChannelSubscribe (21)
-      "/rdf/context",                                                             // linked-data metadata
-      "/rdf/ontology",
-      "/rdf/alignment",
+      // ── Query (find → growing/channel reads → linked-data metadata) ──
+      "/query/resources/find",                                                    // DiscoveryQuery (13) / Discovery (3): find, content, edges
+      "/query/growing",                                                           // GrowingObject (6) + ChannelSubscribe (21)
+      "/rdf/{artifact}",                                                          // linked-data metadata (context, ontology, alignment)
       // ── Graph queries (GraphQL record retrieval, Cypher traversal, SPARQL/RDF) ──
       "/graphql",
       "/cypher",
       "/sparql",
-      // ── Compute jobs (submit → list → poll/cancel) ──
-      "/compute/jobs/where-multi",
+      // ── Compute (envelope → list → poll/cancel) ──
+      "/dataspaces/{dataspaceId}/arrays/compute",
       "/compute/jobs",
       "/compute/jobs/{id}",
       // ── Transactions ──
@@ -467,17 +448,14 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/wells/markers",          // marker frame enrichment
       "/dataspaces/{dataspaceId}/log-structure/align",    // co-index curves onto one index axis (helper)
       // ── PWLS (resolve → validate → browse → maintain) ──
-      "/pwls/resolve",
+      "/pwls/resolve",                                    // mnemonic or property, ?include=hierarchy
       "/pwls/validate",
-      "/pwls/hierarchy",
       "/pwls/catalog",
       "/pwls/status",
       // ── Seismic (survey geometry → horizons → faults → time/depth → standalone check) ──
       "/dataspaces/{dataspaceId}/seismic/bingrid",
-      "/dataspaces/{dataspaceId}/seismic/horizons/gridded",
-      "/dataspaces/{dataspaceId}/seismic/horizons/control-points",
-      "/dataspaces/{dataspaceId}/seismic/faults/sticks",
-      "/dataspaces/{dataspaceId}/seismic/faults/control-points",
+      "/dataspaces/{dataspaceId}/seismic/horizons",            // ?representation=gridded|control-points
+      "/dataspaces/{dataspaceId}/seismic/faults",              // ?representation=sticks|control-points
       "/dataspaces/{dataspaceId}/seismic/velocity",
       "/dataspaces/{dataspaceId}/seismic/checkshots",
       "/seismic/validate",
@@ -495,12 +473,12 @@ export default async function app(): Promise<NestExpressApplication> {
       // ── Operational (health → capabilities → auth → metrics) ──
       "/health/readiness",
       "/health/liveness",
-      "/health/info",
       "/info",
       "/health/capabilities",
       "/health/converters",
       "/auth/token",
-      "/metrics"
+      "/metrics",
+      "/health/info"                                      // deprecated (M26), use /info
     ];
     const orderIndex = (p: string): number => {
       const i = workflowOrder.indexOf(p);

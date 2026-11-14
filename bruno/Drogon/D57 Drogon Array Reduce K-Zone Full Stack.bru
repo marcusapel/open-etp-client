@@ -4,23 +4,31 @@ meta {
   seq: 57
 }
 
-get {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/{{drogonStatArray}}/reduce?op=count&rangeLo=0.1&rangeHi=0.3&k0=0&k1={{drogonNk}}
-  body: none
+post {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
+  body: json
   auth: none
-}
-
-params:query {
-  op: count
-  rangeLo: 0.1
-  rangeHi: 0.3
-  k0: 0
-  k1: {{drogonNk}}
 }
 
 headers {
   data-partition-id: {{data-partition-id}}
   Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "op": "reduce",
+    "target": {
+      "dataObjectType": "{{drogonPropType}}",
+      "guid": "{{drogonStatGuid}}",
+      "pathInResource": "/RESQML/{{drogonStatGuid}}/values_patch0"
+    },
+    "reducer": "count",
+    "rangeLo": 0.1,
+    "rangeHi": 0.3,
+    "k0": 0,
+    "k1": {{drogonNk}}
+  }
 }
 
 docs {

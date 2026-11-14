@@ -1,11 +1,11 @@
 meta {
-  name: PWLS Hierarchy Missing Query 400
+  name: PWLS Resolve Missing Query 400
   type: http
   seq: 6
 }
 
 get {
-  url: {{host}}/pwls/hierarchy
+  url: {{host}}/pwls/resolve?include=hierarchy
   body: none
   auth: none
 }
@@ -16,7 +16,7 @@ headers {
 }
 
 docs {
-  Route coverage: GET /pwls/hierarchy without `mnemonic` or `property` is a
+  Route coverage: GET /pwls/resolve without `mnemonic` or `property` is a
   400 Bad Request (one of the two selectors is required).
 }
 

@@ -123,6 +123,36 @@ interface WriteSummary {
  * @export
  * @class SeismicAPI
  */
+
+/**
+ * Resolve the `representation` switch of the paired seismic routes: explicit
+ * query value wins, otherwise the first marker field present in the body.
+ */
+function pickRepresentation<T extends string>(
+    explicit: string | undefined,
+    allowed: readonly T[],
+    body: unknown,
+    markers: Record<string, T>
+): T {
+    if (explicit !== undefined) {
+        if (!(allowed as readonly string[]).includes(explicit)) {
+            throw new BadRequestException({
+                description: `representation must be one of ${allowed.join(", ")}`
+            });
+        }
+        return explicit as T;
+    }
+    const b = (body ?? {}) as Record<string, unknown>;
+    for (const [field, kind] of Object.entries(markers)) {
+        if (b[field] !== undefined) {
+            return kind;
+        }
+    }
+    throw new BadRequestException({
+        description: `Cannot infer representation from the body; pass ?representation=${allowed.join("|")} or include one of ${Object.keys(markers).join(", ")}`
+    });
+}
+
 @ApiBearerAuth("HTTPBearer")
 @UseGuards(HasBearerGuard("jwt"))
 @ApiHeader({
@@ -294,166 +324,150 @@ export default class SeismicAPI {
     }
 
     /**
-     * Create/replace a gridded horizon (regular Grid2dRepresentation: lattice XY
-     * + Z array).
+     * Create/replace a horizon, either as a regular gridded surface
+     * (Grid2dRepresentation: lattice XY + Z array) or as the scattered picks it
+     * is interpreted from (PointSetRepresentation, flat XYZ). Both are tied to a
+     * HorizonInterpretation + GeneticBoundaryFeature which are created in the
+     * same call when `interpretationUuid` is omitted (an `interpretationSrn`
+     * mints a deterministic, masterdata-linked UUID).
      */
-    @Put("horizons/gridded")
+    @Put("horizons")
     @ApiQuery(transactionIdQueryParam)
+    @ApiQuery({
+        name: "representation",
+        required: false,
+        enum: ["gridded", "control-points"],
+        description:
+            "Which RESQML carrier to build. Inferred from the body when omitted: `zValues` means gridded, `points` means control-points."
+    })
     @ApiBody({
         description:
-            "Regular Grid2dRepresentation spec (lattice XY origin/spacing + a row-major Z " +
-            "array of length ni*nj). Creates the GeneticBoundaryFeature + HorizonInterpretation " +
-            "when `interpretationUuid` is omitted, so the horizon is FIRP-complete.",
+            "Either a regular Grid2dRepresentation spec (lattice XY origin/spacing + a row-major Z " +
+            "array of length ni*nj) or picked control points (flat XYZ). Creates the GeneticBoundaryFeature + " +
+            "HorizonInterpretation when `interpretationUuid` is omitted, so the horizon is FIRP-complete.",
         schema: {
-            type: "object",
-            required: ["title", "hdfUuid", "crsUuid", "ni", "nj", "origin", "iSpacing", "jSpacing", "zValues"],
-            properties: {
-                title: { type: "string", description: "Citation title." },
-                uuid: { type: "string", description: "Grid2dRepresentation Uuid (generated when omitted)." },
-                version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
-                hdfUuid: { type: "string", description: "HDF proxy the Z array hangs off." },
-                crsUuid: { type: "string", description: "CRS the lattice is expressed in." },
-                crsType: { type: "string", description: "CRS object type (default obj_LocalDepth3dCrs)." },
-                domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain of the horizon (default time)." },
-                interpretationUuid: { type: "string", description: "Existing HorizonInterpretation this grid represents (else feature + interpretation are created)." },
-                interpretationType: { type: "string" },
-                interpretationTitle: { type: "string", description: "Title for the auto-created HorizonInterpretation." },
-                interpretationSrn: { type: "string", description: "OSDU SRN of the interpretation. When no interpretationUuid is given, a deterministic UUID is derived from it and the feature + interpretation are created (idempotent, masterdata-linked)." },
-                featureUuid: { type: "string", description: "Existing boundary feature (only used when interpretationUuid is set)." },
-                featureTitle: { type: "string", description: "Title for the auto-created GeneticBoundaryFeature." },
-                featureSrn: { type: "string", description: "OSDU SRN of the boundary feature (deterministic UUID source)." },
-                ni: { type: "integer", description: "Number of nodes along the fastest axis (I)." },
-                nj: { type: "integer", description: "Number of nodes along the slowest axis (J)." },
-                origin: {
-                    type: "object",
-                    required: ["x", "y"],
-                    properties: {
-                        x: { type: "number" },
-                        y: { type: "number" },
-                        z: { type: "number", description: "Defaults to 0." }
-                    }
-                },
-                iSpacing: { type: "number", description: "Node spacing along I (fastest)." },
-                jSpacing: { type: "number", description: "Node spacing along J (slowest)." },
-                zValues: { type: "array", items: { type: "number" }, description: "Z values, length ni*nj, row-major (J outer, I inner)." },
-                originator: { type: "string" }
-            },
-            example: {
-                title: "Top Volantis (gridded)",
-                uuid: "9a7c1e50-3b2d-4f68-8e14-6d0a5c9b2f31",
-                hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
-                crsUuid: "0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90",
-                version: "2.0.1",
-                domain: "depth",
-                interpretationTitle: "Top Volantis",
-                featureTitle: "Top Volantis boundary",
-                ni: 3,
-                nj: 3,
-                origin: { x: 456000, y: 5930000, z: 0 },
-                iSpacing: 50,
-                jSpacing: 50,
-                zValues: [1575, 1578, 1582, 1580, 1584, 1589, 1586, 1591, 1597]
-            }
+            oneOf: [
+                { title: "gridded", ...{
+                            type: "object",
+                            required: ["title", "hdfUuid", "crsUuid", "ni", "nj", "origin", "iSpacing", "jSpacing", "zValues"],
+                            properties: {
+                                title: { type: "string", description: "Citation title." },
+                                uuid: { type: "string", description: "Grid2dRepresentation Uuid (generated when omitted)." },
+                                version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
+                                hdfUuid: { type: "string", description: "HDF proxy the Z array hangs off." },
+                                crsUuid: { type: "string", description: "CRS the lattice is expressed in." },
+                                crsType: { type: "string", description: "CRS object type (default obj_LocalDepth3dCrs)." },
+                                domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain of the horizon (default time)." },
+                                interpretationUuid: { type: "string", description: "Existing HorizonInterpretation this grid represents (else feature + interpretation are created)." },
+                                interpretationType: { type: "string" },
+                                interpretationTitle: { type: "string", description: "Title for the auto-created HorizonInterpretation." },
+                                interpretationSrn: { type: "string", description: "OSDU SRN of the interpretation. When no interpretationUuid is given, a deterministic UUID is derived from it and the feature + interpretation are created (idempotent, masterdata-linked)." },
+                                featureUuid: { type: "string", description: "Existing boundary feature (only used when interpretationUuid is set)." },
+                                featureTitle: { type: "string", description: "Title for the auto-created GeneticBoundaryFeature." },
+                                featureSrn: { type: "string", description: "OSDU SRN of the boundary feature (deterministic UUID source)." },
+                                ni: { type: "integer", description: "Number of nodes along the fastest axis (I)." },
+                                nj: { type: "integer", description: "Number of nodes along the slowest axis (J)." },
+                                origin: {
+                                    type: "object",
+                                    required: ["x", "y"],
+                                    properties: {
+                                        x: { type: "number" },
+                                        y: { type: "number" },
+                                        z: { type: "number", description: "Defaults to 0." }
+                                    }
+                                },
+                                iSpacing: { type: "number", description: "Node spacing along I (fastest)." },
+                                jSpacing: { type: "number", description: "Node spacing along J (slowest)." },
+                                zValues: { type: "array", items: { type: "number" }, description: "Z values, length ni*nj, row-major (J outer, I inner)." },
+                                originator: { type: "string" }
+                            },
+                            example: {
+                                title: "Top Volantis (gridded)",
+                                uuid: "9a7c1e50-3b2d-4f68-8e14-6d0a5c9b2f31",
+                                hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
+                                crsUuid: "0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90",
+                                version: "2.0.1",
+                                domain: "depth",
+                                interpretationTitle: "Top Volantis",
+                                featureTitle: "Top Volantis boundary",
+                                ni: 3,
+                                nj: 3,
+                                origin: { x: 456000, y: 5930000, z: 0 },
+                                iSpacing: 50,
+                                jSpacing: 50,
+                                zValues: [1575, 1578, 1582, 1580, 1584, 1589, 1586, 1591, 1597]
+                            }
+                        } },
+                { title: "control-points", ...{
+                            type: "object",
+                            required: ["title", "hdfUuid", "crsUuid", "points"],
+                            properties: {
+                                title: { type: "string", description: "Citation title." },
+                                uuid: { type: "string", description: "PointSetRepresentation Uuid (generated when omitted)." },
+                                version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
+                                hdfUuid: { type: "string", description: "HDF proxy the XYZ control-point array hangs off." },
+                                crsUuid: { type: "string", description: "CRS the points are expressed in." },
+                                crsType: { type: "string" },
+                                domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain of the horizon (default time)." },
+                                originator: { type: "string" },
+                                points: { type: "array", items: { type: "number" }, description: "Flat XYZ triples: [x0,y0,z0, x1,y1,z1, ...]." },
+                                interpretationUuid: { type: "string", description: "Existing HorizonInterpretation to attach to (else one is created)." },
+                                interpretationSrn: { type: "string", description: "OSDU SRN of the interpretation. When no interpretationUuid is given, a deterministic UUID is derived from it and the feature + interpretation are created (idempotent, masterdata-linked)." },
+                                featureUuid: { type: "string", description: "Existing boundary feature (only used when interpretationUuid is set)." },
+                                featureSrn: { type: "string", description: "OSDU SRN of the boundary feature (deterministic UUID source)." },
+                                interpretationTitle: { type: "string" },
+                                featureTitle: { type: "string" }
+                            },
+                            example: {
+                                title: "Top Volantis picks",
+                                hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
+                                crsUuid: "0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90",
+                                version: "2.0.1",
+                                domain: "depth",
+                                interpretationUuid: "1b2c3d4e-5f60-4a71-8b92-a3c4d5e6f708",
+                                points: [456010, 5930010, 1575, 456060, 5930010, 1580, 456010, 5930060, 1584],
+                                originator: "RDDMS Seismic API"
+                            }
+                        } }
+            ]
         }
     })
     @ApiOperation({
-        summary: "Put a gridded horizon",
+        summary: "Put a horizon (gridded surface or control points)",
         description:
-            "Build and write a horizon as a regular RESQML Grid2dRepresentation " +
-            "(lattice XY origin/spacing + a row-major Z array of length ni*nj) tied to a " +
-            "HorizonInterpretation + GeneticBoundaryFeature. Creates the feature + " +
-            "interpretation when `interpretationUuid` is not supplied. Returns the grid, " +
-            "interpretation and (when created) feature UUIDs.",
+            "Build and write a horizon tied to a HorizonInterpretation + GeneticBoundaryFeature. " +
+            "`representation=gridded` writes a regular RESQML Grid2dRepresentation (lattice XY " +
+            "origin/spacing + a row-major Z array of length ni*nj); `representation=control-points` " +
+            "writes a PointSetRepresentation of the picks (flat XYZ). Creates the feature + " +
+            "interpretation when `interpretationUuid` is not supplied. Returns the representation " +
+            "(`gridUuid` or `pointSetUuid`), interpretation and (when created) feature UUIDs.",
         servers: swaggerServers
     })
-    public async putGriddedHorizon(
-        @Body() spec: GriddedHorizonSpec,
+    public async putHorizon(
+        @Body() spec: GriddedHorizonSpec | HorizonControlPointsSpec,
         @Param() params: FindInDataSpaceParams,
+        @Query("representation") representation?: string,
         @Query("transactionId") transactionId?: string,
         @Req() request?: express.Request
     ): Promise<Record<string, unknown>> {
-        const built = buildGriddedHorizon(spec);
-        const written = await this.execute(
-            request,
-            params.dataspaceId,
-            transactionId,
-            built.parts
+        const kind = pickRepresentation(
+            representation,
+            ["gridded", "control-points"],
+            spec,
+            { zValues: "gridded", points: "control-points" }
         );
-        return {
-            gridUuid: built.gridUuid,
-            interpretationUuid: built.interpretationUuid,
-            ...(built.featureUuid ? { featureUuid: built.featureUuid } : {}),
-            ...written
-        };
-    }
-
-    /**
-     * Create/replace horizon control points (a picked PointSetRepresentation
-     * tied to a HorizonInterpretation + GeneticBoundaryFeature).
-     *
-     * Companion to `horizons/gridded`: where the gridded route ingests a regular
-     * surface, this ingests the *scattered picks* a horizon is interpreted from
-     * (flat XYZ list). When `interpretationUuid` is omitted the boundary feature
-     * and horizon interpretation are created in the same call.
-     */
-    @Put("horizons/control-points")
-    @ApiQuery(transactionIdQueryParam)
-    @ApiBody({
-        description: "Picked horizon control points (flat XYZ). Creates the feature + interpretation when `interpretationUuid` is omitted.",
-        schema: {
-            type: "object",
-            required: ["title", "hdfUuid", "crsUuid", "points"],
-            properties: {
-                title: { type: "string", description: "Citation title." },
-                uuid: { type: "string", description: "PointSetRepresentation Uuid (generated when omitted)." },
-                version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
-                hdfUuid: { type: "string", description: "HDF proxy the XYZ control-point array hangs off." },
-                crsUuid: { type: "string", description: "CRS the points are expressed in." },
-                crsType: { type: "string" },
-                domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain of the horizon (default time)." },
-                originator: { type: "string" },
-                points: { type: "array", items: { type: "number" }, description: "Flat XYZ triples: [x0,y0,z0, x1,y1,z1, ...]." },
-                interpretationUuid: { type: "string", description: "Existing HorizonInterpretation to attach to (else one is created)." },
-                interpretationSrn: { type: "string", description: "OSDU SRN of the interpretation. When no interpretationUuid is given, a deterministic UUID is derived from it and the feature + interpretation are created (idempotent, masterdata-linked)." },
-                featureUuid: { type: "string", description: "Existing boundary feature (only used when interpretationUuid is set)." },
-                featureSrn: { type: "string", description: "OSDU SRN of the boundary feature (deterministic UUID source)." },
-                interpretationTitle: { type: "string" },
-                featureTitle: { type: "string" }
-            },
-            example: {
-                title: "Top Volantis picks",
-                hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
-                crsUuid: "0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90",
-                version: "2.0.1",
-                domain: "depth",
-                interpretationUuid: "1b2c3d4e-5f60-4a71-8b92-a3c4d5e6f708",
-                points: [456010, 5930010, 1575, 456060, 5930010, 1580, 456010, 5930060, 1584],
-                originator: "RDDMS Seismic API"
-            }
+        if (kind === "gridded") {
+            const built = buildGriddedHorizon(spec as GriddedHorizonSpec);
+            const written = await this.execute(request, params.dataspaceId, transactionId, built.parts);
+            return {
+                gridUuid: built.gridUuid,
+                interpretationUuid: built.interpretationUuid,
+                ...(built.featureUuid ? { featureUuid: built.featureUuid } : {}),
+                ...written
+            };
         }
-    })
-    @ApiOperation({
-        summary: "Put horizon control points",
-        description:
-            "Build and write a RESQML PointSetRepresentation of horizon control points " +
-            "(flat XYZ) tied to a HorizonInterpretation + GeneticBoundaryFeature. Creates " +
-            "the feature + interpretation when `interpretationUuid` is not supplied. " +
-            "Returns the point-set, interpretation and (when created) feature UUIDs.",
-        servers: swaggerServers
-    })
-    public async putHorizonControlPoints(
-        @Body() spec: HorizonControlPointsSpec,
-        @Param() params: FindInDataSpaceParams,
-        @Query("transactionId") transactionId?: string,
-        @Req() request?: express.Request
-    ): Promise<Record<string, unknown>> {
-        const built = buildHorizonControlPoints(spec);
-        const written = await this.execute(
-            request,
-            params.dataspaceId,
-            transactionId,
-            built.parts
-        );
+        const built = buildHorizonControlPoints(spec as HorizonControlPointsSpec);
+        const written = await this.execute(request, params.dataspaceId, transactionId, built.parts);
         return {
             pointSetUuid: built.pointSetUuid,
             interpretationUuid: built.interpretationUuid,
@@ -463,175 +477,144 @@ export default class SeismicAPI {
     }
 
     /**
-     * Create/replace fault sticks (a PolylineSetRepresentation tied to a
-     * TectonicBoundaryFeature + FaultInterpretation).
-     *
-     * The standard structural carrier: one polyline per fault stick (or closed
-     * polygon). Shares the masterdata identity resolver with horizons, so an
-     * `interpretationSrn` mints a deterministic UUID and creates the feature +
-     * interpretation idempotently. Fault seal (SealState / transmissibility /
-     * mechanism, 2.0.2+) can be stamped onto the auto-created interpretation.
+     * Create/replace a fault, either as fault sticks (PolylineSetRepresentation,
+     * one polyline per stick or closed polygon) or as the scattered picks
+     * (PointSetRepresentation, flat XYZ). Both are tied to a FaultInterpretation
+     * + TectonicBoundaryFeature created in the same call when
+     * `interpretationUuid` is omitted; an `interpretationSrn` mints a
+     * deterministic UUID. Fault seal (SealState / transmissibility / mechanism,
+     * 2.0.2+) can be stamped onto the auto-created interpretation.
      */
-    @Put("faults/sticks")
+    @Put("faults")
     @ApiQuery(transactionIdQueryParam)
+    @ApiQuery({
+        name: "representation",
+        required: false,
+        enum: ["sticks", "control-points"],
+        description:
+            "Which RESQML carrier to build. Inferred from the body when omitted: `sticks` means sticks, `points` means control-points."
+    })
     @ApiBody({
         description:
-            "Fault-stick PolylineSet (one flat-XYZ polyline per stick, optionally closed " +
-            "polygons). Creates the TectonicBoundaryFeature + FaultInterpretation when " +
-            "`interpretationUuid` is omitted; `interpretationSrn` yields a deterministic UUID.",
+            "Either a fault-stick PolylineSet (one flat-XYZ polyline per stick, optionally closed " +
+            "polygons) or picked fault control points (flat XYZ). Creates the TectonicBoundaryFeature + " +
+            "FaultInterpretation when `interpretationUuid` is omitted; `interpretationSrn` yields a deterministic UUID.",
         schema: {
-            type: "object",
-            required: ["title", "hdfUuid", "crsUuid", "sticks"],
-            properties: {
-                title: { type: "string", description: "Citation title." },
-                uuid: { type: "string", description: "PolylineSetRepresentation Uuid (generated when omitted)." },
-                version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
-                hdfUuid: { type: "string", description: "HDF proxy the stick point + node-count arrays hang off." },
-                crsUuid: { type: "string", description: "CRS the sticks are expressed in." },
-                crsType: { type: "string" },
-                domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain of the fault (default depth)." },
-                originator: { type: "string" },
-                sticks: {
-                    type: "array",
-                    items: { type: "array", items: { type: "number" } },
-                    description: "One entry per fault stick: flat XYZ triples [x0,y0,z0, x1,y1,z1, ...]."
-                },
-                closed: { type: "boolean", description: "Emit closed polygons instead of open sticks (default false)." },
-                interpretationUuid: { type: "string", description: "Existing FaultInterpretation to attach to (else one is created)." },
-                interpretationSrn: { type: "string", description: "OSDU SRN of the interpretation. When no interpretationUuid is given, a deterministic UUID is derived from it and the feature + interpretation are created (idempotent, masterdata-linked)." },
-                featureUuid: { type: "string", description: "Existing tectonic boundary feature (only used when interpretationUuid is set)." },
-                featureSrn: { type: "string", description: "OSDU SRN of the tectonic boundary feature (deterministic UUID source)." },
-                interpretationTitle: { type: "string" },
-                featureTitle: { type: "string" },
-                sealState: { type: "string", enum: ["sealed", "leaking", "partially_sealed", "open", "unknown"], description: "Fault seal state (2.0.2+)." },
-                transmissibilityMultiplier: { type: "number", description: "Cross-fault transmissibility multiplier [0,1] (2.0.2+)." },
-                sealMechanism: { type: "string", description: "Seal mechanism qualifier (2.0.2+)." }
-            },
-            example: {
-                title: "F1 fault sticks",
-                hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
-                crsUuid: "0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90",
-                version: "2.0.1",
-                domain: "depth",
-                interpretationTitle: "F1",
-                featureTitle: "F1 fault",
-                sealState: "partially_sealed",
-                transmissibilityMultiplier: 0.15,
-                sticks: [
-                    [456100, 5930000, 1560, 456120, 5930000, 1600, 456140, 5930000, 1645],
-                    [456100, 5930100, 1558, 456120, 5930100, 1598, 456140, 5930100, 1643]
-                ],
-                originator: "RDDMS Seismic API"
-            }
+            oneOf: [
+                { title: "sticks", ...{
+                            type: "object",
+                            required: ["title", "hdfUuid", "crsUuid", "sticks"],
+                            properties: {
+                                title: { type: "string", description: "Citation title." },
+                                uuid: { type: "string", description: "PolylineSetRepresentation Uuid (generated when omitted)." },
+                                version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
+                                hdfUuid: { type: "string", description: "HDF proxy the stick point + node-count arrays hang off." },
+                                crsUuid: { type: "string", description: "CRS the sticks are expressed in." },
+                                crsType: { type: "string" },
+                                domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain of the fault (default depth)." },
+                                originator: { type: "string" },
+                                sticks: {
+                                    type: "array",
+                                    items: { type: "array", items: { type: "number" } },
+                                    description: "One entry per fault stick: flat XYZ triples [x0,y0,z0, x1,y1,z1, ...]."
+                                },
+                                closed: { type: "boolean", description: "Emit closed polygons instead of open sticks (default false)." },
+                                interpretationUuid: { type: "string", description: "Existing FaultInterpretation to attach to (else one is created)." },
+                                interpretationSrn: { type: "string", description: "OSDU SRN of the interpretation. When no interpretationUuid is given, a deterministic UUID is derived from it and the feature + interpretation are created (idempotent, masterdata-linked)." },
+                                featureUuid: { type: "string", description: "Existing tectonic boundary feature (only used when interpretationUuid is set)." },
+                                featureSrn: { type: "string", description: "OSDU SRN of the tectonic boundary feature (deterministic UUID source)." },
+                                interpretationTitle: { type: "string" },
+                                featureTitle: { type: "string" },
+                                sealState: { type: "string", enum: ["sealed", "leaking", "partially_sealed", "open", "unknown"], description: "Fault seal state (2.0.2+)." },
+                                transmissibilityMultiplier: { type: "number", description: "Cross-fault transmissibility multiplier [0,1] (2.0.2+)." },
+                                sealMechanism: { type: "string", description: "Seal mechanism qualifier (2.0.2+)." }
+                            },
+                            example: {
+                                title: "F1 fault sticks",
+                                hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
+                                crsUuid: "0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90",
+                                version: "2.0.1",
+                                domain: "depth",
+                                interpretationTitle: "F1",
+                                featureTitle: "F1 fault",
+                                sealState: "partially_sealed",
+                                transmissibilityMultiplier: 0.15,
+                                sticks: [
+                                    [456100, 5930000, 1560, 456120, 5930000, 1600, 456140, 5930000, 1645],
+                                    [456100, 5930100, 1558, 456120, 5930100, 1598, 456140, 5930100, 1643]
+                                ],
+                                originator: "RDDMS Seismic API"
+                            }
+                        } },
+                { title: "control-points", ...{
+                            type: "object",
+                            required: ["title", "hdfUuid", "crsUuid", "points"],
+                            properties: {
+                                title: { type: "string", description: "Citation title." },
+                                uuid: { type: "string", description: "PointSetRepresentation Uuid (generated when omitted)." },
+                                version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
+                                hdfUuid: { type: "string", description: "HDF proxy the XYZ control-point array hangs off." },
+                                crsUuid: { type: "string", description: "CRS the points are expressed in." },
+                                crsType: { type: "string" },
+                                domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain of the fault (default depth)." },
+                                originator: { type: "string" },
+                                points: { type: "array", items: { type: "number" }, description: "Flat XYZ triples: [x0,y0,z0, x1,y1,z1, ...]." },
+                                interpretationUuid: { type: "string", description: "Existing FaultInterpretation to attach to (else one is created)." },
+                                interpretationSrn: { type: "string", description: "OSDU SRN of the interpretation. When no interpretationUuid is given, a deterministic UUID is derived from it and the feature + interpretation are created (idempotent, masterdata-linked)." },
+                                featureUuid: { type: "string", description: "Existing tectonic boundary feature (only used when interpretationUuid is set)." },
+                                featureSrn: { type: "string", description: "OSDU SRN of the tectonic boundary feature (deterministic UUID source)." },
+                                interpretationTitle: { type: "string" },
+                                featureTitle: { type: "string" },
+                                sealState: { type: "string", enum: ["sealed", "leaking", "partially_sealed", "open", "unknown"], description: "Fault seal state (2.0.2+)." },
+                                transmissibilityMultiplier: { type: "number", description: "Cross-fault transmissibility multiplier [0,1] (2.0.2+)." },
+                                sealMechanism: { type: "string", description: "Seal mechanism qualifier (2.0.2+)." }
+                            },
+                            example: {
+                                title: "F1 fault picks",
+                                hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
+                                crsUuid: "0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90",
+                                version: "2.0.1",
+                                domain: "depth",
+                                interpretationSrn: "osdu:work-product-component--FaultInterpretation:F1",
+                                featureTitle: "F1 fault",
+                                sealState: "sealed",
+                                points: [456100, 5930000, 1560, 456120, 5930050, 1580, 456140, 5930100, 1600],
+                                originator: "RDDMS Seismic API"
+                            }
+                        } }
+            ]
         }
     })
     @ApiOperation({
-        summary: "Put fault sticks",
+        summary: "Put a fault (sticks or control points)",
         description:
-            "Build and write a RESQML PolylineSetRepresentation of fault sticks (or closed " +
-            "polygons) tied to a FaultInterpretation + TectonicBoundaryFeature. Creates the " +
-            "feature + interpretation when `interpretationUuid` is not supplied (an " +
-            "`interpretationSrn` yields a deterministic, masterdata-linked UUID), stamping " +
-            "seal metadata when given. Returns the representation, interpretation and (when " +
-            "created) feature UUIDs.",
+            "Build and write a fault tied to a FaultInterpretation + TectonicBoundaryFeature. " +
+            "`representation=sticks` writes a RESQML PolylineSetRepresentation of fault sticks (or " +
+            "closed polygons); `representation=control-points` writes a PointSetRepresentation of the " +
+            "picks (flat XYZ). Creates the feature + interpretation when `interpretationUuid` is not " +
+            "supplied (an `interpretationSrn` yields a deterministic, masterdata-linked UUID), stamping " +
+            "seal metadata when given. Returns the representation, interpretation and (when created) " +
+            "feature UUIDs.",
         servers: swaggerServers
     })
-    public async putFaultSticks(
-        @Body() spec: FaultSticksSpec,
+    public async putFault(
+        @Body() spec: FaultSticksSpec | FaultControlPointsSpec,
         @Param() params: FindInDataSpaceParams,
+        @Query("representation") representation?: string,
         @Query("transactionId") transactionId?: string,
         @Req() request?: express.Request
     ): Promise<Record<string, unknown>> {
-        const built = buildFaultSticks(spec);
-        const written = await this.execute(
-            request,
-            params.dataspaceId,
-            transactionId,
-            built.parts
+        const kind = pickRepresentation(
+            representation,
+            ["sticks", "control-points"],
+            spec,
+            { sticks: "sticks", points: "control-points" }
         );
-        return {
-            representationUuid: built.representationUuid,
-            interpretationUuid: built.interpretationUuid,
-            ...(built.featureUuid ? { featureUuid: built.featureUuid } : {}),
-            ...written
-        };
-    }
-
-    /**
-     * Create/replace fault control points (a picked PointSetRepresentation tied
-     * to a TectonicBoundaryFeature + FaultInterpretation).
-     *
-     * Companion to `faults/sticks`: ingests the scattered fault picks (flat XYZ)
-     * rather than organised sticks. Same masterdata identity + seal handling.
-     */
-    @Put("faults/control-points")
-    @ApiQuery(transactionIdQueryParam)
-    @ApiBody({
-        description:
-            "Picked fault control points (flat XYZ). Creates the TectonicBoundaryFeature + " +
-            "FaultInterpretation when `interpretationUuid` is omitted; `interpretationSrn` " +
-            "yields a deterministic UUID.",
-        schema: {
-            type: "object",
-            required: ["title", "hdfUuid", "crsUuid", "points"],
-            properties: {
-                title: { type: "string", description: "Citation title." },
-                uuid: { type: "string", description: "PointSetRepresentation Uuid (generated when omitted)." },
-                version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
-                hdfUuid: { type: "string", description: "HDF proxy the XYZ control-point array hangs off." },
-                crsUuid: { type: "string", description: "CRS the points are expressed in." },
-                crsType: { type: "string" },
-                domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain of the fault (default depth)." },
-                originator: { type: "string" },
-                points: { type: "array", items: { type: "number" }, description: "Flat XYZ triples: [x0,y0,z0, x1,y1,z1, ...]." },
-                interpretationUuid: { type: "string", description: "Existing FaultInterpretation to attach to (else one is created)." },
-                interpretationSrn: { type: "string", description: "OSDU SRN of the interpretation. When no interpretationUuid is given, a deterministic UUID is derived from it and the feature + interpretation are created (idempotent, masterdata-linked)." },
-                featureUuid: { type: "string", description: "Existing tectonic boundary feature (only used when interpretationUuid is set)." },
-                featureSrn: { type: "string", description: "OSDU SRN of the tectonic boundary feature (deterministic UUID source)." },
-                interpretationTitle: { type: "string" },
-                featureTitle: { type: "string" },
-                sealState: { type: "string", enum: ["sealed", "leaking", "partially_sealed", "open", "unknown"], description: "Fault seal state (2.0.2+)." },
-                transmissibilityMultiplier: { type: "number", description: "Cross-fault transmissibility multiplier [0,1] (2.0.2+)." },
-                sealMechanism: { type: "string", description: "Seal mechanism qualifier (2.0.2+)." }
-            },
-            example: {
-                title: "F1 fault picks",
-                hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
-                crsUuid: "0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90",
-                version: "2.0.1",
-                domain: "depth",
-                interpretationSrn: "osdu:work-product-component--FaultInterpretation:F1",
-                featureTitle: "F1 fault",
-                sealState: "sealed",
-                points: [456100, 5930000, 1560, 456120, 5930050, 1580, 456140, 5930100, 1600],
-                originator: "RDDMS Seismic API"
-            }
-        }
-    })
-    @ApiOperation({
-        summary: "Put fault control points",
-        description:
-            "Build and write a RESQML PointSetRepresentation of fault control points (flat " +
-            "XYZ) tied to a FaultInterpretation + TectonicBoundaryFeature. Creates the " +
-            "feature + interpretation when `interpretationUuid` is not supplied (an " +
-            "`interpretationSrn` yields a deterministic, masterdata-linked UUID), stamping " +
-            "seal metadata when given. Returns the representation, interpretation and (when " +
-            "created) feature UUIDs.",
-        servers: swaggerServers
-    })
-    public async putFaultControlPoints(
-        @Body() spec: FaultControlPointsSpec,
-        @Param() params: FindInDataSpaceParams,
-        @Query("transactionId") transactionId?: string,
-        @Req() request?: express.Request
-    ): Promise<Record<string, unknown>> {
-        const built = buildFaultControlPoints(spec);
-        const written = await this.execute(
-            request,
-            params.dataspaceId,
-            transactionId,
-            built.parts
-        );
+        const built =
+            kind === "sticks"
+                ? buildFaultSticks(spec as FaultSticksSpec)
+                : buildFaultControlPoints(spec as FaultControlPointsSpec);
+        const written = await this.execute(request, params.dataspaceId, transactionId, built.parts);
         return {
             representationUuid: built.representationUuid,
             interpretationUuid: built.interpretationUuid,

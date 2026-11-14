@@ -402,12 +402,11 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/health/info",
+              "raw": "{{RDDMS_URL}}/info",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
-                "health",
                 "info"
               ]
             }
@@ -2722,7 +2721,7 @@
     },
     {
       "name": "3d. Seismic Routes",
-      "description": "Reverse OSDU\u2192RESQML seismic-interpretation write routes over the shared object-graph builders. Ordered as a survey-to-interpretation workflow: bin grid (survey lattice) \u2192 velocity \u2192 checkshots \u2192 gridded horizon \u2192 horizon control points. Realistic Drogon-style bodies with FIRP references (Feature\u2192Interpretation\u2192Representation): bin grid + gridded horizon auto-create their feature+interpretation; velocity/checkshot/control-points reference the shared Top Volantis interpretation, trajectory and wellbore interpretation. Permissive status assertions: exercises route dispatch + request validation without requiring the referenced objects to be seeded first.",
+      "description": "Reverse OSDU→RESQML seismic-interpretation write routes over the shared object-graph builders. Ordered as a survey-to-interpretation workflow: bin grid (survey lattice) → velocity → checkshots → gridded horizon → horizon control points. Realistic Drogon-style bodies with FIRP references (Feature→Interpretation→Representation): bin grid + gridded horizon auto-create their feature+interpretation; velocity/checkshot/control-points reference the shared Top Volantis interpretation, trajectory and wellbore interpretation. Permissive status assertions: exercises route dispatch + request validation without requiring the referenced objects to be seeded first.",
       "item": [
         {
           "name": "SE1 Put Seismic Bin Grid (from P6/98)",
@@ -2938,7 +2937,7 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/seismic/horizons/gridded?transactionId={{seed_txn_id}}",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/seismic/horizons?representation=gridded&transactionId={{seed_txn_id}}",
               "host": [
                 "{{RDDMS_URL}}"
               ],
@@ -2946,10 +2945,13 @@
                 "dataspaces",
                 "{{test_ds_encoded}}",
                 "seismic",
-                "horizons",
-                "gridded"
+                "horizons"
               ],
               "query": [
+                {
+                  "key": "representation",
+                  "value": "gridded"
+                },
                 {
                   "key": "transactionId",
                   "value": "{{seed_txn_id}}"
@@ -3003,7 +3005,7 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/seismic/horizons/control-points?transactionId={{seed_txn_id}}",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/seismic/horizons?representation=control-points&transactionId={{seed_txn_id}}",
               "host": [
                 "{{RDDMS_URL}}"
               ],
@@ -3011,10 +3013,13 @@
                 "dataspaces",
                 "{{test_ds_encoded}}",
                 "seismic",
-                "horizons",
-                "control-points"
+                "horizons"
               ],
               "query": [
+                {
+                  "key": "representation",
+                  "value": "control-points"
+                },
                 {
                   "key": "transactionId",
                   "value": "{{seed_txn_id}}"
@@ -3068,7 +3073,7 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/seismic/faults/sticks?transactionId={{seed_txn_id}}",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/seismic/faults?representation=sticks&transactionId={{seed_txn_id}}",
               "host": [
                 "{{RDDMS_URL}}"
               ],
@@ -3076,10 +3081,13 @@
                 "dataspaces",
                 "{{test_ds_encoded}}",
                 "seismic",
-                "faults",
-                "sticks"
+                "faults"
               ],
               "query": [
+                {
+                  "key": "representation",
+                  "value": "sticks"
+                },
                 {
                   "key": "transactionId",
                   "value": "{{seed_txn_id}}"
@@ -3133,7 +3141,7 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/seismic/faults/control-points?transactionId={{seed_txn_id}}",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/seismic/faults?representation=control-points&transactionId={{seed_txn_id}}",
               "host": [
                 "{{RDDMS_URL}}"
               ],
@@ -3141,10 +3149,13 @@
                 "dataspaces",
                 "{{test_ds_encoded}}",
                 "seismic",
-                "faults",
-                "control-points"
+                "faults"
               ],
               "query": [
+                {
+                  "key": "representation",
+                  "value": "control-points"
+                },
                 {
                   "key": "transactionId",
                   "value": "{{seed_txn_id}}"
@@ -3182,7 +3193,7 @@
       "name": "4. Query APIs",
       "item": [
         {
-          "name": "Q1 Find Objects",
+          "name": "Q1 Find Resources With Content",
           "request": {
             "method": "POST",
             "header": [
@@ -3203,13 +3214,13 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/query/objects/find",
+              "raw": "{{RDDMS_URL}}/query/resources/find",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "query",
-                "objects",
+                "resources",
                 "find"
               ]
             },
@@ -3234,7 +3245,8 @@
                   "pm.request.body.raw = JSON.stringify({",
                   "    uri: \"eml:///dataspace('\" + ds + \"')\",",
                   "    scope: \"self\", depth: 1,",
-                  "    dataObjectTypes: [\"resqml20.obj_LocalDepth3dCrs\"]",
+                  "    dataObjectTypes: [\"resqml20.obj_LocalDepth3dCrs\"],",
+                  "    includeContent: true, format: \"json\"",
                   "});"
                 ]
               }
@@ -3244,14 +3256,19 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"resources carry inline content\", function () {",
+                  "    var b = pm.response.json();",
+                  "    pm.expect(b.resources).to.be.an(\"array\");",
+                  "    b.resources.forEach(function (r) { pm.expect(r).to.have.property(\"data\"); });",
+                  "});"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Q2 Batch Graph Search",
+          "name": "Q2 Find Resources With Edges",
           "request": {
             "method": "POST",
             "header": [
@@ -3272,14 +3289,14 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/query/graph/search",
+              "raw": "{{RDDMS_URL}}/query/resources/find",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "query",
-                "graph",
-                "search"
+                "resources",
+                "find"
               ]
             },
             "body": {
@@ -3302,7 +3319,7 @@
                   "var ds = pm.collectionVariables.get(\"test_ds\");",
                   "var psr = pm.collectionVariables.get(\"psr_guid\");",
                   "var uri = \"eml:///dataspace('\" + ds + \"')/resqml20.obj_PointSetRepresentation(\" + psr + \")\";",
-                  "pm.request.body.raw = JSON.stringify({ uris: [uri], depth: 1 });"
+                  "pm.request.body.raw = JSON.stringify({ uri: [uri], depth: 1, includeEdges: true });"
                 ]
               }
             },
@@ -3311,7 +3328,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"returns resources and links\", function () {",
+                  "    var b = pm.response.json();",
+                  "    pm.expect(b.resources).to.be.an(\"array\");",
+                  "    pm.expect(b.links).to.be.an(\"array\");",
+                  "});"
                 ]
               }
             }
@@ -7160,7 +7182,7 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/witsml/query?$format=json",
+              "raw": "{{RDDMS_URL}}/witsml/query?format=json",
               "host": [
                 "{{RDDMS_URL}}"
               ],
@@ -7170,7 +7192,7 @@
               ],
               "query": [
                 {
-                  "key": "$format",
+                  "key": "format",
                   "value": "json"
                 }
               ]
@@ -7231,14 +7253,13 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/query/growing/metadata",
+              "raw": "{{RDDMS_URL}}/query/growing",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "query",
-                "growing",
-                "metadata"
+                "growing"
               ]
             },
             "body": {
@@ -7259,7 +7280,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is documented (200/400/404)', function(){ pm.expect(pm.response.code).to.be.oneOf([200,400,404]); });"
+                  "pm.test('status is documented (200/400/404)', function(){ pm.expect(pm.response.code).to.be.oneOf([200,400,404]); });",
+                  "if(pm.response.code===200){ pm.test('metadata array', function(){ pm.expect(pm.response.json().metadata).to.be.an('array'); }); }"
                 ]
               }
             }
@@ -7287,14 +7309,13 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/query/growing/range",
+              "raw": "{{RDDMS_URL}}/query/growing",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "query",
-                "growing",
-                "range"
+                "growing"
               ]
             },
             "body": {
@@ -7316,7 +7337,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is documented (200/400/404)', function(){ pm.expect(pm.response.code).to.be.oneOf([200,400,404]); });",
-                  "if(pm.response.code===200){ pm.test('parts array', function(){ pm.expect(pm.response.json()).to.be.an('array'); }); }"
+                  "if(pm.response.code===200){ pm.test('parts array', function(){ pm.expect(pm.response.json().parts).to.be.an('array'); }); }"
                 ]
               }
             }

@@ -4,14 +4,10 @@ meta {
   seq: 66
 }
 
-get {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/{{drogonStatArray}}/reduce?op=bogus
-  body: none
+post {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
+  body: json
   auth: none
-}
-
-params:query {
-  op: bogus
 }
 
 headers {
@@ -19,8 +15,20 @@ headers {
   Authorization: Bearer {{access_token}}
 }
 
+body:json {
+  {
+    "op": "reduce",
+    "target": {
+      "dataObjectType": "{{drogonPropType}}",
+      "guid": "{{drogonStatGuid}}",
+      "pathInResource": "/RESQML/{{drogonStatGuid}}/values_patch0"
+    },
+    "reducer": "bogus"
+  }
+}
+
 docs {
-  Array-compute coverage (26/31). Guard: unknown reduce operator -> 400 listing the allowed operators.
+  Array-compute coverage (26/31). Guard: unknown reducer -> 400 listing the allowed operators.
 }
 
 tests {

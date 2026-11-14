@@ -4,10 +4,14 @@ meta {
   seq: 6
 }
 
-put {
-  url: {{host}}/dataspaces/{{copyTargetDataspaceId}}/copy
+post {
+  url: {{host}}/dataspaces/{{seededDataspaceId}}/clone?intoExisting=true
   body: json
   auth: none
+}
+
+params:query {
+  intoExisting: true
 }
 
 headers {
@@ -17,14 +21,16 @@ headers {
 
 body:json {
   {
-    "sourceDataspace": "{{seededDataspaceIdRaw}}"
+    "DataspaceId": "{{copyTargetDataspaceIdRaw}}"
   }
 }
 
 docs {
-  Copy flow (2/3): PUT /dataspaces/:id/copy imports every object and array of
-  the seeded dataspace into the freshly created target (reference copy, same
-  UUIDs; ETP DataspaceOSDU CopyDataspacesContent). The source is locked for the
+  Copy flow (2/3): POST /dataspaces/:source/clone?intoExisting=true imports
+  every object and array of the seeded dataspace into the freshly created
+  target (reference copy, same UUIDs; ETP DataspaceOSDU CopyDataspacesContent).
+  Replaces the former PUT /dataspaces/:id/copy; without intoExisting the same
+  route creates a brand new dataspace (see "Clone Dataspace"). The source is locked for the
   duration of the copy and unlocked afterwards. Response carries recordCount =
   number of objects now present in the target.
 }

@@ -261,8 +261,9 @@ export default class HealthAPI {
   @ApiNotFoundResponse(errorMessageSchema("Not found", 404))
   @ApiInternalServerErrorResponse(errorMessageSchema("Unknown Error"))
   @ApiOperation({
-    summary: "Get server version and build metadata.",
-    description: `Returns package name, version, git commit hash, commit time, and build time from package.json and git. Use for deployment verification, client compatibility checks, and diagnostics.`,
+    summary: "Get server version and build metadata (deprecated, use GET /info).",
+    description: `Deprecated since M28: use \`GET /info\` which returns the same payload. Kept for M26 (0.29) clients. Returns package name, version, git commit hash, commit time, and build time from package.json and git.`,
+    deprecated: true,
     security: [],
     servers: swaggerServers
   })

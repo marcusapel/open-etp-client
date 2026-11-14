@@ -184,7 +184,7 @@ All protocols are **auto-negotiated** at session open. Unsupported endpoints ret
 | Transaction      | 18  | Start/commit/rollback                                        |
 | Dataspace        | 24  | Create/delete/lock dataspaces                                |
 | SupportedTypes   | 25  | Type enumeration                                             |
-| StoreQuery       | 14  | FindDataObjects with content → `POST /query/objects/find`    |
+| StoreQuery       | 14  | FindDataObjects with content → `POST /query/resources/find` (`includeContent`)    |
 
 ---
 

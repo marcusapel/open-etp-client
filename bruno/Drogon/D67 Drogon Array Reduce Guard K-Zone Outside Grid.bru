@@ -4,21 +4,29 @@ meta {
   seq: 67
 }
 
-get {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/{{drogonStatArray}}/reduce?op=mean&k0={{drogonNk}}&k1=99
-  body: none
+post {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
+  body: json
   auth: none
-}
-
-params:query {
-  op: mean
-  k0: {{drogonNk}}
-  k1: 99
 }
 
 headers {
   data-partition-id: {{data-partition-id}}
   Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "op": "reduce",
+    "target": {
+      "dataObjectType": "{{drogonPropType}}",
+      "guid": "{{drogonStatGuid}}",
+      "pathInResource": "/RESQML/{{drogonStatGuid}}/values_patch0"
+    },
+    "reducer": "mean",
+    "k0": {{drogonNk}},
+    "k1": 99
+  }
 }
 
 docs {

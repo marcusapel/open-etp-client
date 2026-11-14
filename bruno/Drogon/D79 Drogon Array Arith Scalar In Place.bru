@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/arith
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
   body: json
   auth: none
 }
@@ -17,24 +17,27 @@ headers {
 
 body:json {
   {
-    "op": "mul",
-    "kind": "scalar",
-    "scalar": 1.0,
-    "operandA": {
-      "dataObjectType": "{{drogonPropType}}",
-      "guid": "{{drogonStatGuid}}",
-      "pathInResource": "/RESQML/{{drogonStatGuid}}/values_patch0"
-    },
-    "result": {
-      "dataObjectType": "{{drogonPropType}}",
-      "guid": "{{drogonStatGuid}}",
-      "pathInResource": "/RESQML/{{drogonStatGuid}}/values_patch0"
+    "op": "arith",
+    "arith": {
+      "op": "mul",
+      "kind": "scalar",
+      "scalar": 1.0,
+      "operandA": {
+        "dataObjectType": "{{drogonPropType}}",
+        "guid": "{{drogonStatGuid}}",
+        "pathInResource": "/RESQML/{{drogonStatGuid}}/values_patch0"
+      },
+      "result": {
+        "dataObjectType": "{{drogonPropType}}",
+        "guid": "{{drogonStatGuid}}",
+        "pathInResource": "/RESQML/{{drogonStatGuid}}/values_patch0"
+      }
     }
   }
 }
 
 docs {
-  Route coverage: POST …/arrays/arith — server-side array arithmetic
+  Route coverage: POST …/arrays/compute (op=arith) — server-side array arithmetic
   (open-etp-server M28 array-compute). The result array C must be
   pre-declared in its container, so this uses the identity C = A * 1.0 written
   back in place over the stat property's own value array: a full compute

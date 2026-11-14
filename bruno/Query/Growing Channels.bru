@@ -1,11 +1,11 @@
 meta {
-  name: Growing Object Metadata Empty Guid 400
+  name: Growing Channels Empty Guid 400
   type: http
-  seq: 4
+  seq: 6
 }
 
 post {
-  url: {{host}}/query/growing/metadata
+  url: {{host}}/query/growing
   body: json
   auth: none
 }
@@ -17,15 +17,16 @@ headers {
 
 body:json {
   {
-    "uri": "eml:///dataspace('{{dataspaceIdRaw}}')/witsml21.WellLog()"
+    "uri": "eml:///dataspace('{{dataspaceIdRaw}}')/witsml21.WellLog()",
+    "includeChannels": true
   }
 }
 
 docs {
   Negative test: the object URI has an empty UUID (`witsml21.WellLog()`), which
   the gateway must reject with 400 before opening an ETP session - previously it
-  was forwarded to the store and surfaced as an opaque ETP error. The positive
-  flow with a real growing object lives in Witsml/W05-W06.
+  was forwarded to the store and surfaced as an opaque ETP error. Positive channel
+  metadata coverage is in Witsml/W08 (POST /query/growing with includeChannels).
 }
 
 tests {

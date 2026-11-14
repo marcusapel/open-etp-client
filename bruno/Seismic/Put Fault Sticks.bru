@@ -5,9 +5,13 @@ meta {
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/seismic/faults/sticks
+  url: {{host}}/dataspaces/{{testDataspaceId}}/seismic/faults?representation=sticks
   body: json
   auth: none
+}
+
+params:query {
+  representation: sticks
 }
 
 headers {
@@ -43,7 +47,7 @@ script:post-response {
 }
 
 docs {
-  Route coverage: PUT /dataspaces/:ds/seismic/faults/sticks — writes a
+  Route coverage: PUT /dataspaces/:ds/seismic/faults?representation=sticks - writes a
   PolylineSetRepresentation (2 fault sticks, external point + node-count
   arrays) and auto-creates the FaultInterpretation + TectonicBoundaryFeature.
   The interpretation/feature UUIDs are reused by "Put Fault Control Points" to

@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/where-multi
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
   body: json
   auth: none
 }
@@ -17,6 +17,7 @@ headers {
 
 body:json {
   {
+    "op": "where-multi",
     "predicates": [
         {
           "dataObjectType": "{{drogonPropType}}",

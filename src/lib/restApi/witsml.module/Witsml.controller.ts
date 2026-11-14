@@ -959,7 +959,7 @@ export default class WitsmlController {
     servers: swaggerServers
   })
   @ApiBody({ type: WitsmlQueryDto })
-  @ApiQuery({ name: "$format", required: false, enum: ["xml", "json"], description: "Output encoding; overrides the body `format` field. `xml` (default) returns raw Energistics XML in each object's `xml`; `json` returns the parsed object in `content`." })
+  @ApiQuery({ name: "format", required: false, enum: ["xml", "json"], description: "Output encoding; overrides the body `format` field. `xml` (default) returns raw Energistics XML in each object's `xml`; `json` returns the parsed object in `content`." })
   @ApiOkResponse({
     description: "Paged object array plus count (this page) and total (all matches before pagination)",
     schema: {
@@ -989,7 +989,7 @@ export default class WitsmlController {
   async queryWitsmlObjects(
     @Body() body: WitsmlQueryDto,
     @Req() request: express.Request,
-    @Query("$format") formatQuery?: string
+    @Query("format") formatQuery?: string
   ) {
     const {
       dataspace,

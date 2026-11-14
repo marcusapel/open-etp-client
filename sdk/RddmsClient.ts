@@ -208,10 +208,79 @@ export interface ManifestInput {
 }
 
 export interface FindResourcesInput {
-    uri: string;
-    scope?: "targets" | "sources";
+    /** One context URI, or several (batch). */
+    uri: string | string[];
+    scope?: "self" | "targets" | "sources" | "targetsOrSelf" | "sourcesOrSelf";
     depth?: number;
     dataObjectTypes?: string[];
+    /** Only resources changed since this ISO timestamp. */
+    modifiedSince?: string;
+    /** Inline each object's content (`format` selects xml or json). */
+    includeContent?: boolean;
+    format?: "xml" | "json";
+    /** Also return the relationship edges (`links`) between the resources. */
+    includeEdges?: boolean;
+    countObjects?: boolean;
+    includeSecondaryTargets?: boolean;
+    includeSecondarySources?: boolean;
+}
+
+export interface FoundResource extends ResourceSummary {
+    lastChanged?: string;
+    activeStatus?: string;
+    customData?: Record<string, unknown>;
+    /** Present when `includeContent` is set. */
+    format?: "xml" | "json";
+    data?: unknown;
+}
+
+export interface FindResourcesResult {
+    resources: FoundResource[];
+    /** Present when `includeEdges` is set. */
+    links?: Array<{ source: string; target: string; path: string }>;
+}
+
+export interface GrowingObjectInput {
+    uri: string;
+    /** With `endIndex`: return the parts in the window instead of the metadata. */
+    startIndex?: number;
+    endIndex?: number;
+    includeOverlapping?: boolean;
+    /** Also return the channel metadata (ETP protocol 21). */
+    includeChannels?: boolean;
+}
+
+export interface GrowingObjectResult {
+    metadata?: unknown[];
+    parts?: Array<{ uid: string; data: string }>;
+    channels?: unknown[];
+}
+
+export type ArrayComputeOp = "stats" | "reduce" | "where" | "where-multi" | "arith";
+
+export interface ArrayComputeTarget {
+    dataObjectType: string;
+    guid: string;
+    version?: string;
+    pathInResource: string;
+}
+
+/** Body of `POST /dataspaces/{ds}/arrays/compute`; the fields used depend on `op`. */
+export interface ArrayComputeRequest {
+    op: ArrayComputeOp;
+    target?: ArrayComputeTarget;
+    rangeLo?: number;
+    rangeHi?: number;
+    bins?: number;
+    reducer?: "sum" | "mean" | "min" | "max" | "count" | "net";
+    k0?: number;
+    k1?: number;
+    cellDz?: number;
+    predicates?: unknown[];
+    batches?: unknown[];
+    arith?: unknown;
+    /** Queue the job and return 202 + a job view (poll `compute.job`). */
+    async?: boolean;
 }
 
 export interface TransactionResult {
@@ -250,6 +319,9 @@ export interface ResolvedMnemonic {
     quantityClass?: string;
     propertyTypeId?: string;
     resolved: boolean;
+    /** Present with `include=hierarchy`. */
+    hierarchy?: Array<{ name: string; quantityClass?: string; propertyTypeId?: string; depth: number }>;
+    depth?: number;
 }
 
 export interface CurveValidationInput {
@@ -434,7 +506,7 @@ export class RddmsClient {
     readonly health = {
         readiness: () => this.get<boolean>("/health/readiness"),
         liveness: () => this.get<boolean>("/health/liveness"),
-        info: () => this.get<Record<string, unknown>>("/health/info"),
+        info: () => this.get<Record<string, unknown>>("/info"),
         converters: () => this.get<unknown[]>("/health/converters"),
     };
 
@@ -445,8 +517,10 @@ export class RddmsClient {
         create: (input: DataspaceInput[]) => this.post<string[]>("/dataspaces", input),
         info: (ds: string) => this.get<unknown>(`/dataspaces/${enc(ds)}/info`),
         delete: (ds: string) => this.del<unknown>(`/dataspaces/${enc(ds)}`),
-        clone: (ds: string, body: { targetDataspaceId: string }, opts?: { reidentify?: boolean }) =>
-            this.post<string>(`/dataspaces/${enc(ds)}/clone${qs(opts ?? {})}`, body),
+        /** Duplicate a dataspace, or with `intoExisting` copy its content into an existing one. */
+        clone: (ds: string, body: { targetDataspaceId: string }, opts?: { reidentify?: boolean; intoExisting?: boolean }) =>
+            this.post<string | { status: string; sourceDataspace: string; targetDataspace: string; recordCount: number }>(
+                `/dataspaces/${enc(ds)}/clone${qs(opts ?? {})}`, body),
         /**
          * Update the ACL / legal governance metadata of an existing dataspace.
          * Pass `reingest: "records" | "workflow"` to also propagate the new
@@ -544,6 +618,22 @@ export class RddmsClient {
         /** Write array data (within a transaction) */
         put: (ds: string, arrays: DataArrayInput[], opts?: { transactionId?: string }) =>
             this.put<boolean[]>(`/dataspaces/${enc(ds)}/resources/arrays${qs(opts ?? {})}`, arrays),
+
+        /**
+         * Server-side array compute (stats, reduce, where, where-multi, arith)
+         * on the ETP compute lane. `async: true` queues the work (202) and
+         * returns a job view to poll with `compute.job(id)`.
+         */
+        compute: (ds: string, body: ArrayComputeRequest, opts?: { transactionId?: string }) =>
+            this.post<unknown>(`/dataspaces/${enc(ds)}/arrays/compute${qs(opts ?? {})}`, body),
+    };
+
+    // ── Compute jobs ─────────────────────────────────────────────────────────
+
+    readonly compute = {
+        jobs: () => this.get<unknown[]>("/compute/jobs"),
+        job: (id: string) => this.get<unknown>(`/compute/jobs/${enc(id)}`),
+        cancel: (id: string) => this.del<unknown>(`/compute/jobs/${enc(id)}`),
     };
 
     // ── Log structure (petrophysics co-index) ───────────────────────────────
@@ -579,29 +669,21 @@ export class RddmsClient {
     // ── Query ───────────────────────────────────────────────────────────────
 
     readonly query = {
-        /** Find resources by URI context and scope */
+        /**
+         * Find resources by URI context(s) and scope. Options select the
+         * variant: `includeContent` inlines the objects, `includeEdges` adds
+         * the graph links, an array `uri` runs a batch search.
+         */
         findResources: (input: FindResourcesInput) =>
-            this.post<ResourceSummary[]>("/query/resources/find", input),
+            this.post<FindResourcesResult>("/query/resources/find", input),
 
-        /** Find data objects with full content */
-        findObjects: (input: FindResourcesInput & { modifiedSince?: string }) =>
-            this.post<unknown[]>("/query/objects/find", input),
-
-        /** Batch graph search across multiple URIs */
-        graphSearch: (input: { uris: string[]; scope?: string; depth?: number }) =>
-            this.post<GraphResult>("/query/graph/search", input),
-
-        /** Growing object parts metadata */
-        growingMetadata: (input: { uri: string }) =>
-            this.post<unknown>("/query/growing/metadata", input),
-
-        /** Growing object parts by range */
-        growingRange: (input: { uri: string; startIndex: number; endIndex: number; includeOverlapping?: boolean }) =>
-            this.post<unknown>("/query/growing/range", input),
-
-        /** Channel metadata */
-        channelMetadata: (input: { uri: string }) =>
-            this.post<unknown>("/query/channels/metadata", input),
+        /**
+         * Growing object (ETP 6/21): parts metadata by default, the parts in
+         * [startIndex, endIndex] when a range is given, plus channel metadata
+         * with `includeChannels`.
+         */
+        growing: (input: GrowingObjectInput) =>
+            this.post<GrowingObjectResult>("/query/growing", input),
     };
 
     // ── Cypher (graph pattern matching) ──────────────────────────────────────
@@ -712,9 +794,13 @@ export class RddmsClient {
         /** Catalog status: loaded properties, mnemonics, vendors */
         status: () => this.get<PwlsStatus>("/pwls/status"),
 
-        /** Resolve a vendor mnemonic to its PWLS property, QuantityClass and PropertyType UUID */
-        resolve: (mnemonic: string) =>
-            this.get<ResolvedMnemonic>(`/pwls/resolve${qs({ mnemonic })}`),
+        /**
+         * Resolve a vendor mnemonic (or a PWLS `property` name) to its PWLS
+         * property, QuantityClass and PropertyType UUID. `include: "hierarchy"`
+         * adds the property parent chain.
+         */
+        resolve: (mnemonic: string, opts?: { property?: string; include?: "hierarchy" }) =>
+            this.get<ResolvedMnemonic>(`/pwls/resolve${qs({ mnemonic, ...(opts ?? {}) })}`),
 
         /** Validate a set of curve mnemonics against the PWLS catalog */
         validate: (input: CurveValidationInput) =>
@@ -793,7 +879,7 @@ export class RddmsClient {
                 `/witsml/store${qs(opts ?? {})}`, input),
 
         /** Query WITSML objects with filters (xml or json output) */
-        query: (input: WitsmlQueryInput, opts?: { $format?: "xml" | "json" }) =>
+        query: (input: WitsmlQueryInput, opts?: { format?: "xml" | "json" }) =>
             this.post<{ objects: unknown[]; count: number; total: number }>(`/witsml/query${qs(opts ?? {})}`, input),
     };
 

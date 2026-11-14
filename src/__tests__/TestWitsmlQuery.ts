@@ -349,9 +349,9 @@ describe("WITSML M27 Enrichments - Functional", () => {
     }
   });
 
-  it("POST /witsml/query - $format query param overrides body", async () => {
+  it("POST /witsml/query - format query param overrides body", async () => {
     const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/witsml/query?$format=json`)
+      .post(`${restApiServerPath}/witsml/query?format=json`)
       .set("Authorization", `Bearer ${jwt}`)
       .set("data-partition-id", testDataPartitionId)
       .send({ dataspace: testWitsmlDataspace });
@@ -449,9 +449,9 @@ describe("Query REST API - Input Validation", () => {
     nestAppServer = (await nestApp.init()).getHttpServer();
   });
 
-  it("POST /query/objects/find - rejects missing uri", async () => {
+  it("POST /query/resources/find - rejects missing uri", async () => {
     const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/query/objects/find`)
+      .post(`${restApiServerPath}/query/resources/find`)
       .set("Authorization", `Bearer ${jwt}`)
       .set("data-partition-id", testDataPartitionId)
       .send({});
@@ -470,21 +470,26 @@ describe("Query REST API - Functional", () => {
     nestAppServer = (await nestApp.init()).getHttpServer();
   });
 
-  it("POST /query/objects/find - retrieves objects with content", async () => {
+  it("POST /query/resources/find includeContent - retrieves objects with content", async () => {
     const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/query/objects/find`)
+      .post(`${restApiServerPath}/query/resources/find`)
       .set("Authorization", `Bearer ${jwt}`)
       .set("data-partition-id", testDataPartitionId)
       .send({
         uri: testUri,
         scope: "targets",
-        depth: 1
+        depth: 1,
+        includeContent: true
       });
 
     // 404 when RDMS_TEST_DATASPACE is not present on the target server.
     expect([200, 404, 502]).toContain(response.status);
     if (response.status === 200) {
-      expect(Array.isArray(response.body)).toBe(true);
+      expect(Array.isArray(response.body.resources)).toBe(true);
+      for (const r of response.body.resources) {
+        expect(r).toHaveProperty("format");
+        expect(r).toHaveProperty("data");
+      }
     }
   });
 });

@@ -5,9 +5,13 @@ meta {
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/seismic/faults/control-points
+  url: {{host}}/dataspaces/{{testDataspaceId}}/seismic/faults?representation=control-points
   body: json
   auth: none
+}
+
+params:query {
+  representation: control-points
 }
 
 headers {
@@ -30,7 +34,7 @@ body:json {
 }
 
 docs {
-  Route coverage: PUT /dataspaces/:ds/seismic/faults/control-points — attaches
+  Route coverage: PUT /dataspaces/:ds/seismic/faults?representation=control-points - attaches
   a PointSetRepresentation to the FaultInterpretation created by "Put Fault
   Sticks". Because `interpretationUuid` is supplied, only the point set is
   written (objects == 1, no new interpretation/feature; the supplied UUIDs are

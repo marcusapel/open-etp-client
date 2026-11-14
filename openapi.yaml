@@ -1548,7 +1548,8 @@ paths:
         - The source dataspace is automatically locked during the clone and
         unlocked afterwards.
 
-        - The target dataspace (DataspaceId) must not already exist.
+        - The target dataspace (DataspaceId) must not already exist, unless
+        `intoExisting=true`.
 
 
         **Object identity**: By default the clone is a server-side deep copy
@@ -1567,6 +1568,14 @@ paths:
         when you need an independently publishable / re-ingestable copy. Leave
         it `false` (the default) for a fast snapshot that stays linked in
         identity to the source.
+
+
+        **?intoExisting** (default `false`): when `true` the target dataspace
+        `DataspaceId` must already exist and the source content is **imported
+        into it** (objects keep their UUIDs, arrays are copied by reference,
+        `Path`/`CustomData` of the body are ignored). The answer is then an
+        object with the record count of the target instead of the bare target
+        URI. `reidentify` is not supported together with `intoExisting`.
 
 
         **Note**: This is a server-side deep copy via ETP - no object or array
@@ -1599,6 +1608,15 @@ paths:
             all references/arrays so the copy is an independent, re-ingestable
             dataset. Defaults to false (the clone reuses the source object
             UUIDs).
+          schema:
+            type: boolean
+        - name: intoExisting
+          required: false
+          in: query
+          description: >-
+            When true, import the source content into the already existing
+            dataspace named by DataspaceId instead of creating it. Defaults to
+            false.
           schema:
             type: boolean
       requestBody:
@@ -1652,14 +1670,34 @@ paths:
                     key: value
       responses:
         '200':
-          description: Success
+          description: >-
+            Success: the new dataspace URI (string), or with intoExisting=true a
+            summary object
           content:
             application/json:
               schema:
-                type: string
-                maxLength: 2048
-                pattern: >-
-                  ^(?:eml:\/\/\/|^eml:\/\/\/dataspace\('[^'"]*?(?:''[^'"]*?)*'\))$
+                oneOf:
+                  - type: string
+                    maxLength: 2048
+                    pattern: >-
+                      ^(?:eml:\/\/\/|^eml:\/\/\/dataspace\('[^'"]*?(?:''[^'"]*?)*'\))$
+                  - type: object
+                    properties:
+                      status:
+                        type: string
+                        example: ok
+                      sourceDataspace:
+                        type: string
+                        example: demo/drogon
+                      targetDataspace:
+                        type: string
+                        example: sandbox/drogon-copy
+                      recordCount:
+                        type: integer
+                        description: >-
+                          Number of data objects in the target dataspace after
+                          the copy
+                        example: 346
         '403':
           description: Forbidden
           content:
@@ -1838,265 +1876,7 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: Clone (duplicate) a dataspace
-      tags:
-        - Dataspaces
-  /dataspaces/{dataspaceId}/copy:
-    put:
-      description: >-
-        Copy every data object and array of `sourceDataspace` into the target
-        dataspace `:dataspaceId`, which must already exist.
-
-
-        Objects keep their UUIDs (a reference copy, as with `/clone`); arrays
-        are imported by reference. The source dataspace is locked for the
-        duration of the copy and unlocked afterwards. Use `POST
-        /dataspaces/:dataspaceId/clone` when the target dataspace should be
-        created in the same call.
-      operationId: DataspaceMutationsAPI_CopyDataspace
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: dataspaceId
-          required: true
-          in: path
-          description: Name of dataspace
-          schema:
-            maxLength: 2048
-            pattern: ^[^/]+(\/[^/]+)?$
-            example: demo/drogon
-            type: string
-      requestBody:
-        required: true
-        description: Source dataspace
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                sourceDataspace:
-                  type: string
-                  description: >-
-                    Name of the dataspace whose content is copied into the
-                    target dataspace
-                  example: demo/drogon
-                  maxLength: 2048
-                  pattern: ^[^/]+(\/[^/]+)?$
-              required:
-                - sourceDataspace
-              additionalProperties: false
-            examples:
-              Import Drogon into a sandbox:
-                value:
-                  sourceDataspace: demo/drogon
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: ok
-                  sourceDataspace:
-                    type: string
-                    example: demo/drogon
-                  targetDataspace:
-                    type: string
-                    example: sandbox/drogon-copy
-                  recordCount:
-                    type: integer
-                    description: >-
-                      Number of data objects in the target dataspace after the
-                      copy
-                    example: 346
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '429':
-          description: Too many request
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Copy (import) the content of a dataspace into an existing dataspace
+      summary: Clone (duplicate) a dataspace, or copy its content into an existing one
       tags:
         - Dataspaces
   /dataspaces/{dataspaceId}:
@@ -8312,395 +8092,6 @@ paths:
       summary: Get a server-computed statistical summary of an array
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/reduce:
-    get:
-      description: >-
-        Reduces a 3-D property `[Nk, Nj, Ni]` down the K axis into a 2-D `[Nj,
-        Ni]` column map **inside the store**, without transferring the array
-        bytes — the workhorse for net-pay / targeting maps. Pick `op`: `sum`,
-        `mean`, `min`, `max`, `count` (cells in `[rangeLo, rangeHi]`) or `net`
-        (net-thickness = in-range cell count * `cellDz`). Optionally restrict to
-        a `[k0, k1)` K-zone. `count`/`net` require `rangeLo`&`rangeHi`.
-
-
-        Returns 501 when the connected store does not support the reduce
-        extension.
-      operationId: DataArrayReadAPI_GetArrayReduce
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: dataspaceId
-          required: true
-          in: path
-          description: Name of dataspace
-          schema:
-            maxLength: 2048
-            pattern: ^[^/]+(\/[^/]+)?$
-            example: demo/drogon
-            type: string
-        - name: dataObjectType
-          required: true
-          in: path
-          description: Energistics type of the object
-          schema:
-            maxLength: 2048
-            pattern: >-
-              ^(?<domainFamily>resqml|eml|witsml|prodml)(?<domainVersion>\d+).(?<dataType>(obj_)?\w+)$
-            example: eml20.obj_EpcExternalPartReference
-            type: string
-        - name: guid
-          required: true
-          in: path
-          description: Unique Id of the object
-          schema:
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-            example: 53395ada-6f93-4bac-b506-d45997ded2a2
-            type: string
-        - name: pathInResource
-          required: true
-          in: path
-          description: Identifier of the array inside the container.
-          schema:
-            maxLength: 2048
-            pattern: ^(\/?[\w-]+)+$
-            example: /RESQML/a3f31b20-c93a-4682-8f6c-71be087202a4/points_patch0
-            type: string
-        - name: op
-          required: true
-          in: query
-          description: >-
-            Reduction operator applied down the K axis of a 3-D property [Nk,
-            Nj, Ni]: `sum`, `mean`, `min`, `max`, `count` (cells in [rangeLo,
-            rangeHi]) or `net` (net-thickness = in-range cell count * cellDz).
-          schema:
-            type: string
-            enum:
-              - sum
-              - mean
-              - min
-              - max
-              - count
-              - net
-        - name: version
-          required: false
-          in: query
-          description: Optional version of the object
-          schema:
-            type: string
-            pattern: ^[^']*?(?:''[^']*?)*$
-            maxLength: 2048
-        - name: k0
-          required: false
-          in: query
-          description: >-
-            Lower K index (inclusive) of an optional K-zone restriction [k0,
-            k1); must be supplied together with `k1`.
-          schema:
-            type: integer
-            format: int32
-            minimum: 0
-        - name: k1
-          required: false
-          in: query
-          description: >-
-            Upper K index (exclusive) of an optional K-zone restriction [k0,
-            k1); must be supplied together with `k0`.
-          schema:
-            type: integer
-            format: int32
-            minimum: 0
-        - name: rangeLo
-          required: false
-          in: query
-          description: >-
-            Lower bound (inclusive) of an optional range predicate; when both
-            `rangeLo` and `rangeHi` are supplied the store also returns
-            `inRangeCount` (values within [rangeLo, rangeHi]) in the same pass.
-          schema:
-            type: number
-        - name: rangeHi
-          required: false
-          in: query
-          description: >-
-            Upper bound (inclusive) of an optional range predicate; must be
-            supplied together with `rangeLo`.
-          schema:
-            type: number
-        - name: cellDz
-          required: false
-          in: query
-          description: >-
-            Per-cell thickness used by the `net` operator (net-thickness =
-            in-range cell count * cellDz). Ignored for other operators. Defaults
-            to 1.
-          schema:
-            type: number
-        - name: transactionId
-          required: false
-          in: query
-          description: Identify current transaction
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  op:
-                    type: string
-                    description: >-
-                      Echoed reduction operator
-                      (`sum`/`mean`/`min`/`max`/`count`/`net`).
-                    example: mean
-                  ni:
-                    type: integer
-                    description: Fastest grid axis of the returned column map.
-                    example: 100
-                  nj:
-                    type: integer
-                    description: >-
-                      Middle grid axis of the returned column map (map is
-                      row-major [nj, ni]).
-                    example: 150
-                  columns:
-                    type: integer
-                    description: Number of columns that folded at least one value.
-                    example: 14800
-                  map:
-                    type: array
-                    description: >-
-                      Row-major [nj, ni] column map. Empty columns are NaN
-                      (min/max/mean) or 0 (sum/count/net).
-                    items:
-                      type: number
-                    example:
-                      - 0.21
-                      - 0.19
-                      - 0.23
-                required:
-                  - op
-                  - ni
-                  - nj
-                  - columns
-                  - map
-                additionalProperties: false
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 401
-                    maximum: 401
-                    example: 401
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '429':
-          description: Too many request
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Collapse a 3-D property over the K axis into a 2-D column map
-      tags:
-        - Resources
   /dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/where:
     get:
       description: >-
@@ -9053,690 +8444,6 @@ paths:
       security:
         - HTTPBearer: []
       summary: Count cells matching a predicate and return their ijk bbox + centroid
-      tags:
-        - Resources
-  /dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/where-multi:
-    post:
-      description: >-
-        Evaluates one `[rangeLo, rangeHi]` predicate per property **inside the
-        store**, ANDs the per-property masks over the shared grid, and returns
-        the count of cells satisfying EVERY predicate, their inclusive ijk
-        bounding box and their ijk centroid (aim point) — without transferring
-        any array bytes. This is the multi-criteria targeting primitive (e.g.
-        "porosity in [0.2, 1] AND saturation in [0.6, 1]").
-
-
-        Each predicate in the body is self-contained (its own object + array
-        path), so the properties may live in different objects, but all
-        referenced arrays must share the same `[Nk, Nj, Ni]` grid shape. The
-        `:dataObjectType`/`:guid` in the path are only route anchors and are not
-        used.
-
-
-        Returns 501 when the connected store does not support the WHEREN
-        extension.
-      operationId: DataArrayReadAPI_GetArrayWhereMulti
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: dataspaceId
-          required: true
-          in: path
-          description: Name of dataspace
-          schema:
-            maxLength: 2048
-            pattern: ^[^/]+(\/[^/]+)?$
-            example: demo/drogon
-            type: string
-        - name: dataObjectType
-          required: true
-          in: path
-          description: Energistics type of the object
-          schema:
-            maxLength: 2048
-            pattern: >-
-              ^(?<domainFamily>resqml|eml|witsml|prodml)(?<domainVersion>\d+).(?<dataType>(obj_)?\w+)$
-            example: eml20.obj_EpcExternalPartReference
-            type: string
-        - name: guid
-          required: true
-          in: path
-          description: Unique Id of the object
-          schema:
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-            example: 53395ada-6f93-4bac-b506-d45997ded2a2
-            type: string
-        - name: pathInResource
-          required: true
-          in: path
-          description: Identifier of the array inside the container.
-          schema:
-            maxLength: 2048
-            pattern: ^(\/?[\w-]+)+$
-            example: /RESQML/a3f31b20-c93a-4682-8f6c-71be087202a4/points_patch0
-            type: string
-        - name: transactionId
-          required: false
-          in: query
-          description: Identify current transaction
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DataArrayWhereMultiRequestDto'
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  valid:
-                    type: boolean
-                    description: false when no cell satisfied every predicate.
-                    example: true
-                  arrays:
-                    type: integer
-                    description: Number of property arrays that were ANDed together.
-                    example: 2
-                  count:
-                    type: integer
-                    description: Cells satisfying EVERY predicate.
-                    example: 840
-                  iMin:
-                    type: integer
-                    example: 12
-                  iMax:
-                    type: integer
-                    example: 54
-                  jMin:
-                    type: integer
-                    example: 8
-                  jMax:
-                    type: integer
-                    example: 61
-                  kMin:
-                    type: integer
-                    example: 3
-                  kMax:
-                    type: integer
-                    example: 7
-                  ci:
-                    type: number
-                    description: >-
-                      I index of the ijk centroid (aim point) of the surviving
-                      cells.
-                    example: 33.4
-                  cj:
-                    type: number
-                    example: 34.1
-                  ck:
-                    type: number
-                    example: 5.2
-                required:
-                  - valid
-                  - arrays
-                  - count
-                additionalProperties: false
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 401
-                    maximum: 401
-                    example: 401
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '429':
-          description: Too many request
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: AND several predicates over several properties (multi-array where)
-      tags:
-        - Resources
-  /dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/arith:
-    post:
-      description: >-
-        Evaluates element-wise array arithmetic **inside the store** and upserts
-        the promoted-double result into the pre-declared, writable target array
-        `C` — without transferring any operand or result bytes. Three forms,
-        selected by `kind`:
-
-
-        - `binary` — `C = op(A, B)` (supply `operandB`); B must share A's
-        element type and element count.
-
-        - `scalar` — `C = op(A, k)` (supply `scalar`).
-
-        - `unary` — `C = op(A)`; the `affine` op computes `C = scalar*A +
-        scalar2`.
-
-
-        Binary/scalar ops: `add`, `sub`, `rsub`, `mul`, `div`, `rdiv`, `min`,
-        `max`, `pow`, `mod`. Unary ops: `neg`, `abs`, `sqrt`, `log`, `exp`,
-        `recip`, `affine`. Null-propagation and domain errors (e.g. `log` of a
-        negative) are written as nulls and tallied in `nullCount`.
-
-
-        The target `C` must already exist (be pre-declared) and be writable; the
-        result is capped at 1 GiB of elements. The `:dataObjectType`/`:guid` in
-        the path are only route anchors and are not used.
-
-
-        Returns 501 when the connected store does not support the ARITH
-        extension.
-      operationId: DataArrayReadAPI_GetArrayArith
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: dataspaceId
-          required: true
-          in: path
-          description: Name of dataspace
-          schema:
-            maxLength: 2048
-            pattern: ^[^/]+(\/[^/]+)?$
-            example: demo/drogon
-            type: string
-        - name: dataObjectType
-          required: true
-          in: path
-          description: Energistics type of the object
-          schema:
-            maxLength: 2048
-            pattern: >-
-              ^(?<domainFamily>resqml|eml|witsml|prodml)(?<domainVersion>\d+).(?<dataType>(obj_)?\w+)$
-            example: eml20.obj_EpcExternalPartReference
-            type: string
-        - name: guid
-          required: true
-          in: path
-          description: Unique Id of the object
-          schema:
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-            example: 53395ada-6f93-4bac-b506-d45997ded2a2
-            type: string
-        - name: pathInResource
-          required: true
-          in: path
-          description: Identifier of the array inside the container.
-          schema:
-            maxLength: 2048
-            pattern: ^(\/?[\w-]+)+$
-            example: /RESQML/a3f31b20-c93a-4682-8f6c-71be087202a4/points_patch0
-            type: string
-        - name: transactionId
-          required: false
-          in: query
-          description: Identify current transaction
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DataArrayArithRequestDto'
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  op:
-                    type: string
-                    description: Echoed operator token.
-                    example: mul
-                  kind:
-                    type: string
-                    description: Form of the operation that was applied.
-                    enum:
-                      - binary
-                      - scalar
-                      - unary
-                    example: scalar
-                  count:
-                    type: integer
-                    description: Finite result elements written to C.
-                    example: 445000
-                  nullCount:
-                    type: integer
-                    description: >-
-                      Elements written as null (null-propagation or domain
-                      error, e.g. log of a negative).
-                    example: 0
-                  total:
-                    type: integer
-                    description: Total elements of operand A (= count + nullCount).
-                    example: 445000
-                  schema:
-                    type: integer
-                    description: >-
-                      Compute wire-contract schema version; omitted on older
-                      servers.
-                required:
-                  - op
-                  - kind
-                  - count
-                  - nullCount
-                  - total
-                additionalProperties: false
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 401
-                    maximum: 401
-                    example: 401
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '429':
-          description: Too many request
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Evaluate array arithmetic inside the store (C = op(A[, B | scalar]))
       tags:
         - Resources
   /dataspaces/{dataspaceId}/epc:
@@ -12425,25 +11132,39 @@ paths:
   /query/resources/find:
     post:
       description: >-
-        Search for resources within a dataspace or below a specific object URI.
-        Returns resource metadata (URI, name, timestamps, relationship counts)
-        without loading full XML content.
+        Search for resources below one or more URIs and return their metadata
+        (URI, name, timestamps, relationship counts). Two switches extend the
+        answer without a second round trip:
 
 
-        **When to use**: Resource enumeration, OSDU search integration, checking
-        what exists before fetching content.
+        - **includeContent**: also fetch every matched object's body (`data` +
+        `format`), i.e. Discovery + GetDataObjects. Use for bulk export or OSDU
+        Storage ingestion; prefer metadata only for large result sets.
+
+        - **includeEdges**: also return the relationship `links` between the
+        matched resources (a merged, deduplicated subgraph across all given
+        `uri`s, traversed in both edge directions). Use for GraphQL-style deep
+        search; split batches above ~100 URIs.
 
 
-        **uri format**: `eml:///dataspace('path/to/ds')` for dataspace root, or
-        a full object URI to search below a specific object.
+        **uri**: `eml:///dataspace('path/to/ds')` for a dataspace root, or
+        object URI(s) to search below specific objects. A list of URIs is
+        processed sequentially in a single ETP session; a URI that fails to
+        traverse is skipped (best effort).
 
 
-        **scope**: Controls graph traversal direction - 'targets' follows
-        relationships forward (parent→child), 'sources' follows backwards.
+        **scope**: traversal direction - `targets` follows relationships forward
+        (parent to child), `sources` backwards. **depth**: 1 = direct children,
+        2+ = recursive, 0 = unlimited (caution).
 
 
-        **depth**: 1 = direct children only, 2+ = recursive. Use 0 for unlimited
-        (caution: may return large results).
+        **modifiedSince**: ISO timestamp; only resources written after this time
+        (incremental sync).
+
+
+        **Server support**: uses ETP DiscoveryQuery (Protocol 13) when the store
+        negotiates it and falls back to Discovery (Protocol 3) otherwise, so it
+        works against every store.
       operationId: QueryController_findResources
       parameters:
         - name: data-partition-id
@@ -12462,502 +11183,7 @@ paths:
               $ref: '#/components/schemas/FindResourcesDto'
       responses:
         '200':
-          description: Matching resources
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    uri:
-                      type: string
-                    name:
-                      type: string
-                    sourceCount:
-                      type: number
-                    targetCount:
-                      type: number
-                    lastChanged:
-                      type: string
-                    storeLastWrite:
-                      type: string
-                    activeStatus:
-                      type: string
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 401
-                    maximum: 401
-                    example: 401
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '429':
-          description: Too many requests
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Find resources by context and scope (ETP Discovery Protocol 3)
-      tags:
-        - Query
-  /query/objects/find:
-    post:
-      description: >-
-        Search for data objects and retrieve their full XML/JSON content in a
-        single call. Combines Discovery (find URIs) with GetDataObjects (fetch
-        bodies).
-
-
-        **When to use**: Bulk data export, OSDU Storage ingestion, or when you
-        need the actual XML content (not just metadata).
-
-
-        **Performance**: More expensive than POST /query/resources/find -
-        fetches full object bodies. For large result sets, prefer resource
-        discovery first, then selective GetDataObjects via the
-        /graph/{type}/{guid} endpoints.
-
-
-        **modifiedSince**: ISO timestamp filter - only returns objects written
-        after this time. Useful for incremental sync.
-      operationId: QueryController_findDataObjects
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          required: true
-          schema:
-            type: string
-            example: osdu
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/FindDataObjectsDto'
-      responses:
-        '200':
-          description: >-
-            Matching data objects with full content (array; empty array if
-            nothing matches)
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    uri:
-                      type: string
-                      example: >-
-                        eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(0c8a1e2f-3b7d-4e56-9a81-2f6c4b0d9e73)
-                    name:
-                      type: string
-                      example: Drogon Depth Ijk Grid
-                    format:
-                      type: string
-                      enum:
-                        - xml
-                        - json
-                      example: xml
-                    data:
-                      type: string
-                      nullable: true
-                      description: Full object body as text (XML or JSON per format)
-                    lastChanged:
-                      type: string
-                      format: date-time
-                      nullable: true
-                      example: '2026-06-02T12:00:00.000Z'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 401
-                    maximum: 401
-                    example: 401
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '429':
-          description: Too many requests
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Find data objects with full content (ETP Discovery + Store)
-      tags:
-        - Query
-  /query/graph/search:
-    post:
-      description: >-
-        Build a merged, deduplicated subgraph for multiple resource URIs in a
-        single ETP session.
-
-
-        For each URI, traverses the relationship graph with the given scope and
-        depth, then merges all discovered nodes and edges into a single result.
-
-
-        **Why use this**: Without batch search, deep search across N objects
-        requires N+ individual REST calls. This endpoint does it in one call,
-        reusing a single ETP session.
-
-
-        **Performance**: For very large batches (>100 URIs), split into chunks -
-        URIs are processed sequentially within the session. Depth values > 100
-        may timeout depending on server configuration.
-
-
-        **Best-effort**: If traversal fails for one URI, remaining URIs are
-        still processed and partial results returned.
-      operationId: QueryController_graphSearch
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          required: true
-          schema:
-            type: string
-            example: osdu
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GraphSearchDto'
-      responses:
-        '200':
-          description: Merged graph containing all discovered resources and edges
+          description: Matching resources; `links` only present when includeEdges is true
           content:
             application/json:
               schema:
@@ -12978,10 +11204,28 @@ paths:
                           type: number
                         lastChanged:
                           type: string
+                          format: date-time
+                          nullable: true
                         storeLastWrite:
                           type: string
+                          format: date-time
+                          nullable: true
                         activeStatus:
                           type: string
+                        customData:
+                          type: object
+                          additionalProperties: true
+                        format:
+                          type: string
+                          enum:
+                            - xml
+                            - json
+                          description: Only with includeContent
+                        data:
+                          nullable: true
+                          description: >-
+                            Full object body: XML text, or the parsed object
+                            when format is json. Only with includeContent
                   links:
                     type: array
                     items:
@@ -13171,30 +11415,37 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: Batch graph search across multiple URIs (Discovery Protocol 3)
+      summary: Find resources (metadata, optionally content and graph edges)
       tags:
         - Query
-  /query/growing/metadata:
+  /query/growing:
     post:
       description: >-
-        Retrieve metadata about the parts/segments of a growing object (WellLog,
-        MudLog, Trajectory).
+        One call for growing objects (WellLog, MudLog, Trajectory,
+        WellboreGeology):
 
 
-        **Returns**: Available index ranges, part UIDs, and part metadata. Use
-        this to discover what depth/time intervals exist before calling POST
-        /query/growing/range.
+        - **no range**: returns the parts metadata (available index ranges, part
+        UIDs) so you can discover which depth/time intervals exist.
+
+        - **startIndex + endIndex**: returns the parts inside that window (`uid`
+        + decoded body). Depth indexes are meters, time indexes microseconds
+        since epoch; the unit of measure is currently fixed to `m`.
+        `includeOverlapping` also returns parts that straddle the boundaries.
+
+        - **includeChannels**: adds the channel (curve/mnemonic) metadata:
+        names, UOM, data kind, indexes, status (ChannelSubscribe, Protocol 21).
 
 
-        **Typical workflow**: 1) Find object URI via /query/resources/find → 2)
-        Get parts metadata here → 3) Fetch specific range via
-        /query/growing/range.
+        **Typical workflow**: find the object URI via `/query/resources/find`,
+        call this route without a range to see the intervals, then call it again
+        with a range.
 
 
-        **Server support**: requires a store that negotiates ETP Protocol 6
-        (open-etp-server with GrowingObject support); otherwise the gateway
+        **Server support**: requires a store that negotiates ETP Protocol 6 (and
+        21 for `includeChannels`), e.g. open-etp-server; otherwise the gateway
         answers 501 Not Implemented.
-      operationId: QueryController_getPartsMetadata
+      operationId: QueryController_growing
       parameters:
         - name: data-partition-id
           in: header
@@ -13209,10 +11460,56 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/GrowingObjectPartsDto'
+              $ref: '#/components/schemas/GrowingObjectDto'
       responses:
         '200':
-          description: ''
+          description: >-
+            `metadata` without a range, `parts` with a range; `channels` only
+            with includeChannels
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  metadata:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  parts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        uid:
+                          type: string
+                        data:
+                          type: string
+                          nullable: true
+                  channels:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        channelId:
+                          type: string
+                        channelName:
+                          type: string
+                        uom:
+                          type: string
+                        dataKind:
+                          type: string
+                        channelClassUri:
+                          type: string
+                        status:
+                          type: string
+                        source:
+                          type: string
+                        indexes:
+                          type: array
+                          items:
+                            type: object
+                            additionalProperties: true
         '401':
           description: Unauthorized
           content:
@@ -13391,478 +11688,35 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: Get parts metadata for a growing object (ETP GrowingObject Protocol 6)
+      summary: >-
+        Read a growing object: parts metadata or parts by index range,
+        optionally with channel metadata (ETP Protocols 6 and 21)
       tags:
         - Query
-  /query/growing/range:
-    post:
-      description: >-
-        Retrieve data from a growing object (WellLog, MudLog, Trajectory) within
-        a specified index range.
-
-
-        **Index values**: Provide start and end as numeric values. For
-        depth-indexed objects, values are in meters. For time-indexed objects,
-        values are in microseconds since epoch.
-
-
-        **includeOverlapping**: When true, includes parts that partially overlap
-        the requested range boundaries (useful for continuous curves).
-
-
-        **Note**: The unit of measure is currently fixed to meters (`m`).
-        Time-indexed growing objects should use microsecond epoch values.
-
-
-        **Server support**: requires a store that negotiates ETP Protocol 6
-        (open-etp-server with GrowingObject support); otherwise the gateway
-        answers 501 Not Implemented.
-      operationId: QueryController_getPartsByRange
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          required: true
-          schema:
-            type: string
-            example: osdu
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GetPartsByRangeDto'
-      responses:
-        '200':
-          description: ''
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 401
-                    maximum: 401
-                    example: 401
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '429':
-          description: Too many requests
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Get parts by index range (ETP GrowingObject Protocol 6)
-      tags:
-        - Query
-  /query/channels/metadata:
-    post:
-      description: >-
-        Discover available channels (curves/mnemonics) for a WellLog,
-        ChannelSet, or similar object.
-
-
-        **Returns**: Channel names, units of measure (UOM), data kinds (float,
-        int, string), index descriptions, and channel status.
-
-
-        **When to use**: Before streaming channel data or calling growing object
-        range queries - lets you know what mnemonics exist and their measurement
-        units.
-
-
-        **Example flow**: Find WellLog URI → Get channel metadata here →
-        Subscribe to specific channels via ETP streaming, or fetch ranges via
-        POST /query/growing/range.
-
-
-        **Server support**: requires a store that negotiates ETP Protocol 21
-        (open-etp-server with ChannelSubscribe support); otherwise the gateway
-        answers 501 Not Implemented.
-      operationId: QueryController_getChannelMetadata
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          required: true
-          schema:
-            type: string
-            example: osdu
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ChannelMetadataDto'
-      responses:
-        '200':
-          description: ''
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 401
-                    maximum: 401
-                    example: 401
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '429':
-          description: Too many requests
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Get channel metadata (ETP ChannelSubscribe Protocol 21)
-      tags:
-        - Query
-  /rdf/context:
+  /rdf/{artifact}:
     get:
       description: >-
-        Returns the `@context` document that clients can use to interpret the
-        compacted JSON-LD returned by the resource graph endpoints.
-      operationId: LinkedDataController_context
-      parameters: []
-      responses:
-        '200':
-          description: JSON-LD context document
-      security: []
-      summary: Get the JSON-LD context
-      tags:
-        - Query
-  /rdf/ontology:
-    get:
-      description: >-
-        Returns the vocabulary (classes and properties) used by the RDF graph
-        serializations. Content-negotiated via the Accept header or the `format`
-        query parameter.
-      operationId: LinkedDataController_ontology
+        Returns the static vocabulary that describes the RDF emitted by the
+        resource graph endpoints. `ontology` and `alignment` are
+        content-negotiated via the Accept header or the `format` query
+        parameter; `context` is always JSON-LD.
+      operationId: LinkedDataController_artifact
       parameters:
+        - name: artifact
+          required: true
+          in: path
+          description: >-
+            `context`: the JSON-LD `@context` used by the compacted JSON-LD of
+            the graph endpoints. `ontology`: the rddms: vocabulary (classes and
+            properties) used by the RDF graph serializations. `alignment`:
+            owl:equivalentClass links from Reservoir DDMS data-object-type
+            classes to the OSDU kinds the Manifest Builder converts them to.
+          schema:
+            enum:
+              - context
+              - ontology
+              - alignment
+            type: string
         - name: format
           required: false
           in: query
@@ -13877,37 +11731,13 @@ paths:
             type: string
       responses:
         '200':
-          description: Ontology document (Turtle, JSON-LD or N-Triples)
-      security: []
-      summary: Get the Reservoir DDMS graph ontology
-      tags:
-        - Query
-  /rdf/alignment:
-    get:
-      description: >-
-        Returns owl:equivalentClass links from Reservoir DDMS data-object-type
-        classes to the OSDU kinds they are converted to by the Manifest Builder.
-        Content-negotiated via the Accept header or the `format` query
-        parameter.
-      operationId: LinkedDataController_alignment
-      parameters:
-        - name: format
-          required: false
-          in: query
           description: >-
-            RDF serialization to return. Overrides the Accept header. Defaults
-            to Turtle.
-          schema:
-            enum:
-              - turtle
-              - jsonld
-              - ntriples
-            type: string
-      responses:
-        '200':
-          description: OWL alignment document (Turtle, JSON-LD or N-Triples)
+            Vocabulary document. `context` is JSON-LD; `ontology` and
+            `alignment` are Turtle (default), JSON-LD or N-Triples
+        '404':
+          description: Unknown artifact
       security: []
-      summary: Get the RESQML to OSDU class alignment
+      summary: Get a linked-data vocabulary artifact (context, ontology or alignment)
       tags:
         - Query
   /graphql:
@@ -14714,29 +12544,305 @@ paths:
         (SELECT/ASK/CONSTRUCT/DESCRIBE)
       tags:
         - SPARQL
-  /compute/jobs/where-multi:
+  /dataspaces/{dataspaceId}/arrays/compute:
     post:
       description: >-
-        Accepts many `where-multi` predicate sets for one dataspace and runs
-        them asynchronously against the (optional) compute tier. The call
-        returns a job id; results are retained in memory and fetched via `GET
-        compute/jobs/{id}`. Read-only and idempotent.
-      operationId: ComputeJobsController_submitWhereMulti
-      parameters: []
+        Evaluates one computation **inside the store** without transferring
+        array bytes. Pick the operation with `op`:
+
+
+        - `stats`: fixed-size summary (count, nulls, min/max/mean/stddev/sum) of
+        `target`; add `rangeLo`/`rangeHi` for `inRangeCount` and `bins` for a
+        histogram with p10/p50/p90.
+
+        - `reduce`: collapse a 3-D property `[Nk, Nj, Ni]` over K into a 2-D
+        column map with `reducer` (`sum`, `mean`, `min`, `max`, `count`, `net`),
+        optionally inside a `[k0, k1)` K-zone. `count`/`net` need a value range;
+        `net` multiplies by `cellDz`.
+
+        - `where`: cells of `target` inside `[rangeLo, rangeHi]`: count,
+        inclusive ijk bbox and ijk centroid.
+
+        - `where-multi`: AND one predicate per property (`predicates`), or many
+        predicate sets (`batches`, one result each); all arrays must share the
+        grid shape.
+
+        - `arith`: `C = op(A[, B | scalar])` written into the pre-declared
+        writable array `arith.result` (see the `arith` schema for
+        binary/scalar/unary forms).
+
+
+        **async**: with `async: true` the request is queued and answered with
+        202 and a job view; poll `GET /compute/jobs/{id}`, cancel with `DELETE`.
+        Synchronous calls answer the result of the op directly (an array of
+        results for `batches`).
+
+
+        Returns 501 when the connected store does not implement the requested
+        extension. The curl-friendly `GET
+        .../resources/{type}/{guid}/arrays/{path}/stats|where` routes are
+        shortcuts for the `stats`/`where` ops.
+      operationId: ArrayComputeAPI_compute
+      parameters:
+        - name: data-partition-id
+          in: header
+          description: Data partition id
+          schema:
+            type: string
+            example: data-partition-id
+            maxLength: 1048
+            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
+        - name: dataspaceId
+          required: true
+          in: path
+          description: Name of dataspace
+          schema:
+            maxLength: 2048
+            pattern: ^[^/]+(\/[^/]+)?$
+            example: demo/drogon
+            type: string
+        - name: transactionId
+          required: false
+          in: query
+          description: Identify current transaction
+          schema:
+            type: string
+            maxLength: 2048
+            pattern: >-
+              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ComputeWhereMultiJobDto'
+              $ref: '#/components/schemas/ArrayComputeRequestDto'
       responses:
-        '201':
-          description: ''
-      summary: Submit a batch where-multi targeting job
+        '200':
+          description: >-
+            Result of the operation (one object, or an array of objects for
+            `batches`)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/DataArrayStatsDto'
+                  - $ref: '#/components/schemas/DataArrayReduceDto'
+                  - $ref: '#/components/schemas/DataArrayWhereDto'
+                  - $ref: '#/components/schemas/DataArrayMultiWhereDto'
+                  - $ref: '#/components/schemas/DataArrayArithDto'
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/DataArrayMultiWhereDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 401
+                    maximum: 401
+                    example: 401
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 403
+                    maximum: 403
+                    example: 403
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 404
+                    maximum: 404
+                    example: 404
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '406':
+          description: Not acceptable response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 406
+                    maximum: 406
+                    example: 406
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '410':
+          description: >-
+            The underlying ETP WebSocket session has been terminated by the ETP
+            server. The transaction is no longer usable and must not be retried;
+            clients should open a new transaction.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                    example: WEBSOCKET_SESSION_TERMINATED
+                    description: >-
+                      Stable machine-readable identifier for this error
+                      condition.
+                  description:
+                    type: string
+                    example: >-
+                      ETP WebSocket session terminated (code 1011, reason:
+                      Internal server error).
+                  transactionId:
+                    type: string
+                    format: uuid
+                    description: Transaction id that was terminated.
+                  closeCode:
+                    type: integer
+                    format: int32
+                    example: 1011
+                    description: WebSocket close code reported by the ETP server.
+                  closeReason:
+                    type: string
+                    description: WebSocket close reason reported by the ETP server.
+                  terminatedAt:
+                    type: string
+                    format: date-time
+                    description: ISO-8601 timestamp when the session was terminated.
+                  retryable:
+                    type: boolean
+                    example: false
+                    description: >-
+                      Always false. The transaction cannot be reused; open a new
+                      one.
+        '429':
+          description: Too many request
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 429
+                    maximum: 429
+                    example: 429
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '500':
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        default:
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+      security:
+        - HTTPBearer: []
+      summary: >-
+        Run a server-side array computation (stats, reduce, where, where-multi,
+        arith)
       tags:
-        - Compute jobs
+        - Compute
   /compute/jobs:
     get:
+      description: >-
+        Jobs are submitted with `POST /dataspaces/{dataspaceId}/arrays/compute`
+        and `async: true`.
       operationId: ComputeJobsController_listJobs
       parameters: []
       responses:
@@ -14744,7 +12850,7 @@ paths:
           description: Known jobs, oldest first.
       summary: List compute jobs
       tags:
-        - Compute jobs
+        - Compute
   /compute/jobs/{id}:
     get:
       operationId: ComputeJobsController_getJob
@@ -14759,7 +12865,7 @@ paths:
           description: ''
       summary: Get a compute job status and result
       tags:
-        - Compute jobs
+        - Compute
     delete:
       operationId: ComputeJobsController_cancelJob
       parameters:
@@ -14773,7 +12879,7 @@ paths:
           description: ''
       summary: Cancel a queued or running compute job
       tags:
-        - Compute jobs
+        - Compute
   /dataspaces/{dataspaceId}/transactions:
     post:
       description: >-
@@ -17267,7 +15373,7 @@ paths:
             type: string
             example: osdu
             pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: $format
+        - name: format
           required: false
           in: query
           description: >-
@@ -18514,19 +16620,40 @@ paths:
   /pwls/resolve:
     get:
       description: >-
-        Resolves a vendor curve mnemonic to its PWLS standard property name,
-        QuantityClass, and OSDU PropertyType UUID.
+        Resolves a vendor curve mnemonic (or a PWLS property name) to its PWLS
+        standard property, QuantityClass and OSDU PropertyType UUID. Provide
+        either 'mnemonic' or 'property'. With `include=hierarchy` the response
+        also carries the vendor-neutral ancestry chain; its depth is variable
+        because PWLS v4 is a recursive tree, not a fixed 3-tier taxonomy.
       operationId: PwlsController_resolve
       parameters:
         - name: mnemonic
-          required: true
+          required: false
           in: query
           description: Curve mnemonic to resolve (e.g. GR, NPHI, RHOB)
           schema:
             type: string
+        - name: property
+          required: false
+          in: query
+          description: >-
+            PWLS property name (e.g. 'bulk density') when the property is
+            already known
+          schema:
+            type: string
+        - name: include
+          required: false
+          in: query
+          description: >-
+            Add the PWLS v4 ancestry chain (`hierarchy`, `depth`), self first up
+            towards the abstract 'property' root
+          schema:
+            enum:
+              - hierarchy
+            type: string
       responses:
         '200':
-          description: Resolved mnemonic
+          description: Resolved mnemonic or property
           content:
             application/json:
               schema:
@@ -18620,7 +16747,7 @@ paths:
                     pattern: ^[a-zA-Z0-9 ]*$
                     maxLength: 2048
       security: []
-      summary: Resolve a curve mnemonic
+      summary: Resolve a curve mnemonic or property (optionally with its ancestry)
       tags:
         - PWLS
   /pwls/validate:
@@ -18734,126 +16861,6 @@ paths:
                     maxLength: 2048
       security: []
       summary: Validate curves against PWLS
-      tags:
-        - PWLS
-  /pwls/hierarchy:
-    get:
-      description: >-
-        Resolves a mnemonic or property to its PWLS v4 ancestry chain (self
-        first, up towards the abstract 'property' root). Depth is variable -
-        PWLS v4 is a recursive tree, not a fixed 3-tier taxonomy. Provide either
-        'mnemonic' or 'property'.
-      operationId: PwlsController_hierarchy
-      parameters:
-        - name: mnemonic
-          required: false
-          in: query
-          description: Curve mnemonic to resolve first (e.g. RHOB, NPHI)
-          schema:
-            type: string
-        - name: property
-          required: false
-          in: query
-          description: PWLS property name (e.g. 'bulk density')
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Vendor-neutral property ancestry
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PwlsHierarchyResultDto'
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '429':
-          description: Too many request
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security: []
-      summary: Get the property ancestry (vendor-neutral tree)
       tags:
         - PWLS
   /pwls/catalog:
@@ -19451,15 +17458,18 @@ paths:
       summary: Put a seismic bin grid (from a P6/98 definition)
       tags:
         - Seismic
-  /dataspaces/{dataspaceId}/seismic/horizons/gridded:
+  /dataspaces/{dataspaceId}/seismic/horizons:
     put:
       description: >-
-        Build and write a horizon as a regular RESQML Grid2dRepresentation
-        (lattice XY origin/spacing + a row-major Z array of length ni*nj) tied
-        to a HorizonInterpretation + GeneticBoundaryFeature. Creates the feature
-        + interpretation when `interpretationUuid` is not supplied. Returns the
-        grid, interpretation and (when created) feature UUIDs.
-      operationId: SeismicAPI_putGriddedHorizon
+        Build and write a horizon tied to a HorizonInterpretation +
+        GeneticBoundaryFeature. `representation=gridded` writes a regular RESQML
+        Grid2dRepresentation (lattice XY origin/spacing + a row-major Z array of
+        length ni*nj); `representation=control-points` writes a
+        PointSetRepresentation of the picks (flat XYZ). Creates the feature +
+        interpretation when `interpretationUuid` is not supplied. Returns the
+        representation (`gridUuid` or `pointSetUuid`), interpretation and (when
+        created) feature UUIDs.
+      operationId: SeismicAPI_putHorizon
       parameters:
         - name: data-partition-id
           in: header
@@ -19478,6 +17488,17 @@ paths:
             pattern: ^[^/]+(\/[^/]+)?$
             example: demo/drogon
             type: string
+        - name: representation
+          required: false
+          in: query
+          description: >-
+            Which RESQML carrier to build. Inferred from the body when omitted:
+            `zValues` means gridded, `points` means control-points.
+          schema:
+            enum:
+              - gridded
+              - control-points
+            type: string
         - name: transactionId
           required: false
           in: query
@@ -19490,142 +17511,230 @@ paths:
       requestBody:
         required: true
         description: >-
-          Regular Grid2dRepresentation spec (lattice XY origin/spacing + a
-          row-major Z array of length ni*nj). Creates the GeneticBoundaryFeature
-          + HorizonInterpretation when `interpretationUuid` is omitted, so the
-          horizon is FIRP-complete.
+          Either a regular Grid2dRepresentation spec (lattice XY origin/spacing
+          + a row-major Z array of length ni*nj) or picked control points (flat
+          XYZ). Creates the GeneticBoundaryFeature + HorizonInterpretation when
+          `interpretationUuid` is omitted, so the horizon is FIRP-complete.
         content:
           application/json:
             schema:
-              type: object
-              required:
-                - title
-                - hdfUuid
-                - crsUuid
-                - ni
-                - nj
-                - origin
-                - iSpacing
-                - jSpacing
-                - zValues
-              properties:
-                title:
-                  type: string
-                  description: Citation title.
-                uuid:
-                  type: string
-                  description: Grid2dRepresentation Uuid (generated when omitted).
-                version:
-                  type: string
-                  enum:
-                    - 2.0.1
-                    - 2.0.2
-                    - 2.2.0
-                  description: RESQML version (default 2.0.1).
-                hdfUuid:
-                  type: string
-                  description: HDF proxy the Z array hangs off.
-                crsUuid:
-                  type: string
-                  description: CRS the lattice is expressed in.
-                crsType:
-                  type: string
-                  description: CRS object type (default obj_LocalDepth3dCrs).
-                domain:
-                  type: string
-                  enum:
-                    - depth
-                    - time
-                  description: Vertical domain of the horizon (default time).
-                interpretationUuid:
-                  type: string
-                  description: >-
-                    Existing HorizonInterpretation this grid represents (else
-                    feature + interpretation are created).
-                interpretationType:
-                  type: string
-                interpretationTitle:
-                  type: string
-                  description: Title for the auto-created HorizonInterpretation.
-                interpretationSrn:
-                  type: string
-                  description: >-
-                    OSDU SRN of the interpretation. When no interpretationUuid
-                    is given, a deterministic UUID is derived from it and the
-                    feature + interpretation are created (idempotent,
-                    masterdata-linked).
-                featureUuid:
-                  type: string
-                  description: >-
-                    Existing boundary feature (only used when interpretationUuid
-                    is set).
-                featureTitle:
-                  type: string
-                  description: Title for the auto-created GeneticBoundaryFeature.
-                featureSrn:
-                  type: string
-                  description: >-
-                    OSDU SRN of the boundary feature (deterministic UUID
-                    source).
-                ni:
-                  type: integer
-                  description: Number of nodes along the fastest axis (I).
-                nj:
-                  type: integer
-                  description: Number of nodes along the slowest axis (J).
-                origin:
+              oneOf:
+                - title: gridded
                   type: object
                   required:
-                    - x
-                    - 'y'
+                    - title
+                    - hdfUuid
+                    - crsUuid
+                    - ni
+                    - nj
+                    - origin
+                    - iSpacing
+                    - jSpacing
+                    - zValues
                   properties:
-                    x:
+                    title:
+                      type: string
+                      description: Citation title.
+                    uuid:
+                      type: string
+                      description: Grid2dRepresentation Uuid (generated when omitted).
+                    version:
+                      type: string
+                      enum:
+                        - 2.0.1
+                        - 2.0.2
+                        - 2.2.0
+                      description: RESQML version (default 2.0.1).
+                    hdfUuid:
+                      type: string
+                      description: HDF proxy the Z array hangs off.
+                    crsUuid:
+                      type: string
+                      description: CRS the lattice is expressed in.
+                    crsType:
+                      type: string
+                      description: CRS object type (default obj_LocalDepth3dCrs).
+                    domain:
+                      type: string
+                      enum:
+                        - depth
+                        - time
+                      description: Vertical domain of the horizon (default time).
+                    interpretationUuid:
+                      type: string
+                      description: >-
+                        Existing HorizonInterpretation this grid represents
+                        (else feature + interpretation are created).
+                    interpretationType:
+                      type: string
+                    interpretationTitle:
+                      type: string
+                      description: Title for the auto-created HorizonInterpretation.
+                    interpretationSrn:
+                      type: string
+                      description: >-
+                        OSDU SRN of the interpretation. When no
+                        interpretationUuid is given, a deterministic UUID is
+                        derived from it and the feature + interpretation are
+                        created (idempotent, masterdata-linked).
+                    featureUuid:
+                      type: string
+                      description: >-
+                        Existing boundary feature (only used when
+                        interpretationUuid is set).
+                    featureTitle:
+                      type: string
+                      description: Title for the auto-created GeneticBoundaryFeature.
+                    featureSrn:
+                      type: string
+                      description: >-
+                        OSDU SRN of the boundary feature (deterministic UUID
+                        source).
+                    ni:
+                      type: integer
+                      description: Number of nodes along the fastest axis (I).
+                    nj:
+                      type: integer
+                      description: Number of nodes along the slowest axis (J).
+                    origin:
+                      type: object
+                      required:
+                        - x
+                        - 'y'
+                      properties:
+                        x:
+                          type: number
+                        'y':
+                          type: number
+                        z:
+                          type: number
+                          description: Defaults to 0.
+                    iSpacing:
                       type: number
-                    'y':
+                      description: Node spacing along I (fastest).
+                    jSpacing:
                       type: number
-                    z:
-                      type: number
-                      description: Defaults to 0.
-                iSpacing:
-                  type: number
-                  description: Node spacing along I (fastest).
-                jSpacing:
-                  type: number
-                  description: Node spacing along J (slowest).
-                zValues:
-                  type: array
-                  items:
-                    type: number
-                  description: Z values, length ni*nj, row-major (J outer, I inner).
-                originator:
-                  type: string
-              example:
-                title: Top Volantis (gridded)
-                uuid: 9a7c1e50-3b2d-4f68-8e14-6d0a5c9b2f31
-                hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
-                version: 2.0.1
-                domain: depth
-                interpretationTitle: Top Volantis
-                featureTitle: Top Volantis boundary
-                ni: 3
-                nj: 3
-                origin:
-                  x: 456000
-                  'y': 5930000
-                  z: 0
-                iSpacing: 50
-                jSpacing: 50
-                zValues:
-                  - 1575
-                  - 1578
-                  - 1582
-                  - 1580
-                  - 1584
-                  - 1589
-                  - 1586
-                  - 1591
-                  - 1597
+                      description: Node spacing along J (slowest).
+                    zValues:
+                      type: array
+                      items:
+                        type: number
+                      description: Z values, length ni*nj, row-major (J outer, I inner).
+                    originator:
+                      type: string
+                  example:
+                    title: Top Volantis (gridded)
+                    uuid: 9a7c1e50-3b2d-4f68-8e14-6d0a5c9b2f31
+                    hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
+                    crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
+                    version: 2.0.1
+                    domain: depth
+                    interpretationTitle: Top Volantis
+                    featureTitle: Top Volantis boundary
+                    ni: 3
+                    nj: 3
+                    origin:
+                      x: 456000
+                      'y': 5930000
+                      z: 0
+                    iSpacing: 50
+                    jSpacing: 50
+                    zValues:
+                      - 1575
+                      - 1578
+                      - 1582
+                      - 1580
+                      - 1584
+                      - 1589
+                      - 1586
+                      - 1591
+                      - 1597
+                - title: control-points
+                  type: object
+                  required:
+                    - title
+                    - hdfUuid
+                    - crsUuid
+                    - points
+                  properties:
+                    title:
+                      type: string
+                      description: Citation title.
+                    uuid:
+                      type: string
+                      description: PointSetRepresentation Uuid (generated when omitted).
+                    version:
+                      type: string
+                      enum:
+                        - 2.0.1
+                        - 2.0.2
+                        - 2.2.0
+                      description: RESQML version (default 2.0.1).
+                    hdfUuid:
+                      type: string
+                      description: HDF proxy the XYZ control-point array hangs off.
+                    crsUuid:
+                      type: string
+                      description: CRS the points are expressed in.
+                    crsType:
+                      type: string
+                    domain:
+                      type: string
+                      enum:
+                        - depth
+                        - time
+                      description: Vertical domain of the horizon (default time).
+                    originator:
+                      type: string
+                    points:
+                      type: array
+                      items:
+                        type: number
+                      description: 'Flat XYZ triples: [x0,y0,z0, x1,y1,z1, ...].'
+                    interpretationUuid:
+                      type: string
+                      description: >-
+                        Existing HorizonInterpretation to attach to (else one is
+                        created).
+                    interpretationSrn:
+                      type: string
+                      description: >-
+                        OSDU SRN of the interpretation. When no
+                        interpretationUuid is given, a deterministic UUID is
+                        derived from it and the feature + interpretation are
+                        created (idempotent, masterdata-linked).
+                    featureUuid:
+                      type: string
+                      description: >-
+                        Existing boundary feature (only used when
+                        interpretationUuid is set).
+                    featureSrn:
+                      type: string
+                      description: >-
+                        OSDU SRN of the boundary feature (deterministic UUID
+                        source).
+                    interpretationTitle:
+                      type: string
+                    featureTitle:
+                      type: string
+                  example:
+                    title: Top Volantis picks
+                    hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
+                    crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
+                    version: 2.0.1
+                    domain: depth
+                    interpretationUuid: 1b2c3d4e-5f60-4a71-8b92-a3c4d5e6f708
+                    points:
+                      - 456010
+                      - 5930010
+                      - 1575
+                      - 456060
+                      - 5930010
+                      - 1580
+                      - 456010
+                      - 5930060
+                      - 1584
+                    originator: RDDMS Seismic API
       responses:
         '200':
           description: ''
@@ -19697,223 +17806,22 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: Put a gridded horizon
+      summary: Put a horizon (gridded surface or control points)
       tags:
         - Seismic
-  /dataspaces/{dataspaceId}/seismic/horizons/control-points:
+  /dataspaces/{dataspaceId}/seismic/faults:
     put:
       description: >-
-        Build and write a RESQML PointSetRepresentation of horizon control
-        points (flat XYZ) tied to a HorizonInterpretation +
-        GeneticBoundaryFeature. Creates the feature + interpretation when
-        `interpretationUuid` is not supplied. Returns the point-set,
-        interpretation and (when created) feature UUIDs.
-      operationId: SeismicAPI_putHorizonControlPoints
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: dataspaceId
-          required: true
-          in: path
-          description: Name of dataspace
-          schema:
-            maxLength: 2048
-            pattern: ^[^/]+(\/[^/]+)?$
-            example: demo/drogon
-            type: string
-        - name: transactionId
-          required: false
-          in: query
-          description: Identify current transaction
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      requestBody:
-        required: true
-        description: >-
-          Picked horizon control points (flat XYZ). Creates the feature +
-          interpretation when `interpretationUuid` is omitted.
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - title
-                - hdfUuid
-                - crsUuid
-                - points
-              properties:
-                title:
-                  type: string
-                  description: Citation title.
-                uuid:
-                  type: string
-                  description: PointSetRepresentation Uuid (generated when omitted).
-                version:
-                  type: string
-                  enum:
-                    - 2.0.1
-                    - 2.0.2
-                    - 2.2.0
-                  description: RESQML version (default 2.0.1).
-                hdfUuid:
-                  type: string
-                  description: HDF proxy the XYZ control-point array hangs off.
-                crsUuid:
-                  type: string
-                  description: CRS the points are expressed in.
-                crsType:
-                  type: string
-                domain:
-                  type: string
-                  enum:
-                    - depth
-                    - time
-                  description: Vertical domain of the horizon (default time).
-                originator:
-                  type: string
-                points:
-                  type: array
-                  items:
-                    type: number
-                  description: 'Flat XYZ triples: [x0,y0,z0, x1,y1,z1, ...].'
-                interpretationUuid:
-                  type: string
-                  description: >-
-                    Existing HorizonInterpretation to attach to (else one is
-                    created).
-                interpretationSrn:
-                  type: string
-                  description: >-
-                    OSDU SRN of the interpretation. When no interpretationUuid
-                    is given, a deterministic UUID is derived from it and the
-                    feature + interpretation are created (idempotent,
-                    masterdata-linked).
-                featureUuid:
-                  type: string
-                  description: >-
-                    Existing boundary feature (only used when interpretationUuid
-                    is set).
-                featureSrn:
-                  type: string
-                  description: >-
-                    OSDU SRN of the boundary feature (deterministic UUID
-                    source).
-                interpretationTitle:
-                  type: string
-                featureTitle:
-                  type: string
-              example:
-                title: Top Volantis picks
-                hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
-                version: 2.0.1
-                domain: depth
-                interpretationUuid: 1b2c3d4e-5f60-4a71-8b92-a3c4d5e6f708
-                points:
-                  - 456010
-                  - 5930010
-                  - 1575
-                  - 456060
-                  - 5930010
-                  - 1580
-                  - 456010
-                  - 5930060
-                  - 1584
-                originator: RDDMS Seismic API
-      responses:
-        '200':
-          description: ''
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Put horizon control points
-      tags:
-        - Seismic
-  /dataspaces/{dataspaceId}/seismic/faults/sticks:
-    put:
-      description: >-
-        Build and write a RESQML PolylineSetRepresentation of fault sticks (or
-        closed polygons) tied to a FaultInterpretation +
-        TectonicBoundaryFeature. Creates the feature + interpretation when
+        Build and write a fault tied to a FaultInterpretation +
+        TectonicBoundaryFeature. `representation=sticks` writes a RESQML
+        PolylineSetRepresentation of fault sticks (or closed polygons);
+        `representation=control-points` writes a PointSetRepresentation of the
+        picks (flat XYZ). Creates the feature + interpretation when
         `interpretationUuid` is not supplied (an `interpretationSrn` yields a
         deterministic, masterdata-linked UUID), stamping seal metadata when
         given. Returns the representation, interpretation and (when created)
         feature UUIDs.
-      operationId: SeismicAPI_putFaultSticks
+      operationId: SeismicAPI_putFault
       parameters:
         - name: data-partition-id
           in: header
@@ -19932,245 +17840,16 @@ paths:
             pattern: ^[^/]+(\/[^/]+)?$
             example: demo/drogon
             type: string
-        - name: transactionId
+        - name: representation
           required: false
           in: query
-          description: Identify current transaction
+          description: >-
+            Which RESQML carrier to build. Inferred from the body when omitted:
+            `sticks` means sticks, `points` means control-points.
           schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      requestBody:
-        required: true
-        description: >-
-          Fault-stick PolylineSet (one flat-XYZ polyline per stick, optionally
-          closed polygons). Creates the TectonicBoundaryFeature +
-          FaultInterpretation when `interpretationUuid` is omitted;
-          `interpretationSrn` yields a deterministic UUID.
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - title
-                - hdfUuid
-                - crsUuid
-                - sticks
-              properties:
-                title:
-                  type: string
-                  description: Citation title.
-                uuid:
-                  type: string
-                  description: PolylineSetRepresentation Uuid (generated when omitted).
-                version:
-                  type: string
-                  enum:
-                    - 2.0.1
-                    - 2.0.2
-                    - 2.2.0
-                  description: RESQML version (default 2.0.1).
-                hdfUuid:
-                  type: string
-                  description: HDF proxy the stick point + node-count arrays hang off.
-                crsUuid:
-                  type: string
-                  description: CRS the sticks are expressed in.
-                crsType:
-                  type: string
-                domain:
-                  type: string
-                  enum:
-                    - depth
-                    - time
-                  description: Vertical domain of the fault (default depth).
-                originator:
-                  type: string
-                sticks:
-                  type: array
-                  items:
-                    type: array
-                    items:
-                      type: number
-                  description: >-
-                    One entry per fault stick: flat XYZ triples [x0,y0,z0,
-                    x1,y1,z1, ...].
-                closed:
-                  type: boolean
-                  description: Emit closed polygons instead of open sticks (default false).
-                interpretationUuid:
-                  type: string
-                  description: >-
-                    Existing FaultInterpretation to attach to (else one is
-                    created).
-                interpretationSrn:
-                  type: string
-                  description: >-
-                    OSDU SRN of the interpretation. When no interpretationUuid
-                    is given, a deterministic UUID is derived from it and the
-                    feature + interpretation are created (idempotent,
-                    masterdata-linked).
-                featureUuid:
-                  type: string
-                  description: >-
-                    Existing tectonic boundary feature (only used when
-                    interpretationUuid is set).
-                featureSrn:
-                  type: string
-                  description: >-
-                    OSDU SRN of the tectonic boundary feature (deterministic
-                    UUID source).
-                interpretationTitle:
-                  type: string
-                featureTitle:
-                  type: string
-                sealState:
-                  type: string
-                  enum:
-                    - sealed
-                    - leaking
-                    - partially_sealed
-                    - open
-                    - unknown
-                  description: Fault seal state (2.0.2+).
-                transmissibilityMultiplier:
-                  type: number
-                  description: Cross-fault transmissibility multiplier [0,1] (2.0.2+).
-                sealMechanism:
-                  type: string
-                  description: Seal mechanism qualifier (2.0.2+).
-              example:
-                title: F1 fault sticks
-                hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
-                version: 2.0.1
-                domain: depth
-                interpretationTitle: F1
-                featureTitle: F1 fault
-                sealState: partially_sealed
-                transmissibilityMultiplier: 0.15
-                sticks:
-                  - - 456100
-                    - 5930000
-                    - 1560
-                    - 456120
-                    - 5930000
-                    - 1600
-                    - 456140
-                    - 5930000
-                    - 1645
-                  - - 456100
-                    - 5930100
-                    - 1558
-                    - 456120
-                    - 5930100
-                    - 1598
-                    - 456140
-                    - 5930100
-                    - 1643
-                originator: RDDMS Seismic API
-      responses:
-        '200':
-          description: ''
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Put fault sticks
-      tags:
-        - Seismic
-  /dataspaces/{dataspaceId}/seismic/faults/control-points:
-    put:
-      description: >-
-        Build and write a RESQML PointSetRepresentation of fault control points
-        (flat XYZ) tied to a FaultInterpretation + TectonicBoundaryFeature.
-        Creates the feature + interpretation when `interpretationUuid` is not
-        supplied (an `interpretationSrn` yields a deterministic,
-        masterdata-linked UUID), stamping seal metadata when given. Returns the
-        representation, interpretation and (when created) feature UUIDs.
-      operationId: SeismicAPI_putFaultControlPoints
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: dataspaceId
-          required: true
-          in: path
-          description: Name of dataspace
-          schema:
-            maxLength: 2048
-            pattern: ^[^/]+(\/[^/]+)?$
-            example: demo/drogon
+            enum:
+              - sticks
+              - control-points
             type: string
         - name: transactionId
           required: false
@@ -20184,115 +17863,240 @@ paths:
       requestBody:
         required: true
         description: >-
-          Picked fault control points (flat XYZ). Creates the
-          TectonicBoundaryFeature + FaultInterpretation when
+          Either a fault-stick PolylineSet (one flat-XYZ polyline per stick,
+          optionally closed polygons) or picked fault control points (flat XYZ).
+          Creates the TectonicBoundaryFeature + FaultInterpretation when
           `interpretationUuid` is omitted; `interpretationSrn` yields a
           deterministic UUID.
         content:
           application/json:
             schema:
-              type: object
-              required:
-                - title
-                - hdfUuid
-                - crsUuid
-                - points
-              properties:
-                title:
-                  type: string
-                  description: Citation title.
-                uuid:
-                  type: string
-                  description: PointSetRepresentation Uuid (generated when omitted).
-                version:
-                  type: string
-                  enum:
-                    - 2.0.1
-                    - 2.0.2
-                    - 2.2.0
-                  description: RESQML version (default 2.0.1).
-                hdfUuid:
-                  type: string
-                  description: HDF proxy the XYZ control-point array hangs off.
-                crsUuid:
-                  type: string
-                  description: CRS the points are expressed in.
-                crsType:
-                  type: string
-                domain:
-                  type: string
-                  enum:
-                    - depth
-                    - time
-                  description: Vertical domain of the fault (default depth).
-                originator:
-                  type: string
-                points:
-                  type: array
-                  items:
-                    type: number
-                  description: 'Flat XYZ triples: [x0,y0,z0, x1,y1,z1, ...].'
-                interpretationUuid:
-                  type: string
-                  description: >-
-                    Existing FaultInterpretation to attach to (else one is
-                    created).
-                interpretationSrn:
-                  type: string
-                  description: >-
-                    OSDU SRN of the interpretation. When no interpretationUuid
-                    is given, a deterministic UUID is derived from it and the
-                    feature + interpretation are created (idempotent,
-                    masterdata-linked).
-                featureUuid:
-                  type: string
-                  description: >-
-                    Existing tectonic boundary feature (only used when
-                    interpretationUuid is set).
-                featureSrn:
-                  type: string
-                  description: >-
-                    OSDU SRN of the tectonic boundary feature (deterministic
-                    UUID source).
-                interpretationTitle:
-                  type: string
-                featureTitle:
-                  type: string
-                sealState:
-                  type: string
-                  enum:
-                    - sealed
-                    - leaking
-                    - partially_sealed
-                    - open
-                    - unknown
-                  description: Fault seal state (2.0.2+).
-                transmissibilityMultiplier:
-                  type: number
-                  description: Cross-fault transmissibility multiplier [0,1] (2.0.2+).
-                sealMechanism:
-                  type: string
-                  description: Seal mechanism qualifier (2.0.2+).
-              example:
-                title: F1 fault picks
-                hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
-                version: 2.0.1
-                domain: depth
-                interpretationSrn: osdu:work-product-component--FaultInterpretation:F1
-                featureTitle: F1 fault
-                sealState: sealed
-                points:
-                  - 456100
-                  - 5930000
-                  - 1560
-                  - 456120
-                  - 5930050
-                  - 1580
-                  - 456140
-                  - 5930100
-                  - 1600
-                originator: RDDMS Seismic API
+              oneOf:
+                - title: sticks
+                  type: object
+                  required:
+                    - title
+                    - hdfUuid
+                    - crsUuid
+                    - sticks
+                  properties:
+                    title:
+                      type: string
+                      description: Citation title.
+                    uuid:
+                      type: string
+                      description: PolylineSetRepresentation Uuid (generated when omitted).
+                    version:
+                      type: string
+                      enum:
+                        - 2.0.1
+                        - 2.0.2
+                        - 2.2.0
+                      description: RESQML version (default 2.0.1).
+                    hdfUuid:
+                      type: string
+                      description: HDF proxy the stick point + node-count arrays hang off.
+                    crsUuid:
+                      type: string
+                      description: CRS the sticks are expressed in.
+                    crsType:
+                      type: string
+                    domain:
+                      type: string
+                      enum:
+                        - depth
+                        - time
+                      description: Vertical domain of the fault (default depth).
+                    originator:
+                      type: string
+                    sticks:
+                      type: array
+                      items:
+                        type: array
+                        items:
+                          type: number
+                      description: >-
+                        One entry per fault stick: flat XYZ triples [x0,y0,z0,
+                        x1,y1,z1, ...].
+                    closed:
+                      type: boolean
+                      description: >-
+                        Emit closed polygons instead of open sticks (default
+                        false).
+                    interpretationUuid:
+                      type: string
+                      description: >-
+                        Existing FaultInterpretation to attach to (else one is
+                        created).
+                    interpretationSrn:
+                      type: string
+                      description: >-
+                        OSDU SRN of the interpretation. When no
+                        interpretationUuid is given, a deterministic UUID is
+                        derived from it and the feature + interpretation are
+                        created (idempotent, masterdata-linked).
+                    featureUuid:
+                      type: string
+                      description: >-
+                        Existing tectonic boundary feature (only used when
+                        interpretationUuid is set).
+                    featureSrn:
+                      type: string
+                      description: >-
+                        OSDU SRN of the tectonic boundary feature (deterministic
+                        UUID source).
+                    interpretationTitle:
+                      type: string
+                    featureTitle:
+                      type: string
+                    sealState:
+                      type: string
+                      enum:
+                        - sealed
+                        - leaking
+                        - partially_sealed
+                        - open
+                        - unknown
+                      description: Fault seal state (2.0.2+).
+                    transmissibilityMultiplier:
+                      type: number
+                      description: Cross-fault transmissibility multiplier [0,1] (2.0.2+).
+                    sealMechanism:
+                      type: string
+                      description: Seal mechanism qualifier (2.0.2+).
+                  example:
+                    title: F1 fault sticks
+                    hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
+                    crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
+                    version: 2.0.1
+                    domain: depth
+                    interpretationTitle: F1
+                    featureTitle: F1 fault
+                    sealState: partially_sealed
+                    transmissibilityMultiplier: 0.15
+                    sticks:
+                      - - 456100
+                        - 5930000
+                        - 1560
+                        - 456120
+                        - 5930000
+                        - 1600
+                        - 456140
+                        - 5930000
+                        - 1645
+                      - - 456100
+                        - 5930100
+                        - 1558
+                        - 456120
+                        - 5930100
+                        - 1598
+                        - 456140
+                        - 5930100
+                        - 1643
+                    originator: RDDMS Seismic API
+                - title: control-points
+                  type: object
+                  required:
+                    - title
+                    - hdfUuid
+                    - crsUuid
+                    - points
+                  properties:
+                    title:
+                      type: string
+                      description: Citation title.
+                    uuid:
+                      type: string
+                      description: PointSetRepresentation Uuid (generated when omitted).
+                    version:
+                      type: string
+                      enum:
+                        - 2.0.1
+                        - 2.0.2
+                        - 2.2.0
+                      description: RESQML version (default 2.0.1).
+                    hdfUuid:
+                      type: string
+                      description: HDF proxy the XYZ control-point array hangs off.
+                    crsUuid:
+                      type: string
+                      description: CRS the points are expressed in.
+                    crsType:
+                      type: string
+                    domain:
+                      type: string
+                      enum:
+                        - depth
+                        - time
+                      description: Vertical domain of the fault (default depth).
+                    originator:
+                      type: string
+                    points:
+                      type: array
+                      items:
+                        type: number
+                      description: 'Flat XYZ triples: [x0,y0,z0, x1,y1,z1, ...].'
+                    interpretationUuid:
+                      type: string
+                      description: >-
+                        Existing FaultInterpretation to attach to (else one is
+                        created).
+                    interpretationSrn:
+                      type: string
+                      description: >-
+                        OSDU SRN of the interpretation. When no
+                        interpretationUuid is given, a deterministic UUID is
+                        derived from it and the feature + interpretation are
+                        created (idempotent, masterdata-linked).
+                    featureUuid:
+                      type: string
+                      description: >-
+                        Existing tectonic boundary feature (only used when
+                        interpretationUuid is set).
+                    featureSrn:
+                      type: string
+                      description: >-
+                        OSDU SRN of the tectonic boundary feature (deterministic
+                        UUID source).
+                    interpretationTitle:
+                      type: string
+                    featureTitle:
+                      type: string
+                    sealState:
+                      type: string
+                      enum:
+                        - sealed
+                        - leaking
+                        - partially_sealed
+                        - open
+                        - unknown
+                      description: Fault seal state (2.0.2+).
+                    transmissibilityMultiplier:
+                      type: number
+                      description: Cross-fault transmissibility multiplier [0,1] (2.0.2+).
+                    sealMechanism:
+                      type: string
+                      description: Seal mechanism qualifier (2.0.2+).
+                  example:
+                    title: F1 fault picks
+                    hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
+                    crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
+                    version: 2.0.1
+                    domain: depth
+                    interpretationSrn: osdu:work-product-component--FaultInterpretation:F1
+                    featureTitle: F1 fault
+                    sealState: sealed
+                    points:
+                      - 456100
+                      - 5930000
+                      - 1560
+                      - 456120
+                      - 5930050
+                      - 1580
+                      - 456140
+                      - 5930100
+                      - 1600
+                    originator: RDDMS Seismic API
       responses:
         '200':
           description: ''
@@ -20364,7 +18168,7 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: Put fault control points
+      summary: Put a fault (sticks or control points)
       tags:
         - Seismic
   /dataspaces/{dataspaceId}/seismic/velocity:
@@ -22491,173 +20295,6 @@ paths:
       summary: Check liveness of the REST process.
       tags:
         - Health
-  /health/info:
-    get:
-      description: >-
-        Returns package name, version, git commit hash, commit time, and build
-        time from package.json and git. Use for deployment verification, client
-        compatibility checks, and diagnostics.
-      operationId: HealthAPI_Info
-      parameters: []
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  groupId:
-                    type: string
-                    example: org.opengroup.osdu
-                    maxLength: 2048
-                    pattern: ^[0-9a-zA-Z.]+$
-                  artifactId:
-                    type: string
-                    example: '@osdu/open-etp-client'
-                    maxLength: 2048
-                    pattern: ^[0-9a-zA-Z@\-/]+$
-                  version:
-                    type: string
-                    example: 1.3.0
-                    maxLength: 2048
-                    pattern: ^[0-9.]+$
-                  commitId:
-                    type: string
-                    example: 26e4115
-                    maxLength: 2048
-                    pattern: ^[0-9a-fA-F]+$
-                  commitTime:
-                    type: string
-                    example: '2026-09-22T08:40:14+02:00'
-                    maxLength: 2048
-                    pattern: ^[0-9a-zA-Z +\-:]+$
-                  buildTime:
-                    type: string
-                    example: '2026-09-22T06:49:22Z'
-                    maxLength: 2048
-                    pattern: ^[0-9a-zA-Z +\-:]+$
-                required:
-                  - groupId
-                  - artifactId
-                  - version
-                  - commitId
-                  - commitTime
-                  - buildTime
-                additionalProperties: false
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '429':
-          description: Too many request
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 100
-                    maximum: 511
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security: []
-      summary: Get server version and build metadata.
-      tags:
-        - Health
   /info:
     get:
       description: >-
@@ -23164,6 +20801,174 @@ paths:
       summary: Prometheus metrics.
       tags:
         - Metrics
+  /health/info:
+    get:
+      deprecated: true
+      description: >-
+        Deprecated since M28: use `GET /info` which returns the same payload.
+        Kept for M26 (0.29) clients. Returns package name, version, git commit
+        hash, commit time, and build time from package.json and git.
+      operationId: HealthAPI_Info
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  groupId:
+                    type: string
+                    example: org.opengroup.osdu
+                    maxLength: 2048
+                    pattern: ^[0-9a-zA-Z.]+$
+                  artifactId:
+                    type: string
+                    example: '@osdu/open-etp-client'
+                    maxLength: 2048
+                    pattern: ^[0-9a-zA-Z@\-/]+$
+                  version:
+                    type: string
+                    example: 1.3.0
+                    maxLength: 2048
+                    pattern: ^[0-9.]+$
+                  commitId:
+                    type: string
+                    example: 26e4115
+                    maxLength: 2048
+                    pattern: ^[0-9a-fA-F]+$
+                  commitTime:
+                    type: string
+                    example: '2026-09-22T08:40:14+02:00'
+                    maxLength: 2048
+                    pattern: ^[0-9a-zA-Z +\-:]+$
+                  buildTime:
+                    type: string
+                    example: '2026-09-22T06:49:22Z'
+                    maxLength: 2048
+                    pattern: ^[0-9a-zA-Z +\-:]+$
+                required:
+                  - groupId
+                  - artifactId
+                  - version
+                  - commitId
+                  - commitTime
+                  - buildTime
+                additionalProperties: false
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 404
+                    maximum: 404
+                    example: 404
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '406':
+          description: Not acceptable response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 406
+                    maximum: 406
+                    example: 406
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '429':
+          description: Too many request
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 429
+                    maximum: 429
+                    example: 429
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '500':
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 100
+                    maximum: 511
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        default:
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+      security: []
+      summary: Get server version and build metadata (deprecated, use GET /info).
+      tags:
+        - Health
 info:
   title: Reservoir DMS
   description: REST API for OSDU Reservoir DMS (M28).
@@ -23245,15 +21050,16 @@ tags:
       fixed-predicate property paths `pred*`/`pred+` (capped at 10 hops).
       Updates, `SERVICE`, `OPTIONAL`, `UNION`, `BIND`, `VALUES`, named graphs
       and aggregation are rejected with HTTP 400.
-  - name: Compute jobs
+  - name: Compute
     description: >-
-      Asynchronous array compute: submit a batch of multi-array `where-multi`
-      targeting queries as one job (`POST /compute/jobs/where-multi`), then list
-      (`GET /compute/jobs`), poll (`GET /compute/jobs/{id}`) or cancel (`DELETE
-      /compute/jobs/{id}`) it. The synchronous single-array counterparts live
-      under Resources (`.../arrays/{pathInResource}/stats|reduce|where`,
-      `.../arrays/where-multi`, `.../arrays/arith`); use a job when the batch
-      would exceed the request deadline.
+      Server-side array compute on the ETP compute lane. One envelope, `POST
+      /dataspaces/{dataspaceId}/arrays/compute`, selects the operation with `op`
+      (`stats`, `reduce`, `where`, `where-multi`, `arith`) and runs it
+      synchronously, or with `async: true` queues it as a job to list (`GET
+      /compute/jobs`), poll (`GET /compute/jobs/{id}`) or cancel (`DELETE
+      /compute/jobs/{id}`). `GET .../arrays/{pathInResource}/stats` and
+      `.../where` under Resources remain as query-string shortcuts for the two
+      most common operations.
   - name: Transactions
     description: >-
       Start, commit, or rollback a transaction. Required before any write
@@ -23733,12 +21539,30 @@ components:
         - properties
         - mnemonics
         - vendors
+    PwlsHierarchyNodeDto:
+      type: object
+      properties:
+        property:
+          type: string
+          example: bulk density
+        propertyTypeId:
+          type: string
+          example: 8cf38da3-e98e-4134-a186-1c6f562d6430
+        quantityClass:
+          type: string
+          example: mass per volume
+      required:
+        - property
+        - quantityClass
     PwlsResolveResultDto:
       type: object
       properties:
         mnemonic:
           type: string
           example: GR
+          description: >-
+            The mnemonic that was looked up (or the property name when resolved
+            by property)
         property:
           type: string
           example: gamma ray
@@ -23777,48 +21601,19 @@ components:
         resolved:
           type: boolean
           example: true
-      required:
-        - mnemonic
-        - resolved
-    PwlsHierarchyNodeDto:
-      type: object
-      properties:
-        property:
-          type: string
-          example: bulk density
-        propertyTypeId:
-          type: string
-          example: 8cf38da3-e98e-4134-a186-1c6f562d6430
-        quantityClass:
-          type: string
-          example: mass per volume
-      required:
-        - property
-        - quantityClass
-    PwlsHierarchyResultDto:
-      type: object
-      properties:
-        property:
-          type: string
-          example: bulk density
-        depth:
-          type: number
-          example: 2
-          description: Number of levels in the ancestry chain
         hierarchy:
           description: >-
-            Ancestry from the property itself up towards the root (abstract
-            'property' root omitted)
+            Only with include=hierarchy: ancestry from the property itself up
+            towards the root (abstract 'property' root omitted)
           type: array
           items:
             $ref: '#/components/schemas/PwlsHierarchyNodeDto'
-        resolved:
-          type: boolean
-          example: true
+        depth:
+          type: number
+          example: 2
+          description: 'Only with include=hierarchy: number of levels in the ancestry chain'
       required:
-        - property
-        - depth
-        - hierarchy
+        - mnemonic
         - resolved
     CurveValidationEntry:
       type: object
@@ -24335,6 +22130,297 @@ components:
             type: object
       required:
         - kind
+    DataArrayStatsDto:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          description: >-
+            false when the array held no finite value (all null/NaN or
+            non-numeric).
+          example: true
+        count:
+          type: integer
+          description: Finite (non-null) values folded into the summary.
+          example: 187500
+        nullCount:
+          type: integer
+          description: Explicit-null and NaN values that were skipped.
+          example: 12500
+        minimum:
+          type: number
+          example: 0.02
+        maximum:
+          type: number
+          example: 0.34
+        mean:
+          type: number
+          example: 0.187
+        stddev:
+          type: number
+          description: Population standard deviation.
+          example: 0.041
+        sum:
+          type: number
+          example: 35062.5
+        inRangeCount:
+          type: integer
+          description: >-
+            Finite values inside the requested inclusive [rangeLo, rangeHi]
+            window (only when a range was asked).
+          example: 4200
+        rangeLo:
+          type: number
+          example: 0.1
+        rangeHi:
+          type: number
+          example: 0.25
+        histogram:
+          type: array
+          description: >-
+            Per-bin counts of a fixed-width histogram over [histLo, histHi],
+            folded in the same pass (only when `bins` was requested). Bin i
+            covers [histLo + i*w, histLo + (i+1)*w) with w =
+            (histHi-histLo)/bins.
+          items:
+            type: integer
+          example:
+            - 0
+            - 12
+            - 480
+            - 1203
+            - 640
+            - 85
+        histBins:
+          type: integer
+          description: Number of histogram bins (== histogram.length).
+          example: 6
+        histLo:
+          type: number
+          example: 0.1
+        histHi:
+          type: number
+          example: 0.25
+        histUnderflow:
+          type: integer
+          description: Finite values below histLo (not counted in any bin).
+          example: 0
+        histOverflow:
+          type: integer
+          description: Finite values above histHi (not counted in any bin).
+          example: 0
+        p10:
+          type: number
+          description: >-
+            Percentiles interpolated from the cumulative histogram (only when
+            `bins` was requested); approximate to within one bin width, clamped
+            to [minimum, maximum].
+          example: 0.12
+        p50:
+          type: number
+          example: 0.18
+        p90:
+          type: number
+          example: 0.23
+      required:
+        - valid
+        - count
+        - nullCount
+    DataArrayReduceDto:
+      type: object
+      properties:
+        op:
+          type: string
+          description: Echoed reduction operator (`sum`/`mean`/`min`/`max`/`count`/`net`).
+          example: mean
+        ni:
+          type: integer
+          description: Fastest grid axis of the returned column map.
+          example: 100
+        nj:
+          type: integer
+          description: >-
+            Middle grid axis of the returned column map (map is row-major [nj,
+            ni]).
+          example: 150
+        columns:
+          type: integer
+          description: Number of columns that folded at least one value.
+          example: 14800
+        map:
+          type: array
+          description: >-
+            Row-major [nj, ni] column map. Empty columns are NaN (min/max/mean)
+            or 0 (sum/count/net).
+          items:
+            type: number
+          example:
+            - 0.21
+            - 0.19
+            - 0.23
+      required:
+        - op
+        - ni
+        - nj
+        - columns
+        - map
+    DataArrayWhereDto:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          description: false when no cell matched the predicate.
+          example: true
+        count:
+          type: integer
+          description: Cells with value inside the inclusive [rangeLo, rangeHi] predicate.
+          example: 3120
+        rangeLo:
+          type: number
+          example: 0.2
+        rangeHi:
+          type: number
+          example: 1
+        iMin:
+          type: integer
+          example: 12
+        iMax:
+          type: integer
+          example: 54
+        jMin:
+          type: integer
+          example: 8
+        jMax:
+          type: integer
+          example: 61
+        kMin:
+          type: integer
+          example: 3
+        kMax:
+          type: integer
+          example: 7
+        ci:
+          type: number
+          description: I index of the ijk centroid (aim point) of the matching cells.
+          example: 33.4
+        cj:
+          type: number
+          example: 34.1
+        ck:
+          type: number
+          example: 5.2
+      required:
+        - valid
+        - count
+    DataArrayMultiWhereDto:
+      type: object
+      properties:
+        valid:
+          type: boolean
+          description: false when no cell satisfied every predicate.
+          example: true
+        arrays:
+          type: integer
+          description: Number of property arrays that were ANDed together.
+          example: 2
+        count:
+          type: integer
+          description: Cells satisfying EVERY predicate.
+          example: 840
+        iMin:
+          type: integer
+          example: 12
+        iMax:
+          type: integer
+          example: 54
+        jMin:
+          type: integer
+          example: 8
+        jMax:
+          type: integer
+          example: 61
+        kMin:
+          type: integer
+          example: 3
+        kMax:
+          type: integer
+          example: 7
+        ci:
+          type: number
+          description: I index of the ijk centroid (aim point) of the surviving cells.
+          example: 33.4
+        cj:
+          type: number
+          example: 34.1
+        ck:
+          type: number
+          example: 5.2
+      required:
+        - valid
+        - arrays
+        - count
+    DataArrayArithDto:
+      type: object
+      properties:
+        op:
+          type: string
+          description: Echoed operator token.
+          example: mul
+        kind:
+          type: string
+          description: Form of the operation that was applied.
+          enum:
+            - binary
+            - scalar
+            - unary
+          example: scalar
+        count:
+          type: integer
+          description: Finite result elements written to C.
+          example: 445000
+        nullCount:
+          type: integer
+          description: >-
+            Elements written as null (null-propagation or domain error, e.g. log
+            of a negative).
+          example: 0
+        total:
+          type: integer
+          description: Total elements of operand A (= count + nullCount).
+          example: 445000
+        schema:
+          type: integer
+          description: Compute wire-contract schema version; omitted on older servers.
+      required:
+        - op
+        - kind
+        - count
+        - nullCount
+        - total
+    ArrayComputeTargetDto:
+      type: object
+      properties:
+        dataObjectType:
+          type: string
+          description: Energistics type of the object owning the array.
+          example: resqml20.obj_ContinuousProperty
+          pattern: >-
+            ^(?<domainFamily>resqml|eml|witsml|prodml)(?<domainVersion>\d+).(?<dataType>(obj_)?\w+)$
+        guid:
+          type: string
+          description: Unique id of the object owning the array.
+          example: 53395ada-6f93-4bac-b506-d45997ded2a2
+        version:
+          type: string
+          description: Object version; latest when omitted.
+        pathInResource:
+          type: string
+          description: Identifier of the array inside the container.
+          example: /RESQML/a3f31b20-c93a-4682-8f6c-71be087202a4/values_patch0
+      required:
+        - dataObjectType
+        - guid
+        - pathInResource
     MultiWherePredicateDto:
       type: object
       properties:
@@ -24453,15 +22539,111 @@ components:
         - kind
         - result
         - operandA
+    ArrayComputeRequestDto:
+      type: object
+      properties:
+        op:
+          type: string
+          description: Which computation to run inside the store.
+          enum:
+            - stats
+            - reduce
+            - where
+            - where-multi
+            - arith
+          example: stats
+        target:
+          description: Array operated on by `stats`, `reduce` and `where`.
+          allOf:
+            - $ref: '#/components/schemas/ArrayComputeTargetDto'
+        rangeLo:
+          type: number
+          description: >-
+            Inclusive lower bound of the value window. `where` requires it;
+            `stats` uses it for `inRangeCount` and the histogram; `reduce` needs
+            it for `count`/`net`.
+          example: 0.2
+        rangeHi:
+          type: number
+          description: Inclusive upper bound of the value window (see `rangeLo`).
+          example: 1
+        bins:
+          type: integer
+          description: >-
+            `stats` only: number of equal-width histogram bins over `[rangeLo,
+            rangeHi]`; also yields p10/p50/p90.
+          example: 32
+        reducer:
+          type: string
+          description: >-
+            `reduce` only: how to collapse the K axis. `count` and `net` count
+            the cells inside `[rangeLo, rangeHi]`; `net` multiplies by `cellDz`.
+          enum:
+            - sum
+            - mean
+            - min
+            - max
+            - count
+            - net
+          example: mean
+        k0:
+          type: integer
+          description: '`reduce` only: first K layer (inclusive) of the K-zone.'
+          example: 0
+        k1:
+          type: integer
+          description: '`reduce` only: last K layer (exclusive) of the K-zone.'
+          example: 10
+        cellDz:
+          type: number
+          description: '`reduce` only (`net`): cell thickness multiplier.'
+          example: 2.5
+        predicates:
+          description: >-
+            `where-multi` only: predicates to AND over the shared grid. All
+            referenced arrays must share the same `[Nk, Nj, Ni]` shape.
+          minItems: 1
+          maxItems: 64
+          type: array
+          items:
+            $ref: '#/components/schemas/MultiWherePredicateDto'
+        batches:
+          description: >-
+            `where-multi` only: many predicate sets evaluated one after another
+            (one result each). Mutually exclusive with `predicates`; typically
+            combined with `async: true`.
+          minItems: 1
+          maxItems: 256
+          type: array
+          items:
+            $ref: '#/components/schemas/DataArrayWhereMultiRequestDto'
+        arith:
+          description: '`arith` only: the arithmetic expression `C = op(A[, B | scalar])`.'
+          allOf:
+            - $ref: '#/components/schemas/DataArrayArithRequestDto'
+        async:
+          type: boolean
+          description: >-
+            When true the request is queued as a compute job and the call
+            answers 202 with the job view; poll `GET /compute/jobs/{id}`. Use
+            for long batches that would exceed the request deadline.
+          default: false
+      required:
+        - op
     FindResourcesDto:
       type: object
       properties:
         uri:
-          type: string
           description: >-
-            ETP URI of the dataspace or object to search from. Use dataspace
-            root to search all objects, or a specific object URI to traverse its
-            relationships.
+            ETP URI (or list of URIs) to search from. Use a dataspace root URI
+            to enumerate all objects, or object URIs to traverse their
+            relationships. Several URIs are traversed in one session and merged
+            (deduplicated).
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
           example: eml:///dataspace('demo/drogon')
         scope:
           type: string
@@ -24492,120 +22674,58 @@ components:
           description: >-
             ISO 8601 timestamp - only return resources modified after this time.
             Useful for incremental sync.
-      required:
-        - uri
-    FindDataObjectsDto:
-      type: object
-      properties:
-        uri:
-          type: string
+        includeContent:
+          type: boolean
           description: >-
-            ETP URI of the dataspace or object to search from. Use dataspace
-            root to search all objects, or a specific object URI to traverse its
-            relationships.
-          example: eml:///dataspace('demo/drogon')
-        scope:
-          type: string
-          description: 'Search scope: self, sources, targets, sourcesOrSelf, targetsOrSelf'
-          enum:
-            - self
-            - sources
-            - targets
-            - sourcesOrSelf
-            - targetsOrSelf
-          default: targets
-        dataObjectTypes:
-          description: >-
-            ETP data object type filter (qualified with domain prefix).
-            Examples: resqml20.obj_IjkGridRepresentation, witsml21.Well,
-            eml23.Activity
-          type: array
-          items:
-            type: string
-        depth:
-          type: number
-          description: >-
-            Graph traversal depth (1 = immediate children, 2+ = recursive, 0 =
-            unlimited - use with caution)
-          default: 1
-        modifiedSince:
-          type: string
-          description: >-
-            ISO 8601 timestamp - only return resources modified after this time.
-            Useful for incremental sync.
+            Also fetch each matched object's body (`data`, `format`). More
+            expensive: prefer metadata-only discovery first for large result
+            sets.
+          default: false
         format:
           type: string
-          description: 'Return format: xml or json'
-          default: xml
-      required:
-        - uri
-    GraphSearchDto:
-      type: object
-      properties:
-        uris:
-          description: URIs of resources to build a subgraph for
-          example:
-            - >-
-              eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(0c8a1e2f-3b7d-4e56-9a81-2f6c4b0d9e73)
-            - >-
-              eml:///dataspace('demo/drogon')/resqml20.obj_TriangulatedSetRepresentation(a3f31b20-c93a-4682-8f6c-71be087202a4)
-          type: array
-          items:
-            type: string
-        scope:
-          type: string
-          description: 'Search scope: sources, targets, or self. Applied to each URI.'
+          description: 'Body format when `includeContent` is true: xml or json'
           enum:
-            - self
-            - sources
-            - targets
-            - sourcesOrSelf
-            - targetsOrSelf
-          default: targets
-        depth:
-          type: number
-          description: Graph traversal depth from each URI (1 = immediate neighbours)
-          default: 1
-        dataObjectTypes:
-          description: Data object types to include (e.g., resqml20.obj_ContinuousProperty)
-          type: array
-          items:
-            type: string
+            - xml
+            - json
+          default: xml
+        includeEdges:
+          type: boolean
+          description: >-
+            Also return the relationship edges (`links`) between the matched
+            resources, i.e. a merged subgraph. Traversal then follows both edge
+            directions.
+          default: false
         countObjects:
           type: boolean
-          description: Include source/target counts on each resource
+          description: Include source/target counts on each resource (graph mode)
           default: false
         includeSecondaryTargets:
           type: boolean
-          description: Include secondary targets in graph traversal
+          description: Include secondary targets in graph traversal (graph mode)
           default: false
         includeSecondarySources:
           type: boolean
-          description: Include secondary sources in graph traversal
+          description: Include secondary sources in graph traversal (graph mode)
           default: false
       required:
-        - uris
-    GrowingObjectPartsDto:
+        - uri
+    GrowingObjectDto:
       type: object
       properties:
         uri:
           type: string
-          description: URI of the growing object (WellLog, MudLog, etc.)
+          description: >-
+            URI of the growing object (WellLog, MudLog, Trajectory,
+            WellboreGeology, ...)
           example: >-
             eml:///dataspace('demo/drogon')/witsml21.WellboreGeology(7a4d2e91-6c05-4f38-9b12-8e0a1c3d5f60)
-      required:
-        - uri
-    GetPartsByRangeDto:
-      type: object
-      properties:
-        uri:
-          type: string
-          description: URI of the growing object
         startIndex:
           type: number
           description: >-
-            Start index value. For depth-indexed objects: meters (e.g., 2500.0).
-            For time-indexed: microseconds since epoch.
+            Start index value. When given together with `endIndex` the matching
+            parts are returned instead of the parts metadata. Depth-indexed
+            objects: meters (e.g. 2500.0); time-indexed: microseconds since
+            epoch.
         endIndex:
           type: number
           description: >-
@@ -24613,20 +22733,15 @@ components:
             microseconds for time).
         includeOverlapping:
           type: boolean
-          description: Include parts overlapping the range boundary
+          description: Include parts overlapping the range boundary (range mode)
           default: false
-      required:
-        - uri
-        - startIndex
-        - endIndex
-    ChannelMetadataDto:
-      type: object
-      properties:
-        uri:
-          type: string
-          description: URI of the object containing channels (e.g., WellLog)
-          example: >-
-            eml:///dataspace('demo/drogon')/witsml21.WellLog(7a4d2e91-6c05-4f38-9b12-8e0a1c3d5f60)
+        includeChannels:
+          type: boolean
+          description: >-
+            Also return the channel (curve/mnemonic) metadata of the object:
+            names, UOM, data kind, indexes, status. Requires ETP Protocol 21 on
+            the store.
+          default: false
       required:
         - uri
     AlignCurveDto:
@@ -25368,6 +23483,3 @@ components:
       required:
         - dataspaceUri
         - query
-    ComputeWhereMultiJobDto:
-      type: object
-      properties: {}

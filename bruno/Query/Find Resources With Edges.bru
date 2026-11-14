@@ -1,11 +1,11 @@
 meta {
-  name: Batch Graph Search
+  name: Find Resources With Edges
   type: http
   seq: 3
 }
 
 post {
-  url: {{host}}/query/graph/search
+  url: {{host}}/query/resources/find
   body: json
   auth: none
 }
@@ -17,7 +17,7 @@ headers {
 
 body:json {
   {
-    "uris": [
+    "uri": [
       "eml:///dataspace('{{dataspaceIdRaw}}')/{{dataObjectType}}({{guid}})"
     ],
     "scope": "targets",
@@ -25,13 +25,21 @@ body:json {
     "dataObjectTypes": [],
     "countObjects": true,
     "includeSecondaryTargets": false,
-    "includeSecondarySources": false
+    "includeSecondarySources": false,
+    "includeEdges": true
   }
 }
 
+docs {
+  Route coverage: POST /query/resources/find with an array `uri` (batch) and
+  `includeEdges: true` - the graph variant that also returns the relationship
+  `links` between the matched resources. Replaces the former
+  /query/graph/search.
+}
+
 tests {
-  test("status is 200 or 404 or 501", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 404, 501]);
+  test("status is 200 or 404", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 404]);
   });
 
   test("returns resources and links", function () {

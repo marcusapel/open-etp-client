@@ -23,7 +23,6 @@ import {
   NotFoundException,
   Param,
   Post,
-  Put,
   Query,
   Req,
   UseGuards
@@ -139,23 +138,6 @@ export class DataspaceDto {
 }
 
 const partitionId = process.env.DATA_PARTITION_ID ?? "data-partition-id";
-
-export class CopyDataspaceDto {
-  @ApiProperty({
-    name: "sourceDataspace",
-    description:
-      "Name of the dataspace whose content is copied into the target dataspace",
-    type: "string",
-    example: "demo/drogon",
-    maxLength: 2048,
-    pattern: patternString(dataspaceNamePattern)
-  })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(2048)
-  @Matches(dataspaceNamePattern)
-  sourceDataspace!: string;
-}
 
 /**
  * Creation and deletion of dataspaces
@@ -320,8 +302,8 @@ export default class DataspaceMutationsAPI {
   @Post(":dataspaceId/clone")
   @HttpCode(200)
   @ApiOperation({
-    summary: "Clone (duplicate) a dataspace",
-    description: `Create a copy of an existing dataspace with all its objects and arrays. Useful for creating scenario branches or snapshots.\n\n**Prerequisites**:\n- The source dataspace is automatically locked during the clone and unlocked afterwards.\n- The target dataspace (DataspaceId) must not already exist.\n\n**Object identity**: By default the clone is a server-side deep copy that **reuses the source object UUIDs**. The two dataspaces are independent stores, so editing the clone never affects the source - but the copied objects keep the *same identity* as the originals. That is fine for isolated sandbox/scenario work, but the shared UUIDs collide if the clone is later merged back or re-ingested into OSDU (the manifest builder derives each OSDU record id from the object UUID).\n\n**?reidentify** (default \`false\`): when set to \`true\`, after the copy every object in the clone is rewritten with brand new UUIDs, remapping the object's own identity, all of its Data Object References (DORs) and its array paths, and re-associating the arrays. Use \`reidentify=true\` when you need an independently publishable / re-ingestable copy. Leave it \`false\` (the default) for a fast snapshot that stays linked in identity to the source.\n\n**Note**: This is a server-side deep copy via ETP - no object or array data is transferred through the REST layer (re-identification streams array bytes through the gateway).`,
+    summary: "Clone (duplicate) a dataspace, or copy its content into an existing one",
+    description: `Create a copy of an existing dataspace with all its objects and arrays. Useful for creating scenario branches or snapshots.\n\n**Prerequisites**:\n- The source dataspace is automatically locked during the clone and unlocked afterwards.\n- The target dataspace (DataspaceId) must not already exist, unless \`intoExisting=true\`.\n\n**Object identity**: By default the clone is a server-side deep copy that **reuses the source object UUIDs**. The two dataspaces are independent stores, so editing the clone never affects the source - but the copied objects keep the *same identity* as the originals. That is fine for isolated sandbox/scenario work, but the shared UUIDs collide if the clone is later merged back or re-ingested into OSDU (the manifest builder derives each OSDU record id from the object UUID).\n\n**?reidentify** (default \`false\`): when set to \`true\`, after the copy every object in the clone is rewritten with brand new UUIDs, remapping the object's own identity, all of its Data Object References (DORs) and its array paths, and re-associating the arrays. Use \`reidentify=true\` when you need an independently publishable / re-ingestable copy. Leave it \`false\` (the default) for a fast snapshot that stays linked in identity to the source.\n\n**?intoExisting** (default \`false\`): when \`true\` the target dataspace \`DataspaceId\` must already exist and the source content is **imported into it** (objects keep their UUIDs, arrays are copied by reference, \`Path\`/\`CustomData\` of the body are ignored). The answer is then an object with the record count of the target instead of the bare target URI. \`reidentify\` is not supported together with \`intoExisting\`.\n\n**Note**: This is a server-side deep copy via ETP - no object or array data is transferred through the REST layer (re-identification streams array bytes through the gateway).`,
     servers: swaggerServers
   })
   @ApiBody({
@@ -344,12 +326,37 @@ export default class DataspaceMutationsAPI {
     }
   })
   @ApiOkResponse({
-    description: "Success",
+    description:
+      "Success: the new dataspace URI (string), or with intoExisting=true a summary object",
     schema: {
-      type: "string",
-      maxLength: 2048,
-      pattern: patternString(dataspaceUriPattern)
+      oneOf: [
+        {
+          type: "string",
+          maxLength: 2048,
+          pattern: patternString(dataspaceUriPattern)
+        },
+        {
+          type: "object",
+          properties: {
+            status: { type: "string", example: "ok" },
+            sourceDataspace: { type: "string", example: "demo/drogon" },
+            targetDataspace: { type: "string", example: "sandbox/drogon-copy" },
+            recordCount: {
+              type: "integer",
+              description: "Number of data objects in the target dataspace after the copy",
+              example: 346
+            }
+          }
+        }
+      ]
     }
+  })
+  @ApiQuery({
+    name: "intoExisting",
+    required: false,
+    type: Boolean,
+    description:
+      "When true, import the source content into the already existing dataspace named by DataspaceId instead of creating it. Defaults to false."
   })
   @ApiQuery({
     name: "reidentify",
@@ -362,8 +369,17 @@ export default class DataspaceMutationsAPI {
     @Param() params: FindInDataSpaceParams,
     @Body() requestBody: DataspaceDto,
     @Query("reidentify", OptionalParseBoolPipe) reidentify = false,
+    @Query("intoExisting", OptionalParseBoolPipe) intoExisting = false,
     @Req() request?: express.Request
-  ): Promise<string> {
+  ): Promise<
+    | string
+    | {
+        status: string;
+        sourceDataspace: string;
+        targetDataspace: string;
+        recordCount: number;
+      }
+  > {
     if (
       typeof requestBody !== "object" ||
       requestBody === null ||
@@ -390,6 +406,19 @@ export default class DataspaceMutationsAPI {
       throw new BadRequestException({
         description: "CustomData must be a plain object"
       });
+    }
+    if (intoExisting) {
+      if (reidentify) {
+        throw new BadRequestException({
+          description: "reidentify is not supported together with intoExisting"
+        });
+      }
+      if (requestBody.DataspaceId === params.dataspaceId) {
+        throw new BadRequestException({
+          description: "DataspaceId must differ from the source dataspace"
+        });
+      }
+      return this.copyInto(params.dataspaceId, requestBody.DataspaceId, request);
     }
     let c: ResqmlClient | undefined = undefined;
     try {
@@ -450,79 +479,28 @@ export default class DataspaceMutationsAPI {
   }
 
   /**
-   * Copy the content of one dataspace into an existing dataspace
-   *
-   * @memberof DataspaceMutationsAPI
+   * Import the content of `sourceDataspace` into the existing `targetDataspace`
+   * (clone with intoExisting=true). Objects keep their UUIDs; arrays are copied
+   * by reference. The source is locked for the duration of the copy.
    */
-  @Put(":dataspaceId/copy")
-  @HttpCode(200)
-  @ApiOperation({
-    summary: "Copy (import) the content of a dataspace into an existing dataspace",
-    description: `Copy every data object and array of \`sourceDataspace\` into the target dataspace \`:dataspaceId\`, which must already exist.
-
-Objects keep their UUIDs (a reference copy, as with \`/clone\`); arrays are imported by reference. The source dataspace is locked for the duration of the copy and unlocked afterwards. Use \`POST /dataspaces/:dataspaceId/clone\` when the target dataspace should be created in the same call.`,
-    servers: swaggerServers
-  })
-  @ApiBody({
-    description: "Source dataspace",
-    schema: getSchemasForType(CopyDataspaceDto),
-    examples: {
-      "Import Drogon into a sandbox": {
-        value: { sourceDataspace: "demo/drogon" }
-      }
-    }
-  })
-  @ApiOkResponse({
-    description: "Success",
-    schema: {
-      type: "object",
-      properties: {
-        status: { type: "string", example: "ok" },
-        sourceDataspace: { type: "string", example: "demo/drogon" },
-        targetDataspace: { type: "string", example: "sandbox/drogon-copy" },
-        recordCount: {
-          type: "integer",
-          description: "Number of data objects in the target dataspace after the copy",
-          example: 346
-        }
-      }
-    }
-  })
-  public async CopyDataspace(
-    @Param() params: FindInDataSpaceParams,
-    @Body() requestBody: CopyDataspaceDto,
-    @Req() request?: express.Request
+  private async copyInto(
+    sourceDataspace: string,
+    targetDataspace: string,
+    request?: express.Request
   ): Promise<{
     status: string;
     sourceDataspace: string;
     targetDataspace: string;
     recordCount: number;
   }> {
-    if (
-      typeof requestBody !== "object" ||
-      requestBody === null ||
-      !requestBody.sourceDataspace ||
-      typeof requestBody.sourceDataspace !== "string"
-    ) {
-      throw new BadRequestException({
-        description: "sourceDataspace is required"
-      });
-    }
-    if (requestBody.sourceDataspace === params.dataspaceId) {
-      throw new BadRequestException({
-        description: "sourceDataspace must differ from the target dataspace"
-      });
-    }
     let c: ResqmlClient | undefined = undefined;
     try {
       c = await createSession(
         extractToken(request),
         extractDataPartitionId(request)
       );
-      const sourceUri = EtpUri.createDataSpaceUri(
-        requestBody.sourceDataspace
-      ).uri;
-      const targetUri = EtpUri.createDataSpaceUri(params.dataspaceId).uri;
+      const sourceUri = EtpUri.createDataSpaceUri(sourceDataspace).uri;
+      const targetUri = EtpUri.createDataSpaceUri(targetDataspace).uri;
 
       // ETP requires the source to be read-only while its content is copied.
       await c.lockDataspaces([sourceUri]);
@@ -530,7 +508,7 @@ Objects keep their UUIDs (a reference copy, as with \`/clone\`); arrays are impo
         const copied = await c.copyDataspacesContent(targetUri, [sourceUri]);
         if (!copied) {
           throw new NotFoundException({
-            description: `Could not copy ${requestBody.sourceDataspace} into ${params.dataspaceId}: source or target dataspace not found, or server lacks DataspaceOSDU copy support`
+            description: `Could not copy ${sourceDataspace} into ${targetDataspace}: source or target dataspace not found, or server lacks DataspaceOSDU copy support`
           });
         }
       } finally {
@@ -546,8 +524,8 @@ Objects keep their UUIDs (a reference copy, as with \`/clone\`); arrays are impo
       );
       return {
         status: "ok",
-        sourceDataspace: requestBody.sourceDataspace,
-        targetDataspace: params.dataspaceId,
+        sourceDataspace,
+        targetDataspace,
         recordCount: resources.length
       };
     } catch (err) {

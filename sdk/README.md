@@ -94,7 +94,7 @@ new RddmsClient(options: RddmsClientOptions)
 | `.create(input[])`                | `string[]` | Create dataspaces |
 | `.info(ds)`                       | `object`   | Metadata for one  |
 | `.delete(ds)`                     | `void`     | Delete            |
-| `.clone(ds, {targetDataspaceId})` | `string`   | Copy              |
+| `.clone(ds, {targetDataspaceId}, opts?)` | `string` or summary | Duplicate, or `intoExisting: true` to copy content into an existing dataspace |
 | `.lock(ds)` / `.unlock(ds)`       | `boolean`  | Read-only toggle  |
 
 #### `rddms.resources`
@@ -128,6 +128,15 @@ new RddmsClient(options: RddmsClientOptions)
 | `.metadata(ds, type, guid, path)`   | `object`      | Type + dimensions      |
 | `.get(ds, type, guid, path, opts?)` | `ArrayResult` | Array data             |
 | `.put(ds, arrays, opts?)`           | `boolean[]`   | Write arrays           |
+| `.compute(ds, body, opts?)`         | `object`      | Server-side stats / reduce / where / where-multi / arith (`async: true` queues a job) |
+
+#### `rddms.compute`
+
+| Method         | Returns    | Description                 |
+| -------------- | ---------- | --------------------------- |
+| `.jobs()`      | `object[]` | List queued compute jobs    |
+| `.job(id)`     | `object`   | One job (status + result)   |
+| `.cancel(id)`  | `object`   | Cancel a job                |
 
 #### `rddms.transactions`
 
@@ -139,14 +148,10 @@ new RddmsClient(options: RddmsClientOptions)
 
 #### `rddms.query`
 
-| Method                    | Returns             | Description              |
-| ------------------------- | ------------------- | ------------------------ |
-| `.findResources(input)`   | `ResourceSummary[]` | URI-based search         |
-| `.findObjects(input)`     | `object[]`          | Search + fetch content   |
-| `.graphSearch(input)`     | `GraphResult`       | Batch graph traversal    |
-| `.growingMetadata(input)` | `object`            | WellLog/Trajectory parts |
-| `.growingRange(input)`    | `object`            | Parts by index range     |
-| `.channelMetadata(input)` | `object`            | Channel names/UOMs       |
+| Method                  | Returns               | Description                                                                                          |
+| ----------------------- | --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `.findResources(input)` | `FindResourcesResult` | URI-based search; `uri` may be an array (batch), `includeContent` inlines objects, `includeEdges` adds links |
+| `.growing(input)`       | `GrowingObjectResult` | WellLog/Trajectory parts metadata, parts in `[startIndex, endIndex]`, `includeChannels` adds channel metadata |
 
 #### `rddms.cypher`
 

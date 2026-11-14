@@ -25,14 +25,15 @@ body:json {
 }
 
 tests {
-  test("status is 200 or 404 or 501", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 404, 501]);
+  test("status is 200 or 404", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 404]);
   });
 
-  test("returns resources array", function () {
+  test("returns a resources array (no links without includeEdges)", function () {
     if (res.getStatus() === 200) {
       const body = res.getBody();
-      expect(body).to.be.an("array");
+      expect(body.resources).to.be.an("array");
+      expect(body).to.not.have.property("links");
     }
   });
 }

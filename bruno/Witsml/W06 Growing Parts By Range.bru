@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/query/growing/range
+  url: {{host}}/query/growing
   body: json
   auth: none
 }
@@ -26,7 +26,7 @@ body:json {
 
 docs {
   WITSML growing-object lifecycle (6/7). Fetches growing-object parts within a
-  depth index range [0, 1000] m via POST /query/growing/range (ETP GrowingObject
+  depth index range [0, 1000] m via POST /query/growing with startIndex/endIndex (ETP GrowingObject
   Protocol 6, GetPartsByRange). For depth-indexed objects the index is meters; the
   synthetic Trajectory in W03 spans MD 0-1000 m, so a growing store would return
   its station parts here.
@@ -43,7 +43,8 @@ tests {
   test("returns a parts array when 200", function () {
     if (res.getStatus() === 200) {
       const body = res.getBody();
-      expect(body).to.be.an("array");
+      expect(body.parts).to.be.an("array");
+      expect(body).to.not.have.property("metadata");
     }
   });
 }

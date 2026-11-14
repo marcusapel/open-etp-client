@@ -5,9 +5,13 @@ meta {
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/seismic/horizons/control-points
+  url: {{host}}/dataspaces/{{testDataspaceId}}/seismic/horizons?representation=control-points
   body: json
   auth: none
+}
+
+params:query {
+  representation: control-points
 }
 
 headers {
@@ -36,7 +40,7 @@ script:post-response {
 }
 
 docs {
-  Route coverage: PUT /dataspaces/:ds/seismic/horizons/control-points — writes
+  Route coverage: PUT /dataspaces/:ds/seismic/horizons?representation=control-points - writes
   a PointSetRepresentation (3 picked XYZ control points, one external array on
   the seeded HDF proxy) and auto-creates its HorizonInterpretation + boundary
   feature because no `interpretationUuid` is supplied. Auto-commit.

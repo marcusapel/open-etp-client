@@ -58,7 +58,7 @@ Most new capabilities are reachable three ways, pick whichever fits:
    collections for copy-paste exploration.
 
 A typical discovery flow is
-`resources/find` → `channels/metadata` (or `growing/metadata`) → `growing/range`.
+`POST /query/resources/find` → `POST /query/growing` (metadata, `includeChannels` for curves) → `POST /query/growing` with `startIndex`/`endIndex`.
 A typical ingest flow is: validate the spec (`POST /seismic/validate`), then
 `PUT` it — the client handles the RESQML and arrays.
 
@@ -79,20 +79,32 @@ Located in `src/lib/protocols/`. Each route negotiates its protocol via
 
 ## New REST routes (query drill-down)
 
-> These four routes are functional but currently `@ApiExcludeEndpoint()` - hidden
-> from the public Swagger/OpenAPI until the server-side surface (and real-time
-> streaming) is finalized. They are exercised via the SDK and the Bruno `Query/`
-> requests.
-
-| Method | Path                       | Protocol            | Purpose                                                                                                                    |
-| ------ | -------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| POST   | `/query/resources/find`    | DiscoveryQuery 13   | Find resources by context + scope; returns metadata (URI, name, type, timestamps, relationship counts) without object body. Supports `scope=targets\|sources` and `depth` traversal. |
-| POST   | `/query/growing/metadata`  | GrowingObject 6     | Parts metadata for a growing object (WellLog / MudLog / Trajectory) - available index ranges and part UIDs.               |
-| POST   | `/query/growing/range`     | GrowingObject 6     | Parts within an index range (depth in metres, or time as microsecond epoch); `includeOverlapping` for continuous curves. |
-| POST   | `/query/channels/metadata` | ChannelSubscribe 21 | Channel/curve discovery - names, UOM, data kinds, index descriptions and status.                                         |
+| Method | Path                    | Protocol                              | Purpose |
+| ------ | ----------------------- | ------------------------------------- | ------- |
+| POST   | `/query/resources/find` | DiscoveryQuery 13 (Discovery 3 fallback) | Find resources by context + scope; `scope=targets\|sources`, `depth`, `dataObjectTypes`, `modifiedSince`. Options: `includeContent` (+ `format=xml\|json`) returns the object bodies, `includeEdges` (uri may be an array) returns `links` for graph search, `countObjects` adds relationship counts. Always `200`; the P13-only extras are omitted when the server lacks P13. |
+| POST   | `/query/growing`        | GrowingObject 6 / ChannelSubscribe 21 | Growing-object drill-down. Body with only `uri` returns parts `metadata`; with `startIndex`/`endIndex` (+ `includeOverlapping`) returns `parts` in that index range; `includeChannels: true` adds channel/curve `channels` (names, UOM, data kinds, index descriptions). `501` when the server lacks P6 (or P21 for channels). |
 
 Typical drill-down flow:
-`resources/find` → `channels/metadata` (or `growing/metadata`) → `growing/range`.
+`POST /query/resources/find` → `POST /query/growing` (metadata, `includeChannels` for curves) → `POST /query/growing` with `startIndex`/`endIndex`.
+
+## API consolidation (post-M26 routes)
+
+Routes introduced after the M26 (0.29) release are not frozen, so M28 folds the
+ones that only differed by a parameter into a single route with options. Routes
+that shipped in M26 are untouched, except `GET /health/info`, which is kept but
+marked deprecated in favour of `GET /info`.
+
+| Area | Before (M27 / early M28) | Now |
+| ---- | ------------------------ | --- |
+| Array compute | `GET …/arrays/{path}/reduce`, `POST …/arrays/where-multi`, `POST …/arrays/arith`, `POST …/compute/batch` | `POST /dataspaces/{ds}/arrays/compute` with `op` = `stats\|reduce\|where\|where-multi\|arith`, optional `async: true` (202 + job) and `batches`. `GET …/arrays/{path}/stats` and `…/where` stay as GET shortcuts. Jobs: `GET /compute/jobs`, `GET\|DELETE /compute/jobs/{id}`. |
+| Query | `/query/objects/find`, `/query/graph/search` | `POST /query/resources/find` with `includeContent` / `includeEdges`. |
+| Growing | `/query/growing/metadata`, `/query/growing/range`, `/query/channels/metadata` | `POST /query/growing` (see table above). |
+| PWLS | `GET /pwls/hierarchy` | `GET /pwls/resolve?mnemonic=&include=hierarchy` (adds `hierarchy[]`, `depth`). |
+| Linked data | `/rdf/context`, `/rdf/ontology`, `/rdf/alignment` | `GET /rdf/{artifact}` (`?format=`). |
+| Seismic | `/seismic/horizons/gridded`, `/seismic/horizons/control-points`, `/seismic/faults/sticks`, `/seismic/faults/control-points` | `PUT /seismic/horizons?representation=gridded\|control-points`, `PUT /seismic/faults?representation=sticks\|control-points` (auto-detected from the body when omitted). `POST /seismic/validate` stays separate. |
+| Dataspaces | `PUT /dataspaces/{id}/copy` | `POST /dataspaces/{id}/clone?intoExisting=true` (body `DataspaceId` = existing target). |
+| WITSML | `POST /witsml/query?$format=` | `?format=` (the M26 `$format` on `/dataspaces/{ds}/resources` is unchanged). |
+| Health | `GET /health/info` | Deprecated (still served); use `GET /info`. |
 
 ## SDK additions (`sdk/RddmsClient.ts`)
 
@@ -126,8 +138,7 @@ parity. The three subsections below document each verb.
 ### `POST /graphql` — semantic edge roles, traversal & array compute
 
 The code-first Apollo GraphQL surface gains enhancements that bring its graph
-semantics in line with the REST graph endpoints (`/query/graph/search`,
-`/query/resources/find` with `?scope=`/`?depth=`). All are additive and
+semantics in line with the REST graph endpoint (`/query/resources/find` with `scope`/`depth`/`includeEdges`). All are additive and
 read-only. _(open-etp-client #172, MR !435.)_
 
 #### Semantic edge roles — `GqlEdge.role`
@@ -245,8 +256,7 @@ query {
 
 This is the GraphQL half of the same server-side array compute surfaced over ETP
 (`DataArrayCustomer`), the SDK (`ResqmlClient.getDataArray{Stats,Reduce,Where,
-WhereMulti}`) and REST (`…/arrays/{path}/{stats,reduce,where}`,
-`…/arrays/where-multi`); pick whichever surface fits the caller.
+WhereMulti}`) and REST (`…/arrays/{path}/{stats,where}` and `POST …/arrays/compute`); pick whichever surface fits the caller.
 
 ### `POST /cypher` — read-only openCypher traversal
 
@@ -504,7 +514,7 @@ Domain builders that emit interpretation-grade RESQML; kept as their own
 | ------ | ---- | -------- |
 | PUT | `/dataspaces/{ds}/seismic/velocity` | Velocity model → `ContinuousProperty` with a canonical velocity kind (interval/average/rms/Vp/Vs). |
 | PUT | `/dataspaces/{ds}/seismic/checkshots?version=` | Checkshot/TZ curve → a `WellboreFrame` + time property on 2.2.0/2.0.1. |
-| PUT | `/dataspaces/{ds}/seismic/horizons/gridded` | Gridded horizon → regular `Grid2dRepresentation` (lattice XY + row-major Z of length `ni*nj`). |
+| PUT | `/dataspaces/{ds}/seismic/horizons?representation=gridded` | Gridded horizon → regular `Grid2dRepresentation` (lattice XY + row-major Z of length `ni*nj`). |
 | POST | `/seismic/validate` | Stateless shape/units check on a spec before writing (no store access). |
 
 - **Motivation** — write velocity/checkshot/horizon interpretations without
@@ -702,7 +712,7 @@ still without ever downloading the 3-D array. Client half of the server's
 | ----- | ------- | ------- |
 | ETP    | `DataArrayCustomer.reduce(id, op, { kRange?, range?, cellDz? })` · `DataArrayCustomer.where(id, { lo, hi })` · `DataArrayCustomer.whereMulti(predicates)` | Sends the `REDUCE\|<op>\|…` / `WHERE\|lo\|hi` / per-array `WHEREN\|<idx>\|lo\|hi` correlation-id marker on `GetDataArrayMetadata`; parses `reduce.*` (incl. the `reduce.map` `ArrayOfDouble`) / `where.*` (incl. `where.arrays`) from `customData`. |
 | Client | `ResqmlClient.getDataArrayReduce(uri, path, op, opts?)` · `ResqmlClient.getDataArrayWhere(uri, path, range)` · `ResqmlClient.getDataArrayWhereMulti(predicates)` | Resolves the array id(s) then calls `reduce()` / `where()` / `whereMulti()`; returns `IArrayReduceResult \| null` / `IArrayWhereResult \| null` / `IArrayMultiWhereResult \| null`. |
-| REST   | `GET …/arrays/{path}/reduce?op=&k0=&k1=&rangeLo=&rangeHi=&cellDz=` · `GET …/arrays/{path}/where?rangeLo=&rangeHi=` · `POST …/arrays/where-multi` | HTTP surface; `501` when the server lacks the extension, `400` on a bad operator / range / K-zone. |
+| REST   | `POST …/arrays/compute` (`op=reduce`, `reducer=`, `k0`/`k1`/`rangeLo`/`rangeHi`/`cellDz`; `op=where-multi` with `predicates`) · `GET …/arrays/{path}/where?rangeLo=&rangeHi=` | HTTP surface; `501` when the server lacks the extension, `400` on a bad operator / range / K-zone. |
 
 - **`reduce` — column maps.** Collapses a 3-D property `[Nk, Nj, Ni]` down the K
   axis into a 2-D `[Nj, Ni]` map. `op` ∈ `sum`/`mean`/`min`/`max`/`count` (cells in
@@ -1099,7 +1109,7 @@ compatible with the M27 server.
   `RDMS_COMMIT_BATCH_SIZE=0` (single transaction).
 
 - **Real-time channel streaming (Protocol 21)** - `SubscribeChannels` /
-  `UnsubscribeChannels` return `ENOTSUPPORTED` server-side; `channels/metadata` is
+  `UnsubscribeChannels` return `ENOTSUPPORTED` server-side; `POST /query/growing` with `includeChannels` is
   discovery-only. Streaming (SSE / WebSocket) is deferred - see `ToDo.md`.
 - **GrowingObjectNotification (Protocol 7)** - not implemented (no server handler,
   no client customer).

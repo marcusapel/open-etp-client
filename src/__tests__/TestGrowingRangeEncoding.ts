@@ -4,7 +4,7 @@
  *  - IndexValue.item is an Avro union [null,long,double,PassIndexedDepth];
  *    the gateway wraps it as { _double: v, __keyName: "_double" }. The schema
  *    validator used to reject that wrapper (while the writer accepted it), so
- *    every POST /growing/range failed before reaching the server.
+ *    every POST /query/growing (range) failed before reaching the server.
  *  - Object URIs with an empty / unresolved UUID must be rejected with 400
  *    rather than forwarded to the store.
  */

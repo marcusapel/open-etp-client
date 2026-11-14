@@ -5,9 +5,13 @@ meta {
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/seismic/horizons/gridded
+  url: {{host}}/dataspaces/{{testDataspaceId}}/seismic/horizons?representation=gridded
   body: json
   auth: none
+}
+
+params:query {
+  representation: gridded
 }
 
 headers {
@@ -32,7 +36,7 @@ body:json {
 }
 
 docs {
-  Route coverage: PUT /dataspaces/:ds/seismic/horizons/gridded — writes a 3x2
+  Route coverage: PUT /dataspaces/:ds/seismic/horizons?representation=gridded - writes a 3x2
   Grid2dRepresentation (z values as one external array on the seeded HDF proxy)
   and auto-creates the HorizonInterpretation + boundary feature. Auto-commit.
 }

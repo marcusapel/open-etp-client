@@ -14,7 +14,7 @@ data:
   RDMS_ETP_PATH: ""
   # Optional dedicated compute tier (open-etp-server with RDMS_SERVER_ROLE=compute).
   # Uncomment and point at a compute Service to offload read-only array folds
-  # (stats/reduce/where/where-multi). Shares protocol/path with the store above.
+  # (stats/reduce/where/where-multi/arith via POST …/arrays/compute). Shares protocol/path with the store above.
   # RDMS_ETP_COMPUTE_HOST: oetp-compute
   # RDMS_ETP_COMPUTE_PORT: "9002"
   # RDMS REST settings

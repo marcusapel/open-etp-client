@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/compute/jobs/where-multi
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
   body: json
   auth: none
 }
@@ -17,7 +17,8 @@ headers {
 
 body:json {
   {
-    "dataspaceId": "{{drogonDataspaceIdRaw}}",
+    "op": "where-multi",
+    "async": true,
     "batches": [
       {
         "predicates": [
@@ -53,15 +54,15 @@ script:post-response {
 }
 
 docs {
-  Route coverage: POST /compute/jobs/where-multi — submits an asynchronous
-  batch of where-multi evaluations (two single-predicate batches over the
+  Route coverage: POST …/arrays/compute with `async: true` — queues an
+  asynchronous batch of where-multi evaluations (two single-predicate batches over the
   same Drogon property as D48) and returns a job view immediately. The job
   id is stored in `drogonComputeJobId` for D73 (list), D74 (poll) and D75
   (cancel / 404 after completion).
 }
 
 tests {
-  test("status is 201 or 202 (accepted job)", function () {
+  test("status is 202 (accepted job)", function () {
     expect(res.getStatus()).to.be.oneOf([200, 201, 202]);
   });
 

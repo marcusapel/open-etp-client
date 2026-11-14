@@ -54,8 +54,8 @@ log "=== Health & Connectivity ==="
 parse "$(call GET /health/liveness)"
 assert_status "health/liveness" 200 "$STATUS" "$BODY"
 
-parse "$(call GET /health/info)"
-assert_status "health/info" 200 "$STATUS" "$BODY"
+parse "$(call GET /info)"
+assert_status "info" 200 "$STATUS" "$BODY"
 
 parse "$(call GET /health/readiness)"
 assert_status "health/readiness" 200 "$STATUS" "$BODY"
@@ -142,36 +142,36 @@ parse "$(call POST /query/resources/find '{"uri":"eml:///dataspace('\'''"$DS"''\
 assert_status "POST /query/resources/find (dataspace)" 200 "$STATUS" "$BODY"
 echo "       Found: $(echo "$BODY" | python3 -c 'import sys,json; r=json.load(sys.stdin); print(len(r.get("resources",r)) if isinstance(r,dict) else len(r))' 2>/dev/null || echo "$BODY" | head -c 100)"
 
-parse "$(call POST /query/objects/find '{"uri":"eml:///dataspace('"'"''"$DS"''"'"')","scope":"targets","depth":2}')"
-assert_status "POST /query/objects/find (dataspace scope)" 200 "$STATUS" "$BODY"
+parse "$(call POST /query/resources/find '{"uri":"eml:///dataspace('"'"''"$DS"''"'"')","scope":"targets","depth":2,"includeContent":true}')"
+assert_status "POST /query/resources/find (includeContent)" 200 "$STATUS" "$BODY"
 
 # ============================================================
 log "=== GrowingObject (Protocol 6) - NEW ==="
 # ============================================================
 # Get a growing object URI if any exist, otherwise test with dataspace URI
 GROWING_URI="eml:///dataspace('$DS')"
-parse "$(call POST /query/growing/metadata '{"uri":"'"$GROWING_URI"'"}')"
+parse "$(call POST /query/growing '{"uri":"'"$GROWING_URI"'"}')"
 # 404 is expected if no growing objects in this dataspace
 if [[ "$STATUS" == "200" || "$STATUS" == "404" ]]; then
-  assert_status "POST /query/growing/metadata (ok or empty)" "$STATUS" "$STATUS" "$BODY"
+  assert_status "POST /query/growing (metadata, ok or empty)" "$STATUS" "$STATUS" "$BODY"
 else
-  assert_status "POST /query/growing/metadata" 200 "$STATUS" "$BODY"
+  assert_status "POST /query/growing (metadata)" 200 "$STATUS" "$BODY"
 fi
 echo "       Growing objects: $(echo "$BODY" | head -c 200)"
 
 # Growing range requires actual growing object with proper index range - skip if no growing objects
 if [[ "$STATUS" == "200" ]]; then
-  parse "$(call POST /query/growing/range '{"uri":"'"$GROWING_URI"'","startIndex":0,"endIndex":1000}')"
-  assert_status "POST /query/growing/range" 200 "$STATUS" "$BODY"
+  parse "$(call POST /query/growing '{"uri":"'"$GROWING_URI"'","startIndex":0,"endIndex":1000}')"
+  assert_status "POST /query/growing (range)" 200 "$STATUS" "$BODY"
 else
-  echo "  SKIP POST /query/growing/range (no growing objects in dataspace)"
+  echo "  SKIP POST /query/growing (range) (no growing objects in dataspace)"
 fi
 
 # ============================================================
 log "=== ChannelSubscribe (Protocol 21) - NEW ==="
 # ============================================================
-parse "$(call POST /query/channels/metadata '{"uri":"eml:///dataspace('\'''"$DS"''\'')"}')"
-assert_status "POST /query/channels/metadata" 200 "$STATUS" "$BODY"
+parse "$(call POST /query/growing '{"uri":"eml:///dataspace('\'''"$DS"''\'')","includeChannels":true}')"
+assert_status "POST /query/growing (includeChannels)" 200 "$STATUS" "$BODY"
 echo "       Channels: $(echo "$BODY" | head -c 200)"
 
 # ============================================================
@@ -227,8 +227,8 @@ fi
 {
   echo "# Test Results - $(date -Iseconds)"
   echo "Branch: disco13"
-  echo "Server: $(curl -s -H "$AUTH" -H "$PART" ${BASE_URL}/health/info 2>/dev/null | head -c 300)"
-  echo "Client: $(curl -s ${BASE_URL}/health/info 2>/dev/null | head -c 300)"
+  echo "Server: $(curl -s -H "$AUTH" -H "$PART" ${BASE_URL}/info 2>/dev/null | head -c 300)"
+  echo "Client: $(curl -s ${BASE_URL}/info 2>/dev/null | head -c 300)"
   echo ""
   echo "Passed: ${PASS}"
   echo "Failed: ${FAIL}"

@@ -2964,7 +2964,6 @@ describe(`Resources`, () => {
 
 describe("Query - protocol 13 / 6 / 21 routes", () => {
   const Protocol = Energistics.Etp.v12.Datatypes.Protocol;
-  let hasP13 = false;
   let hasP6 = false;
   let hasP21 = false;
   const objUri = `eml:///dataspace('${dataspaceName}')/${tSurfType}(${tSurfUid})`;
@@ -2972,14 +2971,13 @@ describe("Query - protocol 13 / 6 / 21 routes", () => {
   beforeAll(async () => {
     const c = new ResqmlClient();
     await c.openSession(etpServerUrl, jwt, testDataPartitionId);
-    hasP13 = c.isProtocolSupported(Protocol.DiscoveryQuery);
     hasP6 = c.isProtocolSupported(Protocol.GrowingObject);
     hasP21 = c.isProtocolSupported(Protocol.ChannelSubscribe);
     await c.closeSession();
   }, maxTime);
 
   it.each(serverData)(
-    "POST /query/resources/find lists the dataspace (13) %s",
+    "POST /query/resources/find lists the dataspace (13 or 3 fallback) %s",
     async type => {
       const res = await testServers[type]
         .post(`${restApiServerPath}/query/resources/find`)
@@ -2991,13 +2989,13 @@ describe("Query - protocol 13 / 6 / 21 routes", () => {
           dataObjectTypes: []
         })
         .expect("Content-Type", /json/);
-      expect(res.status).toBe(hasP13 ? 200 : 501);
-      if (hasP13) {
-        expect(Array.isArray(res.body)).toBe(true);
-        expect(res.body.length).toBeGreaterThan(0);
-        for (const r of res.body) {
-          expect(r.uri).toContain(`dataspace('${dataspaceName}')`);
-        }
+      // P13 when negotiated, else the P3 fallback: always 200.
+      expect(res.status).toBe(200);
+      expect(Array.isArray(res.body.resources)).toBe(true);
+      expect(res.body.resources.length).toBeGreaterThan(0);
+      expect(res.body.links).toBeUndefined();
+      for (const r of res.body.resources) {
+        expect(r.uri).toContain(`dataspace('${dataspaceName}')`);
       }
     },
     maxTime
@@ -3016,10 +3014,10 @@ describe("Query - protocol 13 / 6 / 21 routes", () => {
   );
 
   it.each(serverData)(
-    "POST /query/growing/metadata on an object without parts (6) %s",
+    "POST /query/growing (metadata) on an object without parts (6) %s",
     async type => {
       const res = await testServers[type]
-        .post(`${restApiServerPath}/query/growing/metadata`)
+        .post(`${restApiServerPath}/query/growing`)
         .set("Authorization", `Bearer ${token}`)
         .send({ uri: objUri })
         .expect("Content-Type", /json/);
@@ -3029,10 +3027,11 @@ describe("Query - protocol 13 / 6 / 21 routes", () => {
         // A stored object with no parts: metadata without an index interval, or ENOT_FOUND mapped to 404.
         expect([200, 404]).toContain(res.status);
         if (res.status === 200) {
-          // Body is an array of PartsMetadataInfo, one per requested uri.
-          expect(Array.isArray(res.body)).toBeTruthy();
-          expect(res.body.length).toBe(1);
-          expect(res.body[0]).toHaveProperty("uri", objUri);
+          // metadata is an array of PartsMetadataInfo, one per requested uri.
+          expect(Array.isArray(res.body.metadata)).toBeTruthy();
+          expect(res.body.metadata.length).toBe(1);
+          expect(res.body.metadata[0]).toHaveProperty("uri", objUri);
+          expect(res.body.parts).toBeUndefined();
         }
       }
     },
@@ -3040,10 +3039,10 @@ describe("Query - protocol 13 / 6 / 21 routes", () => {
   );
 
   it.each(serverData)(
-    "POST /query/growing/range on an object without parts is empty (6) %s",
+    "POST /query/growing (range) on an object without parts is empty (6) %s",
     async type => {
       const res = await testServers[type]
-        .post(`${restApiServerPath}/query/growing/range`)
+        .post(`${restApiServerPath}/query/growing`)
         .set("Authorization", `Bearer ${token}`)
         .send({ uri: objUri, startIndex: 0, endIndex: 1000 })
         .expect("Content-Type", /json/);
@@ -3052,7 +3051,8 @@ describe("Query - protocol 13 / 6 / 21 routes", () => {
       } else {
         expect([200, 404]).toContain(res.status);
         if (res.status === 200) {
-          expect(res.body).toEqual([]);
+          expect(res.body.parts).toEqual([]);
+          expect(res.body.metadata).toBeUndefined();
         }
       }
     },
@@ -3060,19 +3060,19 @@ describe("Query - protocol 13 / 6 / 21 routes", () => {
   );
 
   it.each(serverData)(
-    "POST /query/channels/metadata on a non channel object (21) %s",
+    "POST /query/growing includeChannels on a non channel object (6+21) %s",
     async type => {
       const res = await testServers[type]
-        .post(`${restApiServerPath}/query/channels/metadata`)
+        .post(`${restApiServerPath}/query/growing`)
         .set("Authorization", `Bearer ${token}`)
-        .send({ uri: objUri })
+        .send({ uri: objUri, includeChannels: true })
         .expect("Content-Type", /json/);
-      if (!hasP21) {
+      if (!hasP6 || !hasP21) {
         expect(res.status).toBe(501);
       } else {
         expect([200, 404]).toContain(res.status);
         if (res.status === 200) {
-          expect(Array.isArray(res.body)).toBe(true);
+          expect(Array.isArray(res.body.channels)).toBe(true);
         }
       }
     },

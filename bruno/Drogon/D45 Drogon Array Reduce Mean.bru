@@ -4,14 +4,10 @@ meta {
   seq: 45
 }
 
-get {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/{{drogonStatArray}}/reduce?op=mean
-  body: none
+post {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
+  body: json
   auth: none
-}
-
-params:query {
-  op: mean
 }
 
 headers {
@@ -19,8 +15,20 @@ headers {
   Authorization: Bearer {{access_token}}
 }
 
+body:json {
+  {
+    "op": "reduce",
+    "target": {
+      "dataObjectType": "{{drogonPropType}}",
+      "guid": "{{drogonStatGuid}}",
+      "pathInResource": "/RESQML/{{drogonStatGuid}}/values_patch0"
+    },
+    "reducer": "mean"
+  }
+}
+
 docs {
-  Array-compute coverage (5/31). GetDataArrayReduce collapses the 3-D property
+  Array-compute coverage (5/31). POST .../arrays/compute (op=reduce) collapses the 3-D property
   [Nk, Nj, Ni] down the K axis to a 2-D [Nj, Ni] column map. op=mean here;
   sum/min/max share the same shape, count/net additionally take rangeLo/rangeHi.
 

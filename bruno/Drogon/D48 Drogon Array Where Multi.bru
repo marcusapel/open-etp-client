@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/where-multi
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
   body: json
   auth: none
 }
@@ -18,6 +18,7 @@ headers {
 
 body:json {
   {
+    "op": "where-multi",
     "predicates": [
       {
         "dataObjectType": "resqml20.obj_ContinuousProperty",
@@ -38,7 +39,7 @@ body:json {
 }
 
 docs {
-  Array-compute coverage (8/31). GetDataArrayMultiWhere (the WHEREN extension):
+  Array-compute coverage (8/31). POST .../arrays/compute (op=where-multi) (the WHEREN extension):
   ANDs several [rangeLo, rangeHi] predicates over several property arrays
   (sharing the same [Nk, Nj, Ni] grid shape) INSIDE the store and returns the
   count of cells satisfying EVERY predicate, their ijk bounding box and centroid.

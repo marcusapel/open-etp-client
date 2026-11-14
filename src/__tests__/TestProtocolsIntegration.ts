@@ -23,7 +23,7 @@
  *                          GetChangeAnnotations / DeleteParts round trips on depth and time indexes
  *   - ChannelSubscribe (21) GetChannelMetadata on a data object (index derived from parts) and on
  *                          a dataspace (Log/Channel/Trajectory listing), error keys
- *   - REST facade          /query/resources/find, /query/growing/*, /query/channels/metadata on the
+ *   - REST facade          /query/resources/find and /query/growing on the
  *                          in-process NestJS app (JSON serialisation of long/BigInt fields)
  *
  * The suite is SKIPPED (not failed) when no ETP server is reachable, and the per-protocol
@@ -657,7 +657,7 @@ describe("REST /query facade for protocols 13/6/21", () => {
       .send(body);
 
   it(
-    "POST /query/resources/find returns the seeded resources (200) or 501 without P13",
+    "POST /query/resources/find returns the seeded resources (P13, or P3 fallback)",
     async () => {
       if (skipUnless(live, "no live server")) return;
       const res = await post("/query/resources/find", {
@@ -666,74 +666,74 @@ describe("REST /query facade for protocols 13/6/21", () => {
         depth: 1,
         dataObjectTypes: []
       });
-      if (!hasP13) {
-        expect(res.status).toBe(501);
-        return;
-      }
       expect(res.status).toBe(200);
-      expect(Array.isArray(res.body)).toBe(true);
+      expect(Array.isArray(res.body.resources)).toBe(true);
       const p3 = await client.getResources(seededUri, Scope.self);
-      expect(res.body.length).toBe(p3.length);
+      expect(res.body.resources.length).toBe(p3.length);
     },
     maxTime
   );
 
   it(
-    "POST /query/growing/metadata serialises the index interval as JSON numbers",
+    "POST /query/growing (metadata) serialises the index interval as JSON numbers",
     async () => {
       if (skipUnless(live, "no live server")) return;
-      const res = await post("/query/growing/metadata", { uri: crsUri });
+      const res = await post("/query/growing", { uri: crsUri });
       if (!hasP6) {
         expect(res.status).toBe(501);
         return;
       }
       expect(res.status).toBe(200);
-      expect(Array.isArray(res.body)).toBe(true);
-      expect(res.body.length).toBe(1);
-      expect(res.body[0].uri).toBe(crsUri);
-      expect(res.body[0].index.indexKind).toBe(IndexKind.MeasuredDepth);
-      expect(JSON.stringify(res.body[0].index.interval)).toContain("300");
+      const metadata = res.body.metadata;
+      expect(Array.isArray(metadata)).toBe(true);
+      expect(metadata.length).toBe(1);
+      expect(metadata[0].uri).toBe(crsUri);
+      expect(metadata[0].index.indexKind).toBe(IndexKind.MeasuredDepth);
+      expect(JSON.stringify(metadata[0].index.interval)).toContain("300");
+      expect(res.body.parts).toBeUndefined();
     },
     maxTime
   );
 
   it(
-    "POST /query/growing/range returns uid + decoded XML for the window",
+    "POST /query/growing (range) returns uid + decoded XML for the window",
     async () => {
       if (skipUnless(live, "no live server")) return;
-      const res = await post("/query/growing/range", { uri: crsUri, startIndex: 350, endIndex: 450 });
+      const res = await post("/query/growing", { uri: crsUri, startIndex: 350, endIndex: 450 });
       if (!hasP6) {
         expect(res.status).toBe(501);
         return;
       }
       expect(res.status).toBe(200);
-      expect(res.body).toEqual([{ uid: "st-400", data: partText(stationPart("st-400", 400)) }]);
+      expect(res.body).toEqual({ parts: [{ uid: "st-400", data: partText(stationPart("st-400", 400)) }] });
     },
     maxTime
   );
 
   it(
-    "POST /query/channels/metadata serialises long channel ids and the index",
+    "POST /query/growing includeChannels serialises long channel ids and the index",
     async () => {
       if (skipUnless(live, "no live server")) return;
-      const res = await post("/query/channels/metadata", { uri: crsUri });
-      if (!hasP21) {
+      const res = await post("/query/growing", { uri: crsUri, includeChannels: true });
+      if (!hasP6 || !hasP21) {
         expect(res.status).toBe(501);
         return;
       }
       expect(res.status).toBe(200);
-      expect(Array.isArray(res.body)).toBe(true);
-      expect(res.body.length).toBe(1);
-      expect(res.body[0].channelName).toBe("Depth CRS");
-      expect(res.body[0].indexes[0].indexKind).toBe(IndexKind.MeasuredDepth);
+      const channels = res.body.channels;
+      expect(Array.isArray(channels)).toBe(true);
+      expect(channels.length).toBe(1);
+      expect(channels[0].channelName).toBe("Depth CRS");
+      expect(channels[0].indexes[0].indexKind).toBe(IndexKind.MeasuredDepth);
+      expect(Array.isArray(res.body.metadata)).toBe(true);
     },
     maxTime
   );
 
   it.each([
-    ["/query/growing/metadata", { uri: dsUri }],
-    ["/query/growing/range", { uri: dsUri, startIndex: 0, endIndex: 1 }],
-    ["/query/channels/metadata", { uri: `${dsUri}/resqml20.obj_LocalDepth3dCrs` }]
+    ["/query/growing", { uri: dsUri }],
+    ["/query/growing", { uri: dsUri, startIndex: 0, endIndex: 1 }],
+    ["/query/growing", { uri: `${dsUri}/resqml20.obj_LocalDepth3dCrs`, includeChannels: true }]
   ])(
     "guard: %s with a non object URI is a 4xx, never a 5xx",
     async (path, body) => {
@@ -746,10 +746,10 @@ describe("REST /query facade for protocols 13/6/21", () => {
   );
 
   it(
-    "guard: unknown object on /query/growing/metadata maps ENOT_FOUND to 404",
+    "guard: unknown object on /query/growing maps ENOT_FOUND to 404",
     async () => {
       if (skipUnless(live && hasP6, "P6 not negotiated")) return;
-      const res = await post("/query/growing/metadata", {
+      const res = await post("/query/growing", {
         uri: `${dsUri}/resqml20.obj_LocalDepth3dCrs(00000000-0000-0000-0000-000000000000)`
       });
       expect(res.status).toBe(404);
