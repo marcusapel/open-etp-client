@@ -1073,7 +1073,7 @@ and !616), started with `--authN none` on port 9002, `demo/Volve` seeded from
 | Suite | What it covers | Result |
 |---|---|---|
 | `npm run test:integration` (`TestClient.ts`) | store / discovery / arrays / dataspace copy, lock, reidentify / REST round trips | 131 passed, 2 skipped |
-| `TestProtocolsIntegration.ts` (new) | P13 `FindResources` x 5 scopes x depth 1..3 compared with P3 on the same seed; P6 parts round trip (Md and DTim indexed parts, ranges, metadata, change annotations, upsert, delete); P21 `GetChannelMetadata` on object and dataspace URIs; REST `/query/*` facade | 35 passed |
+| `TestProtocolsIntegration.ts` (new, live-only: part of `npm run test:integration`, excluded from the unit run because it needs a seeded dataspace and a P13/P6/P21 server) | P13 `FindResources` x 5 scopes x depth 1..3 compared with P3 on the same seed; P6 parts round trip (Md and DTim indexed parts, ranges, metadata, change annotations, upsert, delete); P21 `GetChannelMetadata` on object and dataspace URIs; REST `/query/*` facade | 35 passed |
 | `TestWitsmlQuery.ts` functional | `/witsml/store` and `/witsml/query` against a self-contained `test/witsml-<ts>` dataspace with canonical UUIDs | 23 passed |
 
 Bugs found by the live run and fixed in this delta:
