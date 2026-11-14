@@ -741,15 +741,22 @@ export class ResqmlClient {
    * Send xml objects to server
    *
    * @param {Array<DataObject>} objects
+   * @param {{ throwOnError?: boolean }} [options] rethrow the store error instead of returning false
    * @returns {Promise<boolean>} Put success
    * @memberof ResqmlClient
    */
-  public async putDataObjects(objects: DataObject[]): Promise<boolean> {
+  public async putDataObjects(
+    objects: DataObject[],
+    options?: { throwOnError?: boolean }
+  ): Promise<boolean> {
     return this.store
       .put(objects)
       .then(this.checkErrors.bind(this))
       .catch(reason => {
         this.logger.error(reason);
+        if (options?.throwOnError) {
+          throw reason;
+        }
         return false;
       });
   }

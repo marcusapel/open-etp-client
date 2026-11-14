@@ -1,0 +1,64 @@
+meta {
+  name: Put Trajectory For Blocked Wellbore
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{host}}/ddms/v3/wellboretrajectories/{{gridsTrajUuid}}/resqml
+  body: json
+  auth: none
+}
+
+headers {
+  data-partition-id: {{data-partition-id}}
+  Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "dataspace": "{{testDataspaceIdRaw}}",
+    "hdfUuid": "{{gridsProxyUuid}}",
+    "title": "Bruno planned trajectory",
+    "mdUom": "m",
+    "interpretationUuid": "{{gridsWellInterpUuid}}",
+    "stations": [
+      {
+        "md": 0,
+        "inclination": 0,
+        "azimuth": 0
+      },
+      {
+        "md": 1000,
+        "inclination": 10,
+        "azimuth": 45
+      },
+      {
+        "md": 2000,
+        "inclination": 30,
+        "azimuth": 60
+      },
+      {
+        "md": 3000,
+        "inclination": 45,
+        "azimuth": 90
+      }
+    ]
+  }
+}
+
+docs {
+  WellboreTrajectoryRepresentation (geometry arrays on the grid's HDF proxy) referenced by the blocked wellbore.
+}
+
+tests {
+  test("status is 200 or 201", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
+  });
+
+  test("trajectory stored under the requested uuid", function () {
+    const b = res.getBody();
+    expect(b.trajectoryUuid).to.equal(bru.getVar("gridsTrajUuid"));
+    expect(b.arrays).to.be.a("number").greaterThan(0);
+  });
+}

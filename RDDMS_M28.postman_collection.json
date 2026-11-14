@@ -5452,6 +5452,7 @@
                   "    pm.expect(b.objects).to.be.above(1);",
                   "    pm.expect(b.arrays).to.be.above(0);",
                   "    pm.collectionVariables.set(\"grid_uuid\", b.uuid);",
+                  "    pm.collectionVariables.set(\"grid_proxy_uuid\", b.proxyUuid);",
                   "});"
                 ]
               }
@@ -5570,6 +5571,7 @@
                   "    pm.expect(b.orgFeatureUuid).to.be.a(\"string\").with.lengthOf(36);",
                   "    pm.expect(b.unitInterpretationUuids).to.be.an(\"array\").with.lengthOf(2);",
                   "    pm.expect(b.objects).to.be.above(2);",
+                  "    pm.collectionVariables.set(\"fluid_org_uuid\", b.orgUuid);",
                   "});"
                 ]
               }
@@ -5633,14 +5635,613 @@
                   "    pm.expect(b.featureUuid).to.be.a(\"string\").with.lengthOf(36);",
                   "    pm.expect(b.unitInterpretationUuids).to.be.an(\"array\").with.lengthOf(2);",
                   "    pm.expect(b.objects).to.be.above(2);",
+                  "    pm.collectionVariables.set(\"strat_rank_uuid\", b.rankUuid);",
                   "});"
                 ]
               }
             }
           ]
+        },
+        {
+          "name": "Grid bindings via generic PUT (SDK builder output)",
+          "item": [
+            {
+              "name": "GB1 Put Connection Set, Blocked Wellbore and Region Set",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "resources"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "[\n  {\n    \"$type\": \"resqml20.obj_GridConnectionSetRepresentation\",\n    \"Uuid\": \"{{gcs_uuid}}\",\n    \"SchemaVersion\": \"2.0.0.20140822\",\n    \"Citation\": {\n      \"Title\": \"Postman grid connections\",\n      \"Originator\": \"RDDMS-CI\",\n      \"Creation\": \"2026-11-14T20:48:59.897Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"Count\": 2,\n    \"CellIndexPairs\": {\n      \"$type\": \"resqml20.IntegerHdf5Array\",\n      \"NullValue\": -1,\n      \"Values\": {\n        \"$type\": \"eml20.Hdf5Dataset\",\n        \"PathInHdfFile\": \"/RESQML/{{gcs_uuid}}/cellIndexPairs\",\n        \"HdfProxy\": {\n          \"$type\": \"eml20.DataObjectReference\",\n          \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_EpcExternalPartReference\",\n          \"Title\": \"Hdf Proxy\",\n          \"UUID\": \"{{grid_proxy_uuid}}\"\n        }\n      }\n    },\n    \"Grid\": [\n      {\n        \"$type\": \"eml20.DataObjectReference\",\n        \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_IjkGridRepresentation\",\n        \"Title\": \"Postman grid connections\",\n        \"UUID\": \"{{grid_uuid}}\"\n      }\n    ]\n  },\n  {\n    \"$type\": \"resqml20.obj_BlockedWellboreRepresentation\",\n    \"Uuid\": \"{{bw_uuid}}\",\n    \"SchemaVersion\": \"2.0.0.20140822\",\n    \"Citation\": {\n      \"Title\": \"Postman blocked wellbore\",\n      \"Originator\": \"RDDMS-CI\",\n      \"Creation\": \"2026-11-14T20:48:59.898Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"Trajectory\": {\n      \"$type\": \"eml20.DataObjectReference\",\n      \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_WellboreTrajectoryRepresentation\",\n      \"Title\": \"Postman blocked wellbore\",\n      \"UUID\": \"{{well_traj_uuid}}\"\n    },\n    \"NodeCount\": 4,\n    \"NodeMd\": {\n      \"$type\": \"resqml20.DoubleHdf5Array\",\n      \"Values\": {\n        \"$type\": \"eml20.Hdf5Dataset\",\n        \"PathInHdfFile\": \"/RESQML/{{bw_uuid}}/nodeMd\",\n        \"HdfProxy\": {\n          \"$type\": \"eml20.DataObjectReference\",\n          \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_EpcExternalPartReference\",\n          \"Title\": \"Hdf Proxy\",\n          \"UUID\": \"{{grid_proxy_uuid}}\"\n        }\n      }\n    },\n    \"CellCount\": 2,\n    \"CellIndices\": {\n      \"$type\": \"resqml20.IntegerHdf5Array\",\n      \"NullValue\": -1,\n      \"Values\": {\n        \"$type\": \"eml20.Hdf5Dataset\",\n        \"PathInHdfFile\": \"/RESQML/{{bw_uuid}}/cellIndices\",\n        \"HdfProxy\": {\n          \"$type\": \"eml20.DataObjectReference\",\n          \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_EpcExternalPartReference\",\n          \"Title\": \"Hdf Proxy\",\n          \"UUID\": \"{{grid_proxy_uuid}}\"\n        }\n      }\n    },\n    \"GridIndices\": {\n      \"$type\": \"resqml20.IntegerHdf5Array\",\n      \"NullValue\": -1,\n      \"Values\": {\n        \"$type\": \"eml20.Hdf5Dataset\",\n        \"PathInHdfFile\": \"/RESQML/{{bw_uuid}}/gridIndices\",\n        \"HdfProxy\": {\n          \"$type\": \"eml20.DataObjectReference\",\n          \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_EpcExternalPartReference\",\n          \"Title\": \"Hdf Proxy\",\n          \"UUID\": \"{{grid_proxy_uuid}}\"\n        }\n      }\n    },\n    \"LocalFacePairPerCellIndices\": {\n      \"$type\": \"resqml20.IntegerHdf5Array\",\n      \"NullValue\": -1,\n      \"Values\": {\n        \"$type\": \"eml20.Hdf5Dataset\",\n        \"PathInHdfFile\": \"/RESQML/{{bw_uuid}}/localFacePairPerCellIndices\",\n        \"HdfProxy\": {\n          \"$type\": \"eml20.DataObjectReference\",\n          \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_EpcExternalPartReference\",\n          \"Title\": \"Hdf Proxy\",\n          \"UUID\": \"{{grid_proxy_uuid}}\"\n        }\n      }\n    },\n    \"Grid\": [\n      {\n        \"$type\": \"eml20.DataObjectReference\",\n        \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_IjkGridRepresentation\",\n        \"Title\": \"Postman blocked wellbore\",\n        \"UUID\": \"{{grid_uuid}}\"\n      }\n    ]\n  },\n  {\n    \"$type\": \"resqml20.obj_StringTableLookup\",\n    \"Uuid\": \"{{region_lookup_uuid}}\",\n    \"SchemaVersion\": \"2.0.0.20140822\",\n    \"Citation\": {\n      \"Title\": \"SATNUM legend\",\n      \"Originator\": \"RDDMS-CI\",\n      \"Creation\": \"2026-11-14T20:48:59.899Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"Value\": [\n      {\n        \"$type\": \"resqml20.StringLookup\",\n        \"Key\": 1,\n        \"Value\": \"Crest\"\n      },\n      {\n        \"$type\": \"resqml20.StringLookup\",\n        \"Key\": 2,\n        \"Value\": \"Flank\"\n      }\n    ]\n  },\n  {\n    \"$type\": \"resqml20.obj_CategoricalProperty\",\n    \"Uuid\": \"{{region_uuid}}\",\n    \"SchemaVersion\": \"2.0.0.20140822\",\n    \"Citation\": {\n      \"Title\": \"SATNUM\",\n      \"Originator\": \"RDDMS-CI\",\n      \"Creation\": \"2026-11-14T20:48:59.900Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"Count\": 1,\n    \"IndexableElement\": \"cells\",\n    \"PropertyKind\": {\n      \"$type\": \"resqml20.StandardPropertyKind\",\n      \"Kind\": \"index\"\n    },\n    \"Lookup\": {\n      \"$type\": \"eml20.DataObjectReference\",\n      \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_StringTableLookup\",\n      \"Title\": \"SATNUM\",\n      \"UUID\": \"{{region_lookup_uuid}}\"\n    },\n    \"SupportingRepresentation\": {\n      \"$type\": \"eml20.DataObjectReference\",\n      \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_IjkGridRepresentation\",\n      \"Title\": \"SATNUM\",\n      \"UUID\": \"{{grid_uuid}}\"\n    },\n    \"PatchOfValues\": [\n      {\n        \"RepresentationPatchIndex\": 0,\n        \"Values\": {\n          \"$type\": \"resqml20.IntegerHdf5Array\",\n          \"NullValue\": -1,\n          \"Values\": {\n            \"$type\": \"eml20.Hdf5Dataset\",\n            \"PathInHdfFile\": \"/RESQML/{{region_uuid}}/values_patch0\",\n            \"HdfProxy\": {\n              \"$type\": \"eml20.DataObjectReference\",\n              \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_EpcExternalPartReference\",\n              \"Title\": \"Hdf Proxy\",\n              \"UUID\": \"{{grid_proxy_uuid}}\"\n            }\n          }\n        }\n      }\n    ]\n  }\n]",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "function uuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;var v=c==='x'?r:(r&0x3|0x8);return v.toString(16);}); }",
+                      "['gcs_uuid', 'bw_uuid', 'region_uuid', 'region_lookup_uuid'].forEach(function (k) { pm.collectionVariables.set(k, uuid()); });"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                      "pm.test(\"store accepted the objects (body is true)\", function () { pm.expect(pm.response.json()).to.equal(true); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GB2 Put Their Arrays On The Grid HDF Proxy",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/arrays",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "resources",
+                    "arrays"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "[\n  {\n    \"ContainerType\": \"eml20.obj_EpcExternalPartReference\",\n    \"ContainerUuid\": \"{{grid_proxy_uuid}}\",\n    \"PathInResource\": \"/RESQML/{{gcs_uuid}}/cellIndexPairs\",\n    \"Dimensions\": [\n      2,\n      2\n    ],\n    \"Data\": [\n      0,\n      1,\n      1,\n      2\n    ],\n    \"ArrayType\": \"Int32Array\"\n  },\n  {\n    \"ContainerType\": \"eml20.obj_EpcExternalPartReference\",\n    \"ContainerUuid\": \"{{grid_proxy_uuid}}\",\n    \"PathInResource\": \"/RESQML/{{bw_uuid}}/nodeMd\",\n    \"Dimensions\": [\n      4\n    ],\n    \"Data\": [\n      2500,\n      2510,\n      2520,\n      2530\n    ],\n    \"ArrayType\": \"Float64Array\"\n  },\n  {\n    \"ContainerType\": \"eml20.obj_EpcExternalPartReference\",\n    \"ContainerUuid\": \"{{grid_proxy_uuid}}\",\n    \"PathInResource\": \"/RESQML/{{bw_uuid}}/cellIndices\",\n    \"Dimensions\": [\n      2\n    ],\n    \"Data\": [\n      0,\n      1\n    ],\n    \"ArrayType\": \"Int32Array\"\n  },\n  {\n    \"ContainerType\": \"eml20.obj_EpcExternalPartReference\",\n    \"ContainerUuid\": \"{{grid_proxy_uuid}}\",\n    \"PathInResource\": \"/RESQML/{{bw_uuid}}/gridIndices\",\n    \"Dimensions\": [\n      3\n    ],\n    \"Data\": [\n      -1,\n      0,\n      0\n    ],\n    \"ArrayType\": \"Int32Array\"\n  },\n  {\n    \"ContainerType\": \"eml20.obj_EpcExternalPartReference\",\n    \"ContainerUuid\": \"{{grid_proxy_uuid}}\",\n    \"PathInResource\": \"/RESQML/{{bw_uuid}}/localFacePairPerCellIndices\",\n    \"Dimensions\": [\n      4\n    ],\n    \"Data\": [\n      -1,\n      -1,\n      -1,\n      -1\n    ],\n    \"ArrayType\": \"Int32Array\"\n  },\n  {\n    \"ContainerType\": \"eml20.obj_EpcExternalPartReference\",\n    \"ContainerUuid\": \"{{grid_proxy_uuid}}\",\n    \"PathInResource\": \"/RESQML/{{region_uuid}}/values_patch0\",\n    \"Dimensions\": [\n      4\n    ],\n    \"Data\": [\n      1,\n      1,\n      2,\n      2\n    ],\n    \"ArrayType\": \"Int32Array\"\n  }\n]",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                      "pm.test(\"store accepted every array (all true)\", function () {",
+                      "    var b = pm.response.json();",
+                      "    pm.expect(b).to.be.an(\"array\").and.not.be.empty;",
+                      "    b.forEach(function (ok, i) { pm.expect(ok, \"array \" + i).to.equal(true); });",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GB3 Verify Grid Sources Include The Bindings",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/graph/resqml20.obj_IjkGridRepresentation/{{grid_uuid}}/sources",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "graph",
+                    "resqml20.obj_IjkGridRepresentation",
+                    "{{grid_uuid}}",
+                    "sources"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"connection set, blocked wellbore and region property reference the grid\", function () {",
+                      "    var text = JSON.stringify(pm.response.json());",
+                      "    ['gcs_uuid', 'bw_uuid', 'region_uuid'].forEach(function (k) {",
+                      "        pm.expect(text, k).to.include(pm.collectionVariables.get(k));",
+                      "    });",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GB4 Get Grid For Child Merge",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/resqml20.obj_IjkGridRepresentation/{{grid_uuid}}",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "resources",
+                    "resqml20.obj_IjkGridRepresentation",
+                    "{{grid_uuid}}"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"grid JSON captured\", function () {",
+                      "    var body = pm.response.json(); var obj = Array.isArray(body) ? body[0] : body;",
+                      "    pm.expect(obj.Uuid).to.equal(pm.collectionVariables.get('grid_uuid'));",
+                      "    pm.collectionVariables.set('grid_json', JSON.stringify(obj));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GB5 Put Interval Stratigraphic Units (grid update)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "resources"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "[]",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Merge the builder child element onto the current grid object (fetched by GB4 / updated by the previous child put).",
+                      "var grid = JSON.parse(pm.collectionVariables.get('grid_json'));",
+                      "grid['IntervalStratigraphicUnits'] = JSON.parse(pm.variables.replaceIn(\"{\\\"StratigraphicOrganization\\\": {\\\"$type\\\": \\\"eml20.DataObjectReference\\\", \\\"ContentType\\\": \\\"application/x-resqml+xml;version=2.0;type=obj_StratigraphicColumnRankInterpretation\\\", \\\"Title\\\": \\\"Stratigraphic column rank\\\", \\\"UUID\\\": \\\"{{strat_rank_uuid}}\\\"}, \\\"UnitIndices\\\": {\\\"$type\\\": \\\"resqml20.IntegerHdf5Array\\\", \\\"NullValue\\\": -1, \\\"Values\\\": {\\\"$type\\\": \\\"eml20.Hdf5Dataset\\\", \\\"PathInHdfFile\\\": \\\"/RESQML/{{grid_uuid}}/intervalStratigraphicUnits\\\", \\\"HdfProxy\\\": {\\\"$type\\\": \\\"eml20.DataObjectReference\\\", \\\"ContentType\\\": \\\"application/x-resqml+xml;version=2.0;type=obj_EpcExternalPartReference\\\", \\\"Title\\\": \\\"Hdf Proxy\\\", \\\"UUID\\\": \\\"{{grid_proxy_uuid}}\\\"}}}}\"));",
+                      "pm.collectionVariables.set('grid_json', JSON.stringify(grid));",
+                      "pm.request.body.raw = JSON.stringify([grid]);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                      "pm.test(\"store accepted the objects (body is true)\", function () { pm.expect(pm.response.json()).to.equal(true); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GB6 Put Interval Stratigraphic Units Array",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/arrays",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "resources",
+                    "arrays"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "[\n  {\n    \"ContainerType\": \"eml20.obj_EpcExternalPartReference\",\n    \"ContainerUuid\": \"{{grid_proxy_uuid}}\",\n    \"PathInResource\": \"/RESQML/{{grid_uuid}}/intervalStratigraphicUnits\",\n    \"Dimensions\": [\n      1\n    ],\n    \"Data\": [\n      0\n    ],\n    \"ArrayType\": \"Int32Array\"\n  }\n]",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                      "pm.test(\"store accepted every array (all true)\", function () {",
+                      "    var b = pm.response.json();",
+                      "    pm.expect(b).to.be.an(\"array\").and.not.be.empty;",
+                      "    b.forEach(function (ok, i) { pm.expect(ok, \"array \" + i).to.equal(true); });",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GB7 Put Cell Fluid Phase Units (grid update)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "resources"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "[]",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Merge the builder child element onto the current grid object (fetched by GB4 / updated by the previous child put).",
+                      "var grid = JSON.parse(pm.collectionVariables.get('grid_json'));",
+                      "grid['CellFluidPhaseUnits'] = JSON.parse(pm.variables.replaceIn(\"{\\\"FluidOrganization\\\": {\\\"$type\\\": \\\"eml20.DataObjectReference\\\", \\\"ContentType\\\": \\\"application/x-resqml+xml;version=2.2;type=RockFluidOrganizationInterpretation\\\", \\\"Title\\\": \\\"Rock-fluid organisation\\\", \\\"UUID\\\": \\\"{{fluid_org_uuid}}\\\"}, \\\"PhaseUnitIndices\\\": {\\\"$type\\\": \\\"resqml20.IntegerHdf5Array\\\", \\\"NullValue\\\": -1, \\\"Values\\\": {\\\"$type\\\": \\\"eml20.Hdf5Dataset\\\", \\\"PathInHdfFile\\\": \\\"/RESQML/{{grid_uuid}}/cellFluidPhaseUnits\\\", \\\"HdfProxy\\\": {\\\"$type\\\": \\\"eml20.DataObjectReference\\\", \\\"ContentType\\\": \\\"application/x-resqml+xml;version=2.0;type=obj_EpcExternalPartReference\\\", \\\"Title\\\": \\\"Hdf Proxy\\\", \\\"UUID\\\": \\\"{{grid_proxy_uuid}}\\\"}}}}\"));",
+                      "pm.collectionVariables.set('grid_json', JSON.stringify(grid));",
+                      "pm.request.body.raw = JSON.stringify([grid]);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                      "pm.test(\"store accepted the objects (body is true)\", function () { pm.expect(pm.response.json()).to.equal(true); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GB8 Put Cell Fluid Phase Units Array",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/arrays",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "resources",
+                    "arrays"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "[\n  {\n    \"ContainerType\": \"eml20.obj_EpcExternalPartReference\",\n    \"ContainerUuid\": \"{{grid_proxy_uuid}}\",\n    \"PathInResource\": \"/RESQML/{{grid_uuid}}/cellFluidPhaseUnits\",\n    \"Dimensions\": [\n      4\n    ],\n    \"Data\": [\n      0,\n      0,\n      1,\n      -1\n    ],\n    \"ArrayType\": \"Int32Array\"\n  }\n]",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                      "pm.test(\"store accepted every array (all true)\", function () {",
+                      "    var b = pm.response.json();",
+                      "    pm.expect(b).to.be.an(\"array\").and.not.be.empty;",
+                      "    b.forEach(function (ok, i) { pm.expect(ok, \"array \" + i).to.equal(true); });",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GB9 Verify Grid Carries Both Children",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/resqml20.obj_IjkGridRepresentation/{{grid_uuid}}",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "resources",
+                    "resqml20.obj_IjkGridRepresentation",
+                    "{{grid_uuid}}"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"IntervalStratigraphicUnits and CellFluidPhaseUnits persisted on the grid\", function () {",
+                      "    var body = pm.response.json(); var g = Array.isArray(body) ? body[0] : body;",
+                      "    pm.expect(g.IntervalStratigraphicUnits.StratigraphicOrganization.UUID).to.equal(pm.collectionVariables.get('strat_rank_uuid'));",
+                      "    pm.expect(g.CellFluidPhaseUnits.FluidOrganization.UUID).to.equal(pm.collectionVariables.get('fluid_org_uuid'));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GB10 Read Back Connection Set Array",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}",
+                    "type": "text"
+                  },
+                  {
+                    "key": "data-partition-id",
+                    "value": "{{data-partition-id}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/eml20.obj_EpcExternalPartReference/{{grid_proxy_uuid}}/arrays/{{gcs_array_path}}",
+                  "host": [
+                    "{{RDDMS_URL}}"
+                  ],
+                  "path": [
+                    "dataspaces",
+                    "{{test_ds_encoded}}",
+                    "resources",
+                    "eml20.obj_EpcExternalPartReference",
+                    "{{grid_proxy_uuid}}",
+                    "arrays",
+                    "{{gcs_array_path}}"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('gcs_array_path', encodeURIComponent('/RESQML/' + pm.collectionVariables.get('gcs_uuid') + '/cellIndexPairs'));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                      "pm.test(\"cell index pairs round-trip\", function () {",
+                      "    var b = pm.response.json();",
+                      "    var data = b.data || b.Data || b.values || b;",
+                      "    pm.expect(JSON.stringify(data)).to.include(\"0,1,1,2\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "description": "The former /grids/connections, /grids/blocked-wellbore, /reservoir/regions, /grids/{uuid}/stratigraphic-units and /grids/{uuid}/fluid-phase-units routes, replayed with the same test data through PUT /resources + PUT /resources/arrays. Bodies are buildGridConnectionSet / buildBlockedWellbore / buildRegionSet / buildIntervalStratigraphicUnits / buildCellFluidPhaseUnits output, arrays land on the grid's HDF proxy (auto-commit)."
         }
       ],
-      "description": "Reservoir tag: grid property mappings, GRDECL import/export, rock fluid organization and stratigraphic column builders (auto-commit)."
+      "description": "Reservoir tag: grid property mappings, GRDECL import/export, rock fluid organization and stratigraphic column builders (auto-commit), then the grid bindings through the generic write routes."
     },
     {
       "name": "10 Transactions (rollback / delete)",
