@@ -87,6 +87,7 @@ import {
     swaggerServers,
     transactionIdQueryParam
 } from "../ControllerUtils";
+import { ensureHdfProxies } from "../HdfProxyUtils";
 
 import { XMLBuilder } from "../../mlTypes/Json2Xml";
 import { bigIntToString } from "../../mlTypes/XmlJsonUtil";
@@ -175,7 +176,7 @@ const velocityBodySchema = {
         title: { type: "string", description: "Citation title." },
         uuid: { type: "string", description: "ContinuousProperty Uuid (generated when omitted)." },
         version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
-        hdfUuid: { type: "string", description: "HDF proxy the value array hangs off." },
+        hdfUuid: { type: "string", description: "HDF proxy the value array hangs off. Written automatically when absent from the dataspace." },
         supportingRepUuid: { type: "string", description: "Supporting representation (Grid2d for a layer velocity, IjkGrid for a volume)." },
         supportingRepType: { type: "string", example: "obj_Grid2dRepresentation", description: "Supporting representation object type." },
         velocityKind: { type: "string", enum: ["interval", "average", "rms", "Vp", "Vs", "Vp/Vs"], description: "Canonical velocity kind." },
@@ -205,7 +206,7 @@ const checkshotBodySchema = {
         title: { type: "string", description: "Citation title." },
         uuid: { type: "string", description: "Representation Uuid (generated when omitted)." },
         version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
-        hdfUuid: { type: "string", description: "HDF proxy the md/time arrays hang off." },
+        hdfUuid: { type: "string", description: "HDF proxy the md/time arrays hang off. Written automatically when absent from the dataspace." },
         trajectoryUuid: { type: "string", description: "Wellbore trajectory the checkshot is tied to." },
         trajectoryType: { type: "string", description: "Trajectory object type (default obj_WellboreTrajectoryRepresentation)." },
         interpretationUuid: { type: "string", description: "Wellbore interpretation (optional but recommended)." },
@@ -246,7 +247,7 @@ const horizonBodySchema = {
                         title: { type: "string", description: "Citation title." },
                         uuid: { type: "string", description: "Grid2dRepresentation Uuid (generated when omitted)." },
                         version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
-                        hdfUuid: { type: "string", description: "HDF proxy the Z array hangs off." },
+                        hdfUuid: { type: "string", description: "HDF proxy the Z array hangs off. Written automatically when absent from the dataspace." },
                         crsUuid: { type: "string", description: "CRS the lattice is expressed in." },
                         crsType: { type: "string", description: "CRS object type (default obj_LocalDepth3dCrs)." },
                         domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain of the horizon (default time)." },
@@ -297,7 +298,7 @@ const horizonBodySchema = {
                         title: { type: "string", description: "Citation title." },
                         uuid: { type: "string", description: "PointSetRepresentation Uuid (generated when omitted)." },
                         version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
-                        hdfUuid: { type: "string", description: "HDF proxy the XYZ control-point array hangs off." },
+                        hdfUuid: { type: "string", description: "HDF proxy the XYZ control-point array hangs off. Written automatically when absent from the dataspace." },
                         crsUuid: { type: "string", description: "CRS the points are expressed in." },
                         crsType: { type: "string" },
                         domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain of the horizon (default time)." },
@@ -333,7 +334,7 @@ const faultBodySchema = {
                         title: { type: "string", description: "Citation title." },
                         uuid: { type: "string", description: "PolylineSetRepresentation Uuid (generated when omitted)." },
                         version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
-                        hdfUuid: { type: "string", description: "HDF proxy the stick point + node-count arrays hang off." },
+                        hdfUuid: { type: "string", description: "HDF proxy the stick point + node-count arrays hang off. Written automatically when absent from the dataspace." },
                         crsUuid: { type: "string", description: "CRS the sticks are expressed in." },
                         crsType: { type: "string" },
                         domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain of the fault (default depth)." },
@@ -378,7 +379,7 @@ const faultBodySchema = {
                         title: { type: "string", description: "Citation title." },
                         uuid: { type: "string", description: "PointSetRepresentation Uuid (generated when omitted)." },
                         version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
-                        hdfUuid: { type: "string", description: "HDF proxy the XYZ control-point array hangs off." },
+                        hdfUuid: { type: "string", description: "HDF proxy the XYZ control-point array hangs off. Written automatically when absent from the dataspace." },
                         crsUuid: { type: "string", description: "CRS the points are expressed in." },
                         crsType: { type: "string" },
                         domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain of the fault (default depth)." },
@@ -809,9 +810,12 @@ export default class SeismicAPI {
     private async writeParts(
         c: ResqmlClient,
         dataspaceId: string,
-        parts: BuiltObject[]
+        builtParts: BuiltObject[]
     ): Promise<WriteSummary> {
         const xmlBuilder = new XMLBuilder();
+        // Prepend any EpcExternalPartReference the arrays point at that is in
+        // neither the batch nor the store (else: `Missing array container(s)`).
+        const parts = await ensureHdfProxies(c, dataspaceId, builtParts);
 
         const etpObjects = parts.map(p => {
             const obj = p.object;
@@ -854,7 +858,7 @@ export default class SeismicAPI {
             };
         });
 
-        await c.putDataObjects(etpObjects as unknown as EtpDataObject[]);
+        await c.putDataObjects(etpObjects as unknown as EtpDataObject[], { throwOnError: true });
 
         let arrayCount = 0;
         const arrays = parts.flatMap(p => p.arrays ?? []);

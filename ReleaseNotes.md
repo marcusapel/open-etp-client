@@ -1049,6 +1049,37 @@ hand. `npm run build` runs this step automatically.
   unresolved and logged (`[U6]`) rather than emitted as garbage. Files:
   `src/lib/jsonTypes/WorkProductComponent.ts`, `GenericProperty.ts`, `GenericProperty22.ts`;
   tests in `src/__tests__/TestReservoirConverters.ts` and `TestManifest.ts`.
+- **Store rejections of a `PutDataObjects` batch are no longer swallowed.**
+  `StoreCustomer.put` collapsed a scalar `ProtocolException` (for example
+  `ETP-8 1 Missing reference(s) in space X`, a locked dataspace or an invalid object) into
+  `Unknown error`, and `ResqmlClient.putDataObjects` then logged it and returned `false`.
+  Every builder lane (`/seismic/*`, `/grid/*`, `/ddms/v3/*`, `/tables/*`, `/wells/*`),
+  `/witsml/store` and `/epc/upload` awaited that boolean without checking it, so a rejected
+  write answered `200` with nothing stored (or a misleading `check UUID format` `400`). The
+  protocol layer now keeps the server's message and code, `putDataObjects` /
+  `lockDataspaces` / `unlockDataspaces` accept `{ throwOnError: true }`, and all write lanes
+  use it, so the store reason reaches the client with the right status (`412` for a missing
+  reference, `409` for a lock conflict, `404` for an unknown dataspace). Files:
+  `src/lib/protocols/StoreCustomer.ts`, `src/lib/client/ResqmlClient.ts`, the write
+  controllers.
+- **`PUT /dataspaces/{id}/lock` and `/unlock` answer `409 Conflict`** with the store's
+  reason when the dataspace is already in the requested state (or an `intoExisting` clone
+  still references it) instead of `404 Not Found`. A missing dataspace stays `404`.
+  File: `src/lib/restApi/read-etp.module/Resource.controller.ts`.
+- **Table / Well / Seismic lanes write the HDF proxy when absent.** The builders emit
+  arrays whose container is the caller's `hdfUuid` `EpcExternalPartReference`; if that object
+  had never been written the store rejected the arrays with `Missing array container(s)`.
+  `ensureHdfProxies` now looks the proxy up (either EML version, same session so a joined
+  transaction is honoured) and prepends a freshly built one to the batch when it is missing.
+  The Grid lane already did this. File: `src/lib/restApi/HdfProxyUtils.ts`.
+- **`GET /dataspaces/{id}/arrays/{uri}` honours `Accept: application/octet-stream`** as an
+  alternative to `?format=binary`. File: `src/lib/restApi/read-etp.module/Array.controller.ts`.
+- **Collections.** Postman `06 Query` is split into `Find` / `Compute` / `Graph languages` /
+  `Linked data` (the RDF artifacts use the `/rdf/:artifact` path variable); lock tests assert
+  the `409` states; `SE3` writes the checkshot as RESQML 2.0.1 to match the 2.0.1 trajectory of
+  `WB2` (a 2.2.0 object cannot reference a 2.0.1 one). Bruno `W02` / `W03` assert the stored
+  WITSML object (W03 read the dataspace with `bru.getVar`, which does not see environment
+  variables; it now uses `bru.getEnvVar`), and the LAS header checks are case-insensitive.
 
 > Server-side companion: the reidentify/clone round-trip failure (`ETP-8 … vector::reserve`) on
 > large dataspaces is fixed in **open-etp-server** (partial-final-batch clamp `1115d82`,

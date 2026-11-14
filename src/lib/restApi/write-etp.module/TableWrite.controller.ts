@@ -72,6 +72,7 @@ import {
     swaggerServers,
     transactionIdQueryParam
 } from "../ControllerUtils";
+import { ensureHdfProxies } from "../HdfProxyUtils";
 
 import { XMLBuilder } from "../../mlTypes/Json2Xml";
 import { bigIntToString } from "../../mlTypes/XmlJsonUtil";
@@ -139,7 +140,7 @@ export default class TableWriteAPI {
                 title: { type: "string", description: "Citation title." },
                 uuid: { type: "string", description: "ColumnBasedTable Uuid (generated when omitted)." },
                 version: { type: "string", enum: ["2.2.0"], description: "RESQML version (default 2.2.0)." },
-                hdfUuid: { type: "string", description: "EpcExternalPartReference the column arrays hang off." },
+                hdfUuid: { type: "string", description: "EpcExternalPartReference the column arrays hang off. Written automatically when absent from the dataspace." },
                 keyColumns: {
                     type: "array",
                     description: "Index / key columns (independent variables).",
@@ -259,9 +260,12 @@ export default class TableWriteAPI {
     private async writeParts(
         c: ResqmlClient,
         dataspaceId: string,
-        parts: BuiltObject[]
+        builtParts: BuiltObject[]
     ): Promise<WriteSummary> {
         const xmlBuilder = new XMLBuilder();
+        // Prepend any EpcExternalPartReference the arrays point at that is in
+        // neither the batch nor the store (else: `Missing array container(s)`).
+        const parts = await ensureHdfProxies(c, dataspaceId, builtParts);
 
         const etpObjects = parts.map(p => {
             const obj = p.object;
@@ -304,7 +308,7 @@ export default class TableWriteAPI {
             };
         });
 
-        await c.putDataObjects(etpObjects as unknown as EtpDataObject[]);
+        await c.putDataObjects(etpObjects as unknown as EtpDataObject[], { throwOnError: true });
 
         let arrayCount = 0;
         const arrays = parts.flatMap(p => p.arrays ?? []);

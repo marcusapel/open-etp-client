@@ -16,6 +16,7 @@
 // ============================================================================
 
 import {
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -34,6 +35,7 @@ import { Type } from "class-transformer";
 
 import {
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiDefaultResponse,
   ApiForbiddenResponse,
   ApiGoneResponse,
@@ -124,6 +126,26 @@ import {
 import { createHash } from "crypto";
 
 const logger = logging.getLogger("EtpClient");
+
+/**
+ * Map a lock / unlock failure to HTTP. The store reports lock-state
+ * conflicts ("Dataspace is already locked", "already unlocked", or a refusal
+ * because a dependent `intoExisting` clone still references the source)
+ * as per-URI errors; those are 409 Conflict, not 404. Everything else keeps
+ * the generic ETP mapping (404 for a missing dataspace, 401/403, ...).
+ */
+const lockStateError = (err: unknown, dataspaceId: string) => {
+  const message =
+    err && typeof err === "object" && "message" in err
+      ? String((err as { message: unknown }).message ?? "")
+      : String(err);
+  if (/already (un)?locked|still locked|locked by|referenced by|depend/i.test(message)) {
+    return new ConflictException({
+      description: `Dataspace ${dataspaceId}: ${message.replace(/^\d+ failures on \d+ request: /, "")}`
+    });
+  }
+  return httpErrorFromEtpError(err);
+};
 
 /**
  * Rejection raised by {@link raceWithTimeout} when a wrapped promise does not
@@ -1151,9 +1173,11 @@ export default class ResourcesReadAPI {
     description: "Success",
     type: Boolean
   })
+  @ApiNotFoundResponse(errorMessageSchema("Dataspace not found", 404))
+  @ApiConflictResponse(errorMessageSchema("Dataspace is already locked", 409))
   @ApiOperation({
     summary: "Lock a dataspace",
-    description: `Set a dataspace to read-only. Write operations and delete will be rejected (403) while locked. Use \`DELETE /dataspaces/{dataspaceId}/lock\` to unlock.`,
+    description: `Set a dataspace to read-only. Write operations and delete will be rejected (403) while locked. Use \`DELETE /dataspaces/{dataspaceId}/lock\` to unlock. Locking an already locked dataspace answers 409.`,
     servers: swaggerServers
   })
   public async LockDataspace(
@@ -1171,7 +1195,7 @@ export default class ResourcesReadAPI {
       logger.info("Session created successfully.");
       const uri = EtpUri.createDataSpaceUri(params.dataspaceId);
       logger.info("Locking dataspace...");
-      const success = await c.lockDataspaces([uri.uri]);
+      const success = await c.lockDataspaces([uri.uri], { throwOnError: true });
       logger.info("Dataspace locked successfully.");
       logger.info("Closing session...");
       await c.closeSession();
@@ -1192,7 +1216,7 @@ export default class ResourcesReadAPI {
         `Error occurred while locking dataspace ${params.dataspaceId}: ${err}`
       );
       await c?.closeSession();
-      throw httpErrorFromEtpError(err);
+      throw lockStateError(err, params.dataspaceId);
     }
   }
 
@@ -1206,9 +1230,16 @@ export default class ResourcesReadAPI {
     description: "Success",
     type: Boolean
   })
+  @ApiNotFoundResponse(errorMessageSchema("Dataspace not found", 404))
+  @ApiConflictResponse(
+    errorMessageSchema(
+      "Dataspace is already unlocked, or is still locked by a dependent clone (`intoExisting`) that must be deleted first",
+      409
+    )
+  )
   @ApiOperation({
     summary: "Unlock a dataspace",
-    description: `Remove the read-only lock from a dataspace, allowing write operations again.`,
+    description: `Remove the read-only lock from a dataspace, allowing write operations again. Answers 409 when the dataspace is not locked, or when the store refuses because a dependent dataspace (created with \`intoExisting=true\`) still references it.`,
     servers: swaggerServers
   })
   public async UnlockDataspace(
@@ -1227,7 +1258,7 @@ export default class ResourcesReadAPI {
       const uri = EtpUri.createDataSpaceUri(params.dataspaceId);
       logger.debug(`Generated URI for dataspace: ${uri.uri}`);
       logger.info("Unlocking dataspace...");
-      const success = await c.unlockDataspaces([uri.uri]);
+      const success = await c.unlockDataspaces([uri.uri], { throwOnError: true });
       logger.info("Dataspace unlocked successfully.");
       logger.info("Closing session...");
       await c.closeSession();
@@ -1248,7 +1279,7 @@ export default class ResourcesReadAPI {
         `Error occurred while unlocking dataspace ${params.dataspaceId}: ${err}`
       );
       await c?.closeSession();
-      throw httpErrorFromEtpError(err);
+      throw lockStateError(err, params.dataspaceId);
     }
   }
 

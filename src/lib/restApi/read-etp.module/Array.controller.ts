@@ -1561,7 +1561,14 @@ export default class DataArrayReadAPI {
     @Query("transactionId") transactionId?: string,
     @Req() request?: express.Request
   ): Promise<DataArrayDto | StreamableFile> {
-    const binary = format === "binary";
+    // `format=binary` wins; without an explicit format, an `Accept` header
+    // that prefers `application/octet-stream` over JSON also selects the raw
+    // typed-array stream (content negotiation for SDK / curl callers).
+    const binary =
+      format === "binary" ||
+      (!format &&
+        request?.accepts(["application/json", "application/octet-stream"]) ===
+          "application/octet-stream");
     // For binary transport we build the bytes via the base64 path (identical
     // typed-array packing) and decode back to raw octets — dropping base64's
     // 33% inflation on the wire. json/base64 flow through unchanged.

@@ -75,6 +75,7 @@ import {
     swaggerServers,
     transactionIdQueryParam
 } from "../ControllerUtils";
+import { ensureHdfProxies } from "../HdfProxyUtils";
 
 import { XMLBuilder } from "../../mlTypes/Json2Xml";
 import { bigIntToString } from "../../mlTypes/XmlJsonUtil";
@@ -144,7 +145,7 @@ export default class WellWriteAPI {
                 title: { type: "string", description: "Citation title." },
                 uuid: { type: "string", description: "WellboreMarkerFrameRepresentation Uuid (generated when omitted)." },
                 version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
-                hdfUuid: { type: "string", description: "HDF proxy the node-MD array hangs off." },
+                hdfUuid: { type: "string", description: "HDF proxy the node-MD array hangs off. Written automatically when absent from the dataspace." },
                 trajectoryUuid: { type: "string", description: "Wellbore trajectory the markers are picked along." },
                 trajectoryType: { type: "string", description: "Trajectory object type (default obj_WellboreTrajectoryRepresentation)." },
                 interpretationUuid: { type: "string", description: "WellboreInterpretation this frame represents (optional)." },
@@ -259,9 +260,12 @@ export default class WellWriteAPI {
     private async writeParts(
         c: ResqmlClient,
         dataspaceId: string,
-        parts: BuiltObject[]
+        builtParts: BuiltObject[]
     ): Promise<WriteSummary> {
         const xmlBuilder = new XMLBuilder();
+        // Prepend any EpcExternalPartReference the arrays point at that is in
+        // neither the batch nor the store (else: `Missing array container(s)`).
+        const parts = await ensureHdfProxies(c, dataspaceId, builtParts);
 
         const etpObjects = parts.map(p => {
             const obj = p.object;
@@ -304,7 +308,7 @@ export default class WellWriteAPI {
             };
         });
 
-        await c.putDataObjects(etpObjects as unknown as EtpDataObject[]);
+        await c.putDataObjects(etpObjects as unknown as EtpDataObject[], { throwOnError: true });
 
         let arrayCount = 0;
         const arrays = parts.flatMap(p => p.arrays ?? []);

@@ -36,7 +36,9 @@ script:pre-request {
     '<TrajectoryStation uid="s2"><TypeTrajStation>survey station</TypeTrajStation><Md uom="m">500</Md><Tvd uom="m">498</Tvd><Incl uom="dega">2.5</Incl><Azi uom="dega">135</Azi></TrajectoryStation>' +
     '<TrajectoryStation uid="s3"><TypeTrajStation>survey station</TypeTrajStation><Md uom="m">1000</Md><Tvd uom="m">988</Tvd><Incl uom="dega">5.0</Incl><Azi uom="dega">140</Azi></TrajectoryStation>' +
     '</Trajectory>';
-  bru.setVar("witsmlTrajBody", JSON.stringify({ dataspace: bru.getVar("witsmlDataspaceIdRaw"), xml: xml }));
+  // witsmlDataspaceIdRaw lives in the environment, not in runtime vars.
+  var ds = bru.getEnvVar("witsmlDataspaceIdRaw") || bru.getVar("witsmlDataspaceIdRaw");
+  bru.setVar("witsmlTrajBody", JSON.stringify({ dataspace: ds, xml: xml }));
 }
 
 body:json {
@@ -47,13 +49,19 @@ docs {
   WITSML growing-object lifecycle (3/7). Stores a small WITSML 2.1 Trajectory (the
   canonical growing data object) with three survey stations via PUT /witsml/store
   (XML form). The proxy extracts the station MD/Incl/Azi columns as ETP data arrays.
-  Tolerant status: a schema-shape mismatch surfaces as 400 and a down ETP server as
-  502 - neither should fail the run, since the reliable coverage is W02/W04 and the
-  growing reads (W05/W06) fall back to the Well uri when no growing object exists.
+  Strict: the store must accept the Trajectory (200/201, success=true) so that the
+  growing reads (W05/W06) exercise a real growing object rather than the Well fallback.
 }
 
 tests {
-  test("status is documented (200/201/400/422/500/502)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 422, 500, 502]);
+  test("status is 200 or 201 (trajectory stored)", function () {
+    expect(res.getStatus(), JSON.stringify(res.getBody())).to.be.oneOf([200, 201]);
+  });
+
+  test("store reports the Trajectory by uuid", function () {
+    const body = res.getBody();
+    expect(body.success, "success").to.equal(true);
+    expect(body.stored[0].objectType).to.equal("Trajectory");
+    expect(body.stored[0].uuid).to.equal(bru.getVar("witsmlTrajGuid"));
   });
 }

@@ -887,7 +887,7 @@ export default class DdmsWellLogAPI {
             };
         });
 
-        await c.putDataObjects(etpObjects as unknown as EtpDataObject[]);
+        await c.putDataObjects(etpObjects as unknown as EtpDataObject[], { throwOnError: true });
 
         let arrayCount = 0;
         for (const p of parts) {

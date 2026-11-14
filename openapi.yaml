@@ -1749,7 +1749,7 @@ paths:
       description: >-
         Set a dataspace to read-only. Write operations and delete will be
         rejected (403) while locked. Use `DELETE /dataspaces/{dataspaceId}/lock`
-        to unlock.
+        to unlock. Locking an already locked dataspace answers 409.
       operationId: ResourcesReadAPI_LockDataspace
       parameters:
         - name: data-partition-id
@@ -1821,7 +1821,7 @@ paths:
                     pattern: ^[a-zA-Z0-9 ]*$
                     maxLength: 2048
         '404':
-          description: Not found
+          description: Dataspace not found
           content:
             application/json:
               schema:
@@ -1856,6 +1856,28 @@ paths:
                     minimum: 406
                     maximum: 406
                     example: 406
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '409':
+          description: Dataspace is already locked
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 409
+                    maximum: 409
+                    example: 409
                   message:
                     type: string
                     pattern: ^[a-zA-Z0-9 ]*$
@@ -1982,7 +2004,9 @@ paths:
     delete:
       description: >-
         Remove the read-only lock from a dataspace, allowing write operations
-        again.
+        again. Answers 409 when the dataspace is not locked, or when the store
+        refuses because a dependent dataspace (created with `intoExisting=true`)
+        still references it.
       operationId: ResourcesReadAPI_UnlockDataspace
       parameters:
         - name: data-partition-id
@@ -2054,7 +2078,7 @@ paths:
                     pattern: ^[a-zA-Z0-9 ]*$
                     maxLength: 2048
         '404':
-          description: Not found
+          description: Dataspace not found
           content:
             application/json:
               schema:
@@ -2089,6 +2113,30 @@ paths:
                     minimum: 406
                     maximum: 406
                     example: 406
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '409':
+          description: >-
+            Dataspace is already unlocked, or is still locked by a dependent
+            clone (`intoExisting`) that must be deleted first
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 409
+                    maximum: 409
+                    example: 409
                   message:
                     type: string
                     pattern: ^[a-zA-Z0-9 ]*$
@@ -14758,7 +14806,9 @@ paths:
                   description: RESQML version (default 2.2.0).
                 hdfUuid:
                   type: string
-                  description: EpcExternalPartReference the column arrays hang off.
+                  description: >-
+                    EpcExternalPartReference the column arrays hang off. Written
+                    automatically when absent from the dataspace.
                 keyColumns:
                   type: array
                   description: Index / key columns (independent variables).
@@ -17022,7 +17072,9 @@ paths:
                   description: RESQML version (default 2.0.1).
                 hdfUuid:
                   type: string
-                  description: HDF proxy the node-MD array hangs off.
+                  description: >-
+                    HDF proxy the node-MD array hangs off. Written automatically
+                    when absent from the dataspace.
                 trajectoryUuid:
                   type: string
                   description: Wellbore trajectory the markers are picked along.
@@ -18131,7 +18183,9 @@ paths:
                       description: RESQML version (default 2.0.1).
                     hdfUuid:
                       type: string
-                      description: HDF proxy the Z array hangs off.
+                      description: >-
+                        HDF proxy the Z array hangs off. Written automatically
+                        when absent from the dataspace.
                     crsUuid:
                       type: string
                       description: CRS the lattice is expressed in.
@@ -18256,7 +18310,9 @@ paths:
                       description: RESQML version (default 2.0.1).
                     hdfUuid:
                       type: string
-                      description: HDF proxy the XYZ control-point array hangs off.
+                      description: >-
+                        HDF proxy the XYZ control-point array hangs off. Written
+                        automatically when absent from the dataspace.
                     crsUuid:
                       type: string
                       description: CRS the points are expressed in.
@@ -18342,7 +18398,9 @@ paths:
                       description: RESQML version (default 2.0.1).
                     hdfUuid:
                       type: string
-                      description: HDF proxy the stick point + node-count arrays hang off.
+                      description: >-
+                        HDF proxy the stick point + node-count arrays hang off.
+                        Written automatically when absent from the dataspace.
                     crsUuid:
                       type: string
                       description: CRS the sticks are expressed in.
@@ -18464,7 +18522,9 @@ paths:
                       description: RESQML version (default 2.0.1).
                     hdfUuid:
                       type: string
-                      description: HDF proxy the XYZ control-point array hangs off.
+                      description: >-
+                        HDF proxy the XYZ control-point array hangs off. Written
+                        automatically when absent from the dataspace.
                     crsUuid:
                       type: string
                       description: CRS the points are expressed in.
@@ -18569,7 +18629,9 @@ paths:
                       description: RESQML version (default 2.0.1).
                     hdfUuid:
                       type: string
-                      description: HDF proxy the value array hangs off.
+                      description: >-
+                        HDF proxy the value array hangs off. Written
+                        automatically when absent from the dataspace.
                     supportingRepUuid:
                       type: string
                       description: >-
@@ -18652,7 +18714,9 @@ paths:
                       description: RESQML version (default 2.0.1).
                     hdfUuid:
                       type: string
-                      description: HDF proxy the md/time arrays hang off.
+                      description: >-
+                        HDF proxy the md/time arrays hang off. Written
+                        automatically when absent from the dataspace.
                     trajectoryUuid:
                       type: string
                       description: Wellbore trajectory the checkshot is tied to.

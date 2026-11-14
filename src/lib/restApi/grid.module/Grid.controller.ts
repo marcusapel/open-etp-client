@@ -1476,7 +1476,7 @@ export default class GridAPI {
         });
 
         const tPutObj = Date.now();
-        await c.putDataObjects(etpObjects as unknown as EtpDataObject[]);
+        await c.putDataObjects(etpObjects as unknown as EtpDataObject[], { throwOnError: true });
         const tPutArr = Date.now();
 
         let arrayCount = 0;
