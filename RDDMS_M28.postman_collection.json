@@ -343,9 +343,16 @@
       "type": "string"
     },
     {
-      "key": "well_frame_uuid",
-      "value": "",
-      "type": "string"
+      "key": "well_feature_uuid",
+      "value": ""
+    },
+    {
+      "key": "well_mddatum_uuid",
+      "value": ""
+    },
+    {
+      "key": "wdms_welllog_id",
+      "value": ""
     }
   ],
   "event": [
@@ -4586,9 +4593,9 @@
           ]
         },
         {
-          "name": "WB1 Design RESQML Wellbore (ddms/v3)",
+          "name": "WB1 Put RESQML Wellbore + Trajectory (generic PUT)",
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [
               {
                 "key": "Authorization",
@@ -4607,91 +4614,26 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/ddms/v3/wellbores/resqml",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
-                "ddms",
-                "v3",
-                "wellbores",
-                "resqml"
+                "dataspaces",
+                "{{test_ds_encoded}}",
+                "resources"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"dataspace\": \"{{test_ds}}\",\n  \"title\": \"Postman planned well\",\n  \"domain\": \"depth\"\n}",
+              "raw": "[]",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Design-first wellbore: WellboreFeature + WellboreInterpretation with no WITSML backing object."
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                  "pm.test(\"feature + interpretation stored\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.featureUuid).to.be.a(\"string\").with.lengthOf(36);",
-                  "    pm.expect(b.interpretationUuid).to.be.a(\"string\").with.lengthOf(36);",
-                  "    pm.expect(b.objects).to.equal(2);",
-                  "    pm.collectionVariables.set(\"well_interp_uuid\", b.interpretationUuid);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "WB2 Build RESQML Trajectory From Stations (ddms/v3)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/ddms/v3/wellboretrajectories/{{well_traj_uuid}}/resqml",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "ddms",
-                "v3",
-                "wellboretrajectories",
-                "{{well_traj_uuid}}",
-                "resqml"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"dataspace\": \"{{test_ds}}\",\n  \"hdfUuid\": \"{{ext_guid}}\",\n  \"title\": \"Postman planned trajectory\",\n  \"mdUom\": \"m\",\n  \"interpretationUuid\": \"{{well_interp_uuid}}\",\n  \"stations\": [\n    {\n      \"md\": 0,\n      \"inclination\": 0,\n      \"azimuth\": 0\n    },\n    {\n      \"md\": 500,\n      \"inclination\": 5,\n      \"azimuth\": 45\n    },\n    {\n      \"md\": 1000,\n      \"inclination\": 15,\n      \"azimuth\": 60\n    },\n    {\n      \"md\": 1500,\n      \"inclination\": 30,\n      \"azimuth\": 75\n    },\n    {\n      \"md\": 2000,\n      \"inclination\": 45,\n      \"azimuth\": 90\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "description": "WellboreFeature + WellboreInterpretation + MdDatum + metadata-only WellboreTrajectoryRepresentation written through the generic resources route, so later requests (08 Seismic / SE3 checkshot) reference a trajectory that exists (M28 rejects dangling references with 412)."
           },
           "response": [],
           "event": [
@@ -4700,7 +4642,18 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "function uuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;var v=c==='x'?r:(r&0x3|0x8);return v.toString(16);}); } pm.collectionVariables.set('well_traj_uuid', uuid());"
+                  "function uuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;var v=c==='x'?r:(r&0x3|0x8);return v.toString(16);}); }",
+                  "['well_feature_uuid', 'well_interp_uuid', 'well_mddatum_uuid', 'well_traj_uuid'].forEach(function (k) { pm.collectionVariables.set(k, uuid()); });",
+                  "var now = new Date().toISOString();",
+                  "function citation(title) { return { Title: title, Originator: 'RDDMS-CI', Creation: now, Format: 'rddms-sdk' }; }",
+                  "function dor(type, u, title) { return { $type: 'eml20.DataObjectReference', ContentType: 'application/x-resqml+xml;version=2.0;type=' + type, Title: title, UUID: u }; }",
+                  "var v = function (k) { return pm.collectionVariables.get(k); };",
+                  "pm.request.body.raw = JSON.stringify([",
+                  "  { $type: 'resqml20.obj_WellboreFeature', Uuid: v('well_feature_uuid'), SchemaVersion: '2.0.0.20140822', Citation: citation('Postman planned well') },",
+                  "  { $type: 'resqml20.obj_WellboreInterpretation', Uuid: v('well_interp_uuid'), SchemaVersion: '2.0.0.20140822', Citation: citation('Postman planned well'), Domain: 'depth', InterpretedFeature: dor('obj_WellboreFeature', v('well_feature_uuid'), 'Postman planned well'), IsDrilled: false },",
+                  "  { $type: 'resqml20.obj_MdDatum', Uuid: v('well_mddatum_uuid'), SchemaVersion: '2.0.0.20140822', Citation: citation('Postman planned well MD datum'), Location: { $type: 'resqml20.Point3d', Coordinate1: 0, Coordinate2: 0, Coordinate3: 0 }, LocalCrs: dor('obj_LocalDepth3dCrs', v('crs_guid'), 'Seed CRS'), MdReference: 'mean sea level' },",
+                  "  { $type: 'resqml20.obj_WellboreTrajectoryRepresentation', Uuid: v('well_traj_uuid'), SchemaVersion: '2.0.0.20140822', Citation: citation('Postman planned trajectory'), RepresentedInterpretation: dor('obj_WellboreInterpretation', v('well_interp_uuid'), 'Postman planned well'), StartMd: 0, FinishMd: 3000, MdUom: 'm', MdDatum: dor('obj_MdDatum', v('well_mddatum_uuid'), 'Postman planned well MD datum') }",
+                  "]);"
                 ]
               }
             },
@@ -4710,90 +4663,14 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                  "pm.test(\"trajectory stored under the requested uuid with geometry arrays\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.trajectoryUuid).to.equal(pm.collectionVariables.get(\"well_traj_uuid\"));",
-                  "    pm.expect(b.objects).to.equal(1);",
-                  "    pm.expect(b.arrays).to.be.at.least(1);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "WB3 Build RESQML Log Frame + Curves (ddms/v3)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/ddms/v3/welllogs/{{well_frame_uuid}}/resqml",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "ddms",
-                "v3",
-                "welllogs",
-                "{{well_frame_uuid}}",
-                "resqml"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"dataspace\": \"{{test_ds}}\",\n  \"hdfUuid\": \"{{ext_guid}}\",\n  \"trajectoryUuid\": \"{{well_traj_uuid}}\",\n  \"interpretationUuid\": \"{{well_interp_uuid}}\",\n  \"frameTitle\": \"Postman log frame\",\n  \"nodeMd\": [\n    1000,\n    1000.5,\n    1001,\n    1001.5,\n    1002\n  ],\n  \"curves\": [\n    {\n      \"mnemonic\": \"GR\",\n      \"kind\": \"gamma ray\",\n      \"uom\": \"gAPI\",\n      \"values\": [\n        45.1,\n        47.9,\n        52.3,\n        55.0,\n        60.0\n      ]\n    },\n    {\n      \"mnemonic\": \"RHOB\",\n      \"kind\": \"bulk density\",\n      \"uom\": \"g/cm3\",\n      \"values\": [\n        2.31,\n        2.33,\n        2.35,\n        2.36,\n        2.38\n      ]\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "function uuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;var v=c==='x'?r:(r&0x3|0x8);return v.toString(16);}); } pm.collectionVariables.set('well_frame_uuid', uuid());"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                  "pm.test(\"frame + one ContinuousProperty per curve stored\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.objects).to.equal(3);",
-                  "    pm.expect(b.arrays).to.equal(3);",
-                  "});"
+                  "pm.test(\"store accepted the objects (body is true)\", function () { pm.expect(pm.response.json()).to.equal(true); });"
                 ]
               }
             }
           ]
         }
       ],
-      "description": "Well tag: WITSML query/store, well search, PWLS mnemonic catalog and the ddms/v3 design-first RESQML wellbore, trajectory and log-frame authoring chain on the seeded dataspace. The LAS ingest, WITSML bridge, growing object, marker and log alignment routes run in the WITSML and Drogon folders where the required objects exist."
+      "description": "Well tag: WITSML query/store, well search, PWLS mnemonic catalog and a RESQML wellbore + trajectory authored through the generic resources PUT on the seeded dataspace. The Wellbore DDMS import, growing object, marker and log alignment routes run in the WITSML and Drogon folders where the required objects exist."
     },
     {
       "name": "08 Seismic",
@@ -4972,7 +4849,7 @@
                 }
               }
             },
-            "description": "References the trajectory authored by 07 Well / WB2 so the DOR resolves (M28 rejects dangling references with 412).\n\nWritten as RESQML 2.0.1 so the data object reference matches the resqml20 WellboreTrajectoryRepresentation created by WB2; a cross-version reference (2.2.0 checkshot to a 2.0.1 trajectory) is rejected by the store with 412 Missing reference(s)."
+            "description": "References the trajectory authored by 07 Well / WB1 so the DOR resolves (M28 rejects dangling references with 412).\n\nWritten as RESQML 2.0.1 so the data object reference matches the resqml20 WellboreTrajectoryRepresentation created by WB1; a cross-version reference (2.2.0 checkshot to a 2.0.1 trajectory) is rejected by the store with 412 Missing reference(s)."
           },
           "response": [],
           "event": [
@@ -4982,7 +4859,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                  "pm.test(\"checkshot written against the WB2 trajectory\", function () {",
+                  "pm.test(\"checkshot written against the WB1 trajectory\", function () {",
                   "    var b = pm.response.json();",
                   "    // RESQML 2.0.1 has no SeismicWellboreFrameRepresentation: the checkshot decomposes",
                   "    // into a WellboreFrameRepresentation plus a time ContinuousProperty on its nodes.",
@@ -9871,7 +9748,7 @@
                 }
               }
             },
-            "description": "WITSML 2.1 Wellbore (JSON input) referencing the WT02 Well; this is the object the ddms/v3 bridge needs."
+            "description": "WITSML 2.1 Wellbore (JSON input) referencing the WT02 Well; WT07 hangs the imported ChannelSet off it."
           },
           "response": [],
           "event": [
@@ -9972,70 +9849,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is documented (200/201/400/422/500/502)', function(){ pm.expect(pm.response.code).to.be.oneOf([200,201,400,422,500,502]); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "WT03b Bridge WITSML Wellbore Into RESQML (ddms/v3)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/ddms/v3/wellbores/{{witsml_wellbore_guid}}/resqml",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "ddms",
-                "v3",
-                "wellbores",
-                "{{witsml_wellbore_guid}}",
-                "resqml"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"dataspace\": \"{{witsml_ds}}\",\n  \"title\": \"Postman bridged wellbore\",\n  \"wellboreTitle\": \"Postman WITSML well\",\n  \"domain\": \"depth\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "description": "FIRP bridge by reference: the WITSML object stays the source of truth."
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                  "pm.test(\"feature + interpretation referencing the WITSML object stored\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.featureUuid).to.be.a(\"string\").with.lengthOf(36);",
-                  "    pm.expect(b.interpretationUuid).to.be.a(\"string\").with.lengthOf(36);",
-                  "    pm.expect(b.objects).to.equal(2);",
-                  "});"
                 ]
               }
             }
@@ -10225,7 +10038,7 @@
           ]
         },
         {
-          "name": "WT07 Ingest LAS Well Log (ddms/v3)",
+          "name": "WT07 Import Well Log From Wellbore DDMS",
           "request": {
             "method": "POST",
             "header": [
@@ -10246,25 +10059,28 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/ddms/v3/welllogs",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{witsml_ds_encoded}}/wells/logs/import",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
-                "ddms",
-                "v3",
-                "welllogs"
+                "dataspaces",
+                "{{witsml_ds_encoded}}",
+                "wells",
+                "logs",
+                "import"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"dataspace\": \"{{witsml_ds}}\",\n  \"format\": \"las\",\n  \"title\": \"Postman LAS Log\",\n  \"data\": \"~VERSION INFORMATION\\nVERS.   2.0 : CWLS LOG ASCII STANDARD - VERSION 2.0\\nWRAP.   NO  : ONE LINE PER DEPTH STEP\\n~WELL INFORMATION\\nSTRT.M  1000.0 : START DEPTH\\nSTOP.M  1002.0 : STOP DEPTH\\nSTEP.M  0.5    : STEP\\nNULL.   -999.25 : NULL VALUE\\nWELL.   POSTMAN-1 : WELL\\n~CURVE INFORMATION\\nDEPT.M      : DEPTH\\nGR  .GAPI   : GAMMA RAY\\nRHOB.G/CM3  : BULK DENSITY\\n~ASCII\\n1000.0  45.1  2.31\\n1000.5  47.9  2.33\\n1001.0  52.3  2.35\\n1001.5  -999.25  2.36\\n1002.0  60.0  2.38\\n\"\n}",
+              "raw": "{\n  \"id\": \"{{wdms_welllog_id}}\",\n  \"wellboreUuid\": \"{{witsml_wellbore_guid}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "Copies an OSDU Wellbore DDMS WellLog (record + bulk) into the dataspace as a WITSML 2.1 ChannelSet with channel arrays. The ChannelSet carries the WellLog id as an osdu alias and hangs off the Wellbore stored by WT02b (wellboreUuid); without wellboreUuid the route derives Wellbore/Well from the WDMS WellboreID/WellID master-data records."
           },
           "response": [],
           "event": [
@@ -10273,71 +10089,17 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                  "pm.test(\"returns the channel set uuid and parsed mnemonics\", function () {",
+                  "// 404 when the partition has no Wellbore DDMS record under wdms_welllog_id (set it in the environment to exercise the copy).",
+                  "pm.test(\"status is 200, 201 or 404\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201, 404]); });",
+                  "if (pm.response.code < 300) {",
+                  "  pm.test(\"channel set stored with master-data identity\", function () {",
                   "    var b = pm.response.json();",
-                  "    pm.expect(b.channelSetUuid).to.be.a(\"string\").and.not.be.empty;",
-                  "    pm.expect(b.mnemonics).to.include(\"GR\");",
-                  "    pm.expect(b.mnemonics).to.include(\"RHOB\");",
+                  "    pm.expect(b.channelSetUuid).to.be.a(\"string\").with.lengthOf(36);",
+                  "    pm.expect(b.source.id).to.equal(pm.collectionVariables.get(\"wdms_welllog_id\") || pm.environment.get(\"wdms_welllog_id\"));",
+                  "    pm.expect(b.mnemonics).to.be.an(\"array\").that.is.not.empty;",
                   "    pm.collectionVariables.set(\"witsml_channelset_guid\", b.channelSetUuid);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "WT08 Read Well Log As LAS (ddms/v3)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/ddms/v3/welllogs/{{witsml_channelset_guid}}?dataspace={{witsml_ds}}&format=las",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "ddms",
-                "v3",
-                "welllogs",
-                "{{witsml_channelset_guid}}"
-              ],
-              "query": [
-                {
-                  "key": "dataspace",
-                  "value": "{{witsml_ds}}"
-                },
-                {
-                  "key": "format",
-                  "value": "las"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"body is a LAS 2.0 document with the ingested curves\", function () {",
-                  "    var text = pm.response.text();",
-                  "    var up = text.toUpperCase();",
-                  "    pm.expect(up).to.include(\"~VERSION\"); pm.expect(up).to.include(\"~CURVE\"); pm.expect(text).to.include(\"GR\"); pm.expect(text).to.include(\"RHOB\");",
-                  "});"
+                  "  });",
+                  "}"
                 ]
               }
             }
@@ -10385,7 +10147,7 @@
           ]
         }
       ],
-      "description": "Well tag: synthetic WITSML well + trajectory, growing-object queries and the OSDU ddms/v3 LAS ingest/read round trip."
+      "description": "Well tag: synthetic WITSML well + trajectory, growing-object queries and the Wellbore DDMS well-log import."
     },
     {
       "name": "99 Cleanup",

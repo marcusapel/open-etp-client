@@ -106,6 +106,13 @@ export const restApiBodyLimit =
 export const osduUrl = (process.env.RDMS_OSDU_URL as string) || restApiMainUrl;
 
 /**
+ * Path of the OSDU Wellbore DDMS API on the OSDU host (`osduUrl`), used by
+ * `POST /dataspaces/{id}/wells/logs/import`. Override with `RDMS_WDMS_PATH`.
+ */
+export const wdmsPath =
+  (process.env.RDMS_WDMS_PATH as string) || "/api/os-wellbore-ddms/ddms/v3";
+
+/**
  * Default OSDU governance (ACL + legal) stamped onto a dataspace's ETP
  * CustomData **only when the gateway auto-creates a new dataspace** (e.g. via
  * `POST /dataspaces/{id}/epc/upload`). Existing dataspaces keep their own

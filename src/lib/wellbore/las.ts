@@ -1,11 +1,11 @@
 /**
  * LAS 2.0 well-log parser / serializer — pure, I/O-free.
  *
- * The read side of the OSDU *Wellbore DDMS* LAS ingestion path
- * (`POST /ddms/v3/welllogs/las`, see `rddmsmg/rddms/WellboreDdmsReplacement.md`
- * §4/§5). Produces a normalised {@link ParsedLas} that `witsmlChannels.ts` maps
- * to WITSML 2.1 `Channel`/`ChannelSet` objects + bulk arrays; the inverse
- * ({@link serializeLas}) backs `GET /ddms/v3/welllogs/{id}/las`.
+ * The read side of LAS well-log ingestion (see
+ * `rddmsmg/rddms/WellboreDdmsReplacement.md` §4). Produces a normalised
+ * {@link ParsedLas} that `witsmlChannels.ts` maps to WITSML 2.1
+ * `Channel`/`ChannelSet` objects + bulk arrays; the inverse is
+ * {@link serializeLas}.
  *
  * Deliberately dependency-free and side-effect-free so it is trivially unit
  * testable and reusable from both the NestJS controllers and the standalone

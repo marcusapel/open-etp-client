@@ -564,59 +564,60 @@ pattern as the Seismic/Reservoir lanes). Writes auto-open a transaction unless a
        -H 'content-type: application/json' -d @krpc.json     # version 2.2.0 / 2.3.0
   ```
 
-## Wellbore-DDMS shim & CSV log ingest
+## Wellbore DDMS import (replaces the `/ddms/v3` shim)
 
-A **Wellbore-DDMS-compatible** REST surface that lets clients built against the
-OSDU Wellbore-DDMS `ddms/v3` API talk to the RDDMS gateway, plus a **CSV** log
-importer alongside the existing LAS path. Everything projects to **WITSML 2.1**
-channel objects and the version-aware wellbore builders, so it stays **RESQML
-2.0.1-compatible** (the widest software support) — no 2.2/2.3-only object is
-required to ingest or bridge a log.
-
-The shim is a single controller `DdmsWellLogAPI`
-(`src/lib/restApi/ddms.module/WellLog.controller.ts`, `@ApiTags("Well")`,
-`@Controller("ddms/v3")`, auto-registered by the `*.module/*.controller` glob).
-It is surfaced under the **one** `Well` Swagger/OpenAPI tag (merged with
-`/wells`, `/witsml/*` and the marker route) rather than a separate "Wellbore
-DDMS" section — the `/ddms/v3/*` routes are an OSDU-Wellbore-DDMS-compatible
-*surface*, not a distinct DDMS, and the data lives natively in RDDMS.
-Routes are **consolidated with flags** instead of one route per format, to keep
-the Swagger/OpenAPI Well section small:
+The earlier `ddms/v3` controller mimicked the OSDU Wellbore DDMS API path
+(`/api/reservoir-ddms/v2/ddms/v3/...`) and only wrapped `/witsml/store` and the
+RESQML builders behind a Wellbore-DDMS-shaped surface. It has been **removed**
+(`src/lib/restApi/ddms.module/`, its six routes, the Bruno `W08`/`W09` requests
+and the Postman `WB1-WB3` / `WT03b` / `WT07` / `WT08` items). RDDMS is not a
+Wellbore DDMS replacement; what is useful is copying well logs **from** the
+Wellbore DDMS **into** a dataspace while keeping their master-data identity.
 
 | Method | Path | Purpose |
 | ------ | ---- | ------- |
-| POST | `/ddms/v3/welllogs` | Single **format-flagged** ingest — `format: "las" \| "csv" \| "dlis"` (`LOG_FORMATS`) + `data`; CSV adds optional `csvDelimiter` / `csvNullValue` / `csvIndexColumn`. Lands WITSML channels (or a RESQML `ColumnBasedTable` with `target: "cbt"`). |
-| GET  | `/ddms/v3/welllogs/:id?format=las&dataspace=` | Export a stored log; `format` query (default `las`) serialises via the LAS writer. |
-| POST | `/ddms/v3/wellbores/resqml` | **Author a native, design-first RESQML wellbore** — a planned well with no WITSML backing: standalone `WellboreFeature` + `WellboreInterpretation` (`bridgeWellbore` with the `WitsmlWellbore` DOR omitted). |
-| POST | `/ddms/v3/wellbores/:id/resqml` | Bridge an existing WITSML wellbore to `WellboreFeature`/`WellboreInterpretation` (`bridgeWellbore`), binding a RESQML well to its authoritative WITSML wellbore. |
-| POST | `/ddms/v3/wellboretrajectories/:id/resqml` | Build a `WellboreTrajectoryRepresentation` from stations (`buildWellboreTrajectory`). |
-| POST | `/ddms/v3/welllogs/:id/resqml` | Author a `WellboreFrameRepresentation` + one `ContinuousProperty` per curve (`buildWellboreFrame` / `buildContinuousProperty`). |
+| POST | `/dataspaces/{dataspaceId}/wells/logs/import` | Copy one Wellbore DDMS `WellLog` (record + bulk) into the dataspace as a WITSML 2.1 `ChannelSet` with channel arrays. |
 
-**Lifecycle & identity.** A well may begin in either store — *designed in
-RESQML* (`wellbores/resqml`) before drilling, or *drilled-and-sampled in WITSML*
-(`welllogs`, `/witsml/store`) — and the two cross-reference each other
-(`wellbores/:id/resqml` binds them). Both are representations of **one** physical
-well; in OSDU that single identity is the `master-data--Well` /
-`master-data--Wellbore` record, so whichever store is authoritative the catalog
-identity stays single. Trajectory and log frames then hang off the shared
-`interpretationUuid`.
+Body: `{ "id": "osdu:work-product-component--WellLog:...", "version"?: n,
+"wellboreUuid"?: uuid, "wellUuid"?: uuid, "originator"?: string }`, optional
+`?transactionId`. Steps:
 
-- **Storage** — object **metadata** is stored now by reusing the existing
-  `WitsmlController.putWitsmlObjects` (option A); bulk curve arrays are deferred to
-  a later Protocol-6 `PutParts` path, so responses carry `bulkWritten: false`.
-- **CSV converter** (`src/lib/wellbore/csv.ts`) — `parseCsvLog(csv, opts)` →
-  `ParsedLas`, `csvToChannels(csv, opts)` → `LasToWitsmlResult` (delegates to the
-  shared `lasToWitsml`). Options: `delimiter` (default `,`; `\t` for TSV),
-  `nullValue` (default `-999.25`), `indexColumn` (name or position → moved to
-  `curves[0]`), per-column `columns` overrides, plus `title`/`wellName`/
-  `originator`/`wellboreUuid`. Header cells accept `GR[gAPI]`, `GR (gAPI)` and
-  `GR.gAPI` unit forms.
-- **SDK** — `WellboreBridge.importCsv(text, opts)`
-  (`src/lib/wellbore/facade.ts`) mirrors `importLas`, returning
-  `{ channelSetUuid, mnemonics }`; re-exported from `src/lib/wellbore/index.ts`.
-- **Tests** — `src/__tests__/TestWellboreConvert.ts` covers `parseCsvLog`,
-  `csvToChannels`, and `WellboreBridge.importCsv` (19 tests total, green);
-  `tsc --noEmit` clean.
+1. `GET {RDMS_WDMS_PATH}/welllogs/{id}` (or `/versions/{version}`) and
+   `GET .../welllogs/{id}/data?orient=split` with the caller's bearer and
+   `data-partition-id` (`OSDUContext.fetchOSDU`). `RDMS_WDMS_PATH` defaults to
+   `/api/os-wellbore-ddms/ddms/v3` relative to `RDMS_OSDU_URL`.
+2. `data.WellboreID` -> `GET .../wellbores/{id}` -> `data.WellID`. Unless
+   `wellboreUuid` / `wellUuid` point at existing WITSML objects, a
+   `witsml21.Well` and `witsml21.Wellbore` are written with UUIDs derived
+   deterministically from the master-data ids (`uuidV5`), each carrying the
+   OSDU record id as `Aliases/Authority="osdu"`, so the catalog identity stays
+   the `master-data--Well` / `master-data--Wellbore` record.
+3. `data.Curves[]` -> `ChannelSet` (`buildChannelSet`): `ReferenceCurveID`
+   becomes the `Index` (measured depth or date time), each other curve a
+   `Channel` with its unit symbol taken from the `UnitOfMeasure` reference id;
+   the split-orient columns become the channel arrays (null -> NaN). The
+   `ChannelSet` carries the WellLog id as an `osdu` alias, a `Wellbore` DOR and
+   `osdu:sourceId` / `osdu:sourceVersion` / `osdu:legalTags` / `osdu:acl`
+   provenance as `ExtraMetadata`.
+4. Everything is stored through `WitsmlController.putWitsmlObjects` in one
+   transaction (auto-opened and committed unless `transactionId` is given).
+5. Response: `{ channelSetUuid, wellboreUuid, wellUuid, mnemonics, source: {
+   id, version, wellboreId, wellId }, objectsStored, arraysStored }`. A missing
+   WellLog answers `404`; a WellLog without curves or bulk answers `400`.
+
+The pure converters under `src/lib/wellbore/` (LAS/CSV/DLIS parsers,
+`witsmlChannels`, `bridge`, `trajectory`, `logProject`, `facade`) are unchanged
+and remain available to the SDK. The Grids Bruno/Postman flows that used the
+design-first `wellbores/resqml` + `wellboretrajectories/.../resqml` routes to
+give the blocked wellbore a trajectory now author `WellboreFeature`,
+`WellboreInterpretation`, `MdDatum` and a metadata-only
+`WellboreTrajectoryRepresentation` through the generic `PUT /resources`
+(`bruno/Grids/Put Wellbore And Trajectory For Blocked Wellbore.bru`, Postman
+`07 Well / WB1`).
+
+The WDMS record mapping is a pure module (`src/lib/wellbore/wdms.ts`) covered by
+`src/__tests__/TestWdmsImport.ts`; `buildChannelSet` gained optional `aliases`,
+`wellbore` and `extraMetadata` inputs.
 
 ## Array statistics (server-computed reductions)
 
@@ -1011,8 +1012,7 @@ hand. `npm run build` runs this step automatically.
 
 ## Bug fixes (M28 hardening)
 
-- **`POST /ddms/v3/welllogs` (`target: "channels"`) now persists a valid WITSML 2.1
-  `ChannelSet`.** The old generator (`lasToWitsml`) emitted each curve as a *separate*
+- **LAS/CSV/DLIS channel conversion now yields a valid WITSML 2.1 `ChannelSet`.** The old generator (`lasToWitsml`) emitted each curve as a *separate*
   top-level `Channel` object with its own UUID and produced a `ChannelSet` with **no
   mandatory `<Index>`** — both invalid per the WITSML 2.1 schema, so the store rejected
   every object (surfaced only as a misleading `check UUID format` `400`). Replaced with
@@ -1023,8 +1023,7 @@ hand. `npm run build` runs this step automatically.
   the working `/witsml/store` `xml` path instead of round-tripping through the
   `xsi:type`-decorated JSON→XML builder (which the server rejects for WITSML growing
   objects). All three input formats (`las` / `csv` / `dlis`) normalise to `ParsedLas` and
-  share this one emitter. Files: `src/lib/wellbore/witsmlChannels.ts`,
-  `src/lib/restApi/ddms.module/WellLog.controller.ts`.
+  share this one emitter. File: `src/lib/wellbore/witsmlChannels.ts`.
 - **`GET /dataspaces/{id}/deleted` no longer hangs on a missing/errored dataspace.**
   `DiscoveryCustomer.onDiscoveryError` routed a `Core.ProtocolException` **only** to the
   `GetResources` handler, never to the `GetDeletedResources` handler. So when the server
@@ -1053,7 +1052,7 @@ hand. `npm run build` runs this step automatically.
   `StoreCustomer.put` collapsed a scalar `ProtocolException` (for example
   `ETP-8 1 Missing reference(s) in space X`, a locked dataspace or an invalid object) into
   `Unknown error`, and `ResqmlClient.putDataObjects` then logged it and returned `false`.
-  Every builder lane (`/seismic/*`, `/grid/*`, `/ddms/v3/*`, `/tables/*`, `/wells/*`),
+  Every builder lane (`/seismic/*`, `/grid/*`, `/tables/*`, `/wells/*`),
   `/witsml/store` and `/epc/upload` awaited that boolean without checking it, so a rejected
   write answered `200` with nothing stored (or a misleading `check UUID format` `400`). The
   protocol layer now keeps the server's message and code, `putDataObjects` /
