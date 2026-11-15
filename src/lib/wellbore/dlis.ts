@@ -1,9 +1,8 @@
 /**
  * DLIS (RP66 V1) well-log parser → WITSML 2.1 channels — pure, I/O-free.
  *
- * The binary sibling of `las.ts` / `csv.ts`: backs the OSDU *Wellbore DDMS*
- * DLIS ingestion path (`POST /ddms/v3/welllogs` with `format: "dlis"`, see
- * `rddmsmg/rddms/WellboreDdmsReplacement.md` §4/§5). DLIS is a binary format so
+ * The binary sibling of `las.ts` / `csv.ts` (see
+ * `rddmsmg/rddms/WellboreDdmsReplacement.md` §4). DLIS is a binary format so
  * it has none of the LAS `~` section structure; this module decodes the
  * Storage-Unit / Visible-Record / Logical-Record framing, extracts one FRAME
  * and its CHANNELs, and normalises the result into the same {@link ParsedLas}

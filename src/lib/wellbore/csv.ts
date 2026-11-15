@@ -1,9 +1,8 @@
 /**
  * CSV well-log parser → WITSML 2.1 channels — pure, I/O-free.
  *
- * The CSV sibling of `las.ts`: backs the OSDU *Wellbore DDMS* CSV ingestion
- * path (`POST /ddms/v3/welllogs/csv`, see
- * `rddmsmg/rddms/WellboreDdmsReplacement.md` §4/§5). A CSV table has none of the
+ * The CSV sibling of `las.ts` (see `rddmsmg/rddms/WellboreDdmsReplacement.md`
+ * §4). A CSV table has none of the
  * LAS `~` section structure, so this module normalises it into the same
  * {@link ParsedLas} shape and then reuses {@link lasToWitsml} — one WITSML
  * `Channel`/`ChannelSet` mapping path for both LAS and CSV.

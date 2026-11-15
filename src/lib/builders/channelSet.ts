@@ -43,6 +43,13 @@ export interface IndexSpec {
     direction?: "increasing" | "decreasing";
 }
 
+/** EML `Aliases` entry, e.g. the OSDU record id under authority `osdu`. */
+export interface AliasSpec {
+    authority: string;
+    identifier: string;
+    description?: string;
+}
+
 export interface ChannelSetSpec {
     uuid?: string;
     title: string;
@@ -51,6 +58,12 @@ export interface ChannelSetSpec {
     originator?: string;
     /** DLIS/acquisition context → ChannelSet-level ExtraMetadata (§6.4.2). */
     acquisitionMetadata?: Record<string, string | number>;
+    /** Free ChannelSet-level ExtraMetadata written as-is (name → value). */
+    extraMetadata?: Record<string, string | number>;
+    /** Object aliases (external identities) written before the Citation. */
+    aliases?: AliasSpec[];
+    /** Parent `witsml21.Wellbore` written as a DOR after the Index. */
+    wellbore?: { uuid: string; title?: string };
     /** Normalize/verify each channel's UoM against its resolved QuantityClass. */
     normalizeUnits?: boolean;
     creation?: string;
@@ -114,13 +127,31 @@ function citation(title: string, originator: string, now: string): string {
     );
 }
 
+function aliases(list: AliasSpec[] | undefined): string {
+    return (list ?? [])
+        .map(
+            a =>
+                `<eml:Aliases authority="${xmlEscape(a.authority)}">` +
+                `<eml:Identifier>${xmlEscape(a.identifier)}</eml:Identifier>` +
+                (a.description ? `<eml:Description>${xmlEscape(a.description)}</eml:Description>` : "") +
+                `</eml:Aliases>`
+        )
+        .join("");
+}
+
+function metadataEntries(map: Record<string, string | number> | undefined, prefix = ""): string {
+    return Object.entries(map ?? {})
+        .map(([k, v]) => extraMetadata(`${prefix}${k}`, v))
+        .join("");
+}
+
 /**
  * Build a metadata-only ChannelSet with inline PWLS resolution + external
  * array payloads. Returns `{ uuid, xml, arrays, resolution }`.
  */
 export function buildChannelSet(spec: ChannelSetSpec): BuiltChannelSet {
-    if (!spec.title) throw new Error("ChannelSet requires a title");
-    if (!spec.index?.mnemonic) throw new Error("ChannelSet requires an index channel");
+    if (!spec.title) {throw new Error("ChannelSet requires a title");}
+    if (!spec.index?.mnemonic) {throw new Error("ChannelSet requires an index channel");}
     if (!Array.isArray(spec.channels) || spec.channels.length === 0) {
         throw new Error("ChannelSet requires at least one data channel");
     }
@@ -134,7 +165,7 @@ export function buildChannelSet(spec: ChannelSetSpec): BuiltChannelSet {
     let channelsXml = "";
 
     for (const ch of spec.channels) {
-        if (!ch.mnemonic) throw new Error("Each channel requires a mnemonic");
+        if (!ch.mnemonic) {throw new Error("Each channel requires a mnemonic");}
         const match = getMnemonicMatch(ch.mnemonic);
         const property = match.property;
         const quantityClass = property ? getQuantityClassForProperty(property) : undefined;
@@ -181,15 +212,20 @@ export function buildChannelSet(spec: ChannelSetSpec): BuiltChannelSet {
             `</Channel>`;
     }
 
-    const acqMeta = spec.acquisitionMetadata
-        ? Object.entries(spec.acquisitionMetadata)
-            .map(([k, v]) => extraMetadata(`acq:${k}`, v))
-            .join("")
+    const acqMeta = metadataEntries(spec.acquisitionMetadata, "acq:") + metadataEntries(spec.extraMetadata);
+
+    const wellbore = spec.wellbore
+        ? `<Wellbore>` +
+          `<eml:Uuid>${xmlEscape(spec.wellbore.uuid)}</eml:Uuid>` +
+          `<eml:QualifiedType>witsml21.Wellbore</eml:QualifiedType>` +
+          `<eml:Title>${xmlEscape(spec.wellbore.title ?? spec.wellbore.uuid)}</eml:Title>` +
+          `</Wellbore>`
         : "";
 
     const direction = spec.index.direction ?? "increasing";
     const xml =
         `<ChannelSet xmlns="${NS_W}" xmlns:eml="${NS_E}" schemaVersion="2.1" uuid="${uuid}">` +
+        aliases(spec.aliases) +
         citation(spec.title, originator, now) +
         acqMeta +
         channelsXml +
@@ -199,6 +235,7 @@ export function buildChannelSet(spec: ChannelSetSpec): BuiltChannelSet {
         `<IndexKind>${xmlEscape(spec.index.kind)}</IndexKind>` +
         `<Direction>${direction}</Direction>` +
         `</Index>` +
+        wellbore +
         `</ChannelSet>`;
 
     return { uuid, xml, arrays, resolution };

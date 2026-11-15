@@ -16338,19 +16338,16 @@ paths:
       summary: Query WITSML objects with filters (XML or JSON)
       tags:
         - Well
-  /ddms/v3/welllogs:
+  /dataspaces/{dataspaceId}/wells/logs/import:
     post:
       description: >-
-        Parse a well log into a WITSML 2.1 ChannelSet + Channels and store the
-        objects via the existing `/witsml/store` path. Set `format` to select
-        the parser (`las` | `csv` | `dlis`) — one route serves every log format,
-        so no route explosion in Swagger. DLIS payloads are sent base64-encoded
-        in `data`. The `csv*` options apply only when `format` is `csv`. Set
-        `target` to `cbt` to land the columns as a RESQML 2.2/2.3
-        `ColumnBasedTable` (requires `hdfUuid`) instead of WITSML channels.
-        Curve *bulk* columns are returned as `arrays` descriptors; persisting
-        them uses the growing-object `PutParts` path.
-      operationId: DdmsWellLogAPI_ingestWellLog
+        Copy one OSDU Wellbore DDMS WellLog (record + bulk) into the dataspace
+        as a WITSML 2.1 ChannelSet with channel arrays. The ChannelSet carries
+        the WellLog id as an osdu alias and source provenance (id, version,
+        legal tags, ACL) as ExtraMetadata; Wellbore/Well anchors carry the
+        master-data ids as osdu aliases, so the catalog identity stays the
+        master-data record.
+      operationId: WellLogImportAPI_importWellLog
       parameters:
         - name: data-partition-id
           in: header
@@ -16360,230 +16357,14 @@ paths:
             example: data-partition-id
             maxLength: 1048
             pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: transactionId
-          required: false
-          in: query
-          description: Identify current transaction
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/WellLogIngestDto'
-      responses:
-        '200':
-          description: Channel set stored (objects)
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Ingest a well log (LAS/CSV/DLIS) as WITSML channels
-      tags:
-        - Well
-  /ddms/v3/welllogs/{id}:
-    get:
-      description: >-
-        Fetch the ChannelSet `:id` from `dataspace` and serialise it. `format`
-        selects the output (`las` today) — one route serves every export format.
-        Curve values are included when their bulk arrays exist.
-      operationId: DdmsWellLogAPI_readWellLog
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: id
+        - name: dataspaceId
           required: true
           in: path
+          description: Name of dataspace
           schema:
-            type: string
-        - name: dataspace
-          required: true
-          in: query
-          description: Dataspace path (e.g. 'demo/drogon')
-          schema:
-            type: string
-        - name: format
-          required: false
-          in: query
-          description: Output format (default 'las')
-          schema:
-            enum:
-              - las
-              - csv
-              - dlis
-            type: string
-      responses:
-        '200':
-          description: Log document
-          content:
-            application/json:
-              schema:
-                type: string
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Export a WITSML channel set as a log document
-      tags:
-        - Well
-  /ddms/v3/wellbores/{id}/resqml:
-    post:
-      description: >-
-        Create the RESQML WellboreFeature + WellboreInterpretation that
-        reference the WITSML Wellbore `:id` (FIRP bridge, by reference — the
-        WITSML object stays the source of truth).
-      operationId: DdmsWellLogAPI_wellboreToResqml
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: id
-          required: true
-          in: path
-          schema:
+            maxLength: 2048
+            pattern: ^[^/]+(\/[^/]+)?$
+            example: demo/drogon
             type: string
         - name: transactionId
           required: false
@@ -16596,13 +16377,43 @@ paths:
               ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
       requestBody:
         required: true
+        description: >-
+          Wellbore DDMS WellLog to copy. The record and its bulk are read from
+          `{RDMS_OSDU_URL}{RDMS_WDMS_PATH}` with the caller's bearer and
+          partition.
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/WellboreResqmlDto'
+              type: object
+              required:
+                - id
+              properties:
+                id:
+                  type: string
+                  description: WellLog record id.
+                version:
+                  type: number
+                  description: Record version (latest when omitted).
+                wellboreUuid:
+                  type: string
+                  description: >-
+                    Existing witsml21.Wellbore UUID to attach to; otherwise
+                    derived from the WDMS WellboreID (uuidV5 of the master-data
+                    id) and written with an osdu alias.
+                wellUuid:
+                  type: string
+                  description: >-
+                    Existing witsml21.Well UUID (used only when the Wellbore is
+                    created here).
+                originator:
+                  type: string
+              example:
+                id: >-
+                  osdu:work-product-component--WellLog:8b1c2d3e-4f50-4a61-b728-9c0d1e2f3a4b
+                wellboreUuid: f8158c5d-1265-429b-89ce-ea60bee1274c
       responses:
-        '200':
-          description: Feature + interpretation stored
+        '201':
+          description: ''
         '403':
           description: Forbidden
           content:
@@ -16671,337 +16482,7 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: Bridge a WITSML wellbore into RESQML
-      tags:
-        - Well
-  /ddms/v3/wellboretrajectories/{id}/resqml:
-    post:
-      description: >-
-        Convert WITSML survey stations (MD/inclination/azimuth) into a RESQML
-        WellboreTrajectoryRepresentation (minimum-curvature → XYZ) and store it,
-        with the `:id` used as the RESQML representation UUID.
-      operationId: DdmsWellLogAPI_trajectoryToResqml
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-        - name: transactionId
-          required: false
-          in: query
-          description: Identify current transaction
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TrajectoryResqmlDto'
-      responses:
-        '200':
-          description: Trajectory representation stored
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Build a RESQML trajectory from survey stations
-      tags:
-        - Well
-  /ddms/v3/welllogs/{id}/resqml:
-    post:
-      description: >-
-        Author a RESQML WellboreFrameRepresentation (MD nodes along a
-        trajectory) and one ContinuousProperty per curve (backed by external
-        Float64 arrays, N-D preserved), and store them. The `:id` is used as the
-        RESQML frame UUID.
-      operationId: DdmsWellLogAPI_wellLogToResqml
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-        - name: transactionId
-          required: false
-          in: query
-          description: Identify current transaction
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/WellLogResqmlDto'
-      responses:
-        '200':
-          description: Frame + property curves stored
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Build a RESQML well-log frame + ContinuousProperty curves
-      tags:
-        - Well
-  /ddms/v3/wellbores/resqml:
-    post:
-      description: >-
-        Create a standalone RESQML WellboreFeature + WellboreInterpretation for
-        a well designed directly in the geomodel (no WITSML source object). Use
-        this to plan a wellbore before drilling; attach trajectory geometry and
-        sampled log curves later via `wellboretrajectories/{id}/resqml` and
-        `welllogs/{id}/resqml` (referencing the returned `interpretationUuid`).
-        Once the well is drilled and sampled in WITSML, it can be bound to its
-        authoritative WITSML wellbore with `wellbores/{id}/resqml`.
-      operationId: DdmsWellLogAPI_designWellboreInResqml
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: transactionId
-          required: false
-          in: query
-          description: Identify current transaction
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/WellDesignResqmlDto'
-      responses:
-        '200':
-          description: Feature + interpretation stored
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Author a native (design-first) RESQML wellbore
+      summary: Import a Wellbore DDMS well log
       tags:
         - Well
   /dataspaces/{dataspaceId}/wells/markers:
@@ -19638,11 +19119,10 @@ tags:
       Seismic and Reservoir auto-open a transaction when none is supplied.
   - name: Well
     description: >-
-      Well lifecycle: discover wells, store/read WITSML 2.1 and 1.4.1,
-      ingest/export log files (`/ddms/v3/*`, an OSDU Wellbore-DDMS-compatible
-      surface), bridge WITSML objects into the RESQML geomodel, enrich with
-      marker frames, align log curves, and resolve/validate curve mnemonics with
-      PWLS v4 (`/pwls/*`).
+      Well lifecycle: discover wells, store/read WITSML 2.1 and 1.4.1, import
+      well logs from the OSDU Wellbore DDMS while keeping their master-data
+      identity (`/wells/logs/import`), enrich with marker frames, align log
+      curves, and resolve/validate curve mnemonics with PWLS v4 (`/pwls/*`).
   - name: Seismic
     description: >-
       Seismic interpretation writes: one route, `PUT /seismic/{kind}`, for bin
@@ -19659,7 +19139,7 @@ tags:
       through the generic `PUT /resources` + `PUT /resources/arrays` routes or
       the SDK builders.
 servers:
-  - url: /Reservoir/v2
+  - url: /api/reservoir-ddms/v2
 components:
   securitySchemes:
     HTTPBearer:
@@ -21579,21 +21059,6 @@ components:
       required:
         - title
         - units
-    WellLogIngestDto:
-      type: object
-      properties: {}
-    WellDesignResqmlDto:
-      type: object
-      properties: {}
-    WellboreResqmlDto:
-      type: object
-      properties: {}
-    TrajectoryResqmlDto:
-      type: object
-      properties: {}
-    WellLogResqmlDto:
-      type: object
-      properties: {}
     CypherQueryDto:
       type: object
       properties:
