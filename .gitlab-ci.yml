@@ -1,6 +1,4 @@
 variables:
-  #azure
-  AZURE_SWAGGER_PATH: api/reservoir-ddms/v2/
   # >>> TEMP-SERVER-PIN (cross-repo) — REMOVE after BOTH repos merge to main >>>
   # Pins the docker-compose integration stack to the open-etp-server image built
   # from the matching feature branch (disco13) instead of open-etp-server-main,
@@ -56,21 +54,11 @@ include:
   - local: "devops/osdu/containerize/osdu.yml"
 
   # deploy
-  # azure
-  # Comment at first to only run build image.
-  - local: "devops/azure/azure.gitlab-ci.yml"
-
-  # cimpl
+  # cimpl (the only cloud target; Azure and GC pipelines removed, see #254)
   - project: "osdu/platform/ci-cd-pipelines"
     file: "cloud-providers/cimpl-global.yml"
 
   - local: "devops/core-plus/pipeline/override-stages.yml"
-
-  # gc
-  - project: "osdu/platform/ci-cd-pipelines"
-    file: "cloud-providers/gc-global.yml"
-
-  - local: "devops/gc/pipeline/override-stages.yml"
 
 # Override fossa-analyze: the upstream fossa-with-cache:v0.10 image ships Node 18.16.1
 # but our package.json requires node>=20 (NestJS 11). Disable engine-strict for this
