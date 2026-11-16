@@ -35,6 +35,11 @@ script:pre-request {
   bru.setVar("dataObjectType", "resqml20.obj_PointSetRepresentation");
   bru.setVar("guid", psrGuid);
   bru.setVar("array_path_encoded", encodeURIComponent("/RESQML/" + psrGuid + "/points_patch0"));
+  // Extra array paths exercised by the Arrays folder (JSON batch put, binary
+  // Int8 put, empty binary put). Same EPR container as points_patch0.
+  bru.setVar("i32_array_path_encoded", encodeURIComponent("/RESQML/" + psrGuid + "/i32_patch1"));
+  bru.setVar("bin_array_path_encoded", encodeURIComponent("/RESQML/" + psrGuid + "/int8_patch2"));
+  bru.setVar("empty_array_path_encoded", encodeURIComponent("/RESQML/" + psrGuid + "/empty_patch3"));
 }
 
 body:json {

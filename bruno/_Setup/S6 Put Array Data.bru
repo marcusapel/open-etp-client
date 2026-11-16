@@ -29,7 +29,14 @@ body:json {
 }
 
 tests {
-  test("status is 200 or 201 (412 if no transaction)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 404, 412]);
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("store acknowledged every array", function () {
+    // Generic PUT /resources/arrays answers one boolean per input array.
+    const body = res.getBody();
+    expect(body, "one result per array").to.be.an("array").with.lengthOf(1);
+    expect(body[0], "array accepted by the store").to.equal(true);
   });
 }
