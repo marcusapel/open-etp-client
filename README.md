@@ -155,9 +155,9 @@ npm run docker:compose:start    # OpenETPServer + PostgreSQL
 npm run start                   # REST API against Docker ETP server
 ```
 
-### Azure (AKS)
+### OSDU CIMPL (Kubernetes)
 
-See [devops/azure/README.md](devops/azure/README.md) for Helm chart and Azure DevOps pipeline setup.
+Helm chart and deploy jobs live in [devops/core-plus/](devops/core-plus/deploy/README.md); the Azure and GC pipelines were removed (#254).
 
 ### Production notes
 
