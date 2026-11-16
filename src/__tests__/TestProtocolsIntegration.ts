@@ -25,6 +25,9 @@
  *                          a dataspace (Log/Channel/Trajectory listing), error keys
  *   - REST facade          /query/resources/find and /query/growing on the
  *                          in-process NestJS app (JSON serialisation of long/BigInt fields)
+ *   - Key types            one seeded object per RESQML key type (IJK grid, strat column chain,
+ *                          trajectory, marker frame, deviation survey): exact typed P3
+ *                          sources/targets, P13 agreement, P9 array inventory, content probe
  *
  * The suite is SKIPPED (not failed) when no ETP server is reachable, and the per-protocol
  * blocks are skipped when the connected server did not negotiate that protocol, so the
@@ -42,7 +45,8 @@ import type { Resource } from "../index";
 import restApp from "../lib/restApi/App";
 import { etpServerUrl, restApiServerPath } from "../lib/common/config";
 import Logging from "../lib/common/Logging";
-import { seededDataset } from "./fixtures/SeededDataset";
+import { getAtPath, seededDataset } from "./fixtures/SeededDataset";
+import type { IDataArray } from "../index";
 
 type ContextScopeKind = Energistics.Etp.v12.Datatypes.Object.ContextScopeKind;
 type ContextInfo = Energistics.Etp.v12.Datatypes.Object.ContextInfo;
@@ -213,6 +217,113 @@ afterAll(async () => {
     }
     await client.closeSession();
   }
+});
+
+// ---------------------------------------------------------------------------
+// Key RESQML types of the seeded dataset, data-driven from SeededDataset.keyObjects
+// ---------------------------------------------------------------------------
+
+const typeHistogram = (r: Resource[], ignore: string[] = []): Record<string, number> => {
+  const h: Record<string, number> = {};
+  for (const x of r) {
+    const t = new EtpUri(x.uri).dataObjectType as string;
+    if (!ignore.includes(t)) {
+      h[t] = (h[t] || 0) + 1;
+    }
+  }
+  return h;
+};
+
+const activityType = "resqml20.obj_Activity";
+
+describe.each(seededDataset.keyObjects)("Key type $label ($type)", key => {
+  const uri = `${seededUri}/${key.type}(${key.uuid})`;
+
+  it(
+    "exists with its title and is one of countOfType objects of its type",
+    async () => {
+      if (skipUnless(live, "no ETP server")) return;
+      const ofType = await client.getResources(context(seededUri, 1, [key.type]), Scope.self);
+      expect(ofType).toHaveLength(key.countOfType);
+      const self = ofType.find(r => r.uri === uri);
+      expect(self?.name).toBe(key.name);
+    },
+    maxTime
+  );
+
+  it(
+    "P3 getTargets has exactly the RESQML references the type must carry",
+    async () => {
+      if (skipUnless(live, "no ETP server")) return;
+      const targets = await client.getTargets(uri);
+      expect(typeHistogram(targets)).toEqual(key.targetTypes);
+    },
+    maxTime
+  );
+
+  it(
+    "P3 getSources has exactly the expected referrers (auto-import Activity aside)",
+    async () => {
+      if (skipUnless(live, "no ETP server")) return;
+      const sources = await client.getSources(uri);
+      expect(typeHistogram(sources, [activityType])).toEqual(key.sourceTypes);
+    },
+    maxTime
+  );
+
+  it(
+    "discovery is symmetric: every target lists the object among its sources and vice versa",
+    async () => {
+      if (skipUnless(live, "no ETP server")) return;
+      const targets = await client.getTargets(uri);
+      for (const t of targets) {
+        expect(uris(await client.getSources(t.uri))).toContain(uri);
+      }
+      const sources = await client.getSources(uri);
+      for (const src of sources) {
+        expect(uris(await client.getTargets(src.uri))).toContain(uri);
+      }
+    },
+    maxTime
+  );
+
+  it(
+    "P13 FindResources agrees with P3 for sources and targets",
+    async () => {
+      if (skipUnless(live && hasP13, "P13 not negotiated")) return;
+      for (const scope of [Scope.sources, Scope.targets]) {
+        const p3 = uris(await client.getResources(context(uri), scope));
+        const p13 = uris(await client.discoveryQuery.findResources(context(uri), scope));
+        expect(p13).toEqual(p3);
+      }
+    },
+    maxTime
+  );
+
+  it(
+    "content resolves and references arrayCount Hdf5 datasets with readable metadata",
+    async () => {
+      if (skipUnless(live, "no ETP server")) return;
+      const [obj] = await client.getObjects([uri]);
+      expect(obj).not.toBeNull();
+      expect((obj as any).Uuid ?? (obj as any).uuid).toBe(key.uuid);
+      if (key.contentProbe) {
+        const v = getAtPath(obj, key.contentProbe.path);
+        expect(v).toBeDefined();
+        if (key.contentProbe.length !== undefined) {
+          expect(v).toHaveLength(key.contentProbe.length);
+        }
+      }
+      const arrays = new Map<string, IDataArray>();
+      client.findDataArrays(uri, obj as Record<string, any>, arrays);
+      expect(arrays.size).toBe(key.arrayCount);
+      for (const a of arrays.values()) {
+        const meta = await client.getDataArrayMetadata(a.uid.uri, a.uid.pathInResource);
+        expect(meta?.dimensions?.length).toBeGreaterThan(0);
+      }
+    },
+    maxTime
+  );
 });
 
 // ---------------------------------------------------------------------------

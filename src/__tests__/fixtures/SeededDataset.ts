@@ -56,6 +56,42 @@ export interface SeededInterpretation {
   wpcKind: string;
 }
 
+/**
+ * One object per RESQML key type the integration suites exercise end to end:
+ * P3 discovery in both directions (typed, exact), P9 array inventory and the
+ * object content itself. Rules are stated per TYPE so the same test runs for a
+ * grid, a strat column, a trajectory, ... without per-type test code.
+ */
+export interface SeededKeyObject {
+  /** Short label used in test names. */
+  label: string;
+  /** ETP data-object type, e.g. resqml20.obj_IjkGridRepresentation. */
+  type: string;
+  uuid: string;
+  /** Citation/Title of the object. */
+  name: string;
+  /** Number of objects of `type` in the dataspace. */
+  countOfType: number;
+  /**
+   * Exact type histogram of P3 getTargets(depth 1) - the RESQML references the
+   * object MUST carry (grid -> CRS, trajectory -> MdDatum + WellboreInterpretation
+   * + CRS, ...). Keys are data-object types, values are counts.
+   */
+  targetTypes: Record<string, number>;
+  /**
+   * Exact type histogram of P3 getSources(depth 1), the auto-import Activity
+   * excluded (it references every imported object and is not a RESQML relation).
+   */
+  sourceTypes: Record<string, number>;
+  /** Number of Hdf5Dataset arrays the object content references. */
+  arrayCount: number;
+  /**
+   * JSON path (resolved object) that must resolve; `length` is asserted when
+   * the value is an array (number of ranks / units / markers / ...).
+   */
+  contentProbe?: { path: string[]; length?: number };
+}
+
 export interface SeededDataset {
   /** Dataspace path, e.g. demo/Drogon. */
   dataspace: string;
@@ -71,9 +107,28 @@ export interface SeededDataset {
   interpretation: SeededInterpretation;
   /** WPC count of manifests/build for [representation, interpretation]. */
   manifestWpcCount: number;
+  /** Key-type objects covered by the per-type discovery/array/content tests. */
+  keyObjects: SeededKeyObject[];
 }
 
 const crsType = "resqml20.obj_LocalDepth3dCrs";
+const T = {
+  crs: crsType,
+  grid: "resqml20.obj_IjkGridRepresentation",
+  column: "resqml20.obj_StratigraphicColumn",
+  rank: "resqml20.obj_StratigraphicColumnRankInterpretation",
+  unitInterp: "resqml20.obj_StratigraphicUnitInterpretation",
+  unitFeature: "resqml20.obj_StratigraphicUnitFeature",
+  orgFeature: "resqml20.obj_OrganizationFeature",
+  horizonInterp: "resqml20.obj_HorizonInterpretation",
+  faultInterp: "resqml20.obj_FaultInterpretation",
+  trajectory: "resqml20.obj_WellboreTrajectoryRepresentation",
+  mdDatum: "resqml20.obj_MdDatum",
+  wellboreInterp: "resqml20.obj_WellboreInterpretation",
+  wellboreFrame: "resqml20.obj_WellboreFrameRepresentation",
+  markerFrame: "resqml20.obj_WellboreMarkerFrameRepresentation",
+  deviationSurvey: "resqml20.obj_DeviationSurveyRepresentation"
+};
 
 /**
  * data/Demo_Drogon.epc + data/drogon_small.h5 (Equinor Drogon synthetic field,
@@ -118,7 +173,85 @@ const drogon: SeededDataset = {
     filteredSourceWithSecondaryCount: 14,
     wpcKind: "FaultInterpretation"
   },
-  manifestWpcCount: 4
+  manifestWpcCount: 4,
+  keyObjects: [
+    {
+      label: "IjkGrid",
+      type: T.grid,
+      uuid: "de998a86-23f2-4d7b-823b-0103792eed61",
+      name: "Small Demo IJK Grid",
+      countOfType: 1,
+      targetTypes: { [T.crs]: 1 },
+      sourceTypes: {},
+      arrayCount: 1,
+      contentProbe: { path: ["Geometry", "Points", "Coordinates", "PathInHdfFile"] }
+    },
+    {
+      label: "StratigraphicColumn",
+      type: T.column,
+      uuid: "135bf687-c990-46bf-87b1-2a1f4817c352",
+      name: "Strati column for Simgrid",
+      countOfType: 2,
+      targetTypes: { [T.rank]: 1 },
+      sourceTypes: {},
+      arrayCount: 0,
+      contentProbe: { path: ["Ranks"], length: 1 }
+    },
+    {
+      label: "StratigraphicColumnRankInterpretation",
+      type: T.rank,
+      uuid: "ecf57ba3-04b5-49d8-bfaa-a5b6ddf2e715",
+      name: "Structural model for Simgrid",
+      countOfType: 2,
+      targetTypes: { [T.unitInterp]: 5, [T.horizonInterp]: 4, [T.orgFeature]: 1 },
+      sourceTypes: { [T.column]: 1 },
+      arrayCount: 0,
+      contentProbe: { path: ["StratigraphicUnits"], length: 5 }
+    },
+    {
+      label: "StratigraphicUnitInterpretation",
+      type: T.unitInterp,
+      uuid: "1eb65bf0-b8af-4b3c-8c76-f45ba9c76bdc",
+      name: "Volon",
+      countOfType: 5,
+      targetTypes: { [T.unitFeature]: 1 },
+      sourceTypes: { [T.rank]: 2 },
+      arrayCount: 0
+    },
+    {
+      label: "WellboreTrajectory",
+      type: T.trajectory,
+      uuid: "411a80a2-ecb6-4bdc-bda4-3ee1afc2b9a8",
+      name: "Drilled trajectory",
+      countOfType: 18,
+      targetTypes: { [T.crs]: 1, [T.mdDatum]: 1, [T.wellboreInterp]: 1 },
+      sourceTypes: { [T.wellboreFrame]: 1, [T.markerFrame]: 1 },
+      arrayCount: 3,
+      contentProbe: { path: ["Geometry", "ControlPoints", "Coordinates", "PathInHdfFile"] }
+    },
+    {
+      label: "WellboreMarkerFrame",
+      type: T.markerFrame,
+      uuid: "011abcb0-0b01-4387-a50c-b45efeb09884",
+      name: "Segment FB4",
+      countOfType: 9,
+      targetTypes: { [T.trajectory]: 1, [T.wellboreInterp]: 1, [T.horizonInterp]: 5, [T.faultInterp]: 2 },
+      sourceTypes: {},
+      arrayCount: 1,
+      // 12 markers, several share a boundary interpretation (5 horizons + 2 faults)
+      contentProbe: { path: ["WellboreMarker"], length: 12 }
+    },
+    {
+      label: "DeviationSurvey",
+      type: T.deviationSurvey,
+      uuid: "0766af17-b734-4deb-9b41-cb8bcf0b0c39",
+      name: "Drilled trajectory",
+      countOfType: 18,
+      targetTypes: { [T.mdDatum]: 1, [T.wellboreInterp]: 1 },
+      sourceTypes: {},
+      arrayCount: 3
+    }
+  ]
 };
 
 /**
@@ -161,7 +294,8 @@ const volve: SeededDataset = {
     filteredSourceWithSecondaryCount: 9,
     wpcKind: "HorizonInterpretation"
   },
-  manifestWpcCount: 4
+  manifestWpcCount: 4,
+  keyObjects: []
 };
 
 export const SEEDED_DATASETS: Readonly<Record<string, SeededDataset>> = {
