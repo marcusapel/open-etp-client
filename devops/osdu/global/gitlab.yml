@@ -35,7 +35,8 @@ variables:
   RDMS_REST_MAIN_URL: http://172.17.0.1
   RDMS_OSDU_URL: http://172.17.0.1
 
-  # Local folder that contains data for ETP server
-  RDMS_HOST_DOCKER_MOUNT_RESQML_DATA_PATH: ../../data
-  # List of projects to import automatically in ETP server
-  RDMS_PROJECTS_TO_IMPORT_IN_EML: Volve_Demo_Horizons_Depth
+  # Seed data for the docker-compose ETP server: the committed small Drogon
+  # fixture (data/Demo_Drogon.epc + .h5), imported into demo/Drogon.
+  RDMS_SEED_DATA_DIR: data
+  RDMS_SEED_DATASPACE: demo/Drogon
+  RDMS_PROJECTS_TO_IMPORT_IN_EML: Demo_Drogon
