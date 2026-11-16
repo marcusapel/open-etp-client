@@ -25,12 +25,12 @@ script:post-response {
 
 docs {
   Geometry/property coverage (1/10). Opens ONE write transaction used to add four
-  brand-new constant-array properties on the EXISTING Drogon representations:
-  continuous + categorical on the Grid2dRepresentation, and continuous + categorical
-  on a WellboreFrameRepresentation. All four are backed by self-describing constant
-  arrays (Double/IntegerConstantArray) so no HDF5 upload is needed. Committed in D35
-  and read back in D36-D39, giving full {continuous,categorical} x {2D grid,well log}
-  write coverage alongside the IJK-grid continuous round-trip (D17-D20).
+  brand-new properties on EXISTING Drogon representations: HDF5-backed continuous
+  + discrete on the IjkGridRepresentation (D31 objects, D32 arrays) and
+  constant-array continuous + categorical on a WellboreFrameRepresentation (D33,
+  D34). Committed in D35 and read back in D36-D39, giving
+  {continuous,discrete,categorical} x {IJK grid, well log} write coverage
+  alongside the constant-array IJK round-trip (D17-D20).
 }
 
 tests {
@@ -42,8 +42,7 @@ tests {
     expect(bru.getVar("drogonPropsTxnId"), "props txn id").to.be.a("string").and.not.be.empty;
   });
 
-  test("discovered 2D grid, well frame and lookup guids", function () {
-    expect(bru.getVar("drogonGrid2dGuid"), "grid2d guid").to.be.a("string").and.not.be.empty;
+  test("discovered well frame and lookup guids", function () {
     expect(bru.getVar("drogonWellFrameGuid"), "well frame guid").to.be.a("string").and.not.be.empty;
     expect(bru.getVar("drogonLookupGuid"), "lookup guid").to.be.a("string").and.not.be.empty;
   });

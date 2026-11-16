@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/{{drogonStatArray}}/compute?op=stats&rangeLo=0.2&rangeHi=0.21&bins=4
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/{{drogonStatArray}}/compute?op=stats&rangeLo=0.2&rangeHi=0.4&bins=4
   body: none
   auth: none
 }
@@ -13,7 +13,7 @@ get {
 params:query {
   op: stats
   rangeLo: 0.2
-  rangeHi: 0.21
+  rangeHi: 0.4
   bins: 4
 }
 
@@ -52,9 +52,9 @@ tests {
         expect(b.histUnderflow).to.be.greaterThan(0.1 * b.count);
         expect(b.p10).to.be.below(0.2);
         expect(b.p10).to.be.at.least(b.minimum);
-        // >10% of the mass lies above 0.21 so p90 must come from the over tail.
+        // >10% of the mass lies above 0.4 so p90 must come from the over tail.
         expect(b.histOverflow).to.be.greaterThan(0.1 * b.count);
-        expect(b.p90).to.be.above(0.21);
+        expect(b.p90).to.be.above(0.4);
         expect(b.p90).to.be.at.most(b.maximum);
         expect(b.p10).to.be.at.most(b.p50);
         expect(b.p50).to.be.at.most(b.p90);

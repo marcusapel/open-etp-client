@@ -28,15 +28,18 @@ body:json {
   }
 }
 
-script:pre-request {
-  const strict = bru.getVar("acceptanceStrict") === "true" || bru.getEnvVar("acceptanceStrict") === "true";
-  const id = strict ? (bru.getVar("acceptanceCloneIdRaw") || bru.getEnvVar("acceptanceCloneIdRaw")) : "test/bruno-clone";
-  if (!id) throw new Error("Missing acceptance clone dataspace ID");
-  bru.setVar("cloneDataspaceIdRaw", id);
+docs {
+  Route coverage: POST /dataspaces/{id}/clone (server-side deep copy into a NEW
+  dataspace, same object UUIDs). Source is the _Setup scratch dataspace; the
+  clone is removed by the next request.
 }
 
 tests {
-  test("status is 200 or 201 or 400 or 404", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 404]);
+  test("status is 200 or 201", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
+  });
+
+  test("returns the clone uri", function () {
+    expect(res.getBody()).to.equal("eml:///dataspace('" + bru.getEnvVar("cloneDataspaceIdRaw") + "')");
   });
 }

@@ -23,14 +23,14 @@ docs {
 }
 
 tests {
-  test("status is documented (200/400/404)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 400, 404]);
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
   });
 
-  test("returns array payload when 200", function () {
-    if (res.getStatus() === 200) {
-      const body = res.getBody();
-      expect(body, JSON.stringify(body).slice(0, 200)).to.not.be.undefined;
-    }
+  test("returns the 81 coordinate values of the points array", function () {
+    const a = res.getBody();
+    expect(a.uid.pathInResource).to.equal("/RESQML/" + bru.getVar("drogonGridGuid") + "/points");
+    expect(a.data.data).to.be.an("array").with.lengthOf(81);
+    expect(a.data.data[0]).to.equal(1000);
   });
 }

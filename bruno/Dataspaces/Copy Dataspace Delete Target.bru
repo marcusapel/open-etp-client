@@ -1,11 +1,11 @@
 meta {
   name: Copy Dataspace Delete Target
   type: http
-  seq: 7
+  seq: 9
 }
 
 delete {
-  url: {{host}}/dataspaces/{{copyTargetDataspaceId}}
+  url: {{host}}/dataspaces/{{copyDataspaceId}}
   body: none
   auth: none
 }
@@ -16,7 +16,7 @@ headers {
 }
 
 docs {
-  Copy flow (3/3): remove the copy target created two requests earlier.
+  Copy flow (3/4): remove the copy target.
 }
 
 tests {

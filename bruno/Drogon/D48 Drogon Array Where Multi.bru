@@ -70,6 +70,12 @@ tests {
     });
   });
 
+  test("AND of [0.1,0.3] and [0.05,0.2] keeps exactly the 0.15 cell", function () {
+    const b = res.getBody();
+    expect(b.count).to.equal(1);
+    expect([b.iMin, b.iMax, b.jMin, b.jMax, b.kMin, b.kMax]).to.deep.equal([1, 1, 0, 0, 0, 0]);
+  });
+
   test("AND count <= single-predicate WHERE count", function () {
     const b = res.getBody();
     const single = Number(bru.getVar("drogonWhereCount"));

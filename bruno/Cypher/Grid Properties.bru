@@ -17,7 +17,7 @@ headers {
 
 body:json {
   {
-    "dataspaceUri": "eml:///dataspace('{{dataspaceIdRaw}}')",
+    "dataspaceUri": "eml:///dataspace('{{seededDataspaceIdRaw}}')",
     "query": "MATCH (g:Grid)-[:SupportingRepresentation]-(p:Property) RETURN g.name AS grid, p.name AS property, p.type AS propertyType ORDER BY property LIMIT 100"
   }
 }

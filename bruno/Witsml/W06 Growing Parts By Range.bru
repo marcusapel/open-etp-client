@@ -33,11 +33,21 @@ docs {
 
   Tolerant by design: REST-stored objects may carry no parts (no PutParts route),
   so 200-empty / 400 / 404 are all documented and non-fatal.
+  Expectation follows `storeProtocols` (_Setup/S1): a store that does not
+  advertise Protocol 6 must be answered with 501 by the gateway.
 }
 
 tests {
-  test("status is documented (200/400/404)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 400, 404]);
+  const protocols = String(bru.getVar("storeProtocols") || "").split(",").map(Number);
+  const storeHasGrowing = protocols.indexOf(6) >= 0;
+
+  test(storeHasGrowing ? "status is 200/400/404 (store supports GrowingObject)" : "status is 501 (store lacks GrowingObject protocol 6)", function () {
+    if (storeHasGrowing) {
+      expect(res.getStatus()).to.be.oneOf([200, 400, 404]);
+    } else {
+      expect(res.getStatus()).to.equal(501);
+      expect(JSON.stringify(res.getBody())).to.match(/GrowingObject/);
+    }
   });
 
   test("returns a parts array when 200", function () {

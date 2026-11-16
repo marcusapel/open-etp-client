@@ -21,17 +21,18 @@ headers {
 }
 
 body:multipart-form {
-  epc: @file(data/Demo_Drogon.epc)
-  h5: @file(data/Demo_Drogon.h5)
+  epc: @file(../data/Demo_Drogon.epc)
+  h5: @file(../data/drogon_small.h5)
 }
 
 docs {
-  Drogon lifecycle (2/15). Happy-path multipart upload of the reduced Drogon EPC
-  + HDF5 into demo/Drogon. This is the full round trip the CI-safe placeholder in
-  Dataspaces/Upload EPC.bru intentionally skips. autoIngest=false keeps it out of
-  the OSDU catalog step (no internal transaction needed) while still storing every
-  object + array, so all downstream reads (D03-D11) work. The file parts are staged
-  at runtime into bruno/data/ by the CI resolver; the folder is skipped if absent.
+  Drogon lifecycle (2/19). Happy-path multipart upload of the committed small
+  Drogon fixture (data/Demo_Drogon.epc + .h5, 186 RESQML 2.0 objects / 158
+  HDF5 arrays, referenced relative to the collection root - nothing is copied
+  or staged) into the folder-owned test/Drogon dataspace. autoIngest=false keeps
+  it out of the OSDU catalog step while still storing every object + array, so
+  all downstream reads work. The exact object/array counts are asserted so a
+  silent partial import fails the suite.
 }
 
 tests {
@@ -39,8 +40,13 @@ tests {
     expect(res.getStatus()).to.be.oneOf([200, 201]);
   });
 
-  test("response reports imported objects", function () {
+  test("every fixture object and array was stored", function () {
     const body = res.getBody();
-    expect(body, JSON.stringify(body)).to.be.an("object");
+    expect(body.success, JSON.stringify(body).slice(0, 300)).to.equal(true);
+    expect(body.dataspaceId).to.equal(bru.getEnvVar("drogonDataspaceIdRaw"));
+    expect(body.objectsStored).to.equal(186);
+    expect(body.arraysStored).to.equal(158);
+    expect(body.skippedArrays).to.equal(0);
+    expect(body.objects).to.be.an("array").with.lengthOf(186);
   });
 }

@@ -27,7 +27,7 @@ body:json {
           "rangeHi": 0.3
         },
         {
-          "dataObjectType": "{{drogonPropType}}",
+          "dataObjectType": "resqml20.obj_DiscreteProperty",
           "guid": "{{drogonStatGuid2}}",
           "pathInResource": "/RESQML/{{drogonStatGuid2}}/values_patch0",
           "rangeLo": 1,
@@ -46,8 +46,8 @@ docs {
 }
 
 tests {
-  test("status is 201", function () {
-        expect(res.getStatus()).to.equal(201);
+  test("status is 200", function () {
+        expect(res.getStatus()).to.equal(200);
       });
 
       test("intersection is a subset of both operands", function () {

@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/{{drogonStatArray}}/compute?op=stats&rangeLo=0&rangeHi=0.4&bins=20
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/{{drogonStatArray}}/compute?op=stats&rangeLo=0&rangeHi=0.8&bins=20
   body: none
   auth: none
 }
@@ -13,7 +13,7 @@ get {
 params:query {
   op: stats
   rangeLo: 0
-  rangeHi: 0.4
+  rangeHi: 0.8
   bins: 20
 }
 
@@ -59,7 +59,7 @@ tests {
         expect(b.p10).to.be.at.least(b.minimum).at.most(b.p50);
         expect(b.p50).to.be.at.most(b.p90);
         expect(b.p90).to.be.at.most(b.maximum);
-        // PORO spans 0..0.37 with real spread, so the quartiles must not collapse.
+        // porosity spans 0.05..0.75 in 0.1 steps, so the quartiles must not collapse.
         expect(b.p90).to.be.above(b.p10);
       });
 }

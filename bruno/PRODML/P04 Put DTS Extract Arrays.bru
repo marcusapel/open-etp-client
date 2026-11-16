@@ -37,7 +37,7 @@ body:json {
   [
     {
       "$type": "prodml23.DtsInterpretationData",
-      "Uuid": "00000000-0000-0000-0000-0000000000d2",
+      "Uuid": "7c5a2d3f-4e6b-4c8d-8f9a-1b2c3d4e5fd2",
       "SchemaVersion": "2.3",
       "Citation": {
         "$type": "eml23.Citation",
@@ -67,10 +67,10 @@ body:json {
 
 script:post-response {
   bru.setVar("prodmlDtsObjType", "prodml23.DtsInterpretationData");
-  bru.setVar("prodmlDtsGuid", "00000000-0000-0000-0000-0000000000d2");
+  bru.setVar("prodmlDtsGuid", "7c5a2d3f-4e6b-4c8d-8f9a-1b2c3d4e5fd2");
   bru.setVar(
     "prodmlDtsArrayPath",
-    encodeURIComponent("/PRODML/00000000-0000-0000-0000-0000000000d2/adjustedTemperature")
+    encodeURIComponent("/PRODML/7c5a2d3f-4e6b-4c8d-8f9a-1b2c3d4e5fd2/adjustedTemperature")
   );
 }
 

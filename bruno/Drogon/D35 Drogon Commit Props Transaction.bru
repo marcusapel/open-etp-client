@@ -17,12 +17,12 @@ headers {
 
 docs {
   Geometry/property coverage (6/10). Commits the write transaction opened in D30,
-  making the four new constant-array properties (continuous + categorical on the 2D
-  grid and the well-log frame) durable.
+  making the four new properties (and the two HDF5 value arrays) durable.
 }
 
 tests {
-  test("status is 200 or 404", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 404]);
+  test("status is 200 and the commit succeeded", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.equal(true);
   });
 }

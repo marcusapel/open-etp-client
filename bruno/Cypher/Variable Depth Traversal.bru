@@ -17,7 +17,7 @@ headers {
 
 body:json {
   {
-    "dataspaceUri": "eml:///dataspace('{{dataspaceIdRaw}}')",
+    "dataspaceUri": "eml:///dataspace('{{seededDataspaceIdRaw}}')",
     "query": "MATCH p = (g {id: $gridId})-[*1..5]-(x) RETURN p LIMIT 25",
     "parameters": {
       "gridId": "{{guid}}"

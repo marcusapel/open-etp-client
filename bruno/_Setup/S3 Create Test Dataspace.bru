@@ -1,7 +1,7 @@
 meta {
-  name: S2 Create Test Dataspace
+  name: S3 Create Test Dataspace
   type: http
-  seq: 2
+  seq: 3
 }
 
 post {
@@ -31,7 +31,10 @@ body:json {
 }
 
 tests {
-  test("status is 200 or 201 (400/403 = no create permission)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 403, 409]);
+  test("status is 200 or 201 (409 = left over from an aborted run, reused)", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201, 409]);
+    if (res.getStatus() === 409) {
+      console.warn("_Setup: " + bru.getEnvVar("testDataspaceIdRaw") + " already exists; run _Cleanup to start from scratch");
+    }
   });
 }

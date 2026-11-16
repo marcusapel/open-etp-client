@@ -17,7 +17,7 @@ headers {
 
 body:json {
   {
-    "dataspaceUri": "eml:///dataspace('{{dataspaceIdRaw}}')",
+    "dataspaceUri": "eml:///dataspace('{{seededDataspaceIdRaw}}')",
     "query": "SELECT ?s WHERE { ?s ?p ?o OPTIONAL { ?s ?p ?o } }"
   }
 }

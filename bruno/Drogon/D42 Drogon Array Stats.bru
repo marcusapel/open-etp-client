@@ -83,6 +83,16 @@ tests {
     expect(b.stddev).to.be.at.most((b.maximum - b.minimum) / 2 + 1e-12);
   });
 
+  test("summary matches the known D32 cell values exactly", function () {
+    const b = res.getBody();
+    expect(b.count).to.equal(8);
+    expect(b.nullCount).to.equal(0);
+    expect(b.minimum).to.equal(0.05);
+    expect(b.maximum).to.equal(0.75);
+    expect(Math.abs(b.sum - 3.2)).to.be.at.most(1e-12);
+    expect(Math.abs(b.mean - 0.4)).to.be.at.most(1e-12);
+  });
+
   test("compute.schema version is stamped", function () {
     const b = res.getBody();
     expect(b.schema).to.be.a("number").at.least(1);

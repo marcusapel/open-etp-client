@@ -39,6 +39,6 @@ tests {
       test("error message names the violated rule", function () {
         const b = res.getBody();
         const msg = String((b && (b.description || b.message)) || "");
-        expect(msg.toLowerCase()).to.include('op must be one of');
+        expect(msg.toLowerCase()).to.include('reducer must be one of');
       });
 }

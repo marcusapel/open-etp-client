@@ -30,7 +30,7 @@ body:json {
   [
     {
       "$type": "prodml23.TimeSeriesData",
-      "Uuid": "00000000-0000-0000-0000-0000000000c1",
+      "Uuid": "6b4f1c2e-3d5a-4b7c-9e8f-0a1b2c3d4ec1",
       "SchemaVersion": "2.3",
       "Citation": {
         "$type": "eml23.Citation",
@@ -53,10 +53,10 @@ body:json {
 
 script:post-response {
   bru.setVar("prodmlObjType", "prodml23.TimeSeriesData");
-  bru.setVar("prodmlTsGuid", "00000000-0000-0000-0000-0000000000c1");
+  bru.setVar("prodmlTsGuid", "6b4f1c2e-3d5a-4b7c-9e8f-0a1b2c3d4ec1");
   bru.setVar(
     "prodmlArrayPath",
-    encodeURIComponent("/PRODML/00000000-0000-0000-0000-0000000000c1/Value")
+    encodeURIComponent("/PRODML/6b4f1c2e-3d5a-4b7c-9e8f-0a1b2c3d4ec1/Value")
   );
 }
 

@@ -1,7 +1,7 @@
 meta {
   name: Get Grid Property Mappings
   type: http
-  seq: 11
+  seq: 17
 }
 
 get {
@@ -23,7 +23,15 @@ docs {
 }
 
 tests {
-  test("status is documented (200/403/404)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 403, 404]);
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("registry lists the shipped defaults and the keyword registered by the previous request", function () {
+    const b = res.getBody();
+    expect(b.mappings).to.be.an("array");
+    expect(b.count).to.equal(b.mappings.length);
+    const keywords = b.mappings.map(function (m) { return m.keyword; });
+    ["PORO", "PERMX", "BRUNOX"].forEach(function (k) { expect(keywords).to.include(k); });
   });
 }
