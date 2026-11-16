@@ -124,6 +124,7 @@ import {
 
 import logging from "../../common/Logging";
 import { ErrorCode, EtpDataValue, EtpError } from "../../common/EtpTypes";
+import { mapLimit, concurrency } from "../../common/Util";
 const logger = logging.getLogger("EtpClient");
 
 const base64Pattern =
@@ -716,26 +717,22 @@ Each object must conform to the Energistics JSON schema for its type and include
       logger.info("Data objects sent successfully.");
 
       // Store extracted ProdML time-series arrays in the same session/transaction.
-      for (const job of prodmlArrayJobs) {
-        for (const ch of job.arrays) {
+      const prodmlJobs = prodmlArrayJobs.flatMap(job =>
+        job.arrays.map(ch => ({ job, ch }))
+      );
+      // Bounded-concurrency fan-out (RDMS_CONCURRENCY_FETCH). Fail-fast: the
+      // first array failure propagates to the outer handler (which closes the
+      // session / aborts the uncommitted work) so no partial series is kept.
+      await mapLimit(prodmlJobs, concurrency.fetch, async ({ job, ch }) => {
           const arrayId: IArrayId = {
             uri: job.uri,
             pathInResource: arrayPathFor("PRODML", job.uuid, ch.mnemonic)
           };
-          try {
-            await c.putDataArray(arrayId, ch.dimensions, ch.values);
-            logger.info(
-              `  Stored ProdML array ${ch.mnemonic} (${ch.dimensions.join("×")}) for ${job.uuid}`
-            );
-          } catch (arrErr) {
-            logger.warn(
-              `  Failed to store ProdML array ${ch.mnemonic} for ${job.uuid}: ${
-                arrErr instanceof Error ? arrErr.message : String(arrErr)
-              }`
-            );
-          }
-        }
-      }
+          await c!.putDataArray(arrayId, ch.dimensions, ch.values);
+          logger.info(
+            `  Stored ProdML array ${ch.mnemonic} (${ch.dimensions.join("×")}) for ${job.uuid}`
+          );
+      });
 
       if (!transactionId) {
         logger.info("Closing session...");
@@ -1122,8 +1119,12 @@ Each object must conform to the Energistics JSON schema for its type and include
           }
         }
       }
-      const r = await Promise.all(
-        requestBody.map(async a => {
+      // Bounded-concurrency fan-out (RDMS_CONCURRENCY_FETCH) instead of an
+      // unbounded Promise.all, so a large array batch cannot exhaust sockets.
+      const r = await mapLimit(
+        requestBody,
+        concurrency.fetch,
+        async a => {
           const m = qualifiedTypeRegex.exec(a.ContainerType);
           const uri = EtpUri.createObjectUri(
             params.dataspaceId,
@@ -1238,7 +1239,7 @@ Each object must conform to the Energistics JSON schema for its type and include
           }
           logger.info("Creating full data array...");
           return c!.putDataArray(dataArray, a.Dimensions, dataArr);
-        })
+        }
       );
       logger.info("Data arrays processed successfully.");
       if (!transactionId) {

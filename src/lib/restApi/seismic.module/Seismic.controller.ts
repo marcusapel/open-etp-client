@@ -860,10 +860,9 @@ export default class SeismicAPI {
 
         await c.putDataObjects(etpObjects as unknown as EtpDataObject[], { throwOnError: true });
 
-        let arrayCount = 0;
         const arrays = parts.flatMap(p => p.arrays ?? []);
-        for (const a of arrays) {
-            if (a.Data === undefined) continue;
+        const arrayInputs = arrays.flatMap(a => {
+            if (a.Data === undefined) return [];
             const m = qualifiedTypeRegex.exec(a.ContainerType);
             const uri = EtpUri.createObjectUri(
                 dataspaceId,
@@ -873,11 +872,12 @@ export default class SeismicAPI {
                 a.ContainerUuid
             ).uri;
             const dataArray: IArrayId = { uri, pathInResource: a.PathInResource };
-            await c.putDataArray(dataArray, a.Dimensions, this.toTypedArray(a.Data, a.ArrayType));
-            arrayCount++;
-        }
+            return [{ uid: dataArray, dimensions: a.Dimensions, data: this.toTypedArray(a.Data, a.ArrayType) }];
+        });
+        // Generic bounded-concurrency array write (ResqmlClient.putDataArrays).
+        await c.putDataArrays(arrayInputs);
 
-        return { objects: etpObjects.length, arrays: arrayCount };
+        return { objects: etpObjects.length, arrays: arrayInputs.length };
     }
 
     /**

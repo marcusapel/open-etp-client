@@ -1479,11 +1479,10 @@ export default class GridAPI {
         await c.putDataObjects(etpObjects as unknown as EtpDataObject[], { throwOnError: true });
         const tPutArr = Date.now();
 
-        let arrayCount = 0;
         let arrayBytes = 0;
         const arrays = parts.flatMap(p => p.arrays ?? []);
-        for (const a of arrays) {
-            if (a.Data === undefined) continue;
+        const arrayInputs = arrays.flatMap(a => {
+            if (a.Data === undefined) return [];
             const m = qualifiedTypeRegex.exec(a.ContainerType);
             const uri = EtpUri.createObjectUri(
                 dataspaceId,
@@ -1495,9 +1494,11 @@ export default class GridAPI {
             const dataArray: IArrayId = { uri, pathInResource: a.PathInResource };
             const typed = this.toTypedArray(a.Data, a.ArrayType);
             arrayBytes += typed.byteLength;
-            await c.putDataArray(dataArray, a.Dimensions, typed);
-            arrayCount++;
-        }
+            return [{ uid: dataArray, dimensions: a.Dimensions, data: typed }];
+        });
+        // Generic bounded-concurrency array write (ResqmlClient.putDataArrays).
+        await c.putDataArrays(arrayInputs);
+        const arrayCount = arrayInputs.length;
         const tDone = Date.now();
         logger.info(
             `[grid-bench] writeParts putObjects=${tPutArr - tPutObj}ms ` +

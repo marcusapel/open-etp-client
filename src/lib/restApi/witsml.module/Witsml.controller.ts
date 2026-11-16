@@ -97,6 +97,7 @@ import {
   injectExternalArrayRefs
 } from "../shared/channelArrays";
 import { ErrorCode, EtpError } from "../../common/EtpTypes";
+import { mapLimit, concurrency } from "../../common/Util";
 
 import { createHash } from "crypto";
 
@@ -889,7 +890,7 @@ export default class WitsmlController {
 
       // ─── Store channel data arrays in the SAME transaction ──
       let arraysStored = 0;
-      for (const [uuid, entry] of objectArrayMap) {
+      const channelJobs = [...objectArrayMap].flatMap(([uuid, entry]) => {
         const obj = parsedObjects.find(o => o.uuid === uuid)!;
         const containerUri = EtpUri.createObjectUri(
           dataspace,
@@ -898,24 +899,28 @@ export default class WitsmlController {
           obj.objectType,
           obj.uuid
         ).uri;
-
-        for (const ch of entry.arrays) {
+        return entry.arrays.map(ch => ({ obj, ch, containerUri }));
+      });
+      // Bounded-concurrency fan-out (RDMS_CONCURRENCY_FETCH). Fail-fast: the
+      // first array failure rolls back the transaction (mirroring the
+      // putDataObjects failure path) so we never commit a partial channel set.
+      try {
+        await mapLimit(channelJobs, concurrency.fetch, async ({ obj, ch, containerUri }) => {
           const arrayId: IArrayId = {
             uri: containerUri,
             pathInResource: arrayPathFor("WITSML", obj.uuid, ch.mnemonic)
           };
-          try {
-            await c.putDataArray(arrayId, ch.dimensions, ch.values);
-            arraysStored++;
-            logger.info(
-              `  Stored array ${ch.mnemonic} (${ch.dimensions.join("×")}) for ${obj.objectType} ${obj.uuid}`
-            );
-          } catch (arrErr: any) {
-            logger.warn(
-              `  Failed to store array ${ch.mnemonic} for ${obj.uuid}: ${arrErr?.message ?? arrErr}`
-            );
-          }
+          await c!.putDataArray(arrayId, ch.dimensions, ch.values);
+          arraysStored++;
+          logger.info(
+            `  Stored array ${ch.mnemonic} (${ch.dimensions.join("×")}) for ${obj.objectType} ${obj.uuid}`
+          );
+        });
+      } catch (arrErr) {
+        if (txId) {
+          await c.rollbackTransaction(txId).catch(() => { });
         }
+        throw arrErr;
       }
 
       // Commit the transaction (objects + arrays together)

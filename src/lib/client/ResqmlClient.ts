@@ -74,7 +74,12 @@ import { ChannelSubscribeCustomer } from "../protocols/ChannelSubscribeCustomer"
 import { ResourceGraph, Timer } from "../common/ResponseHandlers";
 import { SimpleJson, simpleJson, xml2typescript } from "../mlTypes/XmlJsonUtil";
 import { createODataQueries, queryFilter } from "../oDataParser/oDataUtils";
-import { retry, retryOnEtpErrors } from "../common/Util";
+import {
+  retry,
+  retryOnEtpErrors,
+  mapLimit,
+  concurrency
+} from "../common/Util";
 import { DataspaceOSDUCustomer } from "../protocols/DataspaceOSDUCustomer";
 import * as Eml20 from "../mlTypes/xmlns/www.energistics.org/energyml/resqmlv201/commonv2";
 import * as Eml23 from "../mlTypes/xmlns/www.energistics.org/energyml/resqmlv22/commonv2";
@@ -1245,14 +1250,13 @@ export class ResqmlClient {
         );
       }
 
-      for (const array of oldArrays.values()) {
-        await this.reidentifyDataArray(
-          array.uid,
-          uuidMap,
-          originDataspace,
-          targetDataspace
-        );
-      }
+      // Re-send every array under its new identity with bounded concurrency
+      // (`RDMS_CONCURRENCY_FETCH`). mapLimit preserves fail-fast semantics: the
+      // first rejection aborts the batch so the surrounding transaction rolls
+      // back, exactly as the previous serial loop did.
+      await mapLimit([...oldArrays.values()], concurrency.fetch, array =>
+        this.reidentifyDataArray(array.uid, uuidMap, originDataspace, targetDataspace)
+      );
 
       await this.deleteObjects(
         Array.from(
@@ -2759,6 +2763,43 @@ export class ResqmlClient {
       );
     }
     return Promise.all(promises).then(b => b.reduce((p, c) => p && c, true));
+  }
+
+  /**
+   * Transfer many data arrays to the server with bounded concurrency.
+   *
+   * Single, generic choke point for the (previously duplicated) per-route
+   * serial `for … await putDataArray` loops — grid 2D/3D properties, well
+   * logs, WITSML/ProdML channels, tables, seismic and the generic array-write
+   * routes all funnel through here, so every array-write path gets the same
+   * `RDMS_CONCURRENCY_FETCH`-tunable fan-out and socket backpressure for free.
+   * Fail-fast: the first rejection aborts the batch (so a surrounding
+   * transaction can roll back), matching the old serial semantics.
+   *
+   * @param arrays array identity, shape and content for each array to write
+   * @param {number} [limit=concurrency.fetch] max concurrent transfers
+   * @returns {Promise<boolean[]>} per-array success flags, in input order
+   * @memberof ResqmlClient
+   */
+  public async putDataArrays(
+    arrays: ReadonlyArray<{
+      uid: IArrayId;
+      dimensions: number[];
+      data: AnyTypedArray;
+      preferredSubArrayDimensions?: number[];
+      customData?: Map<string, DataValue>;
+    }>,
+    limit: number = concurrency.fetch
+  ): Promise<boolean[]> {
+    return mapLimit(arrays, limit, a =>
+      this.putDataArray(
+        a.uid,
+        a.dimensions,
+        a.data,
+        a.preferredSubArrayDimensions ?? [],
+        a.customData ?? new Map()
+      )
+    );
   }
 
   /**
