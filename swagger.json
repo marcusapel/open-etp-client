@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.0",
   "paths": {
-    "/Reservoir/v2/info": {
+    "/info": {
       "get": {
         "description": "Returns package name, version, git commit hash, commit time, and build time from package.json and git. No authentication required. Use for deployment verification, client compatibility checks, and diagnostics.",
         "operationId": "InfoAPI_Info",
@@ -131,7 +131,7 @@
         ]
       }
     },
-    "/Reservoir/v2/health/readiness": {
+    "/health/readiness": {
       "get": {
         "description": "Returns true if the underlying ETP WebSocket server is reachable and accepting connections. Returns 500 if the ETP server cannot be contacted.\n\n**Use case**: Kubernetes readiness probe - the pod is removed from service endpoints while the ETP backend is unreachable.",
         "operationId": "HealthAPI_IsReady",
@@ -304,7 +304,7 @@
         ]
       }
     },
-    "/Reservoir/v2/health/liveness": {
+    "/health/liveness": {
       "get": {
         "description": "Returns true immediately - confirms the NestJS process is alive. Does not verify ETP backend connectivity (use `/health/readiness` for that).\n\n**Use case**: Kubernetes liveness probe - the pod is restarted if this endpoint stops responding.",
         "operationId": "HealthAPI_IsLive",
@@ -477,7 +477,7 @@
         ]
       }
     },
-    "/Reservoir/v2/health/capabilities": {
+    "/health/capabilities": {
       "get": {
         "description": "Proxies the ETP backend's `.well-known/etp-server-capabilities` document (the protocol-negotiation surface). Use it to discover which ETP protocols the connected server supports so clients can skip routes that would return 501 on older servers. Returns 500 if the ETP backend cannot be contacted.",
         "operationId": "HealthAPI_Capabilities",
@@ -643,7 +643,7 @@
         ]
       }
     },
-    "/Reservoir/v2/health/converters": {
+    "/health/converters": {
       "get": {
         "description": "Returns all registered RESQML/WITSML → OSDU type converters for diagnostics and validation.",
         "operationId": "HealthAPI_Converters",
@@ -806,7 +806,7 @@
         ]
       }
     },
-    "/Reservoir/v2/metrics": {
+    "/metrics": {
       "get": {
         "description": "Returns all collected metrics in Prometheus text exposition format. Includes HTTP request counts, response latencies, ETP session statistics, and error rates. Scrape this endpoint with a Prometheus server or use `curl` for ad-hoc inspection.",
         "operationId": "MetricsController_metrics",
@@ -860,7 +860,7 @@
         ]
       }
     },
-    "/Reservoir/v2/health/info": {
+    "/health/info": {
       "get": {
         "deprecated": true,
         "description": "Deprecated since M28: use `GET /info` which returns the same payload. Kept for M26 (0.29) clients. Returns package name, version, git commit hash, commit time, and build time from package.json and git.",
@@ -1081,7 +1081,7 @@
         ]
       }
     },
-    "/Reservoir/v2/auth/token": {
+    "/auth/token": {
       "get": {
         "description": "Returns a pre-built JWT token for local development and testing. In production, obtain a bearer token from your identity provider (Azure AD, Google IAM, etc.) instead.",
         "operationId": "Authentication_GetToken",
@@ -1237,7 +1237,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces": {
+    "/dataspaces": {
       "post": {
         "description": "Create one or more new dataspaces. Use path-style names (e.g., `projectA/Scenario1`) for organization.\n\n**CustomData**: Attach OSDU-relevant metadata (viewers, owners, legal tags) as key-value pairs. These are stored as ETP resource custom data and used during manifest generation.",
         "operationId": "DataspaceMutationsAPI_PostDataspace",
@@ -1965,7 +1965,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/info": {
+    "/dataspaces/{dataspaceId}/info": {
       "get": {
         "description": "Get metadata for a specific dataspace including path, custom data, and timestamps.\n\n**dataspaceId format**: URL-encoded path (e.g., `foo%2Fdrogon` for `foo/drogon`).",
         "operationId": "ResourcesReadAPI_GetDataspaceInfo",
@@ -2274,7 +2274,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/lock": {
+    "/dataspaces/{dataspaceId}/lock": {
       "post": {
         "description": "Set a dataspace to read-only. Write operations and delete will be rejected (403) while locked. Use `DELETE /dataspaces/{dataspaceId}/lock` to unlock. Locking an already locked dataspace answers 409.",
         "operationId": "ResourcesReadAPI_LockDataspace",
@@ -2950,7 +2950,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/validate": {
+    "/dataspaces/{dataspaceId}/validate": {
       "post": {
         "description": "Fetches all data objects from the dataspace via ETP and runs RESQML strict validation (XSD schema, DOR integrity, cross-object consistency, business rules). Read-only - does not modify any data.\n\n**Performance / limits**: Object bodies are fetched in batches. To protect the shared service, dataspaces with more than `VALIDATE_MAX_OBJECTS` objects (default 2000) return **413**, and a run that exceeds `VALIDATE_TIME_BUDGET_MS` (default 45s) returns **408**. The time budget also bounds the initial object enumeration, so very large dataspaces fail fast instead of overrunning the request budget.",
         "operationId": "ResourcesReadAPI_ValidateDataspace",
@@ -3286,9 +3286,9 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/clone": {
+    "/dataspaces/{dataspaceId}/clone": {
       "post": {
-        "description": "Create a copy of an existing dataspace with all its objects and arrays. Useful for creating scenario branches or snapshots.\n\n**Prerequisites**:\n- The source dataspace is automatically locked during the clone and unlocked afterwards.\n- The target dataspace (DataspaceId) must not already exist, unless `intoExisting=true`.\n\n**Object identity**: By default the clone is a server-side deep copy that **reuses the source object UUIDs**. The two dataspaces are independent stores, so editing the clone never affects the source - but the copied objects keep the *same identity* as the originals. That is fine for isolated sandbox/scenario work, but the shared UUIDs collide if the clone is later merged back or re-ingested into OSDU (the manifest builder derives each OSDU record id from the object UUID).\n\n**?reidentify** (default `false`): when set to `true`, after the copy every object in the clone is rewritten with brand new UUIDs, remapping the object's own identity, all of its Data Object References (DORs) and its array paths, and re-associating the arrays. Use `reidentify=true` when you need an independently publishable / re-ingestable copy. Leave it `false` (the default) for a fast snapshot that stays linked in identity to the source.\n\n**?intoExisting** (default `false`): when `true` the target dataspace `DataspaceId` must already exist and the source content is **imported into it** (objects keep their UUIDs, arrays are copied by reference, `Path`/`CustomData` of the body are ignored). The answer is then an object with the record count of the target instead of the bare target URI. `reidentify` is not supported together with `intoExisting`. Because the content is imported by reference, the server keeps the **source locked** for as long as the target exists; unlock it (`DELETE /dataspaces/{id}/lock`) after the target has been deleted.\n\n**Note**: This is a server-side deep copy via ETP - no object or array data is transferred through the REST layer (re-identification streams array bytes through the gateway).",
+        "description": "Create a copy of an existing dataspace with all its objects and arrays. Useful for creating scenario branches or snapshots.\n\n**Prerequisites**:\n- The source dataspace is locked for the clone. Because the copy shares array data by reference, the store keeps the source locked for as long as the clone exists; unlock it (`DELETE /dataspaces/{id}/lock`) once the clone has been deleted.\n- The target dataspace (DataspaceId) must not already exist, unless `intoExisting=true`.\n\n**Object identity**: By default the clone is a server-side deep copy that **reuses the source object UUIDs**. The two dataspaces are independent stores, so editing the clone never affects the source - but the copied objects keep the *same identity* as the originals. That is fine for isolated sandbox/scenario work, but the shared UUIDs collide if the clone is later merged back or re-ingested into OSDU (the manifest builder derives each OSDU record id from the object UUID).\n\n**?reidentify** (default `false`): when set to `true`, after the copy every object in the clone is rewritten with brand new UUIDs, remapping the object's own identity, all of its Data Object References (DORs) and its array paths, and re-associating the arrays. Use `reidentify=true` when you need an independently publishable / re-ingestable copy. Leave it `false` (the default) for a fast snapshot that stays linked in identity to the source.\n\n**?intoExisting** (default `false`): when `true` the target dataspace `DataspaceId` must already exist and the source content is **imported into it** (objects keep their UUIDs, arrays are copied by reference, `Path`/`CustomData` of the body are ignored). The answer is then an object with the record count of the target instead of the bare target URI. `reidentify` is not supported together with `intoExisting`. Because the content is imported by reference, the server keeps the **source locked** for as long as the target exists; unlock it (`DELETE /dataspaces/{id}/lock`) after the target has been deleted.\n\n**Note**: This is a server-side deep copy via ETP - no object or array data is transferred through the REST layer (re-identification streams array bytes through the gateway).",
         "operationId": "DataspaceMutationsAPI_CloneDataspace",
         "parameters": [
           {
@@ -3679,7 +3679,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}": {
+    "/dataspaces/{dataspaceId}": {
       "delete": {
         "description": "Delete a dataspace and all its contents. Returns 403 if the dataspace is locked - unlock it first.",
         "operationId": "DataspaceMutationsAPI_DeleteDataspace",
@@ -3951,7 +3951,7 @@
         ]
       }
     },
-    "/Reservoir/v2/manifests/build": {
+    "/manifests/build": {
       "post": {
         "description": "Generate an OSDU-compatible manifest from ETP dataspace resources. Converts RESQML, WITSML, PRODML, and EML objects to OSDU record format.\n\n**Supported source domains**: RESQML 2.0.1 & 2.2, PRODML 2.3, WITSML 2.1, EML 2.3. Use `GET /health/converters` to list all registered mappings.\n\n**Type filtering**: By DEFAULT a curated discovery set is emitted (M26 behaviour): top-level types (features, interpretations, representations, stratigraphic columns, collections, WITSML 2.1) with only canonical (standard-named) properties and CRS always included. Two independent controls override this:\n- `typePatterns`: restrict/expand NON-property types. Pass `[\"*\"]` to include EVERY type.\n- `propertyFilter`: `canonical` (default, only standard-named properties like PORO/PERMX/SW) | `none` (exclude properties) | `all` (every property).\n- `excludePatterns`: hard type exclusions. When omitted the default is property-aware - whenever `propertyFilter` is not `all` (e.g. the `canonical` default) `*Activity`/`*ActivityTemplate`/`*PropertySet`/`*WellboreFrameRepresentation`/`witsml21.Log` are excluded by default. Activity records reference every property they consumed (dangling once any property is dropped); well frames/logs convert to OSDU WellLog work-products, but wells are authoritative in the Wellbore DDMS and their curves stay searchable here in RDDMS, so a redundant OSDU copy is skipped (its orphaned curve properties are auto-suppressed to avoid dangling references). With `propertyFilter:\"all\"` nothing is dropped and Activities/wells are kept. Pass `[]` to opt out.\n\nTo reproduce the M27 \"everything\" build, pass `typePatterns: [\"*\"]` and `propertyFilter: \"all\"` (this also retains Activities and wells). CRS objects are always included regardless of the filter.\n\n**Key behaviors**:\n- Best-effort mode - partial results returned on converter errors (check `errors[]` in response)\n- Auto-generates deterministic collaboration UUID (v5 from dataspace name)\n- Uses `OSDU_MILESTONE` env var (default M27) for OSDU schema versions\n- GridConnectionSet records report `HasTransmissibilityMultipliers` when attached transmissibility properties are found\n- WellLog records populate TopMeasuredDepth/BottomMeasuredDepth from frame index arrays\n- GenericProperty records populate `RealizationIndices` from the RESQML realisation-index join key: the scalar `RealizationIndex` (2.0.1 / 2.2) unioned with any inline `RealizationIndices` integer array (constant / range / lattice, resqml20 or eml23). HDF5-backed or multi-dimensional index arrays are left unresolved (and logged) rather than emitted as malformed values\n\n**createMissingReferences**: When true, creates placeholder records for unresolved data object references (DORs). When false, missing references appear in the error list.",
         "operationId": "ObjectsManifestAPI_GetManifest",
@@ -4270,7 +4270,7 @@
         ]
       }
     },
-    "/Reservoir/v2/manifests/jobs/{jobId}": {
+    "/manifests/jobs/{jobId}": {
       "get": {
         "description": "Returns the current state of an async manifest build started via `POST /manifests/build` with `async: true`.\n\n- `status: \"running\"` - build in progress; poll again.\n- `status: \"completed\"` - includes `manifest` and `diagnostics`.\n- `status: \"failed\"` - includes `error`.\n\nBuild diagnostics are also echoed in the `X-Manifest-Build-Diagnostics` response header when available.",
         "operationId": "ObjectsManifestAPI_GetManifestJob",
@@ -4578,7 +4578,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/resources/all": {
+    "/dataspaces/{dataspaceId}/resources/all": {
       "get": {
         "description": "List all resources (data objects) in a dataspace as a **flat list** of nodes (URI, name, type, timestamps).\n\n**List vs graph**: By default this returns only the resource nodes. Set `edges=true` to additionally return the relationship **edges** between them (the relationship graph) - this makes the endpoint equivalent to the deprecated `GET /dataspaces/{id}/graph/all`.\n\n**Linked data**: Send `Accept: text/turtle` or `Accept: application/ld+json` to receive the relationship graph as RDF (edges are always included). ETP resource URIs are used verbatim as RDF subjects.\n\n**Filtering**: Use `dataObjectTypes` to restrict by type (e.g., `resqml20.obj_IjkGridRepresentation`), `storeLastWriteFilter` for incremental sync, and `$filter` for XPath content queries.\n\n**Graph traversal**: Set `depth` > 1 to recursively discover related resources. Combined with `dataObjectTypes`, this enables server-side deep search without N+1 client calls.\n\n**Pagination**: `$skip` and `$top` are applied client-side after fetching all results from ETP.",
         "operationId": "ResourcesReadAPI_ListResources",
@@ -5593,7 +5593,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/resources": {
+    "/dataspaces/{dataspaceId}/resources": {
       "put": {
         "description": "Create new objects or replace existing ones by providing their content as a JSON array.\n\nEach object must conform to the Energistics JSON schema for its type and include:\n- `$type` - Energistics qualified type (e.g., `resqml20.obj_IjkGridRepresentation`)\n- `Uuid` - unique identifier\n- `Citation` - with at least `Title`, `Originator`, and `Creation`\n\n**Transaction**: Pass `transactionId` to write within a transaction (recommended). Without it, operates in auto-commit mode.\n\n**Custom metadata**: Include a `_ResourceCustomData` field (JSON key-value object) to attach extra metadata to the ETP resource.\n\n**Batch size**: Objects are sent to the ETP server in batches. For very large payloads (>100 objects), consider splitting across multiple calls within the same transaction.",
         "operationId": "MutationsAPI_PutDataObject",
@@ -6500,7 +6500,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}": {
+    "/dataspaces/{dataspaceId}/resources/{dataObjectType}": {
       "get": {
         "description": "List all resources of a given type inside a dataspace.\n    Output can be paginated and filtered by content, last update time.",
         "operationId": "ResourcesReadAPI_ListResourcesByTypes",
@@ -6983,7 +6983,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}": {
+    "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}": {
       "delete": {
         "description": "Delete a data object by type and UUID. Requires an active transaction (pass `transactionId`) or operates in auto-commit mode.\n\n**Note**: Deleting an object does not cascade-delete its arrays or referenced objects. Clean up related resources explicitly if needed.",
         "operationId": "MutationsAPI_DeleteDataObject",
@@ -7773,7 +7773,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/targets": {
+    "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/targets": {
       "get": {
         "description": "Flat list of resources that this object references (e.g., a Property's supporting Representation, or a Representation's CRS). Follows relationships forward (parent → child).\n\n**depth**: 1 = immediate targets only, N = recursive (e.g., depth=2 gets targets of targets).\n\n**List vs graph**: Set `edges=true` to also return the relationship edges (equivalent to the deprecated `GET /graph/{type}/{guid}/targets`).",
         "operationId": "ResourcesReadAPI_ListTargets",
@@ -8322,7 +8322,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/sources": {
+    "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/sources": {
       "get": {
         "description": "Flat list of resources that reference this object (e.g., Properties attached to a Representation). Follows relationships backward (child → parent).\n\n**depth**: 1 = immediate sources only, N = recursive.\n\n**List vs graph**: Set `edges=true` to also return the relationship edges (equivalent to the deprecated `GET /graph/{type}/{guid}/sources`).",
         "operationId": "ResourcesReadAPI_ListSources",
@@ -8871,7 +8871,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays": {
+    "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays": {
       "get": {
         "description": "List all data arrays (type, dimensions, path) referenced by a data object. Use this to discover what numeric data is attached before fetching content.\n\n**Common array types**: Well log curves, grid cell properties (porosity, permeability), seismic traces, point coordinates.",
         "operationId": "DataArrayReadAPI_GetObjectArrays",
@@ -9309,7 +9309,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/metadata": {
+    "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/metadata": {
       "get": {
         "description": "Returns data type (Float64Array, Int32Array, etc.) and dimensions for a specific array. Use to check size before fetching content.",
         "operationId": "DataArrayReadAPI_GetArrayMetaData",
@@ -9766,7 +9766,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}": {
+    "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}": {
       "put": {
         "description": "Binary counterpart to `PUT /resources/arrays` for a **single** array. The request body is the raw little-endian bytes of the array (no JSON envelope, no base64), and the array identity/shape are passed as path and query parameters. This avoids base64's ~33% size inflation and JSON parsing for large numeric arrays.\n\n**arrayType**: element type of the bytes (e.g. `Float64Array`).\n**dimensions**: repeat per dimension, e.g. `dimensions=100&dimensions=3`.\n**starts/counts**: optional, to write a subarray slice (both required together, matching `dimensions` length).\n**Empty body**: creates an empty array of the given dimensions and type.\n**Transaction**: should be done within a transaction — pass `transactionId` from `POST /dataspaces/{ds}/transactions`.",
         "operationId": "MutationsAPI_PutDataArrayBinary",
@@ -10770,7 +10770,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/compute": {
+    "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/compute": {
       "get": {
         "description": "GET shortcut for the two most common server-side array computations; the full envelope (`reduce`, `where-multi`, `arith`, async jobs) is `POST /dataspaces/{dataspaceId}/arrays/compute` under Query.\n\n**op=stats** folds the array into a fixed-size summary (count, null-count, min/max/mean/stddev/sum) **inside the store**, without transferring the array bytes. Optionally pass `rangeLo`&`rangeHi` to also get `inRangeCount` (values within the inclusive window) in the same pass; add `bins` (with a range) to also fold a histogram over `[rangeLo, rangeHi]` and derive `p10`/`p50`/`p90` (net-pay / saturation distributions without downloading the array).\n\n**op=where** evaluates the `[rangeLo, rangeHi]` predicate (both required) over the array **inside the store** and returns the count of matching cells, their inclusive ijk bounding box and their ijk centroid (aim point), the primitive behind targeting queries.\n\nReturns 501 when the connected store does not support the compute extensions.",
         "operationId": "DataArrayReadAPI_GetArrayCompute",
@@ -11359,7 +11359,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/epc": {
+    "/dataspaces/{dataspaceId}/epc": {
       "get": {
         "description": "Gather the requested objects (whole dataspace, or the `uuids` subset) plus every DOR-referenced child (CRS, HDF proxy, interpretations, …), pull their HDF5 arrays and return a self-contained `.epc` (OPC zip with an embedded HDF5 file) — the inverse of the EPC uploader.",
         "operationId": "EpcDownloadController_downloadEpc",
@@ -11415,7 +11415,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/rdf": {
+    "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/rdf": {
       "get": {
         "description": "Returns the data object and its immediate relationships as linked data. Content-negotiated via the `Accept` header or the `format` query parameter (`turtle`, `jsonld`, `ntriples`, `csv`, `graphml`); defaults to Turtle.\n\n**depth**: 1 = the object and its direct neighbours (default), N = recursive traversal.",
         "operationId": "ResourcesReadAPI_ObjectRdf",
@@ -11791,7 +11791,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/multi-resources/get-content": {
+    "/dataspaces/multi-resources/get-content": {
       "post": {
         "description": "Retrieve the full content of multiple data objects by URI in a single call. More efficient than individual GET requests when fetching several objects.\n\nReturns results in the same format as single-object GET (`$format=json` or `$format=xml`). Pass an array of ETP URIs in the request body.",
         "operationId": "MultiObjectsReadAPI_GetDataObjects",
@@ -12225,7 +12225,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/deleted": {
+    "/dataspaces/{dataspaceId}/deleted": {
       "get": {
         "description": "Returns resources that have been deleted from a dataspace with deletion timestamps. Useful for cache invalidation and synchronization with external systems (e.g., OSDU catalog).\n\n**Note**: Deleted resource tracking depends on the ETP server version - not all servers track deletions.",
         "operationId": "ResourcesReadAPI_ListDeletedResources",
@@ -12583,7 +12583,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/graph/all": {
+    "/dataspaces/{dataspaceId}/graph/all": {
       "get": {
         "deprecated": true,
         "description": "**Deprecated** - use `GET /dataspaces/{id}/resources/all?edges=true` instead, which returns the same nodes-and-edges graph. This route remains for M26 backward compatibility.\n\nBuild a complete relationship graph for all resources in a dataspace. Returns nodes and edges (relationships between objects).\n\n**Linked data**: Send `Accept: text/turtle` or `Accept: application/ld+json` to receive the graph as RDF.\n\n**depth**: 1 = direct relationships only, N = recursive traversal. Higher values may be slow for large dataspaces.",
@@ -13589,7 +13589,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets": {
+    "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets": {
       "get": {
         "deprecated": true,
         "description": "**Deprecated** - use `GET /dataspaces/{id}/resources/{type}/{guid}/targets?edges=true` instead, which returns the same nodes-and-edges graph. This route remains for M26 backward compatibility.\n\nGraph of resources referenced by this object, including the relationship edges between them. Same traversal as List Targets but returns edge information.",
@@ -14129,7 +14129,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources": {
+    "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources": {
       "get": {
         "deprecated": true,
         "description": "**Deprecated** - use `GET /dataspaces/{id}/resources/{type}/{guid}/sources?edges=true` instead, which returns the same nodes-and-edges graph. This route remains for M26 backward compatibility.\n\nGraph of resources that reference this object, including the relationship edges. Same traversal as List Sources but returns edge information.",
@@ -14669,7 +14669,7 @@
         ]
       }
     },
-    "/Reservoir/v2/query/resources/find": {
+    "/query/resources/find": {
       "post": {
         "description": "Search for resources below one or more URIs and return their metadata (URI, name, timestamps, relationship counts). Two switches extend the answer without a second round trip:\n\n- **includeContent**: also fetch every matched object's body (`data` + `format`), i.e. Discovery + GetDataObjects. Use for bulk export or OSDU Storage ingestion; prefer metadata only for large result sets.\n- **includeEdges**: also return the relationship `links` between the matched resources (a merged, deduplicated subgraph across all given `uri`s, traversed in both edge directions). Use for GraphQL-style deep search; split batches above ~100 URIs.\n\n**uri**: `eml:///dataspace('path/to/ds')` for a dataspace root, or object URI(s) to search below specific objects. A list of URIs is processed sequentially in a single ETP session; a URI that fails to traverse is skipped (best effort).\n\n**scope**: traversal direction - `targets` follows relationships forward (parent to child), `sources` backwards. **depth**: 1 = direct children, 2+ = recursive, 0 = unlimited (caution).\n\n**modifiedSince**: ISO timestamp; only resources written after this time (incremental sync).\n\n**Server support**: uses ETP DiscoveryQuery (Protocol 13) when the store negotiates it and falls back to Discovery (Protocol 3) otherwise, so it works against every store.",
         "operationId": "QueryController_findResources",
@@ -15014,7 +15014,7 @@
         ]
       }
     },
-    "/Reservoir/v2/query/growing": {
+    "/query/growing": {
       "post": {
         "description": "One call for growing objects (WellLog, MudLog, Trajectory, WellboreGeology):\n\n- **no range**: returns the parts metadata (available index ranges, part UIDs) so you can discover which depth/time intervals exist.\n- **startIndex + endIndex**: returns the parts inside that window (`uid` + decoded body). Depth indexes are meters, time indexes microseconds since epoch; the unit of measure is currently fixed to `m`. `includeOverlapping` also returns parts that straddle the boundaries.\n- **includeChannels**: adds the channel (curve/mnemonic) metadata: names, UOM, data kind, indexes, status (ChannelSubscribe, Protocol 21).\n\n**Typical workflow**: find the object URI via `/query/resources/find`, call this route without a range to see the intervals, then call it again with a range.\n\n**Server support**: requires a store that negotiates ETP Protocol 6 (and 21 for `includeChannels`), e.g. open-etp-server; otherwise the gateway answers 501 Not Implemented.",
         "operationId": "QueryController_growing",
@@ -15351,7 +15351,7 @@
         ]
       }
     },
-    "/Reservoir/v2/graphql": {
+    "/graphql": {
       "post": {
         "tags": [
           "Query"
@@ -15436,7 +15436,7 @@
         }
       }
     },
-    "/Reservoir/v2/cypher": {
+    "/cypher": {
       "post": {
         "description": "Evaluate graph-pattern queries against the RESQML/ETP property graph. This is the relationship-centric companion to the field-selection `/graphql` endpoint: use **Cypher** for connectivity, lineage, provenance and topology (\"what is connected to what?\"), and **GraphQL** for record/field retrieval.\n\n**Data model**\n- **Nodes** = RESQML resources (Features, Interpretations, Representations, Grids, Properties, Wellbores…).\n- **Relationships** = DataObjectReferences (DORs). The semantic role is inferred from the RESQML tier chain (`InterpretedFeature`, `RepresentedInterpretation`, `SupportingRepresentation`).\n- **Labels** match the data-object type by substring, so `(:Grid)`, `(:Interpretation)`, `(:Wellbore)` and the fully-qualified `(:resqml20.obj_IjkGridRepresentation)` all work.\n- **Relationship types** map onto inferred roles via synonyms (e.g. `INTERPRETED_BY` ⇄ `RepresentedInterpretation`); unknown roles match leniently.\n\n**Supported grammar (bounded, Neptune/Spanner-style strict subset)**\n```\nMATCH <pattern> [WHERE <expr>] RETURN <items> [ORDER BY …(ignored)] [SKIP n] [LIMIT n]\n```\n- Node: `(var:Label {prop: value})` — property keys: `uri`, `id`/`uuid`, `name`, `type`.\n- Relationship: `-[:TYPE|OTHER *min..max]->`, `<-[...]-`, or undirected `-[...]-`.\n- Variable-length `*1..10` paths (capped at 10 hops).\n- WHERE: `=, <>, <, <=, >, >=, =~, CONTAINS, STARTS WITH, ENDS WITH, IS NULL`, combined with `AND`/`OR`/`NOT`.\n- RETURN: node variables, `var.prop`, path variables, `AS` aliases, `DISTINCT`.\n\n**Not supported** (rejected with HTTP 400): writes (`CREATE/MERGE/SET/DELETE`), `WITH`, `UNWIND`, `CALL`, `OPTIONAL MATCH`, aggregations. Array-cell predicates (e.g. porosity > 0.3) are not expressible in a pattern — use the GraphQL `stats`/`reduce`/`where` fields for those.\n\n**Examples**\n```cypher\n// Everything within 5 hops of a grid\nMATCH p = (g:IjkGridRepresentation {id: $gridId})-[*1..5]-(x)\nRETURN p\n\n// Lineage: objects feeding an interpretation chain\nMATCH (f:Feature)<-[:InterpretedFeature]-(i:Interpretation)<-[:RepresentedInterpretation]-(r)\nRETURN f, i, r\n\n// Properties supported by a grid\nMATCH (g:Grid)-[:SupportingRepresentation]-(p:Property)\nRETURN g.name, p.name AS property\n```",
         "operationId": "CypherController_runCypher",
@@ -15789,7 +15789,7 @@
         ]
       }
     },
-    "/Reservoir/v2/sparql": {
+    "/sparql": {
       "post": {
         "description": "Query the RESQML/ETP graph as **RDF**. This is the semantic-web companion to the `/cypher` (property-graph traversal) and `/graphql` (typed record retrieval) endpoints, and the **query** counterpart to the `/rdf/*` endpoints that *emit* the same triples. Use **SPARQL** when you want standards-based RDF queries, `CONSTRUCT` graph reshaping, or interop with existing semantic-web tooling.\n\n**Data model (identical to the `/rdf` serializations)**\n- Every resource is a subject IRI (its ETP URI) typed `rddmst:<family><ver>.<Type>` (e.g. `rddmst:resqml20.IjkGridRepresentation`).\n- `rdfs:label` = object name; `rddms:uuid`, `rddms:dataspace`, `rddms:activeStatus`, `rddms:sourceCount`, `rddms:targetCount`, `dcterms:created`/`modified`.\n- `rddms:references` is the generic DataObjectReference edge; role-specific predicates (e.g. `rddms:representedInterpretation`) are added when the DOR path is known.\n\n**Pre-declared prefixes** (no PREFIX header needed): `rdf:`, `rdfs:`, `xsd:`, `dcterms:`, `rddms:` (`https://rddms.opengroup.org/ontology#`), `rddmst:` (`https://rddms.opengroup.org/type#`).\n\n**Supported subset** (bounded, read-only)\n```\nSELECT [DISTINCT] (?v … | *) WHERE { BGP [FILTER …] } [ORDER BY …(ignored)] [LIMIT n] [OFFSET n]\nASK       WHERE { BGP [FILTER …] }\nCONSTRUCT { template } WHERE { BGP [FILTER …] } [LIMIT n] [OFFSET n]\nDESCRIBE  (?v | <iri>) … [WHERE { BGP }]\n```\n- Basic Graph Patterns with `;`/`,` lists and `a` for `rdf:type`.\n- Fixed-predicate property paths `rddms:references*` / `+` for variable-length reachability (capped at 10 hops) — the SPARQL equivalent of Cypher `*1..n`.\n- `FILTER` with `=, !=, <, <=, >, >=, &&, ||, !` and `regex(), CONTAINS(), STRSTARTS(), STRENDS(), BOUND(), isIRI(), isLiteral()`.\n\n**Not supported** (rejected with HTTP 400): updates (`INSERT/DELETE/LOAD/…`), federation (`SERVICE`), `OPTIONAL`, `UNION`, `MINUS`, `BIND`, `VALUES`, named graphs (`GRAPH`), aggregation/`GROUP BY`, and subqueries.\n\n**Examples**\n```sparql\n# All grids and their names\nSELECT ?grid ?name WHERE {\n  ?grid a rddmst:resqml20.IjkGridRepresentation ; rdfs:label ?name\n} ORDER BY ?name LIMIT 50\n\n# Does any property reference this grid? (ASK)\nASK { ?p rddms:references <eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(0c8a1e2f-…)> }\n\n# Everything reachable from a grid (variable-length path → a reshaped graph)\nCONSTRUCT { ?g rddms:references ?x }\nWHERE { ?g a rddmst:resqml20.IjkGridRepresentation ; rddms:references+ ?x }\n\n# Full RDF description of one object\nDESCRIBE <eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(0c8a1e2f-…)>\n```",
         "operationId": "SparqlController_runSparql",
@@ -16186,7 +16186,7 @@
         ]
       }
     },
-    "/Reservoir/v2/rdf/{artifact}": {
+    "/rdf/{artifact}": {
       "get": {
         "description": "Returns the static vocabulary that describes the RDF emitted by the resource graph endpoints. `ontology` and `alignment` are content-negotiated via the Accept header or the `format` query parameter; `context` is always JSON-LD.",
         "operationId": "LinkedDataController_artifact",
@@ -16235,7 +16235,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/arrays/compute": {
+    "/dataspaces/{dataspaceId}/arrays/compute": {
       "post": {
         "description": "Evaluates one computation **inside the store** without transferring array bytes. Pick the operation with `op`:\n\n- `stats`: fixed-size summary (count, nulls, min/max/mean/stddev/sum) of `target`; add `rangeLo`/`rangeHi` for `inRangeCount` and `bins` for a histogram with p10/p50/p90.\n- `reduce`: collapse a 3-D property `[Nk, Nj, Ni]` over K into a 2-D column map with `reducer` (`sum`, `mean`, `min`, `max`, `count`, `net`), optionally inside a `[k0, k1)` K-zone. `count`/`net` need a value range; `net` multiplies by `cellDz`.\n- `where`: cells of `target` inside `[rangeLo, rangeHi]`: count, inclusive ijk bbox and ijk centroid.\n- `where-multi`: AND one predicate per property (`predicates`), or many predicate sets (`batches`, one result each); all arrays must share the grid shape.\n- `arith`: `C = op(A[, B | scalar])` written into the pre-declared writable array `arith.result` (see the `arith` schema for binary/scalar/unary forms).\n\n**async**: with `async: true` the request is queued and answered with 202 and a job view; poll `GET /compute/jobs/{id}`, cancel with `DELETE`. Synchronous calls answer the result of the op directly (an array of results for `batches`).\n\nReturns 501 when the connected store does not implement the requested extension. The curl-friendly `GET .../resources/{type}/{guid}/arrays/{path}/compute?op=stats|where` route (under Resources) is a shortcut for the `stats`/`where` ops.",
         "operationId": "ArrayComputeAPI_compute",
@@ -16587,7 +16587,7 @@
         ]
       }
     },
-    "/Reservoir/v2/compute/jobs": {
+    "/compute/jobs": {
       "get": {
         "description": "Jobs are submitted with `POST /dataspaces/{dataspaceId}/arrays/compute` and `async: true`.",
         "operationId": "ComputeJobsController_listJobs",
@@ -16603,7 +16603,7 @@
         ]
       }
     },
-    "/Reservoir/v2/compute/jobs/{id}": {
+    "/compute/jobs/{id}": {
       "get": {
         "operationId": "ComputeJobsController_getJob",
         "parameters": [
@@ -16649,7 +16649,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/transactions": {
+    "/dataspaces/{dataspaceId}/transactions": {
       "post": {
         "description": "Start a new transaction for atomic write operations in this dataspace.\n\nReturns a `transactionId` UUID. Pass it to write/array endpoints as a query parameter.\n\n**Lifecycle**: commit with `PUT …/transactions/{txId}`, rollback with `DELETE …/transactions/{txId}`.\n\n**Timeout**: Auto-rollback after `TimeoutPeriod` seconds (default 300) if no new transaction messages occur.\n\n**Constraint**: Only one transaction can be active per dataspace at a time.\n\n**Typical write workflow**:\n```\nPOST  /dataspaces/{ds}/transactions              → transactionId\nPUT   /dataspaces/{ds}/resources?transactionId=…  → put objects (JSON array)\nPUT   /dataspaces/{ds}/resources/arrays?transactionId=… → put arrays (one per channel)\nPUT   /dataspaces/{ds}/transactions/{txId}        → commit\n```",
         "operationId": "TransactionsAPI_PostTransaction",
@@ -16984,7 +16984,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/transactions/{transactionId}": {
+    "/dataspaces/{dataspaceId}/transactions/{transactionId}": {
       "put": {
         "description": "Commit a transaction, making all writes within it permanent. Returns `true` on success. The `transactionId` is no longer valid after commit.",
         "operationId": "TransactionsAPI_CommitTransaction",
@@ -17594,7 +17594,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/resources/arrays": {
+    "/dataspaces/{dataspaceId}/resources/arrays": {
       "put": {
         "description": "Create or update a data array attached to an existing object (well log curves, grid properties, seismic traces, etc.).\n\n**Data formats**: Provide `Data` as a JSON number array or a base64-encoded string. For float arrays, JSON `null` values are converted to IEEE 754 NaN (standard missing-value representation).\n\n**Subarrays**: Include `Starts` and `Counts` to write a slice of an existing array. Both must be present together and match the `Dimensions` length.\n\n**Empty arrays**: Omit `Data` to create an empty array with the specified dimensions and type.\n\n**Chunking**: Large arrays (> ~10 MB) are automatically chunked by the ETP layer into multiple WebSocket messages.\n\n**Transaction**: Should be done within a transaction - pass `transactionId` from `POST /dataspaces/{ds}/transactions`.",
         "operationId": "MutationsAPI_PutDataArray",
@@ -18073,7 +18073,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/resources/tables/column-based": {
+    "/dataspaces/{dataspaceId}/resources/tables/column-based": {
       "put": {
         "description": "Build and write an EML 2.3 ColumnBasedTable (relative-permeability / capillary-pressure, PVT, facies). Each column binds a PropertyKind to an external value array. Returns the table UUID and the write summary.",
         "operationId": "TableWriteAPI_putColumnBasedTable",
@@ -18405,7 +18405,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/epc/upload": {
+    "/dataspaces/{dataspaceId}/epc/upload": {
       "post": {
         "description": "Upload a RESQML EPC file (ZIP with XML objects) and an optional HDF5 companion file.\n\n**Processing flow**:\n1. Validate file sizes against configured limits\n2. Unzip EPC → parse `[Content_Types].xml` manifest\n3. Extract XML objects, identify `EpcExternalPartReference` entries\n4. Scan XML for `<Hdf5Dataset>` blocks → collect H5 dataset paths\n5. Open H5 file, pre-scan dataset metadata\n6. Ensure dataspace exists (auto-create if needed)\n7. Start transaction (or reuse caller's)\n8. PUT objects in batches of 100 (avoids ETP message size limits)\n9. PUT arrays one-by-one from H5 file (bounded memory)\n10. Commit transaction\n11. Auto-ingest to OSDU catalog (if `autoIngest` is set)\n\n**Dataspace resolution**:\n- Use `/dataspaces/auto/epc/upload` to auto-generate the dataspace as `{username}/{epc_name}`\n- Override with `?dataspace=my/space` to use a specific name\n- The dataspace is auto-created if it doesn't exist\n\n**Auto-ingest modes**:\n- `false` (default) - no catalog registration\n- `true` / `records` - builds manifest → pushes records via Storage Service (data immediately searchable)\n- `workflow` - builds manifest → submits to OSDU ingestion workflow DAG\n\n**Note**: `autoIngest` requires an internal transaction (omit `transactionId`). When using an external transaction, auto-ingest is skipped because the data may not be committed yet.\n\n**Performance**: H5 file is written to disk (not buffered in memory). Arrays are read and sent one at a time. Duplicate H5 dataset references are deduplicated.",
         "operationId": "EpcUploadAPI_uploadEpc",
@@ -19068,7 +19068,7 @@
         ]
       }
     },
-    "/Reservoir/v2/wells": {
+    "/wells": {
       "get": {
         "description": "Searches for wells (WITSML 2.1 Well or RESQML WellboreFeature) matching a name pattern across all accessible dataspaces (or a single specified dataspace). For each matching well, resolves child objects (wellbores, logs, trajectories, channelSets) via ETP relationship graph traversal.\n\n**Name pattern**: Use `*` as wildcard (e.g., `DROGON*` matches all wells starting with DROGON). Pattern matching is case-insensitive.\n\n**Performance note**: Searching all dataspaces iterates each one sequentially. Specify `dataspace` when you know where the wells reside.",
         "operationId": "WellsController_findWells",
@@ -19275,7 +19275,7 @@
         ]
       }
     },
-    "/Reservoir/v2/witsml/store": {
+    "/witsml/store": {
       "put": {
         "description": "Store WITSML 2.1 (or 1.4.1 container) objects as ETP data objects. Provide the payload as `xml` or as a `json` array of Energistics objects (each with `$type` and `Uuid`). If no transactionId is provided, automatically wraps the write in a transaction (start → put → commit).\n\n**Key features**:\n- **XML or JSON input**: Send raw WITSML/EnergyML XML in `xml`, or an array of parsed objects in `json` (converted to XML server-side)\n- **WITSML 1.4.1 support**: Detects plural container wrappers (`<wells>`, `<logs>`, etc.) and splits into individual WITSML 2.1 objects with deterministic UUID v5 from uid\n- **Channel data extraction**: Automatically extracts `<logData><data>` rows (1.4.1) or ChannelSet data (2.1) as separate ETP data arrays\n- **Trajectory support**: Extracts MD/Inclination/Azimuth from `<trajectoryStation>` elements as arrays\n- **Auto-transaction**: If no `transactionId` is provided, the write is wrapped in an internal transaction. If provided, the caller manages commit/rollback.",
         "operationId": "WitsmlController_putWitsmlObjects",
@@ -19594,7 +19594,7 @@
         ]
       }
     },
-    "/Reservoir/v2/witsml/query": {
+    "/witsml/query": {
       "post": {
         "description": "Retrieves WITSML 2.1 / EnergyML objects from a dataspace, returning the full content of each.\n\n**Format**: Set `format` to `xml` (raw Energistics XML, default) or `json` (parsed object).\n\n**Filters** (all optional, combinable):\n- `objectType` / `objectTypes` - restrict to one or several type names (Well, Wellbore, WellLog, ...)\n- `titleContains` - case-insensitive substring match on the title/name\n- `uuids` - return only a specific set of objects\n- `modifiedSince` - ISO timestamp for incremental sync\n- `relatedTo` + `scope` - traverse relationships from a given object (e.g. all Wellbores/Logs under a Well) using a bare UUID or full ETP URI\n- `skip` / `top` - pagination\n\nThe response includes `total` (matches before pagination) and `count` (returned in this page).\n\n**Note**: For metadata-only listing, use the generic `GET /dataspaces/{dataspaceId}/resources/all` endpoint instead.",
         "operationId": "WitsmlController_queryWitsmlObjects",
@@ -19938,7 +19938,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/wells/logs/import": {
+    "/dataspaces/{dataspaceId}/wells/logs/import": {
       "post": {
         "description": "Copy one OSDU Wellbore DDMS WellLog (record + bulk) into the dataspace as a WITSML 2.1 ChannelSet with channel arrays. The ChannelSet carries the WellLog id as an osdu alias and source provenance (id, version, legal tags, ACL) as ExtraMetadata; Wellbore/Well anchors carry the master-data ids as osdu aliases, so the catalog identity stays the master-data record.",
         "operationId": "WellLogImportAPI_importWellLog",
@@ -20123,7 +20123,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/wells/markers": {
+    "/dataspaces/{dataspaceId}/wells/markers": {
       "put": {
         "description": "Build and write a WellboreMarkerFrameRepresentation with per-marker stratigraphy/FIRP linkage (reuse / OSDU-SRN masterdata / auto-create). Returns the representation UUID and the referenced interpretation UUIDs.",
         "operationId": "WellWriteAPI_putMarkers",
@@ -20444,7 +20444,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/log-structure/align": {
+    "/dataspaces/{dataspaceId}/log-structure/align": {
       "post": {
         "description": "Reads the shared index array (typically a WellboreFrame `NodeMd`) and each curve, then joins them into one sample matrix. Curves on the same frame are aligned without resampling (node-for-node column-bind); curves on a different frame are linearly interpolated onto the shared index and marked `resampled`. The `:dataspaceId` is the only route anchor; all object references live in the body.",
         "operationId": "LogStructureAPI_Align",
@@ -20541,7 +20541,7 @@
         ]
       }
     },
-    "/Reservoir/v2/pwls/resolve": {
+    "/pwls/resolve": {
       "get": {
         "description": "Resolves a vendor curve mnemonic (or a PWLS property name) to its PWLS standard property, QuantityClass and OSDU PropertyType UUID. Provide either 'mnemonic' or 'property'. With `include=hierarchy` the response also carries the vendor-neutral ancestry chain; its depth is variable because PWLS v4 is a recursive tree, not a fixed 3-tier taxonomy.",
         "operationId": "PwlsController_resolve",
@@ -20716,7 +20716,7 @@
         ]
       }
     },
-    "/Reservoir/v2/pwls/validate": {
+    "/pwls/validate": {
       "post": {
         "description": "Checks each curve mnemonic against the PWLS catalog. Returns whether each mnemonic is recognized, its standard property, QuantityClass, and any UOM warnings.",
         "operationId": "PwlsController_validate",
@@ -20870,7 +20870,7 @@
         ]
       }
     },
-    "/Reservoir/v2/pwls/catalog": {
+    "/pwls/catalog": {
       "get": {
         "description": "Returns the PWLS v4 catalogue. Default JSON lists the standard properties and their QuantityClass. Content-negotiate (Accept or `format`) to receive a SKOS concept scheme in Turtle, JSON-LD or N-Triples.",
         "operationId": "PwlsController_getCatalog",
@@ -21203,7 +21203,7 @@
         ]
       }
     },
-    "/Reservoir/v2/pwls/status": {
+    "/pwls/status": {
       "get": {
         "description": "Returns the number of loaded PWLS properties, vendor mnemonics, and vendor names.",
         "operationId": "PwlsController_getStatus",
@@ -21347,7 +21347,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/seismic/{kind}": {
+    "/dataspaces/{dataspaceId}/seismic/{kind}": {
       "put": {
         "description": "Build and write one seismic-domain RESQML object graph with the same builders the SDK uses, through the ETP write path (auto-opens a transaction unless `transactionId` is supplied). Returns the written UUIDs per kind: `bingrid` -> binGridUuid, interpretationUuid, featureUuid; `horizons` -> gridUuid or pointSetUuid, interpretationUuid, featureUuid (when created); `faults` -> representationUuid, interpretationUuid, featureUuid (when created); `velocity` -> uuid + kindResolution; `checkshots` -> uuids. Every response also carries the object/array counts committed.",
         "operationId": "SeismicAPI_put",
@@ -22434,7 +22434,7 @@
         ]
       }
     },
-    "/Reservoir/v2/seismic/validate": {
+    "/seismic/validate": {
       "post": {
         "description": "Canonicalises each seismic property kind against the vocabulary (resolving common aliases such as 'AI', 'RMS', 'TWT') and checks any supplied UOM. Use as an ingest-time choke-point before seismic properties land as RESQML objects.",
         "operationId": "SeismicValidateController_validate",
@@ -22538,7 +22538,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/grids": {
+    "/dataspaces/{dataspaceId}/grids": {
       "put": {
         "description": "Parse an ASCII corner-point deck (COORD/ZCORN/ACTNUM), synthesise split coordinate lines for faults (full split-fault pillar-grid fidelity), create a fresh HDF proxy and write the IjkGridRepresentation + geometry arrays.",
         "operationId": "GridAPI_importGrdecl",
@@ -22699,7 +22699,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/grids/{uuid}/export": {
+    "/dataspaces/{dataspaceId}/grids/{uuid}/export": {
       "get": {
         "description": "Read the coordinate-line node array (+ split-line indexing when faulted), decode to a neutral corner-point grid and serialise it in the requested `format`:\n• **grdecl** — ASCII SPECGRID/COORD/ZCORN/ACTNUM deck (`text/plain`); ACTNUM and cell properties on demand via the flags. Consumed by OPM / `xtgeo.grid_from_file`.\n• **egrid** — binary EGRID geometry + ACTNUM (big-endian, Fortran-unformatted); ~3–4× smaller than grdecl with no text parse. Read by resdata, OPM, `xtgeo.grid_from_file(fileformat='egrid')`.\n• **init** — binary INIT static properties (companion to egrid); each ContinuousProperty becomes an active-cell keyword (`PORV` global). Read by resdata (`EclInitFile`) / `xtgeo.gridproperty_from_file(fileformat='init')`.",
         "operationId": "GridAPI_exportGrid",
@@ -22841,7 +22841,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/{dataspaceId}/reservoir/{kind}": {
+    "/dataspaces/{dataspaceId}/reservoir/{kind}": {
       "put": {
         "description": "Dataspace-level organisation interpretations that are tedious to assemble by hand (a feature + one interpretation per unit/boundary + the organisation that lists them). Written through the ETP write path; auto-opens a transaction unless `transactionId` is supplied. Representations that reference grids (GridConnectionSet, BlockedWellbore, IntervalStratigraphicUnits, CellFluidPhaseUnits, region properties) are written with the generic `PUT /resources` + `PUT /resources/arrays` routes or the SDK builders.\n\n**zones**: Create a stratigraphic zonation (zones). Writes a StratigraphicColumnRankInterpretation ordering N stratigraphic units (zones), each with its own StratigraphicUnitFeature + StratigraphicUnitInterpretation, plus an OrganizationFeature and (optionally) a top-level StratigraphicColumn. Fully RESQML 2.0.1-native; the returned rank UUID can drive a grid's IntervalStratigraphicUnits.\n\n**fluid-model**: Create a multi-region rock-fluid organisation (fluid-in-place model). Writes a genuine multi-region rock-fluid organisation: a `Model` organisation feature, a `RockVolumeFeature` + phase-tagged `RockFluidUnitInterpretation` per fluid unit, an optional `BoundaryFeature` + `FluidBoundaryInterpretation` per fluid contact (GOC / WOC / FWL …), and the `RockFluidOrganizationInterpretation` that lists every unit. Requires RESQML 2.2+ (unbounded units); RESQML 2.0.1 caps the organisation at a single unit. The returned `orgUuid` can drive a grid's `CellFluidPhaseUnits` (SDK `buildCellFluidPhaseUnits` or a generic `PUT /resources`).",
         "operationId": "GridAPI_putReservoirObject",
@@ -23082,7 +23082,7 @@
         ]
       }
     },
-    "/Reservoir/v2/dataspaces/grid-property-mappings": {
+    "/dataspaces/grid-property-mappings": {
       "get": {
         "description": "Returns the bidirectional registry that bridges GRDECL/EGRID/INIT keywords, RESQML property kinds, and OSDU canonical names (with units). This drives both GRDECL/INIT import (keyword → RESQML kind+UOM) and export (RESQML Title → keyword). Extend or override it at runtime with `POST grid-property-mappings`.",
         "operationId": "GridAPI_listGridPropertyMappings",
@@ -23420,6 +23420,11 @@
     {
       "name": "Reservoir",
       "description": "Reservoir layer: grid import/export (`/grids`, `/grids/{uuid}/export`), the two organisation interpretations that are tedious to hand-assemble (`PUT /reservoir/{kind}`: zones, fluid-model) and the OSDU/RESQML/GRDECL keyword registry. Grid-referencing representations (connection sets, blocked wellbores, stratigraphic/fluid-phase units, region properties) go through the generic `PUT /resources` + `PUT /resources/arrays` routes or the SDK builders."
+    }
+  ],
+  "servers": [
+    {
+      "url": "/Reservoir/v2"
     }
   ],
   "components": {

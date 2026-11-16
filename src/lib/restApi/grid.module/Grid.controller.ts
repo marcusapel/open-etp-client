@@ -43,6 +43,7 @@ import {
     Body,
     Controller,
     Get,
+    HttpCode,
     InternalServerErrorException,
     NotFoundException,
     Param,
@@ -855,6 +856,7 @@ export default class GridAPI {
     }
 
     @Post("grid-property-mappings")
+    @HttpCode(200)
     @ApiOperation({
         summary: "Register (or override) canonical grid-property mappings",
         description:
