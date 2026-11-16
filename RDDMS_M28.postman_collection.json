@@ -2,7 +2,7 @@
   "info": {
     "name": "Reservoir DDMS CI-CD v5.0 (M28)",
     "_postman_id": "rddms-cicd-v5-m28",
-    "description": "RDDMS M28 CI/CD collection. Folders follow the OpenAPI tags (Health, Dataspaces, Write, Resources, Manifest, Query, Well, Seismic, Reservoir) and run top to bottom: 00 Authentication to 99 Cleanup. The Drogon folder needs data/Demo_Drogon.epc and data/Demo_Drogon.h5 next to the collection. Uses environment variables for auth and partition.\n\nEnvironment variables required:\n- Token_Fetch_URL: token endpoint\n- CLIENT_ID\n- CLIENT_SECRET (or empty for public clients)\n- Scope\n- grant_type: client_credentials or refresh_token\n- refresh_token (if grant_type=refresh_token)\n- data-partition-id\n- RDDMS_URL: e.g. https://host/api/reservoir-ddms/v2\n- domain: entitlements domain (e.g. .group or .contoso.com)\n- defaultLegalTag: (optional, auto-created if missing)",
+    "description": "RDDMS M28 CI/CD collection. Folders follow the OpenAPI tags (Health, Dataspaces, Write, Resources, Manifest, Query, Well, Seismic, Reservoir) and run top to bottom: 00 Authentication to 99 Cleanup. The Drogon folder uploads the committed fixture data/Demo_Drogon.epc + data/drogon_small.h5 (newman: run with --working-dir at the repository root). Uses environment variables for auth and partition.\n\nEnvironment variables required:\n- Token_Fetch_URL: token endpoint\n- CLIENT_ID\n- CLIENT_SECRET (or empty for public clients)\n- Scope\n- grant_type: client_credentials or refresh_token\n- refresh_token (if grant_type=refresh_token)\n- data-partition-id\n- RDDMS_URL: e.g. https://host/api/reservoir-ddms/v2\n- graphql_url: the GraphQL endpoint at the service root, e.g. https://host/api/reservoir-ddms/graphql\n- LEGAL_URL: OSDU Legal service (optional; D1 is skipped when unset)\n- wdms_welllog_id: a Wellbore DDMS WellLog id (optional; WT07 is skipped when unset)\n- graphql_url: the GraphQL endpoint at the service root, e.g. https://host/api/reservoir-ddms/graphql\n- LEGAL_URL: OSDU Legal service (optional; D1 is skipped when unset)\n- wdms_welllog_id: a Wellbore DDMS WellLog id (optional; WT07 is skipped when unset)\n- domain: entitlements domain (e.g. .group or .contoso.com)\n- defaultLegalTag: (optional, auto-created if missing)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -87,12 +87,12 @@
     },
     {
       "key": "drogon_ds",
-      "value": "demo/Drogon",
+      "value": "test/Drogon",
       "type": "string"
     },
     {
       "key": "drogon_ds_encoded",
-      "value": "demo%2FDrogon",
+      "value": "test%2FDrogon",
       "type": "string"
     },
     {
@@ -102,7 +102,7 @@
     },
     {
       "key": "drogon_h5_path",
-      "value": "data/Demo_Drogon.h5",
+      "value": "data/drogon_small.h5",
       "type": "string"
     },
     {
@@ -153,11 +153,6 @@
     {
       "key": "drogon_create_body",
       "value": "",
-      "type": "string"
-    },
-    {
-      "key": "graphql_url",
-      "value": "http://localhost:8080/graphql",
       "type": "string"
     },
     {
@@ -353,6 +348,11 @@
     {
       "key": "wdms_welllog_id",
       "value": ""
+    },
+    {
+      "key": "store_protocols",
+      "value": "",
+      "description": "Comma-separated ETP protocol ids advertised by GET /health/capabilities (set by H5)."
     }
   ],
   "event": [
@@ -727,12 +727,19 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"advertises the ETP protocols the REST surface negotiates\", function () {",
-                  "    var b = pm.response.json();",
-                  "    var protocols = Array.isArray(b.supportedProtocols) ? b.supportedProtocols : [];",
-                  "    pm.expect(protocols.length, \"supportedProtocols\").to.be.above(0);",
-                  "    var ids = protocols.map(function (p) { return Number(p.protocol); });",
-                  "    [0, 3, 4, 6, 9, 13, 18, 21].forEach(function (id) { pm.expect(ids, \"protocol \" + id).to.include(id); });",
+                  "var b = pm.response.json();",
+                  "var protocols = Array.isArray(b.supportedProtocols) ? b.supportedProtocols : [];",
+                  "var ids = protocols.map(function (p) { return Number(p.protocol); });",
+                  "pm.collectionVariables.set(\"store_protocols\", ids.join(\",\"));",
+                  "pm.test(\"advertises the baseline ETP protocols the REST surface needs\", function () {",
+                  "    pm.expect(ids.length, \"supportedProtocols\").to.be.above(0);",
+                  "    [0, 3, 4, 9, 18].forEach(function (id) { pm.expect(ids, \"protocol \" + id).to.include(id); });",
+                  "});",
+                  "// Optional protocols (6 GrowingObject, 13 DiscoveryQuery, 21 ChannelSubscribe):",
+                  "// the gateway answers 501 for routes that need one the store lacks; the tests",
+                  "// that exercise those routes read store_protocols and expect 200 or 501 accordingly.",
+                  "[6, 13, 21].forEach(function (id) {",
+                  "    console.log(\"store protocol \" + id + \": \" + (ids.indexOf(id) !== -1 ? \"supported\" : \"not supported (routes answer 501)\"));",
                   "});"
                 ]
               }
@@ -879,6 +886,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "// No OSDU Legal service configured (LEGAL_URL / LEGAL_HOST unset, e.g. the",
+                  "// docker-compose stack): nothing to ensure, dataspaces are created without a tag.",
+                  "if (!pm.variables.get('LEGAL_URL')) { pm.execution.skipRequest(); }",
                   "var d = new Date();",
                   "d.setUTCDate(d.getUTCDate() + 30);",
                   "var expiry = d.toISOString().slice(0, 10);",
@@ -7358,7 +7368,7 @@
                 }
               }
             },
-            "description": "Drogon lifecycle (1/19). Creates the demo/Drogon dataspace populated by the EPC upload in DR02."
+            "description": "Drogon lifecycle (1/19). Creates the test/Drogon dataspace (folder-private, distinct from the environment-seeded demo/Drogon) populated by the EPC upload in DR02."
           },
           "response": [],
           "event": [
@@ -7367,7 +7377,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "var ds = pm.collectionVariables.get('drogon_ds') || 'demo/Drogon';",
+                  "var ds = pm.collectionVariables.get('drogon_ds') || 'test/Drogon';",
                   "pm.collectionVariables.set('drogon_ds', ds);",
                   "pm.collectionVariables.set('drogon_ds_encoded', encodeURIComponent(ds));",
                   "var partition = pm.variables.get('data-partition-id');",
@@ -7442,7 +7452,7 @@
                 {
                   "key": "h5",
                   "type": "file",
-                  "src": "data/Demo_Drogon.h5"
+                  "src": "data/drogon_small.h5"
                 }
               ]
             },
@@ -7489,7 +7499,7 @@
                 "info"
               ]
             },
-            "description": "Drogon lifecycle (info). Reads the dataspace metadata block right after creation, confirming demo/Drogon is addressable before the EPC upload."
+            "description": "Drogon lifecycle (info). Reads the dataspace metadata block right after creation, confirming test/Drogon is addressable before the EPC upload."
           },
           "response": [],
           "event": [
@@ -8029,7 +8039,7 @@
                 }
               }
             },
-            "description": "Drogon lifecycle (10/19). Graph-API cross-check: demo/Drogon visible via GraphQL dataspaces."
+            "description": "Drogon lifecycle (10/19). Graph-API cross-check: the Drogon dataspace visible via GraphQL dataspaces."
           },
           "response": [],
           "event": [
@@ -8040,7 +8050,7 @@
                 "exec": [
                   "pm.test(\"status is 200\", function () { pm.expect(pm.response.code).to.equal(200); });",
                   "var body=pm.response.json();",
-                  "pm.test('GraphQL resolves and demo/Drogon listed', function(){ pm.expect(body.errors).to.be.undefined; pm.expect(body.data.dataspaces).to.be.an('array'); var found=body.data.dataspaces.some(function(d){ var s=(d&&(d.uri||d.name))||''; return s.indexOf('Drogon')!==-1; }); pm.expect(found).to.be.true; });"
+                  "pm.test('GraphQL resolves and the Drogon dataspace is listed', function(){ pm.expect(body.errors).to.be.undefined; pm.expect(body.data.dataspaces).to.be.an('array'); var found=body.data.dataspaces.some(function(d){ var s=(d&&(d.uri||d.name))||''; return s.indexOf('Drogon')!==-1; }); pm.expect(found).to.be.true; });"
                 ]
               }
             }
@@ -9547,7 +9557,7 @@
                 "{{drogon_ds_encoded}}"
               ]
             },
-            "description": "Drogon lifecycle (19/19). Tears down demo/Drogon so the suite is self-contained/idempotent."
+            "description": "Drogon lifecycle (19/19). Tears down test/Drogon so the suite is self-contained/idempotent."
           },
           "response": [],
           "event": [
@@ -9974,8 +9984,16 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is documented (200/400/404)', function(){ pm.expect(pm.response.code).to.be.oneOf([200,400,404]); });",
-                  "if(pm.response.code===200){ pm.test('metadata array', function(){ pm.expect(pm.response.json().metadata).to.be.an('array'); }); }"
+                  "var ids = String(pm.collectionVariables.get(\"store_protocols\") || \"\").split(\",\").map(Number);",
+                  "if (ids.indexOf(6) !== -1) {",
+                  "    pm.test(\"status is 200 (store supports GrowingObject)\", function () { pm.response.to.have.status(200); });",
+                  "    pm.test(\"metadata array\", function () { pm.expect(pm.response.json().metadata).to.be.an(\"array\"); });",
+                  "} else {",
+                  "    pm.test(\"501 when the store does not support GrowingObject (6)\", function () {",
+                  "        pm.response.to.have.status(501);",
+                  "        pm.expect(JSON.stringify(pm.response.json())).to.match(/GrowingObject/);",
+                  "    });",
+                  "}"
                 ]
               }
             }
@@ -10030,8 +10048,16 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('status is documented (200/400/404)', function(){ pm.expect(pm.response.code).to.be.oneOf([200,400,404]); });",
-                  "if(pm.response.code===200){ pm.test('parts array', function(){ pm.expect(pm.response.json().parts).to.be.an('array'); }); }"
+                  "var ids = String(pm.collectionVariables.get(\"store_protocols\") || \"\").split(\",\").map(Number);",
+                  "if (ids.indexOf(6) !== -1) {",
+                  "    pm.test(\"status is 200 (store supports GrowingObject)\", function () { pm.response.to.have.status(200); });",
+                  "    pm.test(\"parts array\", function () { pm.expect(pm.response.json().parts).to.be.an(\"array\"); });",
+                  "} else {",
+                  "    pm.test(\"501 when the store does not support GrowingObject (6)\", function () {",
+                  "        pm.response.to.have.status(501);",
+                  "        pm.expect(JSON.stringify(pm.response.json())).to.match(/GrowingObject/);",
+                  "    });",
+                  "}"
                 ]
               }
             }
@@ -10100,6 +10126,17 @@
                   "    pm.collectionVariables.set(\"witsml_channelset_guid\", b.channelSetUuid);",
                   "  });",
                   "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Needs a Wellbore DDMS WellLog record id (wdms_welllog_id); without an OSDU",
+                  "// platform behind the gateway there is nothing to import, so skip.",
+                  "if (!pm.variables.get('wdms_welllog_id')) { pm.execution.skipRequest(); }"
                 ]
               }
             }

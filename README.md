@@ -208,13 +208,26 @@ npm run test:integration                  # TestClient + TestWitsmlQuery (live E
 
 ### Bruno API tests
 
-The `bruno/` folder contains a [Bruno](https://www.usebruno.com/) collection for REST API testing. Environments: Local, Azure, CI.
+The `bruno/` folder contains a [Bruno](https://www.usebruno.com/) collection covering every REST route; it is the CI gate (`bruno-integration-test`) and runs identically against the local compose stack. See [bruno/README.md](bruno/README.md) for the dataspace contract, capability-driven tests and the fixture.
 
 ```sh
-npx bru run bruno/ --env Local            # headless CLI run
+export BRU_ENV="--env CI --env-var access_token=<jwt> --env-var RESERVOIR_DDMS_HOST=http://localhost:8003/Reservoir/v2 \
+  --env-var graphqlHost=http://localhost:8003/graphql --env-var DATA_PARTITION_ID=osdu --env-var ENTITLEMENTS_DOMAIN=example.com"
+devops/scripts/run-bruno-suites.sh reports              # all folders, one bru run, per-folder summary
+devops/scripts/run-bruno-suites.sh reports _Setup Drogon _Cleanup
 ```
 
-Manual workflow: run `_Setup/` requests → test individual endpoints → run `_Cleanup/`.
+Manual workflow (GUI): run `_Setup/` → any folder → `_Cleanup/`.
+
+### Postman collection
+
+`RDDMS_M28.postman_collection.json` is the equivalent collection for Postman users and the `postman-integration-test` CI job:
+
+```sh
+npx newman run RDDMS_M28.postman_collection.json --working-dir . \
+  --global-var RDDMS_URL=http://localhost:8003/Reservoir/v2 --global-var graphql_url=http://localhost:8003/graphql \
+  --global-var access_token=<jwt>
+```
 
 ### Local ETP Server (Docker)
 
