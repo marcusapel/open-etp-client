@@ -2530,8 +2530,10 @@ paths:
 
         **Prerequisites**:
 
-        - The source dataspace is automatically locked during the clone and
-        unlocked afterwards.
+        - The source dataspace is locked for the clone. Because the copy shares
+        array data by reference, the store keeps the source locked for as long
+        as the clone exists; unlock it (`DELETE /dataspaces/{id}/lock`) once the
+        clone has been deleted.
 
         - The target dataspace (DataspaceId) must not already exist, unless
         `intoExisting=true`.
