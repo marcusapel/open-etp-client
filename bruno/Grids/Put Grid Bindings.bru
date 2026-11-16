@@ -23,7 +23,7 @@ script:pre-request {
       return v.toString(16);
     });
   }
-  ["gridsGcsUuid", "gridsBwUuid", "gridsRegionUuid", "gridsRegionLookupUuid"].forEach(function (k) { bru.setVar(k, uuid()); });
+  ["gridsGcsUuid", "gridsBwUuid", "gridsRegionUuid", "gridsRegionLookupUuid", "gridsSubRepUuid"].forEach(function (k) { bru.setVar(k, uuid()); });
   req.setBody([
     {
       "$type": "resqml20.obj_GridConnectionSetRepresentation",
@@ -211,6 +211,48 @@ script:pre-request {
           }
         }
       ]
+    },
+    {
+      "$type": "resqml20.obj_SubRepresentation",
+      "Uuid": bru.getVar("gridsSubRepUuid"),
+      "SchemaVersion": "2.0.0.20140822",
+      "Citation": {
+        "Title": "Crest cells",
+        "Originator": "RDDMS-CI",
+        "Creation": "2026-11-14T20:48:59.901Z",
+        "Format": "rddms-sdk"
+      },
+      "SupportingRepresentation": {
+        "$type": "eml20.DataObjectReference",
+        "ContentType": "application/x-resqml+xml;version=2.0;type=obj_IjkGridRepresentation",
+        "Title": "Crest cells",
+        "UUID": bru.getVar("gridsGridUuid")
+      },
+      "SubRepresentationPatch": [
+        {
+          "PatchIndex": 0,
+          "Count": 2,
+          "Indices": [
+            {
+              "IndexableElement": "cells",
+              "Indices": {
+                "$type": "resqml20.IntegerHdf5Array",
+                "NullValue": -1,
+                "Values": {
+                  "$type": "eml20.Hdf5Dataset",
+                  "PathInHdfFile": "/RESQML/" + bru.getVar("gridsSubRepUuid") + "/subrep_patch0",
+                  "HdfProxy": {
+                    "$type": "eml20.DataObjectReference",
+                    "ContentType": "application/x-resqml+xml;version=2.0;type=obj_EpcExternalPartReference",
+                    "Title": "Hdf Proxy",
+                    "UUID": bru.getVar("gridsProxyUuid")
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
     }
   ]);
 }
@@ -224,7 +266,10 @@ docs {
   PUT /reservoir/regions routes. Same test data (cellIndexPairs [0,1,1,2] on the
   GRDECL grid, 4-node blocked wellbore, SATNUM region set with a two-entry legend),
   now as buildGridConnectionSet / buildBlockedWellbore / buildRegionSet output
-  written through the generic PUT /resources route (auto-commit).
+  written through the generic PUT /resources route (auto-commit), plus a
+  2-cell SubRepresentation (cell subset) so every grid-bound representation
+  kind of the RESQML grid model is present: connections, blocked wellbore,
+  property, sub-representation.
 }
 
 tests {
