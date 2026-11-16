@@ -45,6 +45,6 @@
     "tests"
   ],
   "typedocOptions": {
-    "out": "docs"
+    "out": "docs/typedoc"
   }
 }
