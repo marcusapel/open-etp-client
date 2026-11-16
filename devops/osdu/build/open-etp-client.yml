@@ -110,24 +110,11 @@ bruno-integration-test:
         --env-var dataspaceId=test-disco13-bruno \
         --env-var testDataspaceIdRaw=test-disco13-bruno \
         --env-var testDataspaceId=test-disco13-bruno"
-    # Resolve the reduced Drogon EPC for the happy-path upload lifecycle (Drogon
-    # folder self-seeds demo/Drogon). Prefer a sibling open-etp-server checkout
-    # (OSDU monorepo, where data/Demo_Drogon.epc is committed); else fetch from
-    # $DROGON_EPC_URL; else the Drogon folder is skipped below (non-gating).
-    - |
-      mkdir -p bruno/data
-      DROGON_SRC="${DROGON_DATA_DIR:-../open-etp-server/data}"
-      if [ -f "$DROGON_SRC/Demo_Drogon.epc" ]; then
-        cp "$DROGON_SRC/Demo_Drogon.epc" bruno/data/Demo_Drogon.epc
-        [ -f "$DROGON_SRC/Demo_Drogon.h5" ] && cp "$DROGON_SRC/Demo_Drogon.h5" bruno/data/Demo_Drogon.h5
-        echo "Drogon EPC staged from sibling checkout: $DROGON_SRC"
-      elif [ -n "$DROGON_EPC_URL" ]; then
-        curl -fsSL "$DROGON_EPC_URL" -o bruno/data/Demo_Drogon.epc || true
-        [ -n "$DROGON_H5_URL" ] && curl -fsSL "$DROGON_H5_URL" -o bruno/data/Demo_Drogon.h5 || true
-        echo "Drogon EPC fetched from DROGON_EPC_URL"
-      else
-        echo "Drogon EPC unavailable (no sibling open-etp-server checkout, no DROGON_EPC_URL); Drogon folder will be skipped."
-      fi
+    # Stage the Drogon EPC+H5 for the happy-path upload lifecycle (Drogon folder
+    # self-seeds demo/Drogon). Default = the small committed data/Demo_Drogon.*;
+    # DROGON_DATA_DIR overrides with a full-size local copy
+    # (see devops/scripts/stage-drogon-fixture.sh). Non-gating.
+    - bash devops/scripts/stage-drogon-fixture.sh bruno/data || true
     - cd bruno
     # Each folder emits a per-request JUnit report (GitLab Tests tab = one testcase
     # per route) plus a browsable HTML report (request/response bodies) as an artifact.
@@ -151,7 +138,7 @@ bruno-integration-test:
     - bru run PWLS       $BRU_ENV --reporter-junit ../bruno-report-pwls.xml       --reporter-html ../bruno-report-pwls.html       || true
     # Rich reads against the CI-seeded demo/Volve dataset (strict 200-with-content).
     - bru run Seeded     $BRU_ENV --reporter-junit ../bruno-report-seeded.xml     --reporter-html ../bruno-report-seeded.html     || true
-    # Drogon happy-path lifecycle (create -> upload reduced EPC+H5 -> rich reads/
+    # Drogon happy-path lifecycle (create -> upload EPC+H5 -> rich reads/
     # query/GraphQL -> transactional delete -> export -> drop). Runs only when the
     # resolver above staged the EPC into bruno/data/ (self-seeds its own dataspace).
     - |
@@ -189,28 +176,16 @@ postman-integration-test:
   extends: .local-integration-base
   script:
     - npm install -g newman newman-reporter-htmlextra
-    # Stage the reduced Drogon EPC for the real-data folder (sibling open-etp-server
-    # checkout -> $DROGON_EPC_URL -> skip). newman `src` paths are repo-root relative.
-    - |
-      mkdir -p data
-      DROGON_SRC="${DROGON_DATA_DIR:-../open-etp-server/data}"
-      if [ -f "$DROGON_SRC/Demo_Drogon.epc" ]; then
-        cp "$DROGON_SRC/Demo_Drogon.epc" data/Demo_Drogon.epc
-        [ -f "$DROGON_SRC/Demo_Drogon.h5" ] && cp "$DROGON_SRC/Demo_Drogon.h5" data/Demo_Drogon.h5
-        echo "Drogon EPC staged from sibling checkout: $DROGON_SRC"
-      elif [ -n "$DROGON_EPC_URL" ]; then
-        curl -fsSL "$DROGON_EPC_URL" -o data/Demo_Drogon.epc || true
-        [ -n "$DROGON_H5_URL" ] && curl -fsSL "$DROGON_H5_URL" -o data/Demo_Drogon.h5 || true
-        echo "Drogon EPC fetched from DROGON_EPC_URL"
-      else
-        echo "Drogon EPC unavailable; Drogon folder will be skipped."
-      fi
+    # Stage the Drogon EPC+H5 for the real-data folder (small committed fixture,
+    # or DROGON_DATA_DIR override). newman `src` paths are repo-root relative,
+    # so the destination is ./data (a no-op for the committed copy).
+    - bash devops/scripts/stage-drogon-fixture.sh data || true
     # cli = live log, junit = per-request testcases in GitLab Tests tab,
     # htmlextra = browsable per-request report (headers, body, assertions) as artifact.
     # Folder args are built with POSIX `set --` instead of `eval`: folder names that
     # contain parentheses -- "(synthetic)", "(M28)", "(real data)" -- broke the old
     # `eval` because it stripped the quotes and the shell then choked on `unexpected "("`.
-    # The Drogon folder is appended only when the reduced EPC was staged above.
+    # The Drogon folder is appended only when the EPC was staged above.
     - |
       set -- \
         --folder "1. Health Check" \
