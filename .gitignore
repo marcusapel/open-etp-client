@@ -3,7 +3,8 @@ node_modules/
 
 # Build directories
 dist/
-docs/
+# generated typedoc HTML (docs/ itself is tracked: docs/api holds the CIMPL OpenAPI baseline)
+docs/typedoc/
 
 # IDE and tooling
 .vscode/
