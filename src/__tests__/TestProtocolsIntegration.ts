@@ -42,6 +42,7 @@ import type { Resource } from "../index";
 import restApp from "../lib/restApi/App";
 import { etpServerUrl, restApiServerPath } from "../lib/common/config";
 import Logging from "../lib/common/Logging";
+import { seededDataset } from "./fixtures/SeededDataset";
 
 type ContextScopeKind = Energistics.Etp.v12.Datatypes.Object.ContextScopeKind;
 type ContextInfo = Energistics.Etp.v12.Datatypes.Object.ContextInfo;
@@ -53,7 +54,7 @@ const logger = Logging.getLogger("Jest");
 const jwt = XmlUtils.createDefaultJWT();
 
 const partitionId = process.env.RDMS_TEST_DATA_PARTITION_ID || "osdu";
-const seededDataspace = process.env.RDMS_TEST_SEEDED_DATASPACE || "demo/Volve";
+const seededDataspace = seededDataset.dataspace;
 const testDataspace = `test/protocols-${Date.now().toString(36)}`;
 const maxTime = 600000;
 
@@ -583,7 +584,7 @@ describe("ChannelSubscribe (21) GetChannelMetadata", () => {
     "dataspace URI: lists exactly the Log/Channel/Trajectory objects of the seeded dataspace",
     async () => {
       if (skipUnless(live && hasP21, "P21 not negotiated")) return;
-      // The default seed (demo/Volve horizons) has no growing objects, so the
+      // The seeded dataset may have no growing objects, so the
       // expected set is derived from P3 and may legitimately be empty. The
       // check is that P21 agrees with P3 for a dataspace context.
       const recs = await client.channelSubscribe.getChannelMetadata(seededUri);
