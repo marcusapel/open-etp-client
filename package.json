@@ -16,7 +16,7 @@
     "build:quick": "git clean -xdff dist && tsc && cp -r src/lib/validation/schemas dist/src/lib/validation/ && cp -r src/lib/validation/resources dist/src/lib/validation/ && npm run build:dts",
     "build": "npm run build:quick && npm run openAPI && npm run schema && npm run docs",
     "build:noclean": "npx tsc && npm run build:dts && npm run openAPI && typedoc src",
-    "docs": "git clean -xdff docs/ && typedoc src",
+    "docs": "git clean -xdff docs/typedoc/ && typedoc src",
     "openAPI": "npm run env:set -- ts-node src/examples/openApi.ts",
     "schema": "ts-node src/examples/emitSchema.ts",
     "start": "npm run docker:compose:stop:app && npm run env:set -- node dist/src/lib/restApi/RestServer.js",
