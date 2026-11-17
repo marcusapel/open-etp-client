@@ -223,6 +223,7 @@
   },
   "jest": {
     "preset": "ts-jest",
+    "globalSetup": "<rootDir>/src/__tests__/fixtures/EtpCapabilities.ts",
     "globals": {
       "NODE_ENV": "test"
     },

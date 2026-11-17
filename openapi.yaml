@@ -1,6 +1,6 @@
 openapi: 3.0.0
 paths:
-  /info:
+  /Reservoir/v2/info:
     get:
       description: >-
         Returns package name, version, git commit hash, commit time, and build
@@ -101,7 +101,7 @@ paths:
       summary: Get server version and build metadata.
       tags:
         - Health
-  /health/readiness:
+  /Reservoir/v2/health/readiness:
     get:
       description: >-
         Returns true if the underlying ETP WebSocket server is reachable and
@@ -233,7 +233,7 @@ paths:
       summary: Check readiness (ETP backend connectivity).
       tags:
         - Health
-  /health/liveness:
+  /Reservoir/v2/health/liveness:
     get:
       description: >-
         Returns true immediately - confirms the NestJS process is alive. Does
@@ -364,7 +364,7 @@ paths:
       summary: Check liveness of the REST process.
       tags:
         - Health
-  /health/capabilities:
+  /Reservoir/v2/health/capabilities:
     get:
       description: >-
         Proxies the ETP backend's `.well-known/etp-server-capabilities` document
@@ -490,7 +490,7 @@ paths:
       summary: Get ETP backend capabilities (supported protocols).
       tags:
         - Health
-  /health/converters:
+  /Reservoir/v2/health/converters:
     get:
       description: >-
         Returns all registered RESQML/WITSML → OSDU type converters for
@@ -608,7 +608,7 @@ paths:
       summary: List registered converters.
       tags:
         - Health
-  /metrics:
+  /Reservoir/v2/metrics:
     get:
       description: >-
         Returns all collected metrics in Prometheus text exposition format.
@@ -650,7 +650,7 @@ paths:
       summary: Prometheus metrics.
       tags:
         - Health
-  /health/info:
+  /Reservoir/v2/health/info:
     get:
       deprecated: true
       description: >-
@@ -818,7 +818,7 @@ paths:
       summary: Get server version and build metadata (deprecated, use GET /info).
       tags:
         - Health
-  /auth/token:
+  /Reservoir/v2/auth/token:
     get:
       description: >-
         Returns a pre-built JWT token for local development and testing. In
@@ -937,7 +937,7 @@ paths:
       summary: Get a default JWT token (local development only).
       tags:
         - Authentication
-  /dataspaces:
+  /Reservoir/v2/dataspaces:
     post:
       description: >-
         Create one or more new dataspaces. Use path-style names (e.g.,
@@ -1506,7 +1506,7 @@ paths:
       summary: List dataspaces.
       tags:
         - Dataspaces
-  /dataspaces/{dataspaceId}/info:
+  /Reservoir/v2/dataspaces/{dataspaceId}/info:
     get:
       description: >-
         Get metadata for a specific dataspace including path, custom data, and
@@ -1744,7 +1744,7 @@ paths:
       summary: Get dataspace info
       tags:
         - Dataspaces
-  /dataspaces/{dataspaceId}/lock:
+  /Reservoir/v2/dataspaces/{dataspaceId}/lock:
     post:
       description: >-
         Set a dataspace to read-only. Write operations and delete will be
@@ -2260,7 +2260,7 @@ paths:
       summary: Unlock a dataspace
       tags:
         - Dataspaces
-  /dataspaces/{dataspaceId}/validate:
+  /Reservoir/v2/dataspaces/{dataspaceId}/validate:
     post:
       description: >-
         Fetches all data objects from the dataspace via ETP and runs RESQML
@@ -2521,7 +2521,7 @@ paths:
       summary: Validate RESQML objects in a dataspace
       tags:
         - Dataspaces
-  /dataspaces/{dataspaceId}/clone:
+  /Reservoir/v2/dataspaces/{dataspaceId}/clone:
     post:
       description: >-
         Create a copy of an existing dataspace with all its objects and arrays.
@@ -2869,7 +2869,7 @@ paths:
       summary: Clone (duplicate) a dataspace, or copy its content into an existing one
       tags:
         - Dataspaces
-  /dataspaces/{dataspaceId}:
+  /Reservoir/v2/dataspaces/{dataspaceId}:
     delete:
       description: >-
         Delete a dataspace and all its contents. Returns 403 if the dataspace is
@@ -3077,7 +3077,7 @@ paths:
       summary: Delete a dataspace
       tags:
         - Dataspaces
-  /manifests/build:
+  /Reservoir/v2/manifests/build:
     post:
       description: >-
         Generate an OSDU-compatible manifest from ETP dataspace resources.
@@ -3386,7 +3386,7 @@ paths:
       summary: Build OSDU manifest from ETP resources
       tags:
         - Manifest
-  /manifests/jobs/{jobId}:
+  /Reservoir/v2/manifests/jobs/{jobId}:
     get:
       description: >-
         Returns the current state of an async manifest build started via `POST
@@ -3632,7 +3632,7 @@ paths:
       summary: Get the status/result of an async manifest build
       tags:
         - Manifest
-  /dataspaces/{dataspaceId}/resources/all:
+  /Reservoir/v2/dataspaces/{dataspaceId}/resources/all:
     get:
       description: >-
         List all resources (data objects) in a dataspace as a **flat list** of
@@ -4496,7 +4496,7 @@ paths:
       summary: List all resources in a dataspace
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/resources:
+  /Reservoir/v2/dataspaces/{dataspaceId}/resources:
     put:
       description: >-
         Create new objects or replace existing ones by providing their content
@@ -5229,7 +5229,7 @@ paths:
       summary: List resource types in a dataspace.
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/resources/{dataObjectType}:
+  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}:
     get:
       description: |-
         List all resources of a given type inside a dataspace.
@@ -5610,7 +5610,7 @@ paths:
       summary: Get the resources of a given type.
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}:
+  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}:
     delete:
       description: >-
         Delete a data object by type and UUID. Requires an active transaction
@@ -6237,7 +6237,7 @@ paths:
       summary: Get object content.
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/targets:
+  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/targets:
     get:
       description: >-
         Flat list of resources that this object references (e.g., a Property's
@@ -6686,7 +6686,7 @@ paths:
       summary: List targets (resources referenced by this object)
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/sources:
+  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/sources:
     get:
       description: >-
         Flat list of resources that reference this object (e.g., Properties
@@ -7134,7 +7134,7 @@ paths:
       summary: List sources (resources that reference this object)
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays:
+  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays:
     get:
       description: >-
         List all data arrays (type, dimensions, path) referenced by a data
@@ -7480,7 +7480,7 @@ paths:
       summary: List all arrays for an object
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/metadata:
+  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/metadata:
     get:
       description: >-
         Returns data type (Float64Array, Int32Array, etc.) and dimensions for a
@@ -7836,7 +7836,7 @@ paths:
       summary: Get array metadata (type, dimensions)
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}:
+  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}:
     put:
       description: >-
         Binary counterpart to `PUT /resources/arrays` for a **single** array.
@@ -8666,7 +8666,7 @@ paths:
       summary: Get array content
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/compute:
+  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/compute:
     get:
       description: >-
         GET shortcut for the two most common server-side array computations; the
@@ -9162,7 +9162,7 @@ paths:
       summary: Server-side array statistics or predicate count (op=stats | where)
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/epc:
+  /Reservoir/v2/dataspaces/{dataspaceId}/epc:
     get:
       description: >-
         Gather the requested objects (whole dataspace, or the `uuids` subset)
@@ -9205,7 +9205,7 @@ paths:
       summary: Download a dependency-closed EPC for a dataspace or object set
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/rdf:
+  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/rdf:
     get:
       description: >-
         Returns the data object and its immediate relationships as linked data.
@@ -9505,7 +9505,7 @@ paths:
       summary: RDF projection of a single data object
       tags:
         - Resources
-  /dataspaces/multi-resources/get-content:
+  /Reservoir/v2/dataspaces/multi-resources/get-content:
     post:
       description: >-
         Retrieve the full content of multiple data objects by URI in a single
@@ -9849,7 +9849,7 @@ paths:
       summary: Batch-fetch content of multiple objects.
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/deleted:
+  /Reservoir/v2/dataspaces/{dataspaceId}/deleted:
     get:
       description: >-
         Returns resources that have been deleted from a dataspace with deletion
@@ -10129,7 +10129,7 @@ paths:
       summary: List deleted resources in a dataspace
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/graph/all:
+  /Reservoir/v2/dataspaces/{dataspaceId}/graph/all:
     get:
       deprecated: true
       description: >-
@@ -10971,7 +10971,7 @@ paths:
       summary: Full relationship graph for a dataspace (deprecated)
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets:
+  /Reservoir/v2/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets:
     get:
       deprecated: true
       description: >-
@@ -11408,7 +11408,7 @@ paths:
       summary: Graph targets (with edges) (deprecated)
       tags:
         - Resources
-  /dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources:
+  /Reservoir/v2/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources:
     get:
       deprecated: true
       description: >-
@@ -11845,7 +11845,7 @@ paths:
       summary: Graph sources (with edges) (deprecated)
       tags:
         - Resources
-  /query/resources/find:
+  /Reservoir/v2/query/resources/find:
     post:
       description: >-
         Search for resources below one or more URIs and return their metadata
@@ -12134,7 +12134,7 @@ paths:
       summary: Find resources (metadata, optionally content and graph edges)
       tags:
         - Query
-  /query/growing:
+  /Reservoir/v2/query/growing:
     post:
       description: >-
         One call for growing objects (WellLog, MudLog, Trajectory,
@@ -12409,7 +12409,7 @@ paths:
         optionally with channel metadata (ETP Protocols 6 and 21)
       tags:
         - Query
-  /graphql:
+  /Reservoir/v2/graphql:
     post:
       tags:
         - Query
@@ -12475,7 +12475,7 @@ paths:
                     items:
                       type: object
                       additionalProperties: true
-  /cypher:
+  /Reservoir/v2/cypher:
     post:
       description: >-
         Evaluate graph-pattern queries against the RESQML/ETP property graph.
@@ -12821,7 +12821,7 @@ paths:
       summary: Run an openCypher graph query over a dataspace (read-only subset)
       tags:
         - Query
-  /sparql:
+  /Reservoir/v2/sparql:
     post:
       description: >-
         Query the RESQML/ETP graph as **RDF**. This is the semantic-web
@@ -13213,7 +13213,7 @@ paths:
         (SELECT/ASK/CONSTRUCT/DESCRIBE)
       tags:
         - Query
-  /rdf/{artifact}:
+  /Reservoir/v2/rdf/{artifact}:
     get:
       description: >-
         Returns the static vocabulary that describes the RDF emitted by the
@@ -13260,7 +13260,7 @@ paths:
       summary: Get a linked-data vocabulary artifact (context, ontology or alignment)
       tags:
         - Query
-  /dataspaces/{dataspaceId}/arrays/compute:
+  /Reservoir/v2/dataspaces/{dataspaceId}/arrays/compute:
     post:
       description: >-
         Evaluates one computation **inside the store** without transferring
@@ -13554,7 +13554,7 @@ paths:
         arith)
       tags:
         - Query
-  /compute/jobs:
+  /Reservoir/v2/compute/jobs:
     get:
       description: >-
         Jobs are submitted with `POST /dataspaces/{dataspaceId}/arrays/compute`
@@ -13567,7 +13567,7 @@ paths:
       summary: List compute jobs
       tags:
         - Query
-  /compute/jobs/{id}:
+  /Reservoir/v2/compute/jobs/{id}:
     get:
       operationId: ComputeJobsController_getJob
       parameters:
@@ -13596,7 +13596,7 @@ paths:
       summary: Cancel a queued or running compute job
       tags:
         - Query
-  /dataspaces/{dataspaceId}/transactions:
+  /Reservoir/v2/dataspaces/{dataspaceId}/transactions:
     post:
       description: >-
         Start a new transaction for atomic write operations in this dataspace.
@@ -13886,7 +13886,7 @@ paths:
       summary: Start a new transaction
       tags:
         - Write
-  /dataspaces/{dataspaceId}/transactions/{transactionId}:
+  /Reservoir/v2/dataspaces/{dataspaceId}/transactions/{transactionId}:
     put:
       description: >-
         Commit a transaction, making all writes within it permanent. Returns
@@ -14351,7 +14351,7 @@ paths:
       summary: Rollback transaction
       tags:
         - Write
-  /dataspaces/{dataspaceId}/resources/arrays:
+  /Reservoir/v2/dataspaces/{dataspaceId}/resources/arrays:
     put:
       description: >-
         Create or update a data array attached to an existing object (well log
@@ -14746,7 +14746,7 @@ paths:
       summary: Create or update a data array
       tags:
         - Write
-  /dataspaces/{dataspaceId}/resources/tables/column-based:
+  /Reservoir/v2/dataspaces/{dataspaceId}/resources/tables/column-based:
     put:
       description: >-
         Build and write an EML 2.3 ColumnBasedTable (relative-permeability /
@@ -15006,7 +15006,7 @@ paths:
       summary: Put a column-based table
       tags:
         - Write
-  /dataspaces/{dataspaceId}/epc/upload:
+  /Reservoir/v2/dataspaces/{dataspaceId}/epc/upload:
     post:
       description: >-
         Upload a RESQML EPC file (ZIP with XML objects) and an optional HDF5
@@ -15614,7 +15614,7 @@ paths:
       summary: Upload EPC + H5 and ingest into dataspace
       tags:
         - Write
-  /wells:
+  /Reservoir/v2/wells:
     get:
       description: >-
         Searches for wells (WITSML 2.1 Well or RESQML WellboreFeature) matching
@@ -15783,7 +15783,7 @@ paths:
       summary: Search wells across dataspaces with hierarchy resolution
       tags:
         - Well
-  /witsml/store:
+  /Reservoir/v2/witsml/store:
     put:
       description: >-
         Store WITSML 2.1 (or 1.4.1 container) objects as ETP data objects.
@@ -16047,7 +16047,7 @@ paths:
       summary: Store WITSML 2.1 objects (XML or JSON)
       tags:
         - Well
-  /witsml/query:
+  /Reservoir/v2/witsml/query:
     post:
       description: >-
         Retrieves WITSML 2.1 / EnergyML objects from a dataspace, returning the
@@ -16340,7 +16340,7 @@ paths:
       summary: Query WITSML objects with filters (XML or JSON)
       tags:
         - Well
-  /dataspaces/{dataspaceId}/wells/logs/import:
+  /Reservoir/v2/dataspaces/{dataspaceId}/wells/logs/import:
     post:
       description: >-
         Copy one OSDU Wellbore DDMS WellLog (record + bulk) into the dataspace
@@ -16487,7 +16487,7 @@ paths:
       summary: Import a Wellbore DDMS well log
       tags:
         - Well
-  /dataspaces/{dataspaceId}/wells/markers:
+  /Reservoir/v2/dataspaces/{dataspaceId}/wells/markers:
     put:
       description: >-
         Build and write a WellboreMarkerFrameRepresentation with per-marker
@@ -16742,7 +16742,7 @@ paths:
       summary: Put a wellbore marker frame
       tags:
         - Well
-  /dataspaces/{dataspaceId}/log-structure/align:
+  /Reservoir/v2/dataspaces/{dataspaceId}/log-structure/align:
     post:
       description: >-
         Reads the shared index array (typically a WellboreFrame `NodeMd`) and
@@ -16818,7 +16818,7 @@ paths:
       summary: Co-index curves onto a shared index axis
       tags:
         - Well
-  /pwls/resolve:
+  /Reservoir/v2/pwls/resolve:
     get:
       description: >-
         Resolves a vendor curve mnemonic (or a PWLS property name) to its PWLS
@@ -16951,7 +16951,7 @@ paths:
       summary: Resolve a curve mnemonic or property (optionally with its ancestry)
       tags:
         - Well
-  /pwls/validate:
+  /Reservoir/v2/pwls/validate:
     post:
       description: >-
         Checks each curve mnemonic against the PWLS catalog. Returns whether
@@ -17064,7 +17064,7 @@ paths:
       summary: Validate curves against PWLS
       tags:
         - Well
-  /pwls/catalog:
+  /Reservoir/v2/pwls/catalog:
     get:
       description: >-
         Returns the PWLS v4 catalogue. Default JSON lists the standard
@@ -17312,7 +17312,7 @@ paths:
       summary: Load a vendor curve catalog
       tags:
         - Well
-  /pwls/status:
+  /Reservoir/v2/pwls/status:
     get:
       description: >-
         Returns the number of loaded PWLS properties, vendor mnemonics, and
@@ -17418,7 +17418,7 @@ paths:
       summary: Get PWLS catalog status
       tags:
         - Well
-  /dataspaces/{dataspaceId}/seismic/{kind}:
+  /Reservoir/v2/dataspaces/{dataspaceId}/seismic/{kind}:
     put:
       description: >-
         Build and write one seismic-domain RESQML object graph with the same
@@ -18349,7 +18349,7 @@ paths:
         velocity | checkshots)
       tags:
         - Seismic
-  /seismic/validate:
+  /Reservoir/v2/seismic/validate:
     post:
       description: >-
         Canonicalises each seismic property kind against the vocabulary
@@ -18427,7 +18427,7 @@ paths:
       summary: Validate seismic property kinds
       tags:
         - Seismic
-  /dataspaces/{dataspaceId}/grids:
+  /Reservoir/v2/dataspaces/{dataspaceId}/grids:
     put:
       description: >-
         Parse an ASCII corner-point deck (COORD/ZCORN/ACTNUM), synthesise split
@@ -18547,7 +18547,7 @@ paths:
       summary: Import a reservoir grid from an OPM/GRDECL deck
       tags:
         - Reservoir
-  /dataspaces/{dataspaceId}/grids/{uuid}/export:
+  /Reservoir/v2/dataspaces/{dataspaceId}/grids/{uuid}/export:
     get:
       description: >-
         Read the coordinate-line node array (+ split-line indexing when
@@ -18669,7 +18669,7 @@ paths:
       summary: Export a RESQML IJK grid as an OPM/GRDECL deck (grdecl | egrid | init)
       tags:
         - Reservoir
-  /dataspaces/{dataspaceId}/reservoir/{kind}:
+  /Reservoir/v2/dataspaces/{dataspaceId}/reservoir/{kind}:
     put:
       description: >-
         Dataspace-level organisation interpretations that are tedious to
@@ -18861,7 +18861,7 @@ paths:
       summary: Put a reservoir framework interpretation (zones | fluid-model)
       tags:
         - Reservoir
-  /dataspaces/grid-property-mappings:
+  /Reservoir/v2/dataspaces/grid-property-mappings:
     get:
       description: >-
         Returns the bidirectional registry that bridges GRDECL/EGRID/INIT
@@ -19140,8 +19140,6 @@ tags:
       blocked wellbores, stratigraphic/fluid-phase units, region properties) go
       through the generic `PUT /resources` + `PUT /resources/arrays` routes or
       the SDK builders.
-servers:
-  - url: /Reservoir/v2
 components:
   securitySchemes:
     HTTPBearer:

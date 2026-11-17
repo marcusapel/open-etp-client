@@ -31,8 +31,17 @@
  *
  * The suite is a CI gate (npm run test:integration, never part of `npm test`): it
  * FAILS when no ETP server is reachable or when the connected server does not
- * negotiate every protocol exercised here (REQUIRED_PROTOCOLS). A silent skip would
- * turn a regression such as "P13 no longer negotiated" into a green pipeline.
+ * negotiate a protocol it is required to provide (CORE_PROTOCOLS plus
+ * RDMS_ETP_PROTOCOLS in config.default.env, pinned together with RDMS_ETP_IMAGE).
+ *
+ * Everything else is decided by what the store actually negotiates, probed once
+ * before registration by the jest globalSetup (fixtures/EtpCapabilities.ts): for
+ * each optional protocol either its full block runs (store negotiates it) or the
+ * client's FALLBACK block runs (P3 instead of P13, 501 on growing-object routes)
+ * and the other twin is registered with describe.skip / it.skip, so it shows up
+ * as SKIPPED in the junit report, never as passed. A silent early-return would
+ * turn a regression such as "P13 no longer negotiated" into a green pipeline;
+ * here it flips the report from the full block to the fallback block instead.
  *
  * Run: npm run env:set -- jest --testPathPattern TestProtocolsIntegration --forceExit
  */
@@ -44,9 +53,10 @@ import request from "supertest";
 import { Energistics, EtpUri, ResqmlClient, XmlUtils } from "../index";
 import type { Resource } from "../index";
 import restApp from "../lib/restApi/App";
-import { etpServerUrl, restApiServerPath } from "../lib/common/config";
+import { etpRequiredProtocols, etpServerUrl, restApiServerPath } from "../lib/common/config";
 import Logging from "../lib/common/Logging";
 import { getAtPath, seededDataset } from "./fixtures/SeededDataset";
+import { negotiatedProtocolsFromEnv } from "./fixtures/EtpCapabilities";
 import type { IDataArray } from "../index";
 
 type ContextScopeKind = Energistics.Etp.v12.Datatypes.Object.ContextScopeKind;
@@ -165,15 +175,42 @@ const crsXml = (uuid: string, title: string) => `<?xml version="1.0" encoding="U
 
 let client: ResqmlClient;
 
-/** Protocols this suite exercises; the server under test must negotiate all of them. */
-const REQUIRED_PROTOCOLS = [
-  Protocol.Discovery,
-  Protocol.Store,
-  Protocol.DataArray,
-  Protocol.DiscoveryQuery,
-  Protocol.GrowingObject,
-  Protocol.ChannelSubscribe
+type ProtocolId = Energistics.Etp.v12.Datatypes.Protocol;
+
+/** Every suite needs these; the per-protocol blocks below add their own. */
+const CORE_PROTOCOLS: ProtocolId[] = [Protocol.Discovery, Protocol.Store, Protocol.DataArray];
+
+const protocolByName = (name: string): ProtocolId => {
+  const id = (Protocol as unknown as Record<string, ProtocolId | string>)[name];
+  if (typeof id !== "number") {
+    throw new Error(`RDMS_ETP_PROTOCOLS: unknown ETP protocol name '${name}'`);
+  }
+  return id;
+};
+
+/**
+ * Protocols the pinned server image MUST negotiate: CORE_PROTOCOLS plus
+ * RDMS_ETP_PROTOCOLS (config.default.env, next to RDMS_ETP_IMAGE). Asserted once
+ * in beforeAll.
+ */
+const REQUIRED_PROTOCOLS: ProtocolId[] = [
+  ...new Set([...CORE_PROTOCOLS, ...(etpRequiredProtocols ?? []).map(protocolByName)])
 ];
+
+/**
+ * What the live store negotiates, recorded by the globalSetup probe. Without a
+ * probe result (store unreachable) assume the required set so the full blocks
+ * register and beforeAll reports the connectivity failure.
+ */
+const NEGOTIATED_PROTOCOLS: ProtocolId[] = negotiatedProtocolsFromEnv() ?? REQUIRED_PROTOCOLS;
+
+const negotiated = (...protocols: ProtocolId[]) => protocols.every(p => NEGOTIATED_PROTOCOLS.includes(p));
+
+/** describe / it for a block that needs the given protocols; .skip (reported) otherwise. */
+const describeFor = (...protocols: ProtocolId[]) => (negotiated(...protocols) ? describe : describe.skip);
+const itFor = (...protocols: ProtocolId[]) => (negotiated(...protocols) ? it : it.skip);
+/** The complement: the client's fallback when the store lacks the protocols. */
+const itWithout = (...protocols: ProtocolId[]) => (negotiated(...protocols) ? it.skip : it);
 
 const dsUri = `eml:///dataspace('${testDataspace}')`;
 const seededUri = `eml:///dataspace('${seededDataspace}')`;
@@ -190,6 +227,9 @@ beforeAll(async () => {
   expect(client.isConnected()).toBe(true);
   const missing = REQUIRED_PROTOCOLS.filter(p => !client.isProtocolSupported(p));
   expect(missing.map(p => Protocol[p])).toEqual([]);
+  // the blocks registered above were chosen from the probe; the live session must agree
+  const live = NEGOTIATED_PROTOCOLS.filter(p => !client.isProtocolSupported(p));
+  expect(live.map(p => Protocol[p])).toEqual([]);
 
   const ds = new Energistics.Etp.v12.Datatypes.Object.Dataspace();
   ds.uri = dsUri;
@@ -275,7 +315,7 @@ describe.each(seededDataset.keyObjects)("Key type $label ($type)", key => {
     maxTime
   );
 
-  it(
+  itFor(Protocol.DiscoveryQuery)(
     "P13 FindResources agrees with P3 for sources and targets",
     async () => {
       for (const scope of [Scope.sources, Scope.targets]) {
@@ -358,7 +398,7 @@ describe("Store round trip (fixtures)", () => {
 // DiscoveryQuery (13)
 // ---------------------------------------------------------------------------
 
-describe("DiscoveryQuery (13) FindResources", () => {
+describeFor(Protocol.DiscoveryQuery)("DiscoveryQuery (13) FindResources", () => {
   let seeded: Resource[] = [];
 
   it(
@@ -472,7 +512,7 @@ describe("DiscoveryQuery (13) FindResources", () => {
 // GrowingObject (6)
 // ---------------------------------------------------------------------------
 
-describe("GrowingObject (6) parts round trip", () => {
+describeFor(Protocol.GrowingObject)("GrowingObject (6) parts round trip", () => {
   const mds = [100, 200, 300, 400];
   const uid = (md: number) => `st-${md}`;
 
@@ -631,8 +671,8 @@ describe("GrowingObject (6) parts round trip", () => {
 // ChannelSubscribe (21)
 // ---------------------------------------------------------------------------
 
-describe("ChannelSubscribe (21) GetChannelMetadata", () => {
-  it(
+describeFor(Protocol.ChannelSubscribe)("ChannelSubscribe (21) GetChannelMetadata", () => {
+  itFor(Protocol.GrowingObject)(
     "object URI: one record whose index interval is derived from the stored parts",
     async () => {
       const recs = await client.channelSubscribe.getChannelMetadata(crsUri);
@@ -648,7 +688,7 @@ describe("ChannelSubscribe (21) GetChannelMetadata", () => {
     maxTime
   );
 
-  it(
+  itFor(Protocol.GrowingObject)(
     "object URI with a time index reports DateTime with uom us",
     async () => {
       const recs = await client.channelSubscribe.getChannelMetadata(timeUri);
@@ -750,7 +790,7 @@ describe("REST /query facade for protocols 13/6/21", () => {
     maxTime
   );
 
-  it(
+  itFor(Protocol.GrowingObject)(
     "POST /query/growing (metadata) serialises the index interval as JSON numbers",
     async () => {
       const res = await post("/query/growing", { uri: crsUri });
@@ -766,7 +806,7 @@ describe("REST /query facade for protocols 13/6/21", () => {
     maxTime
   );
 
-  it(
+  itFor(Protocol.GrowingObject)(
     "POST /query/growing (range) returns uid + decoded XML for the window",
     async () => {
       const res = await post("/query/growing", { uri: crsUri, startIndex: 350, endIndex: 450 });
@@ -776,7 +816,7 @@ describe("REST /query facade for protocols 13/6/21", () => {
     maxTime
   );
 
-  it(
+  itFor(Protocol.GrowingObject, Protocol.ChannelSubscribe)(
     "POST /query/growing includeChannels serialises long channel ids and the index",
     async () => {
       const res = await post("/query/growing", { uri: crsUri, includeChannels: true });
@@ -791,7 +831,7 @@ describe("REST /query facade for protocols 13/6/21", () => {
     maxTime
   );
 
-  it.each([
+  itFor(Protocol.GrowingObject).each([
     ["/query/growing", { uri: dsUri }],
     ["/query/growing", { uri: dsUri, startIndex: 0, endIndex: 1 }],
     ["/query/growing", { uri: `${dsUri}/resqml20.obj_LocalDepth3dCrs`, includeChannels: true }]
@@ -805,13 +845,24 @@ describe("REST /query facade for protocols 13/6/21", () => {
     maxTime
   );
 
-  it(
+  itFor(Protocol.GrowingObject)(
     "guard: unknown object on /query/growing maps ENOT_FOUND to 404",
     async () => {
       const res = await post("/query/growing", {
         uri: `${dsUri}/resqml20.obj_LocalDepth3dCrs(00000000-0000-0000-0000-000000000000)`
       });
       expect(res.status).toBe(404);
+    },
+    maxTime
+  );
+
+  itWithout(Protocol.GrowingObject)(
+    "fallback: /query/growing answers 501 Not Implemented when the store lacks GrowingObject (6)",
+    async () => {
+      for (const body of [{ uri: crsUri }, { uri: crsUri, startIndex: 0, endIndex: 1 }, { uri: crsUri, includeChannels: true }]) {
+        const res = await post("/query/growing", body);
+        expect(res.status).toBe(501);
+      }
     },
     maxTime
   );
