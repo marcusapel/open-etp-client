@@ -86,8 +86,9 @@ export { restApiMainUrl, restApiPort, restApiRoutePath };
 // composed URL never contains "//" when RDMS_REST_ROOT_PATH ends with "/".
 export const swaggerUIUrl = `${restApiMainUrl}:${restApiPort}${restApiServerPath}`;
 
-// No per-operation server override - all operations inherit the global
-// relative-path server declared via .addServer() in App.ts.
+// No per-operation server override - the document declares no `servers` at
+// all: every path key carries the absolute route (global prefix registered
+// before SwaggerModule.createDocument in App.ts).
 export const swaggerServers: any = undefined;
 
 let userInfo: string;

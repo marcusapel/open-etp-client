@@ -127,6 +127,23 @@ export default async function app(): Promise<NestExpressApplication> {
 
   etpLogger.info(`- Swagger running on ${swaggerUIUrl}`);
 
+  // Mount every controller under the configured route prefix. Registered
+  // BEFORE the OpenAPI document is generated so @nestjs/swagger emits the
+  // absolute route in each path key ("/api/reservoir-ddms/v2/info") instead
+  // of a prefix-relative one plus a `servers` entry. That is the convention
+  // of the other OSDU DDMS specs (e.g. rafs-ddms: "/api/rafs-ddms/v2/info")
+  // and what path-keyed consumers (gateway inventories, the CIMPL spec drift
+  // check) expect. `specBase` is the same prefix without a trailing slash,
+  // the form the generated path keys carry.
+  nestApp.setGlobalPrefix(restApiRoutePath);
+  const specBase = restApiRoutePath.replace(/\/+$/, "");
+  // Route tables below are written prefix-relative (the prefix is deployment
+  // config, not API design); these two helpers translate to/from the absolute
+  // path keys of the generated document.
+  const absolute = (relPath: string): string => `${specBase}${relPath}`;
+  const relative = (absPath: string): string =>
+    absPath.startsWith(specBase) ? absPath.slice(specBase.length) : absPath;
+
   // allows for NestJS's auto documentation feature to be used
   const config = new DocumentBuilder()
     .setTitle("Reservoir DMS")
@@ -142,7 +159,6 @@ export default async function app(): Promise<NestExpressApplication> {
       { type: "http", scheme: "bearer" },
       "HTTPBearer"
     )
-    .addServer(restApiRoutePath.replace(/\/$/, ""))
     .addTag("Health",
       "Service identity and operational probes: `GET /info` (version, build, connected store, capabilities), liveness/readiness, " +
       "converter and capability registries, and the Prometheus `GET /metrics` scrape endpoint."
@@ -191,6 +207,10 @@ export default async function app(): Promise<NestExpressApplication> {
 
   const document = SwaggerModule.createDocument(nestApp, config);
 
+  // Paths are absolute, so there is no server to declare; DocumentBuilder
+  // still emits `servers: []`, drop it rather than publish an empty list.
+  if (!document.servers?.length) delete document.servers;
+
   // Group dataspace-lifecycle operations (list/create/info/lock/validate/
   // clone/delete) under their own "Dataspaces" tag so they form a section
   // ahead of Resources, instead of being split between Resources and Write.
@@ -206,8 +226,8 @@ export default async function app(): Promise<NestExpressApplication> {
     // the Apollo driver (not a NestJS controller), so it is absent from the
     // generated spec; inject a documentation-only POST so GraphQL sits in the
     // Query section alongside its graph-query siblings /cypher and /sparql.
-    if (!paths["/graphql"]) {
-      paths["/graphql"] = {
+    if (!paths[absolute("/graphql")]) {
+      paths[absolute("/graphql")] = {
         post: {
           tags: ["Query"],
           summary: "Execute a GraphQL query over the RESQML/ETP graph",
@@ -291,7 +311,7 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}": ["delete"]
     };
     for (const [p, methods] of Object.entries(dataspaceOps)) {
-      const item = paths[p];
+      const item = paths[absolute(p)];
       if (!item) continue;
       for (const m of methods) {
         if (item[m]) item[m].tags = ["Dataspaces"];
@@ -343,7 +363,7 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/grid-property-mappings": "Reservoir"
     };
     for (const [p, tag] of Object.entries(sectionByPath)) {
-      const item = paths[p];
+      const item = paths[absolute(p)];
       if (!item) continue;
       for (const op of Object.values(item)) {
         if (op && typeof op === "object") (op as { tags?: string[] }).tags = [tag];
@@ -431,7 +451,7 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/grid-property-mappings"                                        // keyword registry
     ];
     const orderIndex = (p: string): number => {
-      const i = workflowOrder.indexOf(p);
+      const i = workflowOrder.indexOf(relative(p));
       return i === -1 ? workflowOrder.length : i;
     };
     const sorted = Object.entries(paths).sort(
@@ -462,7 +482,6 @@ export default async function app(): Promise<NestExpressApplication> {
   // does NOT route that sibling segment, so the spec 404s at the gateway.
   // Nesting the documents under the prefix keeps the raw JSON/YAML reachable
   // through the ingress ("<path>/openapi.json" and "<path>/openapi.yaml").
-  const specBase = restApiRoutePath.replace(/\/+$/, "");
   SwaggerModule.setup(restApiRoutePath, nestApp, document, {
     jsonDocumentUrl: `${specBase}/openapi.json`,
     yamlDocumentUrl: `${specBase}/openapi.yaml`,
@@ -479,8 +498,6 @@ export default async function app(): Promise<NestExpressApplication> {
       }
     }
   });
-
-  nestApp.setGlobalPrefix(restApiRoutePath);
 
   // Some ingress layers (e.g. Istio/Envoy path normalization) decode the "%2F"
   // in a dataspace id (e.g. "demo/Volve" -> …/dataspaces/demo%2FVolve/…) back
