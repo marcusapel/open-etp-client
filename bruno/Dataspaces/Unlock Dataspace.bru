@@ -1,11 +1,11 @@
 meta {
   name: Unlock Dataspace
   type: http
-  seq: 9
+  seq: 12
 }
 
 delete {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/lock
+  url: {{host}}/dataspaces/{{crudDataspaceId}}/lock
   body: none
   auth: none
 }
@@ -15,11 +15,13 @@ headers {
   Authorization: Bearer {{access_token}}
 }
 
+docs {
+  Route coverage: DELETE /dataspaces/{id}/lock on the folder-private CRUD dataspace.
+}
+
 tests {
-  test("status is 200 (409 = already unlocked)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 204, 409]);
-    if (bru.getVar("acceptanceStrict") === "true" || bru.getEnvVar("acceptanceStrict") === "true") {
-      expect(res.getBody(), "dataspace unlocked").to.equal(true);
-    }
+  test("status is 200 and dataspace is unlocked", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody(), "dataspace unlocked").to.equal(true);
   });
 }

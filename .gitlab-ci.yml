@@ -1,12 +1,4 @@
 variables:
-  # >>> TEMP-SERVER-PIN (cross-repo) — REMOVE after BOTH repos merge to main >>>
-  # Pins the docker-compose integration stack to the open-etp-server image built
-  # from the matching feature branch (disco13) instead of open-etp-server-main,
-  # so the coordinated RESQML 2.3 client<->server changes are validated together.
-  # Wins over config.default.env because `env:set` uses env-cmd --no-override.
-  # Revert with:  ./devops/scripts/unpin-server-ref.sh
-  RDMS_ETP_IMAGE: "community.opengroup.org:5555/osdu/platform/domain-data-mgmt-services/reservoir/open-etp-server/open-etp-server-disco13:latest"
-  # <<< TEMP-SERVER-PIN (cross-repo) <<<
   # cimpl-check-openapi-spec onboarding (#139)
   # NestJS does not match the shared job's auto-discovery, so point it directly
   # at the live spec. The documents are nested UNDER the route prefix (see

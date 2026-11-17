@@ -16,9 +16,10 @@ headers {
 }
 
 docs {
-  Drogon lifecycle (9/15). Type-filtered read for ContinuousProperty objects. The
-  reduced dataset retains the reservoir property keep-set (PORO, PERMX/Y/Z, SW/SO/SG,
-  NTG, VSH, etc.) so this returns a representative, non-empty property collection.
+  Drogon lifecycle (9/19). Type-filtered read for ContinuousProperty objects
+  BEFORE any property is written: the small Drogon fixture ships none, so this
+  must be an empty (not missing, not erroring) collection. The write steps that
+  follow (D18, D31-D34) populate it and D20 / D36-D39 read the results back.
 }
 
 tests {
@@ -26,9 +27,8 @@ tests {
     expect(res.getStatus()).to.equal(200);
   });
 
-  test("returns at least one ContinuousProperty", function () {
+  test("type filter on an absent type yields an empty array", function () {
     const body = res.getBody();
-    expect(body).to.be.an("array");
-    expect(body.length).to.be.greaterThan(0);
+    expect(body).to.be.an("array").with.lengthOf(0);
   });
 }

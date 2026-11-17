@@ -76,7 +76,7 @@ export type SimpleJson<T> = OmitRecursively<T, keyof eml20.HandlerInstance>;
 
 const parser = new cxml.Parser();
 
-const jwtSecret = process.env.RDMS_JWT_SECRET || "osdu-rddms";
+const jwtSecret = process.env.RDMS_JWT_SECRET || "0123456789abcdef";
 
 /**
  * Represents the constraints associated with a number representation

@@ -17,7 +17,7 @@ headers {
 
 body:json {
   {
-    "dataspaceUri": "eml:///dataspace('{{dataspaceIdRaw}}')",
+    "dataspaceUri": "eml:///dataspace('{{seededDataspaceIdRaw}}')",
     "query": "SELECT ?g ?n WHERE { ?g a rddmst:resqml20.IjkGridRepresentation ; rdfs:label ?n } LIMIT 50"
   }
 }

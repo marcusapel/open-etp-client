@@ -17,7 +17,7 @@ headers {
 
 body:json {
   {
-    "uri": "eml:///dataspace('{{dataspaceIdRaw}}')/witsml21.WellLog()",
+    "uri": "eml:///dataspace('{{seededDataspaceIdRaw}}')/witsml21.WellLog()",
     "startIndex": 2500.0,
     "endIndex": 3000.0,
     "includeOverlapping": true
@@ -28,7 +28,7 @@ docs {
   Negative test: the object URI has an empty UUID (`witsml21.WellLog()`), which
   the gateway must reject with 400 before opening an ETP session - previously it
   was forwarded to the store and surfaced as an opaque ETP error. The positive
-  flow with a real growing object lives in Witsml/W06 (POST /query/growing with a range).
+  flow with a real growing object lives in WitsmlGrowing/W06 (POST /query/growing with a range).
 }
 
 tests {

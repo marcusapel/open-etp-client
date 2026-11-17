@@ -22,14 +22,14 @@ docs {
 }
 
 tests {
-  test("status is documented (200/400/404)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 400, 404]);
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
   });
 
-  test("metadata has array shape when 200", function () {
-    if (res.getStatus() === 200) {
-      const body = res.getBody();
-      expect(body, JSON.stringify(body)).to.be.an("object");
-    }
+  test("metadata describes the 3x9x3 points array", function () {
+    const body = res.getBody();
+    const m = Array.isArray(body) ? body[0] : body;
+    expect(m.uid.pathInResource).to.equal("/RESQML/" + bru.getVar("drogonGridGuid") + "/points");
+    expect(m.dimensions).to.deep.equal([3, 9, 3]);
   });
 }

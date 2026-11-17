@@ -1,7 +1,7 @@
 meta {
   name: Register Grid Property Mappings
   type: http
-  seq: 12
+  seq: 16
 }
 
 post {
@@ -17,19 +17,27 @@ headers {
 
 body:json {
   {
-    "mappings": []
+    "mappings": [
+      { "keyword": "BRUNOX", "resqmlKind": "porosity", "osdu": "Porosity", "pwls": "BRUNOX", "uom": "m3/m3" }
+    ]
   }
 }
 
 docs {
-  Route coverage: POST /dataspaces/grid-property-mappings.
-  Registers custom GRDECL keyword -> RESQML property-kind mappings.
-  Sends an empty mapping set; a permissive assertion accepts the documented
-  success/validation/permission statuses without requiring seeded data.
+  Route coverage: POST /dataspaces/grid-property-mappings registers a custom
+  GRDECL keyword -> RESQML property-kind mapping (process-local registry). The
+  answer reports how many were added and the registry size; the next request
+  lists the registry and must find the keyword.
 }
 
 tests {
-  test("status is documented (200/400/403/404)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 400, 403, 404]);
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("reports the registration", function () {
+    const b = res.getBody();
+    expect(b.added).to.equal(1);
+    expect(b.count).to.be.a("number").and.to.be.at.least(44);
   });
 }

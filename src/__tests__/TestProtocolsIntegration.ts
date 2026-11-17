@@ -25,10 +25,23 @@
  *                          a dataspace (Log/Channel/Trajectory listing), error keys
  *   - REST facade          /query/resources/find and /query/growing on the
  *                          in-process NestJS app (JSON serialisation of long/BigInt fields)
+ *   - Key types            one seeded object per RESQML key type (IJK grid, strat column chain,
+ *                          trajectory, marker frame, deviation survey): exact typed P3
+ *                          sources/targets, P13 agreement, P9 array inventory, content probe
  *
- * The suite is SKIPPED (not failed) when no ETP server is reachable, and the per-protocol
- * blocks are skipped when the connected server did not negotiate that protocol, so the
- * file is safe in the unit test run and meaningful against open-etp-server !583 / !616.
+ * The suite is a CI gate (npm run test:integration, never part of `npm test`): it
+ * FAILS when no ETP server is reachable or when the connected server does not
+ * negotiate a protocol it is required to provide (CORE_PROTOCOLS plus
+ * RDMS_ETP_PROTOCOLS in config.default.env, pinned together with RDMS_ETP_IMAGE).
+ *
+ * Everything else is decided by what the store actually negotiates, probed once
+ * before registration by the jest globalSetup (fixtures/EtpCapabilities.ts): for
+ * each optional protocol either its full block runs (store negotiates it) or the
+ * client's FALLBACK block runs (P3 instead of P13, 501 on growing-object routes)
+ * and the other twin is registered with describe.skip / it.skip, so it shows up
+ * as SKIPPED in the junit report, never as passed. A silent early-return would
+ * turn a regression such as "P13 no longer negotiated" into a green pipeline;
+ * here it flips the report from the full block to the fallback block instead.
  *
  * Run: npm run env:set -- jest --testPathPattern TestProtocolsIntegration --forceExit
  */
@@ -40,8 +53,11 @@ import request from "supertest";
 import { Energistics, EtpUri, ResqmlClient, XmlUtils } from "../index";
 import type { Resource } from "../index";
 import restApp from "../lib/restApi/App";
-import { etpServerUrl, restApiServerPath } from "../lib/common/config";
+import { etpRequiredProtocols, etpServerUrl, restApiServerPath } from "../lib/common/config";
 import Logging from "../lib/common/Logging";
+import { getAtPath, seededDataset } from "./fixtures/SeededDataset";
+import { negotiatedProtocolsFromEnv } from "./fixtures/EtpCapabilities";
+import type { IDataArray } from "../index";
 
 type ContextScopeKind = Energistics.Etp.v12.Datatypes.Object.ContextScopeKind;
 type ContextInfo = Energistics.Etp.v12.Datatypes.Object.ContextInfo;
@@ -53,7 +69,7 @@ const logger = Logging.getLogger("Jest");
 const jwt = XmlUtils.createDefaultJWT();
 
 const partitionId = process.env.RDMS_TEST_DATA_PARTITION_ID || "osdu";
-const seededDataspace = process.env.RDMS_TEST_SEEDED_DATASPACE || "demo/Volve";
+const seededDataspace = seededDataset.dataspace;
 const testDataspace = `test/protocols-${Date.now().toString(36)}`;
 const maxTime = 600000;
 
@@ -158,10 +174,43 @@ const crsXml = (uuid: string, title: string) => `<?xml version="1.0" encoding="U
 // ---------------------------------------------------------------------------
 
 let client: ResqmlClient;
-let live = false;
-let hasP13 = false;
-let hasP6 = false;
-let hasP21 = false;
+
+type ProtocolId = Energistics.Etp.v12.Datatypes.Protocol;
+
+/** Every suite needs these; the per-protocol blocks below add their own. */
+const CORE_PROTOCOLS: ProtocolId[] = [Protocol.Discovery, Protocol.Store, Protocol.DataArray];
+
+const protocolByName = (name: string): ProtocolId => {
+  const id = (Protocol as unknown as Record<string, ProtocolId | string>)[name];
+  if (typeof id !== "number") {
+    throw new Error(`RDMS_ETP_PROTOCOLS: unknown ETP protocol name '${name}'`);
+  }
+  return id;
+};
+
+/**
+ * Protocols the pinned server image MUST negotiate: CORE_PROTOCOLS plus
+ * RDMS_ETP_PROTOCOLS (config.default.env, next to RDMS_ETP_IMAGE). Asserted once
+ * in beforeAll.
+ */
+const REQUIRED_PROTOCOLS: ProtocolId[] = [
+  ...new Set([...CORE_PROTOCOLS, ...(etpRequiredProtocols ?? []).map(protocolByName)])
+];
+
+/**
+ * What the live store negotiates, recorded by the globalSetup probe. Without a
+ * probe result (store unreachable) assume the required set so the full blocks
+ * register and beforeAll reports the connectivity failure.
+ */
+const NEGOTIATED_PROTOCOLS: ProtocolId[] = negotiatedProtocolsFromEnv() ?? REQUIRED_PROTOCOLS;
+
+const negotiated = (...protocols: ProtocolId[]) => protocols.every(p => NEGOTIATED_PROTOCOLS.includes(p));
+
+/** describe / it for a block that needs the given protocols; .skip (reported) otherwise. */
+const describeFor = (...protocols: ProtocolId[]) => (negotiated(...protocols) ? describe : describe.skip);
+const itFor = (...protocols: ProtocolId[]) => (negotiated(...protocols) ? it : it.skip);
+/** The complement: the client's fallback when the store lacks the protocols. */
+const itWithout = (...protocols: ProtocolId[]) => (negotiated(...protocols) ? it.skip : it);
 
 const dsUri = `eml:///dataspace('${testDataspace}')`;
 const seededUri = `eml:///dataspace('${seededDataspace}')`;
@@ -170,29 +219,17 @@ const crsUri = `${dsUri}/resqml20.obj_LocalDepth3dCrs(${crsUuid})`;
 const timeUuid = "3f0e3a5e-9b8c-4e1f-a4f0-2c1a0f5b7d02";
 const timeUri = `${dsUri}/resqml20.obj_LocalDepth3dCrs(${timeUuid})`;
 
-const skipUnless = (cond: boolean, why: string): boolean => {
-  if (!cond) {
-    logger.warning(`skipped: ${why}`);
-  }
-  return !cond;
-};
-
 beforeAll(async () => {
   jest.setTimeout(maxTime);
   client = new ResqmlClient();
   client.setCallsTraceability(false);
-  try {
-    await client.openSession(etpServerUrl, jwt, partitionId);
-    live = client.isConnected();
-  } catch (e) {
-    logger.warning(`ETP server not reachable at ${etpServerUrl}: ${e}`);
-    live = false;
-    return;
-  }
-  hasP13 = client.isProtocolSupported(Protocol.DiscoveryQuery);
-  hasP6 = client.isProtocolSupported(Protocol.GrowingObject);
-  hasP21 = client.isProtocolSupported(Protocol.ChannelSubscribe);
-  logger.info(`live=${live} P13=${hasP13} P6=${hasP6} P21=${hasP21}`);
+  await client.openSession(etpServerUrl, jwt, partitionId);
+  expect(client.isConnected()).toBe(true);
+  const missing = REQUIRED_PROTOCOLS.filter(p => !client.isProtocolSupported(p));
+  expect(missing.map(p => Protocol[p])).toEqual([]);
+  // the blocks registered above were chosen from the probe; the live session must agree
+  const live = NEGOTIATED_PROTOCOLS.filter(p => !client.isProtocolSupported(p));
+  expect(live.map(p => Protocol[p])).toEqual([]);
 
   const ds = new Energistics.Etp.v12.Datatypes.Object.Dataspace();
   ds.uri = dsUri;
@@ -204,7 +241,7 @@ beforeAll(async () => {
 }, maxTime);
 
 afterAll(async () => {
-  if (live) {
+  if (client?.isConnected()) {
     try {
       await client.deleteDataspaces([dsUri]);
     } catch (e) {
@@ -215,6 +252,107 @@ afterAll(async () => {
 });
 
 // ---------------------------------------------------------------------------
+// Key RESQML types of the seeded dataset, data-driven from SeededDataset.keyObjects
+// ---------------------------------------------------------------------------
+
+const typeHistogram = (r: Resource[], ignore: string[] = []): Record<string, number> => {
+  const h: Record<string, number> = {};
+  for (const x of r) {
+    const t = new EtpUri(x.uri).dataObjectType as string;
+    if (!ignore.includes(t)) {
+      h[t] = (h[t] || 0) + 1;
+    }
+  }
+  return h;
+};
+
+const activityType = "resqml20.obj_Activity";
+
+describe.each(seededDataset.keyObjects)("Key type $label ($type)", key => {
+  const uri = `${seededUri}/${key.type}(${key.uuid})`;
+
+  it(
+    "exists with its title and is one of countOfType objects of its type",
+    async () => {
+      const ofType = await client.getResources(context(seededUri, 1, [key.type]), Scope.self);
+      expect(ofType).toHaveLength(key.countOfType);
+      const self = ofType.find(r => r.uri === uri);
+      expect(self?.name).toBe(key.name);
+    },
+    maxTime
+  );
+
+  it(
+    "P3 getTargets has exactly the RESQML references the type must carry",
+    async () => {
+      const targets = await client.getTargets(uri);
+      expect(typeHistogram(targets)).toEqual(key.targetTypes);
+    },
+    maxTime
+  );
+
+  it(
+    "P3 getSources has exactly the expected referrers (auto-import Activity aside)",
+    async () => {
+      const sources = await client.getSources(uri);
+      expect(typeHistogram(sources, [activityType])).toEqual(key.sourceTypes);
+    },
+    maxTime
+  );
+
+  it(
+    "discovery is symmetric: every target lists the object among its sources and vice versa",
+    async () => {
+      const targets = await client.getTargets(uri);
+      for (const t of targets) {
+        expect(uris(await client.getSources(t.uri))).toContain(uri);
+      }
+      const sources = await client.getSources(uri);
+      for (const src of sources) {
+        expect(uris(await client.getTargets(src.uri))).toContain(uri);
+      }
+    },
+    maxTime
+  );
+
+  itFor(Protocol.DiscoveryQuery)(
+    "P13 FindResources agrees with P3 for sources and targets",
+    async () => {
+      for (const scope of [Scope.sources, Scope.targets]) {
+        const p3 = uris(await client.getResources(context(uri), scope));
+        const p13 = uris(await client.discoveryQuery.findResources(context(uri), scope));
+        expect(p13).toEqual(p3);
+      }
+    },
+    maxTime
+  );
+
+  it(
+    "content resolves and references arrayCount Hdf5 datasets with readable metadata",
+    async () => {
+      const [obj] = await client.getObjects([uri]);
+      expect(obj).not.toBeNull();
+      expect((obj as any).Uuid ?? (obj as any).uuid).toBe(key.uuid);
+      if (key.contentProbe) {
+        const v = getAtPath(obj, key.contentProbe.path);
+        expect(v).toBeDefined();
+        if (key.contentProbe.length !== undefined) {
+          expect(v).toHaveLength(key.contentProbe.length);
+        }
+      }
+      const arrays = new Map<string, IDataArray>();
+      client.findDataArrays(uri, obj as Record<string, any>, arrays);
+      expect(arrays.size).toBe(key.arrayCount);
+      for (const a of arrays.values()) {
+        const meta = await client.getDataArrayMetadata(a.uid.uri, a.uid.pathInResource);
+        expect(meta?.dimensions?.length).toBeGreaterThan(0);
+      }
+    },
+    maxTime
+  );
+});
+
+// ---------------------------------------------------------------------------
 // Store round trips (4) used as fixtures by the protocol blocks below
 // ---------------------------------------------------------------------------
 
@@ -222,7 +360,6 @@ describe("Store round trip (fixtures)", () => {
   it(
     "put two CRS objects and read them back byte-identical",
     async () => {
-      if (skipUnless(live, "no live server")) return;
       const mk = (uuid: string, title: string) => {
         const o = new Energistics.Etp.v12.Datatypes.Object.DataObject();
         o.data = Buffer.from(crsXml(uuid, title));
@@ -261,13 +398,12 @@ describe("Store round trip (fixtures)", () => {
 // DiscoveryQuery (13)
 // ---------------------------------------------------------------------------
 
-describe("DiscoveryQuery (13) FindResources", () => {
+describeFor(Protocol.DiscoveryQuery)("DiscoveryQuery (13) FindResources", () => {
   let seeded: Resource[] = [];
 
   it(
     "dataspace self: P13 == P3 and non empty on the seeded dataspace",
     async () => {
-      if (skipUnless(live && hasP13, "P13 not negotiated")) return;
       seeded = await client.getResources(seededUri, Scope.self);
       const p13 = await client.discoveryQuery.findResources(context(seededUri), Scope.self);
       expect(seeded.length).toBeGreaterThan(0);
@@ -279,7 +415,6 @@ describe("DiscoveryQuery (13) FindResources", () => {
   it(
     "deep queries: every scope x depth 1..3 on a sample of objects equals GetResources",
     async () => {
-      if (skipUnless(live && hasP13, "P13 not negotiated")) return;
       // Deterministic sample: every Nth resource, at least 25, favouring well connected types.
       const step = Math.max(1, Math.floor(seeded.length / 25));
       const sample = seeded.filter((_, i) => i % step === 0);
@@ -308,7 +443,6 @@ describe("DiscoveryQuery (13) FindResources", () => {
   it(
     "dataObjectTypes filter restricts the type set and matches P3",
     async () => {
-      if (skipUnless(live && hasP13, "P13 not negotiated")) return;
       const types = new Set(seeded.map(r => new EtpUri(r.uri).dataObjectType).filter(Boolean));
       expect(types.size).toBeGreaterThan(1);
       const [t1, t2] = [...types] as string[];
@@ -326,7 +460,6 @@ describe("DiscoveryQuery (13) FindResources", () => {
   it(
     "storeLastWriteFilter in the future returns nothing, in the past returns everything",
     async () => {
-      if (skipUnless(live && hasP13, "P13 not negotiated")) return;
       const future = BigInt(Date.now() + 3600_000) * BigInt(1000);
       const fut = await client.discoveryQuery.findResources(context(seededUri), Scope.self, future);
       expect(fut.length).toBe(0);
@@ -339,7 +472,6 @@ describe("DiscoveryQuery (13) FindResources", () => {
   it(
     "activeStatusFilter: the store tracks no active status, so Active selects nothing and Inactive everything (P13 == P3)",
     async () => {
-      if (skipUnless(live && hasP13, "P13 not negotiated")) return;
       const Active = Energistics.Etp.v12.Datatypes.Object.ActiveStatusKind.Active;
       const Inactive = Energistics.Etp.v12.Datatypes.Object.ActiveStatusKind.Inactive;
       const all = await client.discoveryQuery.findResources(context(dsUri), Scope.self);
@@ -368,7 +500,6 @@ describe("DiscoveryQuery (13) FindResources", () => {
   ])(
     "guard: %s is rejected with a protocol exception",
     async (_label, ctx) => {
-      if (skipUnless(live && hasP13, "P13 not negotiated")) return;
       await expect(
         client.discoveryQuery.findResources(context(ctx.uri, ctx.depth), Scope.self)
       ).rejects.toBeDefined();
@@ -381,14 +512,13 @@ describe("DiscoveryQuery (13) FindResources", () => {
 // GrowingObject (6)
 // ---------------------------------------------------------------------------
 
-describe("GrowingObject (6) parts round trip", () => {
+describeFor(Protocol.GrowingObject)("GrowingObject (6) parts round trip", () => {
   const mds = [100, 200, 300, 400];
   const uid = (md: number) => `st-${md}`;
 
   it(
     "PutParts then GetParts by uid returns the same XML",
     async () => {
-      if (skipUnless(live && hasP6, "P6 not negotiated")) return;
       const parts = new Map<string, ObjectPart>();
       for (const md of mds) {
         parts.set(uid(md), stationPart(uid(md), md));
@@ -408,7 +538,6 @@ describe("GrowingObject (6) parts round trip", () => {
   it(
     "GetPartsByRange honours closed, half open and unbounded depth intervals",
     async () => {
-      if (skipUnless(live && hasP6, "P6 not negotiated")) return;
       const range = async (lo: number | null, hi: number | null) =>
         (await client.growingObject.getPartsByRange(crsUri, interval(lo, hi))).map(p => p.uid);
       expect(await range(null, null)).toEqual(mds.map(uid));
@@ -424,7 +553,6 @@ describe("GrowingObject (6) parts round trip", () => {
   it(
     "GetPartsMetadata reports the measured depth index interval covering all parts",
     async () => {
-      if (skipUnless(live && hasP6, "P6 not negotiated")) return;
       const meta = await client.growingObject.getPartsMetadata(crsUri);
       expect(meta.length).toBe(1);
       expect(meta[0].uri).toBe(crsUri);
@@ -438,7 +566,6 @@ describe("GrowingObject (6) parts round trip", () => {
   it(
     "PutParts upserts: same uid, new depth moves the part in the index",
     async () => {
-      if (skipUnless(live && hasP6, "P6 not negotiated")) return;
       const moved = new Map<string, ObjectPart>([[uid(400), stationPart(uid(400), 450)]]);
       expect(await client.growingObject.putParts(crsUri, moved)).toBe(true);
       const hi = await client.growingObject.getPartsByRange(crsUri, interval(440, 460));
@@ -455,7 +582,6 @@ describe("GrowingObject (6) parts round trip", () => {
   it(
     "GetChangeAnnotations lists one change per indexed part since epoch and none in the future",
     async () => {
-      if (skipUnless(live && hasP6, "P6 not negotiated")) return;
       const all = await client.growingObject.getChangeAnnotations(crsUri, BigInt(0));
       expect(all.length).toBe(1);
       const changes = [...all[0].changes.values()].flat();
@@ -473,7 +599,6 @@ describe("GrowingObject (6) parts round trip", () => {
   it(
     "unindexed (non XML or index-less) parts are stored, listed last on an unbounded range and never on a bounded one",
     async () => {
-      if (skipUnless(live && hasP6, "P6 not negotiated")) return;
       const blobs = new Map<string, ObjectPart>([
         ["a", opaquePart("blob-1", "not xml at all")],
         ["b", opaquePart("blob-2", "<a><b/></a>")]
@@ -494,7 +619,6 @@ describe("GrowingObject (6) parts round trip", () => {
   it(
     "time indexed parts: DTim becomes a DateTime index in microseconds",
     async () => {
-      if (skipUnless(live && hasP6, "P6 not negotiated")) return;
       const t0 = Date.UTC(2026, 0, 1, 12, 0, 0);
       const iso = (s: number) => new Date(t0 + s * 1000).toISOString();
       const parts = new Map<string, ObjectPart>();
@@ -516,7 +640,6 @@ describe("GrowingObject (6) parts round trip", () => {
   it(
     "DeleteParts removes parts and GetParts on a missing uid yields a protocol error",
     async () => {
-      if (skipUnless(live && hasP6, "P6 not negotiated")) return;
       expect(await client.growingObject.deleteParts(crsUri, new Map([["0", uid(100)], ["1", uid(200)]]))).toBe(true);
       const left = await client.growingObject.getPartsByRange(crsUri, interval(null, null));
       expect(left.map(p => p.uid)).toEqual([uid(300), uid(400)]);
@@ -536,7 +659,6 @@ describe("GrowingObject (6) parts round trip", () => {
   ])(
     "guard: PutParts on %s is rejected",
     async (_label, badUri) => {
-      if (skipUnless(live && hasP6, "P6 not negotiated")) return;
       await expect(
         client.growingObject.putParts(badUri, new Map([["0", stationPart("x", 1)]]))
       ).rejects.toBeDefined();
@@ -549,11 +671,10 @@ describe("GrowingObject (6) parts round trip", () => {
 // ChannelSubscribe (21)
 // ---------------------------------------------------------------------------
 
-describe("ChannelSubscribe (21) GetChannelMetadata", () => {
-  it(
+describeFor(Protocol.ChannelSubscribe)("ChannelSubscribe (21) GetChannelMetadata", () => {
+  itFor(Protocol.GrowingObject)(
     "object URI: one record whose index interval is derived from the stored parts",
     async () => {
-      if (skipUnless(live && hasP21 && hasP6, "P21/P6 not negotiated")) return;
       const recs = await client.channelSubscribe.getChannelMetadata(crsUri);
       expect(recs.length).toBe(1);
       expect(recs[0].uri).toBe(crsUri);
@@ -567,10 +688,9 @@ describe("ChannelSubscribe (21) GetChannelMetadata", () => {
     maxTime
   );
 
-  it(
+  itFor(Protocol.GrowingObject)(
     "object URI with a time index reports DateTime with uom us",
     async () => {
-      if (skipUnless(live && hasP21 && hasP6, "P21/P6 not negotiated")) return;
       const recs = await client.channelSubscribe.getChannelMetadata(timeUri);
       expect(recs.length).toBe(1);
       expect(recs[0].indexes[0].indexKind).toBe(IndexKind.DateTime);
@@ -582,8 +702,7 @@ describe("ChannelSubscribe (21) GetChannelMetadata", () => {
   it(
     "dataspace URI: lists exactly the Log/Channel/Trajectory objects of the seeded dataspace",
     async () => {
-      if (skipUnless(live && hasP21, "P21 not negotiated")) return;
-      // The default seed (demo/Volve horizons) has no growing objects, so the
+      // The seeded dataset may have no growing objects, so the
       // expected set is derived from P3 and may legitimately be empty. The
       // check is that P21 agrees with P3 for a dataspace context.
       const recs = await client.channelSubscribe.getChannelMetadata(seededUri);
@@ -619,7 +738,6 @@ describe("ChannelSubscribe (21) GetChannelMetadata", () => {
   ])(
     "guard: %s is rejected",
     async (_label, badUri) => {
-      if (skipUnless(live && hasP21, "P21 not negotiated")) return;
       await expect(client.channelSubscribe.getChannelMetadata(badUri)).rejects.toBeDefined();
     },
     maxTime
@@ -636,7 +754,6 @@ describe("REST /query facade for protocols 13/6/21", () => {
   let token = "";
 
   beforeAll(async () => {
-    if (!live) return;
     app = await restApp();
     server = (await app.init()).getHttpServer();
     const res = await request(server).get(`${restApiServerPath}/auth/token`).expect(200);
@@ -659,7 +776,6 @@ describe("REST /query facade for protocols 13/6/21", () => {
   it(
     "POST /query/resources/find returns the seeded resources (P13, or P3 fallback)",
     async () => {
-      if (skipUnless(live, "no live server")) return;
       const res = await post("/query/resources/find", {
         uri: seededUri,
         scope: "self",
@@ -674,15 +790,10 @@ describe("REST /query facade for protocols 13/6/21", () => {
     maxTime
   );
 
-  it(
+  itFor(Protocol.GrowingObject)(
     "POST /query/growing (metadata) serialises the index interval as JSON numbers",
     async () => {
-      if (skipUnless(live, "no live server")) return;
       const res = await post("/query/growing", { uri: crsUri });
-      if (!hasP6) {
-        expect(res.status).toBe(501);
-        return;
-      }
       expect(res.status).toBe(200);
       const metadata = res.body.metadata;
       expect(Array.isArray(metadata)).toBe(true);
@@ -695,30 +806,20 @@ describe("REST /query facade for protocols 13/6/21", () => {
     maxTime
   );
 
-  it(
+  itFor(Protocol.GrowingObject)(
     "POST /query/growing (range) returns uid + decoded XML for the window",
     async () => {
-      if (skipUnless(live, "no live server")) return;
       const res = await post("/query/growing", { uri: crsUri, startIndex: 350, endIndex: 450 });
-      if (!hasP6) {
-        expect(res.status).toBe(501);
-        return;
-      }
       expect(res.status).toBe(200);
       expect(res.body).toEqual({ parts: [{ uid: "st-400", data: partText(stationPart("st-400", 400)) }] });
     },
     maxTime
   );
 
-  it(
+  itFor(Protocol.GrowingObject, Protocol.ChannelSubscribe)(
     "POST /query/growing includeChannels serialises long channel ids and the index",
     async () => {
-      if (skipUnless(live, "no live server")) return;
       const res = await post("/query/growing", { uri: crsUri, includeChannels: true });
-      if (!hasP6 || !hasP21) {
-        expect(res.status).toBe(501);
-        return;
-      }
       expect(res.status).toBe(200);
       const channels = res.body.channels;
       expect(Array.isArray(channels)).toBe(true);
@@ -730,14 +831,13 @@ describe("REST /query facade for protocols 13/6/21", () => {
     maxTime
   );
 
-  it.each([
+  itFor(Protocol.GrowingObject).each([
     ["/query/growing", { uri: dsUri }],
     ["/query/growing", { uri: dsUri, startIndex: 0, endIndex: 1 }],
     ["/query/growing", { uri: `${dsUri}/resqml20.obj_LocalDepth3dCrs`, includeChannels: true }]
   ])(
     "guard: %s with a non object URI is a 4xx, never a 5xx",
     async (path, body) => {
-      if (skipUnless(live, "no live server")) return;
       const res = await post(path, body);
       expect(res.status).toBeGreaterThanOrEqual(400);
       expect(res.status).toBeLessThan(500);
@@ -745,14 +845,24 @@ describe("REST /query facade for protocols 13/6/21", () => {
     maxTime
   );
 
-  it(
+  itFor(Protocol.GrowingObject)(
     "guard: unknown object on /query/growing maps ENOT_FOUND to 404",
     async () => {
-      if (skipUnless(live && hasP6, "P6 not negotiated")) return;
       const res = await post("/query/growing", {
         uri: `${dsUri}/resqml20.obj_LocalDepth3dCrs(00000000-0000-0000-0000-000000000000)`
       });
       expect(res.status).toBe(404);
+    },
+    maxTime
+  );
+
+  itWithout(Protocol.GrowingObject)(
+    "fallback: /query/growing answers 501 Not Implemented when the store lacks GrowingObject (6)",
+    async () => {
+      for (const body of [{ uri: crsUri }, { uri: crsUri, startIndex: 0, endIndex: 1 }, { uri: crsUri, includeChannels: true }]) {
+        const res = await post("/query/growing", body);
+        expect(res.status).toBe(501);
+      }
     },
     maxTime
   );

@@ -47,6 +47,8 @@ tests {
     expect(b.inRangeCount).to.be.at.most(b.count);
     expect(b.rangeLo).to.equal(0.1);
     expect(b.rangeHi).to.equal(0.3);
+    // D32 wrote 0.15 and 0.25 inside [0.1, 0.3].
+    expect(b.inRangeCount).to.equal(2);
   });
 
   test("window does not alter the whole-array summary", function () {

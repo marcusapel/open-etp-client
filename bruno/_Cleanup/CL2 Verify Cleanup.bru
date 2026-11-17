@@ -28,7 +28,9 @@ tests {
       return fromUri && fromUri[1];
     });
     ids.forEach(id => expect(id).to.be.a("string").and.not.equal(""));
-    const testDs = bru.getVar("testDataspaceIdRaw") || "test/bruno-collection";
-    expect(ids).to.not.include(testDs);
+    ["testDataspaceIdRaw", "crudDataspaceIdRaw", "cloneDataspaceIdRaw", "copyDataspaceIdRaw",
+     "drogonDataspaceIdRaw", "witsmlDataspaceIdRaw", "prodmlDataspaceIdRaw"].forEach(function (v) {
+      expect(ids, v).to.not.include(bru.getEnvVar(v));
+    });
   });
 }

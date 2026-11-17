@@ -1,7 +1,7 @@
 meta {
   name: Delete Object
   type: http
-  seq: 2
+  seq: 4
 }
 
 delete {
@@ -17,11 +17,11 @@ headers {
 
 docs {
   Route coverage: DELETE /dataspaces/{dataspaceId}/resources/{type}/{guid} —
-  auto-commit delete of the surface written by seq 1.
+  auto-commit delete of the surface written by seq 1, once its auto-import Activity is gone (seq 2-3).
 }
 
 tests {
-  test("status is 200 or 204", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 204]);
+  test("status is 204", function () {
+    expect(res.getStatus()).to.equal(204);
   });
 }

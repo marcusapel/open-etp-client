@@ -16,14 +16,19 @@ headers {
 }
 
 docs {
-  Route coverage: POST /dataspaces/{dataspaceId}/validate.
-  Runs referential-integrity / schema validation over the dataspace contents.
-  Runs against the seed dataspace; a permissive assertion accepts an empty
-  dataspace or missing validation permission.
+  Route coverage: POST /dataspaces/{id}/validate runs XSD / referential
+  validation over the _Setup scratch dataspace (3 objects).
 }
 
 tests {
-  test("status is documented (200/400/401/403/404/406)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 400, 401, 403, 404, 406]);
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("validation report covers the seeded objects", function () {
+    const b = res.getBody();
+    expect(b.is_valid).to.be.a("boolean");
+    expect(b.object_count).to.be.a("number").and.to.be.at.least(3);
+    expect(b.errors).to.be.an("array");
   });
 }

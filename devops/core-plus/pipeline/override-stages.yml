@@ -25,8 +25,9 @@ cimpl-containerize-bootstrap-gitlab:
 
 .cimpl_bruno_tests:
   script:
-    - apk add --no-cache curl
-    - npm install -g @usebruno/cli
+    - apk add --no-cache curl bash python3
+    # Same pin as bruno-integration-test (multipart marshalling crash in other releases).
+    - npm install -g @usebruno/cli@4.0.0
     - >
       ACCESS_TOKEN=$(curl -s -X POST "${CIMPL_TOKEN_URI}"
       -d "grant_type=client_credentials"
@@ -40,19 +41,13 @@ cimpl-containerize-bootstrap-gitlab:
     - |
       RDMS_HOST="${CIMPL_DNS_NAME#http://}"; RDMS_HOST="${RDMS_HOST#https://}"
       export RDMS_BASE="https://${RDMS_HOST}/api/reservoir-ddms/v2"
-    - export BRU_ENV="--env CI --env-var access_token=${ACCESS_TOKEN} --env-var RESERVOIR_DDMS_HOST=${RDMS_BASE} --env-var DATA_PARTITION_ID=${DATA_PARTITION_ID} --env-var ENTITLEMENTS_DOMAIN=${ENTITLEMENTS_DOMAIN} --env-var dataspaceIdRaw=test-ci-bruno --env-var dataspaceId=test-ci-bruno --env-var testDataspaceIdRaw=test-ci-bruno --env-var testDataspaceId=test-ci-bruno"
-    - cd bruno
-    # This client repo validates the REST->ETP proxy; it complements (does not
-    # replicate) the open-etp-server data tests. _Setup is the self-contained
-    # REST round-trip (create dataspace -> transaction -> put objects -> put
-    # array -> commit) and shares runtime state across its ordered requests.
-    # Resources/Arrays/Transactions read-backs need that same-invocation seed
-    # state and Query needs the server-seeded demo/Volve catalog, so they are
-    # not run as standalone folders here.
-    - bru run _Setup  $BRU_ENV
-    - bru run Health   $BRU_ENV
-    - bru run Dataspaces $BRU_ENV
-    - bru run _Cleanup  $BRU_ENV || true
+    - export BRU_ENV="--env CI --env-var access_token=${ACCESS_TOKEN} --env-var RESERVOIR_DDMS_HOST=${RDMS_BASE} --env-var graphqlHost=https://${RDMS_HOST}/graphql --env-var DATA_PARTITION_ID=${DATA_PARTITION_ID} --env-var ENTITLEMENTS_DOMAIN=${ENTITLEMENTS_DOMAIN}"
+    # Same runner as bruno-integration-test (one `bru run`, _Setup first,
+    # _Cleanup last, per-folder summary, exit 1 on a gated failure). Folders that
+    # read the demo/Drogon dataspace seeded by the docker-compose init container
+    # (Cypher Dataspaces Manifest Query Resources Seeded Semantic Sparql WITSML
+    # Wells) are left out: a live deployment is not guaranteed to carry it.
+    - devops/scripts/run-bruno-suites.sh bruno-report _Setup Arrays Auth Drogon GraphQL Grids Health Metrics PRODML PWLS Seismic Transactions WitsmlGrowing Write _Cleanup
 
 cimpl-test:
   tags: ["osdu-small"]

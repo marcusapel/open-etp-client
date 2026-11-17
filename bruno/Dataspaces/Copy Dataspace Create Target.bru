@@ -1,7 +1,7 @@
 meta {
   name: Copy Dataspace Create Target
   type: http
-  seq: 5
+  seq: 7
 }
 
 post {
@@ -18,8 +18,8 @@ headers {
 body:json {
   [
     {
-      "DataspaceId": "{{copyTargetDataspaceIdRaw}}",
-      "Path": "{{copyTargetDataspaceIdRaw}}",
+      "DataspaceId": "{{copyDataspaceIdRaw}}",
+      "Path": "{{copyDataspaceIdRaw}}",
       "CustomData": {
         "viewers": ["{{defaultViewers}}"],
         "owners": ["{{defaultOwners}}"],
@@ -30,15 +30,9 @@ body:json {
   ]
 }
 
-script:pre-request {
-  const id = "test/bruno-copy-" + Math.random().toString(16).slice(2, 10);
-  bru.setVar("copyTargetDataspaceIdRaw", id);
-  bru.setVar("copyTargetDataspaceId", encodeURIComponent(id));
-}
-
 docs {
-  Copy flow (1/3): create an empty, uniquely named target dataspace for
-  POST /dataspaces/:source/clone?intoExisting=true. Cleaned up in "Copy Dataspace Delete Target".
+  Copy flow (1/4): create the empty target dataspace for
+  POST /dataspaces/:source/clone?intoExisting=true.
 }
 
 tests {

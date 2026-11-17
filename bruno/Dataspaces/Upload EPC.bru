@@ -1,11 +1,11 @@
 meta {
   name: Upload EPC
   type: http
-  seq: 14
+  seq: 13
 }
 
 post {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/epc/upload?autoIngest=false&validate=false
+  url: {{host}}/dataspaces/{{crudDataspaceId}}/epc/upload?autoIngest=false&validate=false
   body: none
   auth: none
 }
@@ -21,16 +21,15 @@ headers {
 }
 
 docs {
-  Route coverage: POST /dataspaces/{dataspaceId}/epc/upload (multipart/form-data).
-  This CI-safe test intentionally omits the required `epc` file part so it
-  exercises route dispatch + multipart validation without shipping a large EPC
-  fixture. The documented "missing/invalid upload" statuses are accepted. The
-  full happy-path upload is covered by the local-integration suite, which ships
-  the Drogon EPC.
+  Route coverage (negative): POST /dataspaces/{id}/epc/upload without the
+  required `epc` multipart part must be rejected with 400 by request
+  validation. The happy path (EPC + HDF5 upload, 186 objects / 158 arrays) is
+  Drogon/D02.
 }
 
 tests {
-  test("status is documented (200/400/403/404/406/413/415)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 400, 403, 404, 406, 413, 415]);
+  test("missing epc part is rejected with 400", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(JSON.stringify(res.getBody())).to.match(/epc/i);
   });
 }

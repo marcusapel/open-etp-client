@@ -961,6 +961,7 @@ export default class ResourcesReadAPI {
    * @memberof ResourcesReadAPI
    */
   @Post(":dataspaceId/validate")
+  @HttpCode(200)
   @ApiOkResponse({
     description: "Validation report",
     schema: {

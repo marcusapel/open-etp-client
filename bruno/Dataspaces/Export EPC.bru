@@ -1,7 +1,7 @@
 meta {
   name: Export EPC
   type: http
-  seq: 13
+  seq: 14
 }
 
 get {
@@ -20,14 +20,17 @@ headers {
 }
 
 docs {
-  Route coverage: GET /dataspaces/{dataspaceId}/epc.
-  Streams the dataspace contents back as an EPC (ZIP) archive.
-  Runs against the seed dataspace created by _Setup; a permissive assertion
-  accepts an empty/absent dataspace.
+  Route coverage: GET /dataspaces/{id}/epc streams the _Setup scratch dataspace
+  (CRS + HDF proxy + point set) back as an EPC (ZIP) archive.
 }
 
 tests {
-  test("status is documented (200/400/404)", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 400, 404]);
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("response is a ZIP (EPC) package", function () {
+    const ct = String(res.getHeader("content-type") || "");
+    expect(ct).to.match(/zip|octet-stream|epc/i);
   });
 }

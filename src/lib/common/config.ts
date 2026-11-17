@@ -134,3 +134,11 @@ export const defaultDataspaceLegalTags = parseCsvEnv(process.env.RDMS_DEFAULT_LE
 export const defaultDataspaceDataCountries = parseCsvEnv(
   process.env.RDMS_DEFAULT_DATA_COUNTRIES
 );
+
+/**
+ * ETP protocol names (Energistics.Etp.v12.Datatypes.Protocol keys) the store
+ * under test must negotiate; kept next to RDMS_ETP_IMAGE in config.default.env
+ * and consumed by the integration gate (TestProtocolsIntegration). Unset means
+ * "no expectation" (the gate then only requires the core P3/P4/P9 set).
+ */
+export const etpRequiredProtocols = parseCsvEnv(process.env.RDMS_ETP_PROTOCOLS);

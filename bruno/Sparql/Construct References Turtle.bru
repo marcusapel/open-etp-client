@@ -17,7 +17,7 @@ headers {
 
 body:json {
   {
-    "dataspaceUri": "eml:///dataspace('{{dataspaceIdRaw}}')",
+    "dataspaceUri": "eml:///dataspace('{{seededDataspaceIdRaw}}')",
     "query": "CONSTRUCT { ?s rddms:references ?o } WHERE { ?s rddms:references ?o } LIMIT 100",
     "format": "turtle"
   }

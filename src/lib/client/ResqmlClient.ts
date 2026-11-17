@@ -204,6 +204,42 @@ function formattedTypedArray<T extends NumberArray>(
   return values;
 }
 
+/**
+ * Values carried by the active branch of an ETP `AnyArray` union.
+ *
+ * Every `_ArrayOfX` branch is an object `{ values: X[] }`, but the `_bytes`
+ * branch (the transport the store uses for Int8 / UInt8 / boolean arrays) is a
+ * raw `Buffer`. Reading `.values` on that Buffer yields the
+ * `Buffer.prototype.values` iterator *function* (truthy, so it slips through
+ * `if (!values)` guards and ends up stringified as
+ * `"function values() { [native code] }"`). This is the single place that
+ * knows the union layout; the bytes come back as an `Int8Array` view, matching
+ * how the EPC download packs them.
+ *
+ * @param {Energistics.Etp.v12.Datatypes.AnyArray} array ETP array
+ * @returns {(ArrayLike<unknown> | undefined)} the branch values, or undefined when the union is empty
+ */
+export function anyArrayValues(
+  array: Energistics.Etp.v12.Datatypes.AnyArray
+): ArrayLike<unknown> | undefined {
+  const item = array.item as Record<string, unknown> & { __keyName?: string };
+  const key = item.__keyName;
+  if (!key) {
+    return undefined;
+  }
+  if (key === "_bytes") {
+    const raw = item._bytes;
+    if (raw === undefined || raw === null) {
+      return undefined;
+    }
+    if (ArrayBuffer.isView(raw)) {
+      return new Int8Array(raw.buffer, raw.byteOffset, raw.byteLength);
+    }
+    return Int8Array.from(raw as number[]);
+  }
+  return (item[key] as { values?: ArrayLike<unknown> } | undefined)?.values;
+}
+
 export class AuthorizationError extends EtpError {
   challenges?: string[];
   constructor(message: string, challenges?: string[]) {
@@ -2128,11 +2164,19 @@ export class ResqmlClient {
   private flattenSubarrayValues(
     subarrays: Energistics.Etp.v12.Datatypes.AnyArray[],
     keyName: string | undefined
-  ): any[] {
+  ): any[] | Buffer {
+    if (keyName === "_bytes") {
+      return Buffer.concat(
+        subarrays
+          .map(anyArrayValues)
+          .filter((v): v is Int8Array => v !== undefined)
+          .map(v => Buffer.from(v.buffer, v.byteOffset, v.byteLength))
+      );
+    }
     const chunks: any[][] = [];
     let total = 0;
     for (const subarray of subarrays) {
-      const v = (subarray.item as any)[keyName as any]?.values;
+      const v = anyArrayValues(subarray) as any[] | undefined;
       if (v) {
         chunks.push(v);
         total += v.length;
@@ -2207,8 +2251,10 @@ export class ResqmlClient {
         // amounts of memory for large arrays.
         item: Object.assign({}, s.item)
       };
-      if (nData.item.__keyName && nData.item.__keyName !== "_bytes") {
-        nData.item[nData.item.__keyName] = { values };
+      if (nData.item.__keyName === "_bytes") {
+        nData.item._bytes = values as Buffer;
+      } else if (nData.item.__keyName) {
+        nData.item[nData.item.__keyName] = { values: values as any[] };
       }
       return {
         data: { data: nData, dimensions: desc.dimensions.map(BigInt) },
@@ -2279,8 +2325,10 @@ export class ResqmlClient {
         // amounts of memory for large arrays.
         item: Object.assign({}, s.item)
       };
-      if (nData.item.__keyName && nData.item.__keyName !== "_bytes") {
-        nData.item[nData.item.__keyName] = { values };
+      if (nData.item.__keyName === "_bytes") {
+        nData.item._bytes = values as Buffer;
+      } else if (nData.item.__keyName) {
+        nData.item[nData.item.__keyName] = { values: values as any[] };
       }
       return {
         data: { data: nData, dimensions: desc.dimensions.map(BigInt) },
@@ -3725,11 +3773,22 @@ export class ResqmlClient {
     array: Energistics.Etp.v12.Datatypes.AnyArray,
     format: ArrayFormat
   ): ArrayOutput | undefined {
-    const values = array.item[array.item.__keyName]?.values;
+    const values = anyArrayValues(array);
     if (!values) {
       return undefined;
     }
     switch (array.item.__keyName) {
+      case "_bytes": {
+        const bytes = values as Int8Array;
+        if (format === "base64") {
+          return Buffer.from(
+            bytes.buffer,
+            bytes.byteOffset,
+            bytes.byteLength
+          ).toString("base64");
+        }
+        return Array.from(bytes);
+      }
       case "_ArrayOfBoolean": {
         const typedValues = values as boolean[];
         if (format === "base64") {
@@ -3799,11 +3858,18 @@ export class ResqmlClient {
   public arrayDataToBuffer(
     array: Energistics.Etp.v12.Datatypes.AnyArray
   ): { buffer: Buffer; arrayType: string } | undefined {
-    const values = array.item[array.item.__keyName]?.values;
+    const values = anyArrayValues(array);
     if (!values) {
       return undefined;
     }
     switch (array.item.__keyName) {
+      case "_bytes": {
+        const bytes = values as Int8Array;
+        return {
+          buffer: Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+          arrayType: "Int8Array"
+        };
+      }
       case "_ArrayOfBoolean": {
         const typedValues = values as boolean[];
         return {

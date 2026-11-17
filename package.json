@@ -28,7 +28,7 @@
     "docker:compose:start": "npm run docker:compose:base -- up -d -V --force-recreate --remove-orphans",
     "docker:compose:stop": "npm run docker:compose:base -- down --volumes --remove-orphans",
     "test": "npm run env:set -- jest --clearCache && npm run env:set -- jest --detectOpenHandles --forceExit",
-    "test:integration": "npm run env:set -- jest --clearCache && npm run env:set -- jest --detectOpenHandles --forceExit --testPathIgnorePatterns '<rootDir>/node_modules' '<rootDir>/dist' '<rootDir>/docs/' --testPathPattern='TestClient|TestWitsmlQuery|TestProtocolsIntegration'",
+    "test:integration": "npm run env:set -- jest --clearCache && npm run env:set -- jest --detectOpenHandles --forceExit --testPathIgnorePatterns '<rootDir>/node_modules' '<rootDir>/dist' '<rootDir>/docs/' '<rootDir>/src/__tests__/fixtures/' --testPathPattern='TestClient|TestWitsmlQuery|TestProtocolsIntegration'",
     "test:cov": "npm run env:set -- jest --clearCache && npm run env:set -- jest --detectOpenHandles --forceExit --coverage",
     "test:debug": "npm run env:set -- node --inspect-brk ./node_modules/jest/bin/jest.js --coverage=false --runInBand",
     "test:single": "npm run env:set -- jest --coverage=false --runInBand",
@@ -223,6 +223,7 @@
   },
   "jest": {
     "preset": "ts-jest",
+    "globalSetup": "<rootDir>/src/__tests__/fixtures/EtpCapabilities.ts",
     "globals": {
       "NODE_ENV": "test"
     },
@@ -242,6 +243,7 @@
       "<rootDir>/node_modules",
       "<rootDir>/dist",
       "<rootDir>/docs/",
+      "<rootDir>/src/__tests__/fixtures/",
       "<rootDir>/src/__tests__/TestClient.ts",
       "<rootDir>/src/__tests__/TestWitsmlQuery.ts",
       "<rootDir>/src/__tests__/TestProtocolsIntegration.ts",

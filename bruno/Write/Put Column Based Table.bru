@@ -1,7 +1,7 @@
 meta {
   name: Put Column Based Table
   type: http
-  seq: 4
+  seq: 6
 }
 
 put {
@@ -38,7 +38,7 @@ script:post-response {
 docs {
   Route coverage: PUT /dataspaces/:ds/resources/tables/column-based —
   RESQML 2.2 ColumnBasedTable (1 key column + 1 value column, 6 rows) with
-  one external array per column on the eml23 proxy seeded by seq 3.
+  one external array per column on the eml23 proxy seeded by seq 5.
   Auto-commit (no transactionId): objects == 1, arrays == 2.
 }
 

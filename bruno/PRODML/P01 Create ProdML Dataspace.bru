@@ -42,7 +42,7 @@ script:post-response {
 }
 
 tests {
-  test("status is 200 or 201 or 400 or 403 or 409", function () {
-    expect(res.getStatus()).to.be.oneOf([200, 201, 400, 403, 409]);
+  test("status is 200 or 201", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
   });
 }

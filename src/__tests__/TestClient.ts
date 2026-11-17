@@ -65,6 +65,8 @@ import { ResourceGraph } from "../lib/common/ResponseHandlers";
 import { v4 as uuidRandom } from "uuid";
 import { random } from "lodash";
 
+import { getAtPath, seededDataset } from "./fixtures/SeededDataset";
+
 const jwt = XmlUtils.createDefaultJWT();
 
 const failOnUnexpectedError = (err: Error) => {
@@ -320,17 +322,16 @@ afterAll(done => {
   done();
 });
 
-const dataspaceName = "demo/Volve";
+// Data-dependent expectations come from the seeded-dataset descriptor
+// (src/__tests__/fixtures/SeededDataset.ts, selected by RDMS_TEST_SEEDED_DATASET).
+const { representation: seededRep, interpretation: seededInterp } = seededDataset;
+const dataspaceName = seededDataset.dataspace;
 
-const crsType = "resqml20.obj_LocalDepth3dCrs";
-const grid2dType = "resqml20.obj_Grid2dRepresentation";
-
-const tSurfType = "resqml20.obj_TriangulatedSetRepresentation";
-const tSurfUid = "a3f31b20-c93a-4682-8f6c-71be087202a4";
-const externalPartUid = "53395ada-6f93-4bac-b506-d45997ded2a2";
-const tSurfName = "Depth_Hugin_Fm_Top_ts";
-const targetUid = "30489e2b-0ee9-42df-ba14-50f32c85eec0";
-const targetType = "resqml20.obj_HorizonInterpretation";
+const repType = seededRep.type;
+const repUid = seededRep.uuid;
+const externalPartUid = seededRep.hdfProxyUuid;
+const interpUid = seededInterp.uuid;
+const interpType = seededInterp.type;
 const dataspaceEncoded = encodeURIComponent(dataspaceName);
 
 /** Minimal eml20 EpcExternalPartReference used as array container in tests. */
@@ -711,7 +712,7 @@ describe("Resource Graph", () => {
         "obj_EpcExternalPartReference",
         "53395ada-6f93-4bac-b506-d45997ded2a2"
       ).uri;
-      const pathInResource = `/Resqml/${tSurfUid}/testArray`;
+      const pathInResource = `/Resqml/${repUid}/testArray`;
       await client.putDataArray(
         {
           uri,
@@ -823,8 +824,8 @@ describe("Resource Graph", () => {
         "obj_EpcExternalPartReference",
         "53395ada-6f93-4bac-b506-d45997ded2a2"
       ).uri;
-      const pathA = `/Resqml/${tSurfUid}/mwA`;
-      const pathB = `/Resqml/${tSurfUid}/mwB`;
+      const pathA = `/Resqml/${repUid}/mwA`;
+      const pathB = `/Resqml/${repUid}/mwB`;
 
       await client.putDataArray({ uri, pathInResource: pathA }, [nk, nj, ni], a);
       await client.putDataArray({ uri, pathInResource: pathB }, [nk, nj, ni], b);
@@ -931,8 +932,8 @@ describe("Resource Graph", () => {
         "obj_EpcExternalPartReference",
         "53395ada-6f93-4bac-b506-d45997ded2a2"
       ).uri;
-      const pathV = `/Resqml/${tSurfUid}/cmpV`;
-      const pathW = `/Resqml/${tSurfUid}/cmpW`;
+      const pathV = `/Resqml/${repUid}/cmpV`;
+      const pathW = `/Resqml/${repUid}/cmpW`;
       await client.putDataArray({ uri, pathInResource: pathV }, [nk, nj, ni], v);
       await client.putDataArray({ uri, pathInResource: pathW }, [nk, nj, ni], w);
 
@@ -1124,7 +1125,7 @@ describe("Resource Graph", () => {
         "obj_EpcExternalPartReference",
         "53395ada-6f93-4bac-b506-d45997ded2a2"
       ).uri;
-      const path = `/Resqml/${tSurfUid}/cmpGuard`;
+      const path = `/Resqml/${repUid}/cmpGuard`;
       await client.putDataArray({ uri, pathInResource: path }, [nk, nj, ni], v);
 
       const probe = await client.getDataArrayStats(uri, path);
@@ -1181,7 +1182,7 @@ describe("Resource Graph", () => {
 
         // A missing array is a not-found, not a silent empty result.
         await expect(
-          client.getDataArrayWhere(uri, `/Resqml/${tSurfUid}/doesNotExist`, { lo: 0, hi: 1 })
+          client.getDataArrayWhere(uri, `/Resqml/${repUid}/doesNotExist`, { lo: 0, hi: 1 })
         ).rejects.toMatchObject({ code: ErrorCode.ENOT_FOUND });
 
         // The array is still intact after the rejected requests.
@@ -1287,7 +1288,7 @@ describe("SubArray", () => {
         "obj_EpcExternalPartReference",
         eprUuid
       ).uri;
-      const pathInResource = `/Resqml/${tSurfUid}/testArray`;
+      const pathInResource = `/Resqml/${repUid}/testArray`;
       const nbSlice = 10;
 
       // Push empty data array to the server
@@ -1342,8 +1343,8 @@ describe("SubArray", () => {
   });
 });
 
-const total_nb_resqml_objects = 91;
-const total_nb_relationships = 201;
+const total_nb_resqml_objects = seededDataset.objectCount;
+const total_nb_relationships = seededDataset.edgeCount;
 
 describe("Objects", () => {
   it("Raw", async () => {
@@ -1366,7 +1367,7 @@ describe("Objects", () => {
       const testDataspaceUri = testDataspace?.uri;
 
       const t = await client.getDataspaceTypes(testDataspaceUri);
-      expect(t.length).toBe(16);
+      expect(t.length).toBe(seededDataset.typeCount);
 
       const objects: Resource[] =
         await client.getDataspaceResources(testDataspaceUri);
@@ -1380,24 +1381,24 @@ describe("Objects", () => {
       expect(fullGraph.edges.length).toBe(total_nb_relationships);
 
       // Property
-      const uri = `${testDataspaceUri}/${tSurfType}(${tSurfUid})`;
+      const uri = `${testDataspaceUri}/${repType}(${repUid})`;
       // Check if property exists
       const obj = await client.findResource(uri);
       expect(obj).toBeDefined();
       const sources = await client.getSources(uri);
-      expect(sources.length).toBe(4);
+      expect(sources.length).toBe(seededRep.sourceCount);
 
       const graphSources = fullGraph.sources(uri);
-      expect(graphSources.length).toBe(4);
+      expect(graphSources.length).toBe(seededRep.sourceCount);
 
       const targets = await client.getTargets(uri);
-      expect(targets.length).toBe(2);
+      expect(targets.length).toBe(seededRep.targetCount);
 
       const graphTargets = fullGraph.targets(uri);
-      expect(graphTargets.length).toBe(2);
+      expect(graphTargets.length).toBe(seededRep.targetCount);
 
       const target = targets.find(r =>
-        r.uri.endsWith(`${targetType}(${targetUid})`)
+        r.uri.endsWith(`${interpType}(${interpUid})`)
       );
       expect(target).toBeDefined();
 
@@ -1408,40 +1409,42 @@ describe("Objects", () => {
       }
 
       const searched = await client.getDataspaceResources(
-        `${testDataspaceUri}?$filter=SurfaceRole eq 'map'`
+        `${testDataspaceUri}?$filter=${seededDataset.filter.property} eq '${seededDataset.filter.value}'`
       );
-      expect(searched).toHaveLength(3);
+      expect(searched).toHaveLength(seededDataset.filter.count);
 
-      // get featured surface and grid horizons
+      // get the interpretations and the representations featuring one of them
       const interpretations = await client.getDataspaceResources(
         testDataspaceUri,
-        [targetType]
+        [interpType]
       );
-      expect(interpretations).toHaveLength(6);
+      expect(interpretations).toHaveLength(seededInterp.countOfType);
       const interpretation = interpretations.filter(
-        ff => ff.uri === `${testDataspaceUri}/${targetType}(${targetUid})`
+        ff => ff.uri === `${testDataspaceUri}/${interpType}(${interpUid})`
       )[0];
       expect(interpretation).toBeDefined();
       const featuredSources = await client.getSources(
         interpretation.uri,
         false,
-        [crsType, tSurfType, grid2dType]
+        seededInterp.sourceTypes
       );
-      expect(featuredSources).toHaveLength(1);
+      expect(featuredSources).toHaveLength(seededInterp.filteredSourceCount);
       const featuredSourcesWithSecondary = await client.getSources(
         {
           uri: interpretation.uri,
           depth: 10,
-          dataObjectTypes: [crsType, tSurfType, grid2dType],
+          dataObjectTypes: seededInterp.sourceTypes,
           includeSecondaryTargets: true,
           includeSecondarySources: false,
           navigableEdges:
             Energistics.Etp.v12.Datatypes.Object.RelationshipKind.Both
         },
         false,
-        [crsType, tSurfType, grid2dType]
+        seededInterp.sourceTypes
       );
-      expect(featuredSourcesWithSecondary.length).toBe(9);
+      expect(featuredSourcesWithSecondary.length).toBe(
+        seededInterp.filteredSourceWithSecondaryCount
+      );
     } catch (err: any) {
       failOnUnexpectedError(err);
     } finally {
@@ -1478,7 +1481,7 @@ describe("Objects", () => {
       const externalObjects = new Map<string, IResqmlDataObject>();
       // Resolving all objects may takes a long time > timeout
       const filteredObjects = objects.filter(o =>
-        o.uri.endsWith(`(${tSurfUid})`)
+        o.uri.endsWith(`(${repUid})`)
       );
       const resourceObjects = await client.getResolvedObjects(
         filteredObjects.map(o => o.uri),
@@ -1486,17 +1489,17 @@ describe("Objects", () => {
         true
       );
 
-      const ts = resourceObjects.find(r => r && r.Uuid === tSurfUid);
+      const ts = resourceObjects.find(r => r && r.Uuid === repUid);
       expect(ts).toBeTruthy();
-      expect(ts?.Citation.Title).toBe(tSurfName);
-      const dimensions = (
-        (ts as SimpleJson<Resqml20.obj_TriangulatedSetRepresentation>)
-          ?.TrianglePatch[0]?.Geometry
-          ?.Points as SimpleJson<Resqml20.Point3dHdf5Array>
-      )?.Coordinates?._data?.Dimensions;
+      expect(ts?.Citation.Title).toBe(seededRep.name);
+      const dimensions: number[] | undefined = getAtPath(ts, [
+        ...seededRep.pointsJsonPath,
+        "_data",
+        "Dimensions"
+      ]);
       expect(dimensions).toBeDefined();
       if (dimensions) {
-        expect(dimensions[0]).toBe(7523);
+        expect(dimensions[0]).toBe(seededRep.pointsFirstDimension);
       }
       if (!ts) {
         return;
@@ -1541,19 +1544,19 @@ describe("Objects", () => {
     expect(objects.length).toBe(total_nb_resqml_objects);
     // Resolving all objects may takes a long time > timeout
     const filteredObjects = objects.filter(obj =>
-      obj.uri.endsWith(`(${tSurfUid})`)
+      obj.uri.endsWith(`(${repUid})`)
     );
     const o = await client.getObjects([filteredObjects[0].uri]);
     if (o[0]) {
       const ts = await client.addArrayValues(filteredObjects[0].uri, o[0]);
-      const dimensions = (
-        (ts as SimpleJson<Resqml20.obj_TriangulatedSetRepresentation>)
-          ?.TrianglePatch[0]?.Geometry
-          ?.Points as SimpleJson<Resqml20.Point3dHdf5Array>
-      )?.Coordinates?._data?.Dimensions;
+      const dimensions: number[] | undefined = getAtPath(ts, [
+        ...seededRep.pointsJsonPath,
+        "_data",
+        "Dimensions"
+      ]);
       expect(dimensions).toBeDefined();
       if (dimensions) {
-        expect(dimensions[0]).toBe(7523);
+        expect(dimensions[0]).toBe(seededRep.pointsFirstDimension);
       }
     }
     await client.closeSession();
@@ -2653,12 +2656,12 @@ describe(`Auth`, () => {
   it.each(serverData)(`No token %s`, async type => {
     const uris = [
       `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources`,
-      `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}`,
+      `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}`,
       `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/all`,
-      `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}/${tSurfUid}`,
-      `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}/${tSurfUid}/targets`,
-      `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}/${tSurfUid}/sources`,
-      `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}/${tSurfUid}/arrays`
+      `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}/${repUid}`,
+      `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}/${repUid}/targets`,
+      `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}/${repUid}/sources`,
+      `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}/${repUid}/arrays`
     ];
     for (const u of uris) {
       await testServers[type].get(u).expect(403);
@@ -2668,14 +2671,14 @@ describe(`Auth`, () => {
   it.each(serverData)(`Wrong dataspace %s`, async type => {
     const uris = [
       `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/resources`,
-      `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/resources/${tSurfType}`,
+      `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/resources/${repType}`,
       `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/resources/all`,
-      `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/resources/${tSurfType}/${tSurfUid}/targets`,
-      `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/resources/${tSurfType}/${tSurfUid}/sources`,
-      `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/resources/${tSurfType}/${tSurfUid}/arrays`,
+      `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/resources/${repType}/${repUid}/targets`,
+      `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/resources/${repType}/${repUid}/sources`,
+      `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/resources/${repType}/${repUid}/arrays`,
       `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/graph/all`,
-      `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/graph/${tSurfType}/${tSurfUid}/targets`,
-      `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/graph/${tSurfType}/${tSurfUid}/sources`
+      `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/graph/${repType}/${repUid}/targets`,
+      `${restApiServerPath}/dataspaces/${wrongDataspaceEncoded}/graph/${repType}/${repUid}/sources`
     ];
     for (const u of uris) {
       await testServers[type]
@@ -2731,7 +2734,7 @@ describe(`Resources`, () => {
       .set(`Authorization`, `Bearer ${token}`)
       .expect(`Content-Type`, /json/)
       .expect(200);
-    expect(res.body).toHaveLength(16);
+    expect(res.body).toHaveLength(seededDataset.typeCount);
   });
 
   it.each(serverData)(`Wrong dataspacesTypes %s`, async type => {
@@ -2745,47 +2748,49 @@ describe(`Resources`, () => {
   it.each(serverData)(`Resource by Types %s`, async type => {
     const res = await testServers[type]
       .get(
-        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}`
+        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}`
       )
       .set(`Authorization`, `Bearer ${token}`)
       .expect(`Content-Type`, /json/)
       .expect(200);
-    expect(res.body).toHaveLength(3);
+    expect(res.body).toHaveLength(seededRep.countOfType);
     const res2 = await testServers[type]
       .get(
-        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}?$skip=1&$top=1`
+        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}?$skip=1&$top=1`
       )
       .set(`Authorization`, `Bearer ${token}`)
       .expect(`Content-Type`, /json/)
       .expect(200);
     expect(res2.body).toHaveLength(1);
   });
-  it.each(serverData)(`Find Resources %s`, async type => {
+  const { property: filterProperty, value: filterValue, count: filterCount } =
+    seededDataset.filter;
+  it.each(serverData)(`Find Resources startswith %s`, async type => {
     const res = await testServers[type]
       .get(`${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/all`)
 
-      .query(`$filter=startswith(SurfaceRole,'map') eq true`)
+      .query(`$filter=startswith(${filterProperty},'${filterValue}') eq true`)
       .set(`Authorization`, `Bearer ${token}`)
       .expect(`Content-Type`, /json/)
       .expect(200);
-    expect(res.body).toHaveLength(3);
+    expect(res.body).toHaveLength(filterCount);
   });
 
-  it.each(serverData)(`Find Resources %s`, async type => {
+  it.each(serverData)(`Find Resources endswith %s`, async type => {
     const res = await testServers[type]
       .get(`${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/all`)
 
-      .query(`$filter=endswith(SurfaceRole,'map') eq true`)
+      .query(`$filter=endswith(${filterProperty},'${filterValue}') eq true`)
       .set(`Authorization`, `Bearer ${token}`)
       .expect(`Content-Type`, /json/)
       .expect(200);
-    expect(res.body).toHaveLength(3);
+    expect(res.body).toHaveLength(filterCount);
   });
 
   it.each(serverData)(`Get DataObjects JSON %s`, async type => {
     const res = await testServers[type]
       .get(
-        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}/${tSurfUid}`
+        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}/${repUid}`
       )
       .set(`Authorization`, `Bearer ${token}`)
       .expect(200);
@@ -2796,7 +2801,7 @@ describe(`Resources`, () => {
   it.each(serverData)(`Get DataObjects JSON Resolved %s`, async type => {
     const res = await testServers[type]
       .get(
-        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}/${tSurfUid}?referencedContent=true`
+        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}/${repUid}?referencedContent=true`
       )
       .set(`Authorization`, `Bearer ${token}`)
       .expect(200);
@@ -2807,7 +2812,7 @@ describe(`Resources`, () => {
   it.each(serverData)(`Get DataObjects XML %s`, async type => {
     const res = await testServers[type]
       .get(
-        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}/${tSurfUid}?$format=xml`
+        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}/${repUid}?$format=xml`
       )
       .set(`Authorization`, `Bearer ${token}`)
       .expect(200);
@@ -2820,14 +2825,14 @@ describe(`Resources`, () => {
   it.each(serverData)(`Get Targets %s`, async type => {
     const res = await testServers[type]
       .get(
-        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}/${tSurfUid}/targets`
+        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}/${repUid}/targets`
       )
       .set(`Authorization`, `Bearer ${token}`)
       .expect(200);
-    expect(res.body).toHaveLength(2);
+    expect(res.body).toHaveLength(seededRep.targetCount);
     const res2 = await testServers[type]
       .get(
-        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}/${tSurfUid}/targets?$skip=1&$top=1`
+        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}/${repUid}/targets?$skip=1&$top=1`
       )
       .set(`Authorization`, `Bearer ${token}`)
       .expect(200);
@@ -2837,35 +2842,33 @@ describe(`Resources`, () => {
   it.each(serverData)(`Get Sources %s`, async type => {
     const res = await testServers[type]
       .get(
-        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}/${tSurfUid}/sources`
+        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}/${repUid}/sources`
       )
       .set(`Authorization`, `Bearer ${token}`)
       .expect(200);
-    expect(res.body).toHaveLength(4);
+    expect(res.body).toHaveLength(seededRep.sourceCount);
     const res2 = await testServers[type]
       .get(
-        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}/${tSurfUid}/sources?$skip=1&$top=1`
+        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}/${repUid}/sources?$skip=1&$top=1`
       )
       .set(`Authorization`, `Bearer ${token}`)
       .expect(200);
-    expect(res2.body).toHaveLength(1);
+    expect(res2.body).toHaveLength(Math.min(1, seededRep.sourceCount - 1));
   });
 
   it.each(serverData)(`Get Arrays %s`, async type => {
     const res = await testServers[type]
       .get(
-        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${tSurfType}/${tSurfUid}/arrays`
+        `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/${repType}/${repUid}/arrays`
       )
       .set(`Authorization`, `Bearer ${token}`)
       .expect(`Content-Type`, /json/)
       .expect(200);
-    expect(res.body).toHaveLength(40);
+    expect(res.body).toHaveLength(seededRep.arrayCount);
   });
 
   it.each(serverData)(`Get DataArrayMetadata %s`, async type => {
-    const pathInResource = encodeURIComponent(
-      `/RESQML/${tSurfUid}/points_patch0`
-    );
+    const pathInResource = encodeURIComponent(seededRep.pointsPath);
     await testServers[type]
       .get(
         `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/eml20.obj_EpcExternalPartReference/${externalPartUid}/arrays/${pathInResource}/metadata`
@@ -2875,12 +2878,10 @@ describe(`Resources`, () => {
       .expect(200);
   });
 
-  const firstArrayValue = 2048;
+  const firstArrayValue = seededRep.int32FirstValue;
 
   it.each(serverData)(`Get DataArray JSON %s`, async type => {
-    const pathInResource = encodeURIComponent(
-      `/RESQML/${tSurfUid}/triangles_patch0`
-    );
+    const pathInResource = encodeURIComponent(seededRep.int32Path);
     const res = await testServers[type]
       .get(
         `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/eml20.obj_EpcExternalPartReference/${externalPartUid}/arrays/${pathInResource}`
@@ -2892,9 +2893,7 @@ describe(`Resources`, () => {
   });
 
   it.each(serverData)(`Get DataArray Base64 %s`, async type => {
-    const pathInResource = encodeURIComponent(
-      `/RESQML/${tSurfUid}/triangles_patch0`
-    );
+    const pathInResource = encodeURIComponent(seededRep.int32Path);
     const res = await testServers[type]
       .get(
         `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/eml20.obj_EpcExternalPartReference/${externalPartUid}/arrays/${pathInResource}`
@@ -2912,9 +2911,7 @@ describe(`Resources`, () => {
   });
 
   it.each(serverData)(`Get DataSubArray %s`, async type => {
-    const pathInResource = encodeURIComponent(
-      `/RESQML/${tSurfUid}/points_patch0`
-    );
+    const pathInResource = encodeURIComponent(seededRep.pointsPath);
     const res = await testServers[type]
       .get(
         `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/eml20.obj_EpcExternalPartReference/${externalPartUid}/arrays/${pathInResource}`
@@ -2930,15 +2927,14 @@ describe(`Resources`, () => {
   });
 
   it.each(serverData)(`Get DataSubArray Base64 %s`, async type => {
-    const pathInResource = encodeURIComponent(
-      `/RESQML/${tSurfUid}/points_patch0`
-    );
+    const pathInResource = encodeURIComponent(seededRep.pointsPath);
+    const [row, col] = seededRep.pointsProbe.starts;
     const res = await testServers[type]
       .get(
         `${restApiServerPath}/dataspaces/${dataspaceEncoded}/resources/eml20.obj_EpcExternalPartReference/${externalPartUid}/arrays/${pathInResource}`
       )
-      .query("starts=12")
-      .query("starts=1")
+      .query(`starts=${row}`)
+      .query(`starts=${col}`)
       .query("counts=10")
       .query("counts=1")
       .query(`format=base64`)
@@ -2950,7 +2946,7 @@ describe(`Resources`, () => {
     const int8 = new Int8Array(buf);
     const data = new Float64Array(int8.buffer);
     const arr = Array.from(data);
-    expect(arr[0]).toBeCloseTo(5467.29, 2);
+    expect(arr[0]).toBeCloseTo(seededRep.pointsProbe.value, 2);
   });
 });
 
@@ -2966,7 +2962,7 @@ describe("Query - protocol 13 / 6 / 21 routes", () => {
   const Protocol = Energistics.Etp.v12.Datatypes.Protocol;
   let hasP6 = false;
   let hasP21 = false;
-  const objUri = `eml:///dataspace('${dataspaceName}')/${tSurfType}(${tSurfUid})`;
+  const objUri = `eml:///dataspace('${dataspaceName}')/${repType}(${repUid})`;
 
   beforeAll(async () => {
     const c = new ResqmlClient();
@@ -3086,8 +3082,8 @@ describe(`Manifest`, () => {
     async type => {
       const manifestInput = {
         uris: [
-          `eml:///dataspace('${dataspaceName}')/${tSurfType}(${tSurfUid})`,
-          `eml:///dataspace('${dataspaceName}')/${targetType}(${targetUid})`
+          `eml:///dataspace('${dataspaceName}')/${repType}(${repUid})`,
+          `eml:///dataspace('${dataspaceName}')/${interpType}(${interpUid})`
         ],
         tags: {
           quality: "good"
@@ -3105,20 +3101,22 @@ describe(`Manifest`, () => {
       // A WorkProduct is emitted per dataspace (WorkProduct-centric OSDU
       // ingestion DAG); its Components must list every emitted WPC.
       expect(manifest.Data?.WorkProduct).toBeDefined();
-      // tSurf (StructureMap) + HorizonInterpretation + its GeneticBoundaryFeature
+      // representation + interpretation + the interpretation's feature
       // (LocalBoundaryFeature) + LocalDepth3dCrs (LocalModelCompoundCrs); the
       // EpcExternalPartReference is not a WPC.
       const wpcIds = (manifest.Data?.WorkProductComponents ?? []).map(w => w.id);
-      expect(wpcIds.length).toBe(4);
+      expect(wpcIds.length).toBe(seededDataset.manifestWpcCount);
       expect(wpcIds).toEqual(
         expect.arrayContaining([
-          expect.stringContaining(`StructureMap:${tSurfUid}`),
-          expect.stringContaining(`HorizonInterpretation:${targetUid}`),
+          expect.stringContaining(`${seededRep.wpcKind}:${repUid}`),
+          expect.stringContaining(`${seededInterp.wpcKind}:${interpUid}`),
           expect.stringContaining("LocalBoundaryFeature:"),
           expect.stringContaining("LocalModelCompoundCrs:")
         ])
       );
-      expect(manifest.Data?.WorkProduct?.data?.Components?.length).toBe(4);
+      expect(manifest.Data?.WorkProduct?.data?.Components?.length).toBe(
+        seededDataset.manifestWpcCount
+      );
       // ExistenceKind x2, DomainType, StratigraphicRoleType, BoundaryFeatureType
       // at minimum; newer builders add more reference-data entries.
       expect(manifest.ReferenceData?.length).toBeGreaterThanOrEqual(5);
