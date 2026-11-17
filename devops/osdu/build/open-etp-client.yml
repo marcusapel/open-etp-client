@@ -85,6 +85,10 @@ compile-and-unit-test:
 bruno-integration-test:
   extends: .local-integration-base
   script:
+    # Pinned: the Drogon folder uploads EPC + H5 as two multipart file parts and
+    # other @usebruno/cli releases crash marshalling multi-part bodies
+    # ("Cannot read properties of undefined (reading 'value')"); bump only
+    # after re-running the Drogon folder.
     - npm install -g @usebruno/cli@4.0.0
     - export BRU_ENV="--env CI --env-var access_token=${RDDMS_TOKEN} --env-var RESERVOIR_DDMS_HOST=${RDDMS_BASE_URL} --env-var graphqlHost=${RDDMS_GRAPHQL_URL} --env-var DATA_PARTITION_ID=osdu --env-var ENTITLEMENTS_DOMAIN=example.com"
     - devops/scripts/run-bruno-suites.sh bruno-report

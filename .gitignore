@@ -48,4 +48,4 @@ coverage/
 # The one exception: the reduced Drogon fixture (~370 KB EPC + ~2.2 MB H5) that
 # the Bruno/Postman Drogon suites upload. Must stay last so it beats data/* and *.h5.
 !data/Demo_Drogon.epc
-!data/Demo_Drogon.h5
+!data/drogon_small.h5

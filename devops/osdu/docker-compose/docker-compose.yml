@@ -55,8 +55,9 @@ services:
     security_opt:
       - no-new-privileges:true
     volumes:
-      # Seed data: the committed small Drogon fixture (data/Demo_Drogon.epc + .h5)
-      # by default. The EPC and its HDF5 companion must sit side by side.
+      # Seed data: the committed small Drogon fixture (data/Demo_Drogon.epc +
+      # data/drogon_small.h5) by default. The EPC and its HDF5 companion must sit
+      # side by side.
       - ${SOURCE_HOST_DIR:-../../..}/${RDMS_SEED_DATA_DIR:-data}:/home/pdgm/data:ro
     labels:
       OpenETPServer.service: runtime
@@ -77,7 +78,12 @@ services:
 
   etp-rest-api:
     depends_on:
-      - etp-client-etp-server-init
+      # The REST API only comes up once the seed import has finished, so
+      # "readiness" (devops/scripts/wait-for-rddms.sh) implies a complete
+      # ${RDMS_SEED_DATASPACE}; the init container creates the dataspace
+      # (--new) before --import-epc, so its mere existence is not enough.
+      etp-client-etp-server-init:
+        condition: service_completed_successfully
     container_name: etp-rest-api
     image: ${RDMS_REST_RUNTIME_IMAGE}
     security_opt:

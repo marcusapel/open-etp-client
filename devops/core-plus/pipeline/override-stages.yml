@@ -26,6 +26,7 @@ cimpl-containerize-bootstrap-gitlab:
 .cimpl_bruno_tests:
   script:
     - apk add --no-cache curl bash python3
+    # Same pin as bruno-integration-test (multipart marshalling crash in other releases).
     - npm install -g @usebruno/cli@4.0.0
     - >
       ACCESS_TOKEN=$(curl -s -X POST "${CIMPL_TOKEN_URI}"
