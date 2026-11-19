@@ -77,6 +77,22 @@ Interactive Swagger UI at the configured root path. Includes full endpoint descr
 | **WITSML**       | Store/query WITSML 2.1 and 1.4.1 XML objects                              |
 | **PWLS**         | Curve mnemonic resolution and validation                                  |
 
+#### Transaction authorization
+
+Transaction reuse, commit and rollback authenticate the incoming credentials with
+a fresh, non-pooled backend ETP session before using the retained transaction.
+Ordinary non-transaction requests can still use the session pool. Callers must
+match the creating principal, issuer and data partition. JWT renewal is supported:
+identity uses issuer + tenant/object IDs when an object ID is present, otherwise
+issuer + subject (including tokens with a tenant hint but no object ID).
+Basic authentication compares the credential without scheme casing or separator
+whitespace; opaque bearer credentials require an exact match.
+Malformed JWT identity claims are rejected rather than treated as opaque
+credentials. Transaction ownership checks return HTTP 401 for missing credentials,
+invalid identity claims or backend authentication rejection, and HTTP 403 for
+authenticated ownership mismatches. Existing shared authorization-header validation,
+route guards, dataspace checks and automatic timeout rollback remain unchanged.
+
 ### GraphQL API
 
 Available at `/graphql` (with Playground in development mode). Same data as REST with field-level selection and DataLoader batching.

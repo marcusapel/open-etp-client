@@ -76,6 +76,7 @@ import {
   errorMessageSchema,
   extractDataPartitionId,
   extractToken,
+  extractUserInfo,
   httpErrorFromEtpError,
   patternString,
   requireProtocol,
@@ -753,7 +754,8 @@ export default class WitsmlController {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
 
       requireProtocol(c, Energistics.Etp.v12.Datatypes.Protocol.Store);

@@ -66,6 +66,7 @@ import {
     errorMessageSchema,
     extractDataPartitionId,
     extractToken,
+    extractUserInfo,
     httpErrorFromEtpError,
     partitionPattern,
     patternString,
@@ -240,7 +241,8 @@ export default class TableWriteAPI {
                 extractToken(request),
                 extractDataPartitionId(request),
                 undefined,
-                transactionId
+                transactionId,
+                extractUserInfo(request)
             );
             const written = await this.writeParts(c, dataspaceId, parts);
             if (!transactionId) {

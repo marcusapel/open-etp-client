@@ -60,6 +60,7 @@ import {
     errorMessageSchema,
     extractDataPartitionId,
     extractToken,
+    extractUserInfo,
     httpErrorFromEtpError,
     partitionPattern,
     patternString,
@@ -168,6 +169,7 @@ export default class WellLogImportAPI {
             throw new BadRequestException({ description: "Body requires the WellLog record 'id'" });
         }
         const bearer = extractToken(request);
+        const callerUserInfo = extractUserInfo(request);
         const partition = extractDataPartitionId(request);
         const jwt = bearer ? (decode(bearer) as JwtPayload | null) : null;
         const originator = body.originator ?? (jwt && typeof jwt === "object" ? jwt.unique_name : undefined);
@@ -250,7 +252,7 @@ export default class WellLogImportAPI {
 
         const ownTransaction = !transactionId;
         const txId =
-            transactionId ?? (await createTransaction(bearer, params.dataspaceId, undefined, partition).catch(err => {
+            transactionId ?? (await createTransaction(bearer, params.dataspaceId, undefined, partition, 300, 6, callerUserInfo).catch(err => {
                 throw httpErrorFromEtpError(err);
             }));
         let objectsStored = 0;
@@ -278,9 +280,9 @@ export default class WellLogImportAPI {
             );
             objectsStored += r.stored.length;
             arraysStored = r.arraysStored;
-            if (ownTransaction) {await commitTransaction(txId);}
+            if (ownTransaction) {await commitTransaction(txId, bearer, partition, callerUserInfo);}
         } catch (err) {
-            if (ownTransaction) {await rollbackTransaction(txId).catch(() => undefined);}
+            if (ownTransaction) {await rollbackTransaction(txId, bearer, partition, callerUserInfo).catch(() => undefined);}
             throw err;
         }
 

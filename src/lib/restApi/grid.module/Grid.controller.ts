@@ -97,6 +97,7 @@ import {
     errorMessageSchema,
     extractDataPartitionId,
     extractToken,
+    extractUserInfo,
     httpErrorFromEtpError,
     partitionPattern,
     patternString,
@@ -1393,7 +1394,8 @@ export default class GridAPI {
                 extractToken(request),
                 extractDataPartitionId(request),
                 undefined,
-                transactionId
+                transactionId,
+                extractUserInfo(request)
             );
             // Auto-commit mode must open its own transaction: a grid write puts an
             // object *and* its bulk arrays, and array writes require an active

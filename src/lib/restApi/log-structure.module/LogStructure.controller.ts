@@ -66,6 +66,7 @@ import {
   dataObjectTypeRegexp,
   extractDataPartitionId,
   extractToken,
+  extractUserInfo,
   getSchemasForType,
   httpErrorFromEtpError,
   partitionPattern,
@@ -413,7 +414,8 @@ export default class LogStructureAPI {
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
 
       const indexUri = objectUri(

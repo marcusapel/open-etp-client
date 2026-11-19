@@ -81,6 +81,7 @@ import {
   errorMessageSchema,
   extractDataPartitionId,
   extractToken,
+  extractUserInfo,
   getSchemasForType,
   httpErrorFromEtpError,
   partitionPattern,
@@ -529,7 +530,8 @@ Each object must conform to the Energistics JSON schema for its type and include
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       logger.info("Session created successfully.");
       requireProtocol(c, Energistics.Etp.v12.Datatypes.Protocol.Store);
@@ -794,7 +796,8 @@ Each object must conform to the Energistics JSON schema for its type and include
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       logger.info("Session created successfully.");
       requireProtocol(c, Energistics.Etp.v12.Datatypes.Protocol.Store);
@@ -1076,7 +1079,8 @@ Each object must conform to the Energistics JSON schema for its type and include
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
       if (!c) {
         throw new InternalServerErrorException({
@@ -1369,7 +1373,8 @@ Each object must conform to the Energistics JSON schema for its type and include
         extractToken(request),
         extractDataPartitionId(request),
         undefined,
-        transactionId
+        transactionId,
+        extractUserInfo(request)
       );
 
       let result: boolean;

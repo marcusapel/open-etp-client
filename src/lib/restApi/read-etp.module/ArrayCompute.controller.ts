@@ -86,6 +86,7 @@ import {
   errorMessageSchema,
   extractDataPartitionId,
   extractToken,
+  extractUserInfo,
   httpErrorFromEtpError,
   partitionPattern,
   patternString,
@@ -658,7 +659,7 @@ Returns 501 when the connected store does not implement the requested extension.
         dataPartitionId,
         undefined,
         transactionId,
-        undefined,
+        extractUserInfo(request),
         etpComputeUrl
       );
       const results: unknown[] = [];
