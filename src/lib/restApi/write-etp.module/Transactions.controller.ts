@@ -153,7 +153,7 @@ export class CreateTransactionDto {
   }
 })
 @UseGuards(HasDataPartitionGuard())
-@ApiTags("Transactions")
+@ApiTags("Write")
 @ApiForbiddenResponse(errorMessageSchema("Forbidden", 403))
 @ApiUnauthorizedResponse(errorMessageSchema("Unauthorized", 401))
 @ApiNotFoundResponse(errorMessageSchema("Not found", 404))

@@ -20,12 +20,14 @@ import express from "express";
 import { Energistics, ResqmlClient } from "../lib/client/ResqmlClient";
 import { EtpUri } from "../lib/common/EtpUri";
 import { ErrorCode, EtpError } from "../lib/common/EtpTypes";
+import { OSDUContext } from "../lib/jsonTypes/OsduContext";
 import {
   FindInDataSpaceParams,
   HasBearerGuard,
   commitTransaction,
   createSession,
   createTransaction,
+  drainSessionPool,
   drainTransactions,
   extractToken,
   extractUserInfo,
@@ -35,6 +37,8 @@ import {
 import TransactionsAPI, {
   TransactionParams
 } from "../lib/restApi/write-etp.module/Transactions.controller";
+import WellLogImportAPI from "../lib/restApi/wells.module/WellLogImport.controller";
+import WitsmlController from "../lib/restApi/witsml.module/Witsml.controller";
 
 const dataspace = "eml:///dataspace('private')";
 const partition = "test-partition";
@@ -103,6 +107,9 @@ describe("authenticated transaction ownership", () => {
     jest.useFakeTimers();
     jest.spyOn(ResqmlClient.prototype, "openSession").mockResolvedValue();
     jest
+      .spyOn(ResqmlClient.prototype, "isProtocolSupported")
+      .mockReturnValue(true);
+    jest
       .spyOn(ResqmlClient.prototype, "getDataspaceInfo")
       .mockResolvedValue([
         new Energistics.Etp.v12.Datatypes.Object.Dataspace()
@@ -128,6 +135,7 @@ describe("authenticated transaction ownership", () => {
 
   afterEach(async () => {
     await drainTransactions();
+    await drainSessionPool();
     jest.clearAllTimers();
     jest.useRealTimers();
     jest.restoreAllMocks();
@@ -161,6 +169,39 @@ describe("authenticated transaction ownership", () => {
   });
 
   describe.each(operations)("%s", (_name, operation) => {
+    it("authenticates with the backend even when the exact credential has a warm pooled session", async () => {
+      const id = await create();
+      const warm = await createSession(
+        ownerToken,
+        partition,
+        undefined,
+        undefined,
+        ""
+      );
+      await warm.closeSession();
+      const opens = jest.mocked(ResqmlClient.prototype.openSession);
+      expect(opens).toHaveBeenCalledTimes(2);
+      opens.mockRejectedValueOnce(
+        new EtpError("Credential rejected", ErrorCode.EAUTHORIZATION_REQUIRED)
+      );
+
+      await expectStatus(operation(id, ownerToken, partition), 401);
+
+      expect(opens).toHaveBeenCalledTimes(3);
+      expect(ResqmlClient.prototype.commitTransaction).not.toHaveBeenCalled();
+      expect(ResqmlClient.prototype.rollbackTransaction).not.toHaveBeenCalled();
+      const reused = await createSession(
+        ownerToken,
+        partition,
+        undefined,
+        undefined,
+        ""
+      );
+      expect(opens).toHaveBeenCalledTimes(3);
+      await reused.closeSession();
+      await rollbackTransaction(id, ownerToken, partition);
+    });
+
     it.each([
       ["principal", makeToken({ oid: "other" }), partition],
       ["issuer", makeToken({ iss: "https://other.example" }), partition],
@@ -503,12 +544,97 @@ describe("authenticated transaction ownership", () => {
     expect(ResqmlClient.prototype.rollbackTransaction).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["commit", commitTransaction, "commitTransaction"],
+    ["rollback", rollbackTransaction, "rollbackTransaction"]
+  ] as const)(
+    "closes the transaction session after a failed %s even if cleanup also fails",
+    async (_name, operation, method) => {
+      const id = await create();
+      const client = jest.mocked(ResqmlClient.prototype.openSession).mock
+        .contexts[0];
+      jest
+        .mocked(ResqmlClient.prototype[method])
+        .mockRejectedValueOnce(
+          new EtpError("Operation failed", ErrorCode.EINVALID_STATE)
+        );
+      jest
+        .mocked(ResqmlClient.prototype.closeSession)
+        .mockResolvedValueOnce()
+        .mockRejectedValueOnce(new Error("Cleanup failed"));
+
+      await expect(operation(id, ownerToken, partition)).rejects.toMatchObject({
+        message: "Operation failed",
+        code: ErrorCode.EINVALID_STATE
+      });
+
+      expect(
+        jest.mocked(ResqmlClient.prototype.closeSession).mock.contexts
+      ).toContain(client);
+      await expectStatus(
+        createSession(ownerToken, partition, undefined, id),
+        404
+      );
+    }
+  );
+
   it("retains dataspace existence validation at creation", async () => {
     jest.mocked(ResqmlClient.prototype.getDataspaceInfo).mockResolvedValue([]);
     await expectStatus(create(), 404);
     expect(ResqmlClient.prototype.startTransaction).not.toHaveBeenCalled();
     expect(ResqmlClient.prototype.closeSession).toHaveBeenCalledTimes(1);
   });
+
+  it.each([false, true])(
+    "forwards caller credentials through well-log import finalization (write failure: %s)",
+    async failWrite => {
+      const logId = "osdu:work-product-component--WellLog:test";
+      jest
+        .spyOn(OSDUContext.prototype, "fetchOSDU")
+        .mockResolvedValueOnce({
+          id: logId,
+          data: {
+            Name: "Test log",
+            ReferenceCurveID: "MD",
+            Curves: [{ CurveID: "MD", Mnemonic: "DEPTH" }]
+          }
+        })
+        .mockResolvedValueOnce({ columns: ["MD"], data: [[1000], [1001]] });
+      const write = jest
+        .spyOn(WitsmlController.prototype, "putWitsmlObjects")
+        .mockResolvedValue({ success: true, stored: [], arraysStored: 1 });
+      const failure = new Error("Write failed");
+      if (failWrite) {
+        write.mockRejectedValueOnce(failure);
+      }
+
+      const pending = new WellLogImportAPI().importWellLog(
+        { id: logId, wellboreUuid: "00000000-0000-4000-8000-000000000001" },
+        { dataspaceId: "private" } as FindInDataSpaceParams,
+        undefined,
+        request(`Bearer ${ownerToken}`)
+      );
+      if (failWrite) {
+        await expect(pending).rejects.toBe(failure);
+        expect(
+          ResqmlClient.prototype.rollbackTransaction
+        ).toHaveBeenCalledTimes(1);
+        expect(ResqmlClient.prototype.commitTransaction).not.toHaveBeenCalled();
+      } else {
+        await expect(pending).resolves.toBeDefined();
+        expect(ResqmlClient.prototype.commitTransaction).toHaveBeenCalledTimes(
+          1
+        );
+      }
+      expect(ResqmlClient.prototype.openSession).toHaveBeenCalledTimes(2);
+      expect(ResqmlClient.prototype.openSession).toHaveBeenLastCalledWith(
+        expect.any(String),
+        ownerToken,
+        partition,
+        ""
+      );
+    }
+  );
 
   describe("transaction REST caller forwarding", () => {
     const api = new TransactionsAPI();

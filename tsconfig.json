@@ -38,12 +38,13 @@
     "coverage",
     "commitlint.config.js",
     "devops",
-    "open-etp-client-acceptance-tests",
     "sdk",
+    "localtest",
     "src/examples/sdk",
+    "src/__tests__",
     "tests"
   ],
   "typedocOptions": {
-    "out": "docs"
+    "out": "docs/typedoc"
   }
 }
