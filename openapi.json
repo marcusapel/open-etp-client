@@ -4696,7 +4696,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -5625,7 +5625,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -6187,7 +6187,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -6591,7 +6591,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -7050,7 +7050,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -7380,7 +7380,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -7920,7 +7920,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -8469,7 +8469,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -9388,7 +9388,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -9855,7 +9855,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -10325,7 +10325,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -10892,7 +10892,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -11510,7 +11510,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -12280,7 +12280,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -12712,7 +12712,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -13737,7 +13737,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -14277,7 +14277,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -16267,7 +16267,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -16651,7 +16651,7 @@
     },
     "/Reservoir/v2/dataspaces/{dataspaceId}/transactions": {
       "post": {
-        "description": "Start a new transaction for atomic write operations in this dataspace.\n\nReturns a `transactionId` UUID. Pass it to write/array endpoints as a query parameter.\n\n**Lifecycle**: commit with `PUT …/transactions/{txId}`, rollback with `DELETE …/transactions/{txId}`.\n\n**Timeout**: Auto-rollback after `TimeoutPeriod` seconds (default 300) if no new transaction messages occur.\n\n**Constraint**: Only one transaction can be active per dataspace at a time.\n\n**Typical write workflow**:\n```\nPOST  /dataspaces/{ds}/transactions              → transactionId\nPUT   /dataspaces/{ds}/resources?transactionId=…  → put objects (JSON array)\nPUT   /dataspaces/{ds}/resources/arrays?transactionId=… → put arrays (one per channel)\nPUT   /dataspaces/{ds}/transactions/{txId}        → commit\n```",
+        "description": "Start a new transaction for atomic write operations in this dataspace.\n\nReturns a `transactionId` UUID. Pass it to write/array endpoints as a query parameter.\n\n**Lifecycle**: commit with `PUT …/transactions/{txId}`, rollback with `DELETE …/transactions/{txId}`.\n\n**Timeout**: Auto-rollback after `TimeoutPeriod` seconds (default 300) if no new transaction messages occur.\n\n**Constraint**: Only one transaction can be active per dataspace at a time.\n\n**Authorization**: Reuse, commit and rollback require backend-authenticated\ncredentials for the creating principal, issuer and data partition. Renewed JWTs\nfor the same principal are accepted; Basic and opaque credentials must match.\n\n**Typical write workflow**:\n```\nPOST  /dataspaces/{ds}/transactions              → transactionId\nPUT   /dataspaces/{ds}/resources?transactionId=…  → put objects (JSON array)\nPUT   /dataspaces/{ds}/resources/arrays?transactionId=… → put arrays (one per channel)\nPUT   /dataspaces/{ds}/transactions/{txId}        → commit\n```",
         "operationId": "TransactionsAPI_PostTransaction",
         "parameters": [
           {
@@ -16711,6 +16711,36 @@
                   "type": "string",
                   "maxLength": 256,
                   "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 401,
+                      "maximum": 401,
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
                 }
               }
             }
@@ -17036,6 +17066,36 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 401,
+                      "maximum": 401,
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -17355,6 +17415,36 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 401,
+                      "maximum": 401,
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -17626,7 +17716,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -18105,7 +18195,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -18437,7 +18527,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -19295,7 +19385,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -19970,7 +20060,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -20155,7 +20245,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -20189,7 +20279,6 @@
                     "type": "string",
                     "enum": [
                       "2.0.1",
-                      "2.0.2",
                       "2.2.0"
                     ],
                     "description": "RESQML version (default 2.0.1)."
@@ -20279,25 +20368,6 @@
                         "featureTitle": {
                           "type": "string",
                           "description": "Title for the auto-created feature."
-                        },
-                        "sealState": {
-                          "type": "string",
-                          "enum": [
-                            "sealed",
-                            "leaking",
-                            "partially_sealed",
-                            "open",
-                            "unknown"
-                          ],
-                          "description": "Fault seal state (auto-created FaultInterpretation, 2.0.2)."
-                        },
-                        "transmissibilityMultiplier": {
-                          "type": "number",
-                          "description": "Fault transmissibility multiplier."
-                        },
-                        "sealMechanism": {
-                          "type": "string",
-                          "description": "Fault seal mechanism."
                         }
                       }
                     }
@@ -20476,7 +20546,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -21409,7 +21479,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -21420,11 +21490,10 @@
             "name": "version",
             "required": false,
             "in": "query",
-            "description": "RESQML version override for `checkshots` and `bingrid` (2.0.1, 2.0.2 or 2.2.0; unknown values are rejected with 400); falls back to the spec's `version`. Checkshots: 2.2 (EML 2.3) emits a native SeismicWellboreFrameRepresentation (full fidelity), 2.0.x decomposes to a WellboreFrame + time property (lossy). Bin grid: 2.0.x emit a Grid2dPatch + Offset lattice with scalar inline/crossline indices, 2.2/2.3 an EML 2.3 Dimension lattice with InlineLabels/CrosslineLabels.",
+            "description": "RESQML version override for `checkshots` and `bingrid` (2.0.1 or 2.2.0; unknown values are rejected with 400); falls back to the spec's `version`. Checkshots: 2.2 (EML 2.3) emits a native SeismicWellboreFrameRepresentation (full fidelity), 2.0.x decomposes to a WellboreFrame + time property (lossy). Bin grid: 2.0.x emit a Grid2dPatch + Offset lattice with scalar inline/crossline indices, 2.2/2.3 an EML 2.3 Dimension lattice with InlineLabels/CrosslineLabels.",
             "schema": {
               "enum": [
                 "2.0.1",
-                "2.0.2",
                 "2.2.0"
               ],
               "type": "string"
@@ -21469,7 +21538,6 @@
                         "type": "string",
                         "enum": [
                           "2.0.1",
-                          "2.0.2",
                           "2.2.0"
                         ],
                         "description": "RESQML version (default 2.0.1)."
@@ -21609,7 +21677,6 @@
                         "type": "string",
                         "enum": [
                           "2.0.1",
-                          "2.0.2",
                           "2.2.0"
                         ],
                         "description": "RESQML version (default 2.0.1)."
@@ -21760,7 +21827,6 @@
                         "type": "string",
                         "enum": [
                           "2.0.1",
-                          "2.0.2",
                           "2.2.0"
                         ],
                         "description": "RESQML version (default 2.0.1)."
@@ -21860,7 +21926,6 @@
                         "type": "string",
                         "enum": [
                           "2.0.1",
-                          "2.0.2",
                           "2.2.0"
                         ],
                         "description": "RESQML version (default 2.0.1)."
@@ -21922,25 +21987,6 @@
                       },
                       "featureTitle": {
                         "type": "string"
-                      },
-                      "sealState": {
-                        "type": "string",
-                        "enum": [
-                          "sealed",
-                          "leaking",
-                          "partially_sealed",
-                          "open",
-                          "unknown"
-                        ],
-                        "description": "Fault seal state (2.0.2+)."
-                      },
-                      "transmissibilityMultiplier": {
-                        "type": "number",
-                        "description": "Cross-fault transmissibility multiplier [0,1] (2.0.2+)."
-                      },
-                      "sealMechanism": {
-                        "type": "string",
-                        "description": "Seal mechanism qualifier (2.0.2+)."
                       }
                     },
                     "example": {
@@ -21951,8 +21997,6 @@
                       "domain": "depth",
                       "interpretationTitle": "F1",
                       "featureTitle": "F1 fault",
-                      "sealState": "partially_sealed",
-                      "transmissibilityMultiplier": 0.15,
                       "sticks": [
                         [
                           456100,
@@ -22002,7 +22046,6 @@
                         "type": "string",
                         "enum": [
                           "2.0.1",
-                          "2.0.2",
                           "2.2.0"
                         ],
                         "description": "RESQML version (default 2.0.1)."
@@ -22057,25 +22100,6 @@
                       },
                       "featureTitle": {
                         "type": "string"
-                      },
-                      "sealState": {
-                        "type": "string",
-                        "enum": [
-                          "sealed",
-                          "leaking",
-                          "partially_sealed",
-                          "open",
-                          "unknown"
-                        ],
-                        "description": "Fault seal state (2.0.2+)."
-                      },
-                      "transmissibilityMultiplier": {
-                        "type": "number",
-                        "description": "Cross-fault transmissibility multiplier [0,1] (2.0.2+)."
-                      },
-                      "sealMechanism": {
-                        "type": "string",
-                        "description": "Seal mechanism qualifier (2.0.2+)."
                       }
                     },
                     "example": {
@@ -22086,7 +22110,6 @@
                       "domain": "depth",
                       "interpretationSrn": "osdu:work-product-component--FaultInterpretation:F1",
                       "featureTitle": "F1 fault",
-                      "sealState": "sealed",
                       "points": [
                         456100,
                         5930000,
@@ -22125,7 +22148,6 @@
                         "type": "string",
                         "enum": [
                           "2.0.1",
-                          "2.0.2",
                           "2.2.0"
                         ],
                         "description": "RESQML version (default 2.0.1)."
@@ -22226,7 +22248,6 @@
                         "type": "string",
                         "enum": [
                           "2.0.1",
-                          "2.0.2",
                           "2.2.0"
                         ],
                         "description": "RESQML version (default 2.0.1)."
@@ -22566,7 +22587,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -22883,7 +22904,7 @@
             "name": "transactionId",
             "required": false,
             "in": "query",
-            "description": "Identify current transaction",
+            "description": "Identify current transaction. Requires authenticated credentials for the creating principal and data partition.",
             "schema": {
               "type": "string",
               "maxLength": 2048,
@@ -23491,7 +23512,7 @@
           "xml": {
             "type": "string",
             "description": "WITSML 2.1 or EnergyML Common v2 XML document(s) to store. Provide either `xml` or `json`.",
-            "example": "<Well xmlns=\"http://www.energistics.org/energyml/data/witsmlv2\">...</Well>"
+            "example": "<Well xmlns=\"http://www.energistics.org/energyml/data/witsmlv2\" xmlns:eml=\"http://www.energistics.org/energyml/data/commonv2\" uuid=\"2b8f1c5e-9d34-4a7e-b016-7c3e5f0a9d21\" schemaVersion=\"2.1\"><eml:Citation><eml:Title>55/33-1</eml:Title><eml:Originator>Equinor</eml:Originator><eml:Creation>2024-03-12T08:15:00Z</eml:Creation><eml:Format>RDDMS client</eml:Format></eml:Citation><Field>Drogon</Field><Country>Norway</Country><TimeZone>+01:00</TimeZone></Well>"
           },
           "json": {
             "description": "Array of Energistics/WITSML objects in JSON form (each with `$type` and `Uuid`). Alternative to `xml`; converted to Energistics XML server-side before storing.",
@@ -23873,20 +23894,21 @@
         "properties": {
           "mnemonic": {
             "type": "string",
-            "example": "GR",
+            "example": "RHOB",
             "description": "The mnemonic that was looked up (or the property name when resolved by property)"
           },
           "property": {
             "type": "string",
-            "example": "gamma ray"
+            "example": "bulk density"
           },
           "quantityClass": {
             "type": "string",
-            "example": "API gamma ray"
+            "example": "mass per volume"
           },
           "propertyTypeId": {
             "type": "string",
-            "example": "uuid-string"
+            "example": "8cf38da3-e98e-4134-a186-1c6f562d6430",
+            "description": "OSDU PropertyType UUID of the resolved property"
           },
           "parent": {
             "type": "string",
@@ -23900,7 +23922,7 @@
           },
           "matchedVia": {
             "type": "string",
-            "example": "alias",
+            "example": "vendor",
             "enum": [
               "vendor",
               "vendor-ci",
@@ -23913,7 +23935,7 @@
           "alias": {
             "type": "string",
             "example": "INC",
-            "description": "The intuitive-alias key that matched (only when matchedVia === 'alias')"
+            "description": "The intuitive-alias key that matched (only when matchedVia === 'alias'; e.g. INC → hole deviation)"
           },
           "resolved": {
             "type": "boolean",
@@ -23999,7 +24021,8 @@
           },
           "propertyTypeId": {
             "type": "string",
-            "example": "uuid-string"
+            "example": "26c54ec7-76a0-4fae-966a-c3bae13c81e0",
+            "description": "OSDU PropertyType UUID of the resolved property"
           },
           "knownProperty": {
             "type": "boolean",
@@ -24013,7 +24036,7 @@
           },
           "matchedVia": {
             "type": "string",
-            "example": "alias",
+            "example": "vendor",
             "enum": [
               "vendor",
               "vendor-ci",
@@ -24026,7 +24049,7 @@
           "alias": {
             "type": "string",
             "example": "INC",
-            "description": "The intuitive-alias key that matched"
+            "description": "The intuitive-alias key that matched (only when matchedVia === 'alias'; e.g. INC → hole deviation)"
           },
           "canonicalUom": {
             "type": "string",
@@ -24040,12 +24063,12 @@
           },
           "conversionFactor": {
             "type": "number",
-            "example": 0.3048,
-            "description": "Linear factor to convert the supplied UoM to canonical (value*factor + offset)"
+            "example": 1,
+            "description": "Linear factor to convert the supplied UoM to canonical (value*factor + offset); 1 when the UoM is already canonical, e.g. 0.3048 for ft → m"
           },
           "warnings": {
             "example": [
-              "UOM 'gAPI' provided but QuantityClass is 'API gamma ray' - verify compatibility"
+              "Unit 'gAPI' is already canonical for API gamma ray."
             ],
             "description": "Validation warnings",
             "type": "array",

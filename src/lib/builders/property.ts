@@ -304,11 +304,11 @@ export function buildVelocityModel(
  *
  * Every RESQML property (Continuous/Discrete, incl. a velocity model) projects
  * to `work-product-component--GenericProperty:1.0.0` per the authoritative map
- * (`energistics/resqml/2.3.0/mapping/{osdu_projection.yaml,resqml_osdu_kindmap.yaml}`
+ * (`energistics/resqml/<version>/mapping/{osdu_projection.yaml,resqml_osdu_kindmap.yaml}`
  * — "all properties → GenericProperty; PropertyKind → PWLS PropertyType").
  * `ValueType` derives from the RESQML type (ContinuousProperty→continuous,
  * DiscreteProperty→discrete). The RESQML type + UUID + schema version are
- * stamped under `ExtensionProperties` so the reverse 2.0.2/2.3.0 ← OSDU
+ * stamped under `ExtensionProperties` so the reverse RESQML ← OSDU
  * reconstruction is exact.
  */
 export interface OsduGenericProperty {

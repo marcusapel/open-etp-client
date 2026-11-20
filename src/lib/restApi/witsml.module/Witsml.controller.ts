@@ -186,7 +186,13 @@ class WitsmlStoreDto {
 
   @ApiPropertyOptional({
     description: "WITSML 2.1 or EnergyML Common v2 XML document(s) to store. Provide either `xml` or `json`.",
-    example: `<Well xmlns="http://www.energistics.org/energyml/data/witsmlv2">...</Well>`
+    example:
+      `<Well xmlns="http://www.energistics.org/energyml/data/witsmlv2" ` +
+      `xmlns:eml="http://www.energistics.org/energyml/data/commonv2" ` +
+      `uuid="2b8f1c5e-9d34-4a7e-b016-7c3e5f0a9d21" schemaVersion="2.1">` +
+      `<eml:Citation><eml:Title>55/33-1</eml:Title><eml:Originator>Equinor</eml:Originator>` +
+      `<eml:Creation>2024-03-12T08:15:00Z</eml:Creation><eml:Format>RDDMS client</eml:Format></eml:Citation>` +
+      `<Field>Drogon</Field><Country>Norway</Country><TimeZone>+01:00</TimeZone></Well>`
   })
   @IsOptional()
   @IsString()

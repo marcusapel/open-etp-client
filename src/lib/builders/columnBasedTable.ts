@@ -42,7 +42,7 @@ export interface TableColumnSpec {
 export interface ColumnBasedTableSpec {
     uuid?: string;
     title: string;
-    /** 2.2.0 (default) or 2.3.0 — ColumnBasedTable is an EML 2.3 (2.2+) object. */
+    /** 2.2.0 (default) — ColumnBasedTable is an EML 2.3 object, absent from 2.0.x. */
     version?: ResqmlVersion;
     /** EpcExternalPartReference the external column arrays hang off. */
     hdfUuid: string;
@@ -69,7 +69,7 @@ export function buildColumnBasedTable(spec: ColumnBasedTableSpec): BuiltObject {
     const v = spec.version ?? "2.2.0";
     if (versionInfo(v).arrays !== "external") {
         throw new Error(
-            `ColumnBasedTable is an EML 2.3 object; use RESQML 2.2.0 or 2.3.0 (got ${v})`,
+            `ColumnBasedTable is an EML 2.3 object; use RESQML 2.2.0 (got ${v})`,
         );
     }
     if (spec.columns.length === 0) {

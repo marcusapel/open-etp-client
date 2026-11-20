@@ -322,7 +322,7 @@ describe("property builders", () => {
     });
 });
 
-describe("version awareness (2.0.1 / 2.0.2 / 2.2.0)", () => {
+describe("version awareness (2.0.1 / 2.2.0)", () => {
     it("defaults to the 2.0.1 baseline", () => {
         const info = versionInfo();
         expect(info.resqml).toBe("resqml20");
@@ -330,10 +330,9 @@ describe("version awareness (2.0.1 / 2.0.2 / 2.2.0)", () => {
         expect(info.arrays).toBe("hdf5");
     });
 
-    it("emits 2.0.2 as a binary-compatible patch (same namespaces, new schema stamp)", () => {
-        const { object } = buildLocalCrs({ title: "crs", domain: "depth", version: "2.0.2", xOffset: 0, yOffset: 0 });
-        expect(object.$type).toBe("resqml20.obj_LocalDepth3dCrs");
-        expect((object as any).SchemaVersion).toBe("2.0.2");
+    it("rejects the unreleased 2.0.2 patch line", () => {
+        expect(isResqmlVersion("2.0.2")).toBe(false);
+        expect(() => versionInfo("2.0.2" as any)).toThrow(/unsupported RESQML version "2.0.2"/);
     });
 
     it("emits 2.2.0 with resqml22 prefixes and eml23 ExternalDataArray geometry", () => {
@@ -373,83 +372,25 @@ describe("version awareness (2.0.1 / 2.0.2 / 2.2.0)", () => {
     });
 });
 
-describe("fault seal (2.0.2+) and OSDU projection", () => {
-    it("omits seal fields on a 2.0.1 fault interpretation", () => {
+describe("fault interpretation OSDU projection", () => {
+    it("never stamps seal fields on a released RESQML line and leaves OSDU IsSealed unset", () => {
         const { object } = buildInterpretation({
             title: "F1",
             kind: "fault",
             domain: "depth",
             featureUuid: "feat",
-            sealState: "sealed",
         });
         expect((object as any).SealState).toBeUndefined();
-    });
-
-    it("carries SealState + TransmissibilityMultiplier on 2.0.2", () => {
-        const { object } = buildInterpretation({
-            title: "F1",
-            kind: "fault",
-            domain: "depth",
-            version: "2.0.2",
-            featureUuid: "feat",
-            sealState: "partially_sealed",
-            transmissibilityMultiplier: 0.25,
-            sealMechanism: "clay smear",
-        });
-        // RESQML on-object value uses the space form validated by resqml_rules.
-        expect((object as any).SealState).toBe("partially sealed");
-        expect((object as any).TransmissibilityMultiplier).toBe(0.25);
-        expect((object as any).SealMechanism).toBe("clay smear");
-    });
-
-    it("projects a sealed fault to OSDU IsSealed=true with reversibility discriminators", () => {
-        const { object } = buildInterpretation({
-            title: "F2",
-            kind: "fault",
-            domain: "depth",
-            version: "2.0.2",
-            featureUuid: "feat",
-            sealState: "sealed",
-            transmissibilityMultiplier: 0,
-        });
+        expect((object as any).TransmissibilityMultiplier).toBeUndefined();
         const osdu = toOsduFaultInterpretation(object, { interpretedFeatureId: "osdu:...:feat:" });
-        expect(osdu.data.IsSealed).toBe(true);
-        expect(osdu.data.ExtensionProperties.SealState).toBe("sealed");
-        expect(osdu.data.ExtensionProperties.DefaultTransmissibilityMultiplier).toBe(0);
+        expect((osdu.data as any).IsSealed).toBeUndefined();
         expect(osdu.data.ExtensionProperties["x-resqml-type"]).toBe("FaultInterpretation");
-        expect(osdu.data.ExtensionProperties.ResqmlSchemaVersion).toBe("2.0.2");
+        expect(osdu.data.ExtensionProperties.ResqmlSchemaVersion).toBe("2.0.0.20140822");
         expect(osdu.data.InterpretedFeatureID).toBe("osdu:...:feat:");
-    });
-
-    it("round-trips partially_sealed code through RESQML value and back to OSDU code", () => {
-        const { object } = buildInterpretation({
-            title: "F4",
-            kind: "fault",
-            domain: "depth",
-            version: "2.0.2",
-            featureUuid: "feat",
-            sealState: "partially_sealed",
-        });
-        expect((object as any).SealState).toBe("partially sealed");
-        const osdu = toOsduFaultInterpretation(object);
-        expect(osdu.data.ExtensionProperties.SealState).toBe("partially_sealed");
-        expect(osdu.data.IsSealed).toBe(false);
-    });
-
-    it("derives IsSealed=false for a leaking fault", () => {
-        const { object } = buildInterpretation({
-            title: "F3",
-            kind: "fault",
-            domain: "depth",
-            version: "2.0.2",
-            featureUuid: "feat",
-            sealState: "leaking",
-        });
-        expect(toOsduFaultInterpretation(object).data.IsSealed).toBe(false);
     });
 });
 
-describe("velocity model (RESQML 2.0.2 / 2.2.0) + OSDU round-trip", () => {
+describe("velocity model (RESQML 2.0.1 / 2.2.0) + OSDU round-trip", () => {
     const hdf = buildHdfProxy();
 
     it("builds an interval-velocity model with canonical kind + m/s UOM", () => {
@@ -498,13 +439,13 @@ describe("velocity model (RESQML 2.0.2 / 2.2.0) + OSDU round-trip", () => {
         const vm = buildVelocityModel({
             title: "Vint",
             hdfUuid: hdf.uuid,
-            version: "2.0.2",
+            version: "2.0.1",
             supportingRepUuid: "grid",
             supportingRepType: "resqml20.obj_Grid2dRepresentation",
             velocityKind: "interval",
             values: [2400, 2600],
         });
-        const osdu = toOsduGenericProperty(vm.object, { version: "2.0.2" });
+        const osdu = toOsduGenericProperty(vm.object, { version: "2.0.1" });
         expect(osdu.kind).toBe("osdu:wks:work-product-component--GenericProperty:1.0.0");
         expect(osdu.data.ValueType).toBe("continuous");
         expect(osdu.data.PropertyType).toBe("interval velocity");
@@ -515,18 +456,18 @@ describe("velocity model (RESQML 2.0.2 / 2.2.0) + OSDU round-trip", () => {
         expect(osdu.data.ExtensionProperties.VelocityKind).toBe("interval velocity");
         expect(osdu.data.ExtensionProperties["x-resqml-type"]).toBe("ContinuousProperty");
         expect(osdu.data.ExtensionProperties.ResqmlObjectUUID).toBe((vm.object as any).Uuid);
-        expect(osdu.data.ExtensionProperties.ResqmlSchemaVersion).toBe("2.0.2");
+        expect(osdu.data.ExtensionProperties.ResqmlSchemaVersion).toBe("2.0.0.20140822");
     });
 });
 
-describe("checkshot / TZ curve (RESQML 2.0.2 vs 2.2.0) + OSDU round-trip", () => {
+describe("checkshot / TZ curve (RESQML 2.0.1 vs 2.2.0) + OSDU round-trip", () => {
     const mds = [500, 1000, 1500, 2000];
     const times = [400, 780, 1150, 1510];
 
     it("rejects an unknown RESQML version with a clear error (2.3.0 is EML, not RESQML)", () => {
         expect(isResqmlVersion("2.2.0")).toBe(true);
         expect(isResqmlVersion("2.3.0")).toBe(false);
-        expect(RESQML_VERSIONS).toEqual(["2.0.1", "2.0.2", "2.2.0"]);
+        expect(RESQML_VERSIONS).toEqual(["2.0.1", "2.2.0"]);
         expect(() => versionInfo("2.3.0" as any)).toThrow(/unsupported RESQML version "2.3.0"/);
         expect(() =>
             buildCheckshot({
@@ -540,11 +481,11 @@ describe("checkshot / TZ curve (RESQML 2.0.2 vs 2.2.0) + OSDU round-trip", () =>
         ).toThrow(/unsupported RESQML version/);
     });
 
-    it("2.0.2 decomposes into a WellboreFrame + two-way-time property", () => {
+    it("2.0.1 decomposes into a WellboreFrame + two-way-time property", () => {
         const parts = buildCheckshot({
             title: "CS-1",
             hdfUuid: "hdf",
-            version: "2.0.2",
+            version: "2.0.1",
             trajectoryUuid: "traj",
             interpretationUuid: "wbi",
             mds,
@@ -633,12 +574,12 @@ describe("checkshot / TZ curve (RESQML 2.0.2 vs 2.2.0) + OSDU round-trip", () =>
         expect(osdu.data.ExtensionProperties.LocalTime3dCrsUUID).toBe("tcrs");
     });
 
-    it("2.0.2 is LOSSY fidelity — seismic datum has no RESQML home, flagged as such", () => {
+    it("2.0.1 is LOSSY fidelity — seismic datum has no RESQML home, flagged as such", () => {
         // 2.0.x drops the seismic acquisition metadata: the frame object carries none of it.
         const [frame] = buildCheckshot({
             title: "CS-lossy",
             hdfUuid: "hdf",
-            version: "2.0.2",
+            version: "2.0.1",
             trajectoryUuid: "traj",
             seismicReferenceDatum: 30,
             weatheringVelocity: 1800,
@@ -647,7 +588,7 @@ describe("checkshot / TZ curve (RESQML 2.0.2 vs 2.2.0) + OSDU round-trip", () =>
             times,
         });
         expect((frame.object as any).SeismicReferenceDatum).toBeUndefined();
-        const osdu = toOsduWellLog(frame.object, { version: "2.0.2", mds });
+        const osdu = toOsduWellLog(frame.object, { version: "2.0.1", mds });
         expect(osdu.data.SamplingDomain).toBe("depth");
         expect(osdu.data.ExtensionProperties.RoundTripFidelity).toBe("lossy");
         expect(osdu.data.ExtensionProperties.SeismicReferenceDatum).toBeUndefined();
