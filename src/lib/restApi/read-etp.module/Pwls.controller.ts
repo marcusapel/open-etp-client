@@ -84,16 +84,16 @@ class PwlsHierarchyNodeDto {
 }
 
 class PwlsResolveResultDto {
-  @ApiProperty({ example: "GR", description: "The mnemonic that was looked up (or the property name when resolved by property)" })
+  @ApiProperty({ example: "RHOB", description: "The mnemonic that was looked up (or the property name when resolved by property)" })
   mnemonic!: string;
 
-  @ApiPropertyOptional({ example: "gamma ray" })
+  @ApiPropertyOptional({ example: "bulk density" })
   property?: string;
 
-  @ApiPropertyOptional({ example: "API gamma ray" })
+  @ApiPropertyOptional({ example: "mass per volume" })
   quantityClass?: string;
 
-  @ApiPropertyOptional({ example: "uuid-string" })
+  @ApiPropertyOptional({ example: "8cf38da3-e98e-4134-a186-1c6f562d6430", description: "OSDU PropertyType UUID of the resolved property" })
   propertyTypeId?: string;
 
   @ApiPropertyOptional({ example: "density", description: "Immediate parent PWLS property (v4 recursive tree)" })
@@ -103,13 +103,13 @@ class PwlsResolveResultDto {
   parentPropertyTypeId?: string;
 
   @ApiPropertyOptional({
-    example: "alias",
+    example: "vendor",
     enum: ["vendor", "vendor-ci", "alias", "property", "none"],
     description: "Which lookup tier produced the match (audit trail for §6.4 alias coverage)"
   })
   matchedVia?: MnemonicMatchVia;
 
-  @ApiPropertyOptional({ example: "INC", description: "The intuitive-alias key that matched (only when matchedVia === 'alias')" })
+  @ApiPropertyOptional({ example: "INC", description: "The intuitive-alias key that matched (only when matchedVia === 'alias'; e.g. INC → hole deviation)" })
   alias?: string;
 
   @ApiProperty({ example: true })
@@ -146,7 +146,7 @@ class CurveValidationResultEntry {
   @ApiPropertyOptional({ example: "API gamma ray" })
   quantityClass?: string;
 
-  @ApiPropertyOptional({ example: "uuid-string" })
+  @ApiPropertyOptional({ example: "26c54ec7-76a0-4fae-966a-c3bae13c81e0", description: "OSDU PropertyType UUID of the resolved property" })
   propertyTypeId?: string;
 
   @ApiProperty({ example: true, description: "Whether the mnemonic resolved to a known PWLS property" })
@@ -156,13 +156,13 @@ class CurveValidationResultEntry {
   mnemonicResolved!: boolean;
 
   @ApiPropertyOptional({
-    example: "alias",
+    example: "vendor",
     enum: ["vendor", "vendor-ci", "alias", "property", "none"],
     description: "Which lookup tier produced the match"
   })
   matchedVia?: MnemonicMatchVia;
 
-  @ApiPropertyOptional({ example: "INC", description: "The intuitive-alias key that matched" })
+  @ApiPropertyOptional({ example: "INC", description: "The intuitive-alias key that matched (only when matchedVia === 'alias'; e.g. INC → hole deviation)" })
   alias?: string;
 
   @ApiPropertyOptional({ example: "gAPI", description: "Canonical Energistics UoM for the resolved QuantityClass" })
@@ -171,11 +171,11 @@ class CurveValidationResultEntry {
   @ApiPropertyOptional({ example: true, description: "Whether the supplied UoM is dimensionally compatible with the QuantityClass" })
   unitCompatible?: boolean;
 
-  @ApiPropertyOptional({ example: 0.3048, description: "Linear factor to convert the supplied UoM to canonical (value*factor + offset)" })
+  @ApiPropertyOptional({ example: 1, description: "Linear factor to convert the supplied UoM to canonical (value*factor + offset); 1 when the UoM is already canonical, e.g. 0.3048 for ft → m" })
   conversionFactor?: number;
 
   @ApiPropertyOptional({
-    example: ["UOM 'gAPI' provided but QuantityClass is 'API gamma ray' - verify compatibility"],
+    example: ["Unit 'gAPI' is already canonical for API gamma ray."],
     description: "Validation warnings"
   })
   warnings?: string[];
