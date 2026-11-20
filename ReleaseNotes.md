@@ -543,7 +543,7 @@ pattern as the Seismic/Reservoir lanes). Writes auto-open a transaction unless a
   (`interpretationSrn`/`featureSrn`, deterministic UUID → idempotent upsert), or
   has its Feature + Interpretation auto-created from a title. Objects are deduped
   by UUID so markers sharing an SRN write their interpretation once. Version-aware
-  (2.0.1/2.0.2/2.2.0/2.3.0); returns `{ representationUuid, interpretationUuids }`.
+  (2.0.1/2.2.0); returns `{ representationUuid, interpretationUuids }`.
 - **`buildColumnBasedTable`** (`src/lib/builders/columnBasedTable.ts`) — emits an
   EML 2.3 `eml23.ColumnBasedTable` (a 2.2+ common object; the builder rejects the
   2.0.x lines). Each `Column`/`KeyColumn` references a `PropertyKind` DOR (uuid,
@@ -561,7 +561,7 @@ pattern as the Seismic/Reservoir lanes). Writes auto-open a transaction unless a
        -H 'content-type: application/json' -d @markers.json
   curl -X PUT "$API/dataspaces/demo%2Ffield/resources/tables/column-based" \
        -H "Authorization: Bearer $TOK" -H "data-partition-id: osdu" \
-       -H 'content-type: application/json' -d @krpc.json     # version 2.2.0 / 2.3.0
+       -H 'content-type: application/json' -d @krpc.json     # version 2.2.0 (EML 2.3)
   ```
 
 ## Wellbore DDMS import (replaces the `/ddms/v3` shim)
@@ -945,9 +945,6 @@ Built on RESQML **2.2.0** (with **2.0.1** fallback).
   `LocalModelCompoundCrs` stamps that BoundProjected id on write. **Purely
   additive** — unset leaves all CRS behaviour byte-for-byte unchanged. No new
   route; applies server-side to every REST/SDK call that resolves a CRS.
-- **Fault seal (O2)** — `FaultInterpretation` maps `SealState` → `IsSealed` +
-  `ExtensionProperties` (seal code, `DefaultTransmissibilityMultiplier`,
-  `SealMechanism`); enum locked lockstep with `reference-data--FaultSealState`.
 - **Well converters complete** — Well, Wellbore, Trajectory, Tubular, Completion,
   WellLog, Activity, BhaRun, Rig, FluidsReport.
 - **RESQML strict validator** — PropertyKind-hierarchy validation (P02–P04);

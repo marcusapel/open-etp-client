@@ -21,7 +21,7 @@
  * exact, reversible round-trip.
  *
  * ## Version fidelity (2.0.1 first, 2.2 / 2.3 built alongside)
- * - **2.0.1 / 2.0.2** (`resqml20`, production baseline): `Grid2dPatch` wrapper,
+ * - **2.0.1** (`resqml20`, production baseline): `Grid2dPatch` wrapper,
  *   `Point3dLatticeArray.Offset[]` (`Point3dOffset` + `DoubleConstantArray`),
  *   scalar `FirstInlineIndex` / `InlineIndexIncrement` … on the lattice feature,
  *   `RepresentedInterpretation` DOR (EML 2.0 `ContentType` + `UUID`).
@@ -52,7 +52,6 @@ import {
     versionInfo,
 } from "./core";
 import { resolveInterpretedFeature } from "./interpretation";
-import type { SealState } from "./interpretation";
 import { Grid2dSpec, PointSetSpec, buildGrid2d, buildPointSet, buildPolylineSet } from "./geometry";
 
 /**
@@ -533,12 +532,6 @@ interface FaultInterpretationLinkage {
     featureSrn?: string;
     interpretationTitle?: string;
     featureTitle?: string;
-    /** Fault seal state (2.0.2+); carried onto the auto-created interpretation. */
-    sealState?: SealState;
-    /** Cross-fault transmissibility multiplier [0,1] (2.0.2+). */
-    transmissibilityMultiplier?: number;
-    /** Seal mechanism qualifier (2.0.2+). */
-    sealMechanism?: string;
 }
 
 export interface FaultSticksSpec extends FaultInterpretationLinkage {
@@ -561,7 +554,7 @@ export interface FaultSticksSpec extends FaultInterpretationLinkage {
 
 /**
  * Build a fault-stick `PolylineSetRepresentation`, optionally creating the
- * `TectonicBoundaryFeature` + `FaultInterpretation` (with seal metadata) it
+ * `TectonicBoundaryFeature` + `FaultInterpretation` it
  * represents. SRN-only interpretation identity is resolved deterministically.
  */
 export function buildFaultSticks(spec: FaultSticksSpec): FaultBuild {
@@ -576,9 +569,6 @@ export function buildFaultSticks(spec: FaultSticksSpec): FaultBuild {
         title: `${spec.title} fault`,
         version: v,
         originator: spec.originator,
-        sealState: spec.sealState,
-        transmissibilityMultiplier: spec.transmissibilityMultiplier,
-        sealMechanism: spec.sealMechanism,
     });
     for (const object of resolved.objects) parts.push({ object, arrays: [] });
 
@@ -623,7 +613,7 @@ export interface FaultControlPointsSpec extends FaultInterpretationLinkage {
 
 /**
  * Build a fault control-point `PointSetRepresentation`, optionally creating the
- * `TectonicBoundaryFeature` + `FaultInterpretation` (with seal metadata) it
+ * `TectonicBoundaryFeature` + `FaultInterpretation` it
  * represents. SRN-only interpretation identity is resolved deterministically.
  */
 export function buildFaultControlPoints(spec: FaultControlPointsSpec): FaultBuild {
@@ -638,9 +628,6 @@ export function buildFaultControlPoints(spec: FaultControlPointsSpec): FaultBuil
         title: `${spec.title} fault`,
         version: v,
         originator: spec.originator,
-        sealState: spec.sealState,
-        transmissibilityMultiplier: spec.transmissibilityMultiplier,
-        sealMechanism: spec.sealMechanism,
     });
     for (const object of resolved.objects) parts.push({ object, arrays: [] });
 

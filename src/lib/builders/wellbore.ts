@@ -7,14 +7,14 @@
  *     wellbore trajectory. The generic support for anything sampled down a
  *     wellbore (checkshots, T-Z curves, extracted logs).
  *   - `buildCheckshot` — a checkshot / time-depth (TZ) curve. On the EML-2.3
- *     lines (2.2.0 / 2.3.0) this is the dedicated
+ *     line (RESQML 2.2.0) this is the dedicated
  *     `SeismicWellboreFrameRepresentation` (NodeMd + NodeTimeValues +
  *     SeismicReferenceDatum + LocalTime3dCrs). On the 2.0.x lines that object
  *     does not exist, so it decomposes into a `WellboreFrameRepresentation`
  *     plus a two-way/one-way-time `ContinuousProperty` on its nodes — the same
  *     call targets any RESQML line.
  *
- * Source of truth: energistics `resqml/2.3.0` seismic/wells reference
+ * Source of truth: energistics RESQML 2.2 seismic/wells reference
  * (`SeismicWellboreFrameRepresentation`); datadef `Checkshots.md` / `VSP.md`
  * (TZ curves derive from checkshot/VSP; carry datum, one-/two-way time).
  */
@@ -22,7 +22,7 @@
 import type { DataObject, DataArrayInput } from "./types";
 import { BuiltObject, Domain, ResqmlVersion, arrayNode, citation, etype, newUuid, ref, resolveIdentity, rtype, schemaVersion, versionInfo } from "./core";
 import { buildContinuousProperty } from "./property";
-import { BoundaryKind, InterpretedFeatureRef, SealState, resolveInterpretedFeature } from "./interpretation";
+import { BoundaryKind, InterpretedFeatureRef, resolveInterpretedFeature } from "./interpretation";
 
 export interface WellboreFrameSpec {
     uuid?: string;
@@ -101,12 +101,6 @@ export interface WellboreMarkerSpec extends InterpretedFeatureRef {
     domain?: Domain;
     /** Explicit marker element Uuid (generated when omitted). */
     uuid?: string;
-    /** Fault seal state forwarded to an auto-created FaultInterpretation (2.0.2 / 2.3.0). */
-    sealState?: SealState;
-    /** Fault transmissibility multiplier forwarded to an auto-created FaultInterpretation. */
-    transmissibilityMultiplier?: number;
-    /** Fault seal mechanism forwarded to an auto-created FaultInterpretation. */
-    sealMechanism?: string;
 }
 
 export interface WellboreMarkerFrameSpec {
@@ -179,9 +173,6 @@ export function buildWellboreMarkerFrame(spec: WellboreMarkerFrameSpec): Wellbor
                 title: m.interpretationTitle ?? m.title,
                 version: v,
                 originator: spec.originator,
-                sealState: m.sealState,
-                transmissibilityMultiplier: m.transmissibilityMultiplier,
-                sealMechanism: m.sealMechanism,
             });
             for (const obj of resolved.objects) {
                 const oid = obj.Uuid as string | undefined;
@@ -427,7 +418,7 @@ export interface CheckshotSpec {
     seismicReferenceDatum?: number;
     /** Seismic replacement / weathering velocity. */
     weatheringVelocity?: number;
-    /** LocalTime3dCrs the time axis is expressed in (2.2/2.3). */
+    /** LocalTime3dCrs the time axis is expressed in (2.2.0 / EML 2.3). */
     timeCrsUuid?: string;
     timeCrsType?: string;
     /** Time convention for the decomposed 2.0.x property. Default two-way time. */
@@ -440,10 +431,10 @@ export interface CheckshotSpec {
 /**
  * Build a checkshot / time-depth (TZ) curve.
  *
- * - **2.2.0 / 2.3.0** — one `SeismicWellboreFrameRepresentation` carrying
+ * - **2.2.0** (EML 2.3) — one `SeismicWellboreFrameRepresentation` carrying
  *   `NodeMd` + `NodeTimeValues` + `SeismicReferenceDatum` + `LocalTime3dCrs`.
  *   This is the **full-fidelity** path: everything reconstructs exactly.
- * - **2.0.1 / 2.0.2** — a `WellboreFrameRepresentation` plus a two-way/one-way
+ * - **2.0.1** — a `WellboreFrameRepresentation` plus a two-way/one-way
  *   time `ContinuousProperty` on its nodes (that dedicated object does not
  *   exist pre-EML-2.3). This is a **best-effort / lossy** path: RESQML 2.0.x
  *   has no home for `SeismicReferenceDatum` / `WeatheringVelocity` /
@@ -460,7 +451,7 @@ export function buildCheckshot(spec: CheckshotSpec): BuiltObject[] {
     const v = spec.version;
     const external = versionInfo(v).arrays === "external";
 
-    // 2.2 / 2.3 — dedicated SeismicWellboreFrameRepresentation.
+    // 2.2.0 (EML 2.3) — dedicated SeismicWellboreFrameRepresentation.
     if (external) {
         const uuid = spec.uuid ?? newUuid();
         const mdPath = `/RESQML/${uuid}/nodeMd`;
@@ -512,7 +503,7 @@ export function buildCheckshot(spec: CheckshotSpec): BuiltObject[] {
         return [{ object, arrays }];
     }
 
-    // 2.0.1 / 2.0.2 — WellboreFrameRepresentation + two-way-time ContinuousProperty.
+    // 2.0.1 — WellboreFrameRepresentation + two-way-time ContinuousProperty.
     const frameUuid = spec.uuid ?? newUuid();
     const frame = buildWellboreFrame({
         uuid: frameUuid,
@@ -546,11 +537,11 @@ export function buildCheckshot(spec: CheckshotSpec): BuiltObject[] {
  *
  * `WellboreFrameRepresentation` (and its `SeismicWellboreFrameRepresentation`
  * subtype) projects to `work-product-component--WellLog:1.3.0` per the
- * authoritative kindmap (`energistics/resqml/2.3.0/mapping/resqml_osdu_kindmap.yaml`
+ * authoritative kindmap (`energistics/resqml/<version>/mapping/resqml_osdu_kindmap.yaml`
  * — "flattened; depth summary MinMd/MaxMd/SamplingInterval"). Checkshot-specific
  * acquisition metadata (SeismicReferenceDatum, WeatheringVelocity, time kind,
  * survey type) and the RESQML type + UUID + schema version are carried under
- * `ExtensionProperties` for an exact 2.0.2/2.3.0 ← OSDU reconstruction.
+ * `ExtensionProperties` for an exact RESQML ← OSDU reconstruction.
  */
 export interface OsduWellLog {
     kind: "osdu:wks:work-product-component--WellLog:1.3.0";
@@ -565,13 +556,13 @@ export interface OsduWellLog {
         ExtensionProperties: {
             SeismicReferenceDatum?: number;
             WeatheringVelocity?: number;
-            /** LocalTime3dCrs the time axis is expressed in (2.2/2.3 only). */
+            /** LocalTime3dCrs the time axis is expressed in (2.2.0 / EML 2.3 only). */
             LocalTime3dCrsUUID?: string;
             TimeKind?: "two-way time" | "one-way time";
             SurveyType?: "checkshot" | "vsp";
             /**
              * `full` — the source is a native `SeismicWellboreFrameRepresentation`
-             * (2.2/2.3): datum, weathering velocity and time CRS survive, so the
+             * (2.2.0 / EML 2.3): datum, weathering velocity and time CRS survive, so the
              * RESQML object reconstructs exactly. `lossy` — the source is a 2.0.x
              * `WellboreFrameRepresentation` + time property: that line has no home
              * for the seismic acquisition metadata, so the reverse rebuild is
@@ -611,7 +602,7 @@ export function toOsduWellLog(
     const f = frame as Record<string, any>;
     const local = resqmlLocalName(f.$type);
     const isSeismic = local === "SeismicWellboreFrameRepresentation";
-    // DOR uuid is `UUID` on 2.0.x (eml20) and `Uuid` on 2.2/2.3 (eml23).
+    // DOR uuid is `UUID` on 2.0.x (eml20) and `Uuid` on 2.2.0 (eml23).
     const timeCrsUuid = f.LocalTime3dCrs?.UUID ?? f.LocalTime3dCrs?.Uuid;
     const mds = opts?.mds;
     const top = mds && mds.length ? Math.min(...mds) : undefined;

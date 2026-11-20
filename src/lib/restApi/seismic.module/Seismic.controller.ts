@@ -176,7 +176,7 @@ const velocityBodySchema = {
     properties: {
         title: { type: "string", description: "Citation title." },
         uuid: { type: "string", description: "ContinuousProperty Uuid (generated when omitted)." },
-        version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
+        version: { type: "string", enum: [...RESQML_VERSIONS], description: "RESQML version (default 2.0.1)." },
         hdfUuid: { type: "string", description: "HDF proxy the value array hangs off. Written automatically when absent from the dataspace." },
         supportingRepUuid: { type: "string", description: "Supporting representation (Grid2d for a layer velocity, IjkGrid for a volume)." },
         supportingRepType: { type: "string", example: "obj_Grid2dRepresentation", description: "Supporting representation object type." },
@@ -206,7 +206,7 @@ const checkshotBodySchema = {
     properties: {
         title: { type: "string", description: "Citation title." },
         uuid: { type: "string", description: "Representation Uuid (generated when omitted)." },
-        version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
+        version: { type: "string", enum: [...RESQML_VERSIONS], description: "RESQML version (default 2.0.1)." },
         hdfUuid: { type: "string", description: "HDF proxy the md/time arrays hang off. Written automatically when absent from the dataspace." },
         trajectoryUuid: { type: "string", description: "Wellbore trajectory the checkshot is tied to." },
         trajectoryType: { type: "string", description: "Trajectory object type (default obj_WellboreTrajectoryRepresentation)." },
@@ -247,7 +247,7 @@ const horizonBodySchema = {
                     properties: {
                         title: { type: "string", description: "Citation title." },
                         uuid: { type: "string", description: "Grid2dRepresentation Uuid (generated when omitted)." },
-                        version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
+                        version: { type: "string", enum: [...RESQML_VERSIONS], description: "RESQML version (default 2.0.1)." },
                         hdfUuid: { type: "string", description: "HDF proxy the Z array hangs off. Written automatically when absent from the dataspace." },
                         crsUuid: { type: "string", description: "CRS the lattice is expressed in." },
                         crsType: { type: "string", description: "CRS object type (default obj_LocalDepth3dCrs)." },
@@ -298,7 +298,7 @@ const horizonBodySchema = {
                     properties: {
                         title: { type: "string", description: "Citation title." },
                         uuid: { type: "string", description: "PointSetRepresentation Uuid (generated when omitted)." },
-                        version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
+                        version: { type: "string", enum: [...RESQML_VERSIONS], description: "RESQML version (default 2.0.1)." },
                         hdfUuid: { type: "string", description: "HDF proxy the XYZ control-point array hangs off. Written automatically when absent from the dataspace." },
                         crsUuid: { type: "string", description: "CRS the points are expressed in." },
                         crsType: { type: "string" },
@@ -334,7 +334,7 @@ const faultBodySchema = {
                     properties: {
                         title: { type: "string", description: "Citation title." },
                         uuid: { type: "string", description: "PolylineSetRepresentation Uuid (generated when omitted)." },
-                        version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
+                        version: { type: "string", enum: [...RESQML_VERSIONS], description: "RESQML version (default 2.0.1)." },
                         hdfUuid: { type: "string", description: "HDF proxy the stick point + node-count arrays hang off. Written automatically when absent from the dataspace." },
                         crsUuid: { type: "string", description: "CRS the sticks are expressed in." },
                         crsType: { type: "string" },
@@ -351,10 +351,7 @@ const faultBodySchema = {
                         featureUuid: { type: "string", description: "Existing tectonic boundary feature (only used when interpretationUuid is set)." },
                         featureSrn: { type: "string", description: "OSDU SRN of the tectonic boundary feature (deterministic UUID source)." },
                         interpretationTitle: { type: "string" },
-                        featureTitle: { type: "string" },
-                        sealState: { type: "string", enum: ["sealed", "leaking", "partially_sealed", "open", "unknown"], description: "Fault seal state (2.0.2+)." },
-                        transmissibilityMultiplier: { type: "number", description: "Cross-fault transmissibility multiplier [0,1] (2.0.2+)." },
-                        sealMechanism: { type: "string", description: "Seal mechanism qualifier (2.0.2+)." }
+                        featureTitle: { type: "string" }
                     },
                     example: {
                         title: "F1 fault sticks",
@@ -364,8 +361,6 @@ const faultBodySchema = {
                         domain: "depth",
                         interpretationTitle: "F1",
                         featureTitle: "F1 fault",
-                        sealState: "partially_sealed",
-                        transmissibilityMultiplier: 0.15,
                         sticks: [
                             [456100, 5930000, 1560, 456120, 5930000, 1600, 456140, 5930000, 1645],
                             [456100, 5930100, 1558, 456120, 5930100, 1598, 456140, 5930100, 1643]
@@ -379,7 +374,7 @@ const faultBodySchema = {
                     properties: {
                         title: { type: "string", description: "Citation title." },
                         uuid: { type: "string", description: "PointSetRepresentation Uuid (generated when omitted)." },
-                        version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
+                        version: { type: "string", enum: [...RESQML_VERSIONS], description: "RESQML version (default 2.0.1)." },
                         hdfUuid: { type: "string", description: "HDF proxy the XYZ control-point array hangs off. Written automatically when absent from the dataspace." },
                         crsUuid: { type: "string", description: "CRS the points are expressed in." },
                         crsType: { type: "string" },
@@ -391,10 +386,7 @@ const faultBodySchema = {
                         featureUuid: { type: "string", description: "Existing tectonic boundary feature (only used when interpretationUuid is set)." },
                         featureSrn: { type: "string", description: "OSDU SRN of the tectonic boundary feature (deterministic UUID source)." },
                         interpretationTitle: { type: "string" },
-                        featureTitle: { type: "string" },
-                        sealState: { type: "string", enum: ["sealed", "leaking", "partially_sealed", "open", "unknown"], description: "Fault seal state (2.0.2+)." },
-                        transmissibilityMultiplier: { type: "number", description: "Cross-fault transmissibility multiplier [0,1] (2.0.2+)." },
-                        sealMechanism: { type: "string", description: "Seal mechanism qualifier (2.0.2+)." }
+                        featureTitle: { type: "string" }
                     },
                     example: {
                         title: "F1 fault picks",
@@ -404,7 +396,6 @@ const faultBodySchema = {
                         domain: "depth",
                         interpretationSrn: "osdu:work-product-component--FaultInterpretation:F1",
                         featureTitle: "F1 fault",
-                        sealState: "sealed",
                         points: [456100, 5930000, 1560, 456120, 5930050, 1580, 456140, 5930100, 1600],
                         originator: "RDDMS Seismic API"
                     }
@@ -422,7 +413,7 @@ const binGridBodySchema = {
     properties: {
         title: { type: "string", description: "Citation title." },
         uuid: { type: "string", description: "Grid2dRepresentation Uuid (generated when omitted)." },
-        version: { type: "string", enum: ["2.0.1", "2.0.2", "2.2.0"], description: "RESQML version (default 2.0.1)." },
+        version: { type: "string", enum: [...RESQML_VERSIONS], description: "RESQML version (default 2.0.1)." },
         crsUuid: { type: "string", description: "CRS (LocalDepth3dCrs/LocalTime3dCrs) the origin/offsets are expressed in." },
         crsType: { type: "string", description: "CRS object type; defaults from domain." },
         domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain (default depth)." },
@@ -532,9 +523,9 @@ export default class SeismicAPI {
     @ApiQuery({
         name: "version",
         required: false,
-        enum: RESQML_VERSIONS,
+        enum: [...RESQML_VERSIONS],
         description:
-            "RESQML version override for `checkshots` and `bingrid` (2.0.1, 2.0.2 or 2.2.0; unknown values are rejected with 400); falls back to the spec's `version`. " +
+            "RESQML version override for `checkshots` and `bingrid` (2.0.1 or 2.2.0; unknown values are rejected with 400); falls back to the spec's `version`. " +
             "Checkshots: 2.2 (EML 2.3) emits a native SeismicWellboreFrameRepresentation (full fidelity), 2.0.x decomposes to a WellboreFrame + time property (lossy). " +
             "Bin grid: 2.0.x emit a Grid2dPatch + Offset lattice with scalar inline/crossline indices, 2.2/2.3 an EML 2.3 Dimension lattice with InlineLabels/CrosslineLabels."
     })
@@ -702,8 +693,7 @@ export default class SeismicAPI {
      * (PointSetRepresentation, flat XYZ). Both are tied to a FaultInterpretation
      * + TectonicBoundaryFeature created in the same call when
      * `interpretationUuid` is omitted; an `interpretationSrn` mints a
-     * deterministic UUID. Fault seal (SealState / transmissibility / mechanism,
-     * 2.0.2+) can be stamped onto the auto-created interpretation.
+     * deterministic UUID.
      */
     private async putFault(
         spec: FaultSticksSpec | FaultControlPointsSpec,

@@ -20,7 +20,7 @@ describe("seismic lane — put composition (build → model.put)", () => {
         const res = await client.seismic.velocity.put("ds", {
             title: "Vint",
             hdfUuid: "hdf",
-            version: "2.0.2",
+            version: "2.0.1",
             supportingRepUuid: "grid",
             supportingRepType: "resqml20.obj_Grid2dRepresentation",
             velocityKind: "interval",
@@ -37,11 +37,11 @@ describe("seismic lane — put composition (build → model.put)", () => {
         expect(res).toEqual({ transactionId: "tx-1", success: true, uuid: obj.Uuid, parts: input.parts });
     });
 
-    it("checkshots.put (2.0.2) decomposes into a frame + two-way-time property (2 parts)", async () => {
+    it("checkshots.put (2.0.1) decomposes into a frame + two-way-time property (2 parts)", async () => {
         await client.seismic.checkshots.put("ds", {
             title: "CS",
             hdfUuid: "hdf",
-            version: "2.0.2",
+            version: "2.0.1",
             trajectoryUuid: "traj",
             mds: [500, 1000, 1500],
             times: [400, 780, 1150],
@@ -57,7 +57,7 @@ describe("seismic lane — put composition (build → model.put)", () => {
             title: "H1",
             hdfUuid: "hdf",
             crsUuid: "crs",
-            version: "2.0.2",
+            version: "2.0.1",
             ni: 2,
             nj: 2,
             origin: { x: 0, y: 0 },
@@ -77,7 +77,7 @@ describe("seismic lane — domain get + reversible OSDU projection", () => {
         const object: DataObject = {
             $type: "resqml20.obj_ContinuousProperty",
             Uuid: "vm-1",
-            SchemaVersion: "2.0.2",
+            SchemaVersion: "2.0.0.20140822",
             Citation: { Title: "Vint", Originator: "t", Creation: "now" },
             PropertyKind: { Kind: "interval velocity" },
             UOM: "m/s",
@@ -86,11 +86,11 @@ describe("seismic lane — domain get + reversible OSDU projection", () => {
         } as any;
         jest.spyOn(client.resources, "get").mockResolvedValue([object]);
 
-        const { osdu } = await client.seismic.velocity.get("ds", "vm-1", { version: "2.0.2", osdu: true });
+        const { osdu } = await client.seismic.velocity.get("ds", "vm-1", { version: "2.0.1", osdu: true });
         expect(osdu!.kind).toBe("osdu:wks:work-product-component--GenericProperty:1.0.0");
         expect(osdu!.data.ValueType).toBe("continuous");
         expect(osdu!.data.PropertyType).toBe("interval velocity");
         expect(osdu!.data.ExtensionProperties.ResqmlObjectUUID).toBe("vm-1");
-        expect(osdu!.data.ExtensionProperties.ResqmlSchemaVersion).toBe("2.0.2");
+        expect(osdu!.data.ExtensionProperties.ResqmlSchemaVersion).toBe("2.0.0.20140822");
     });
 });

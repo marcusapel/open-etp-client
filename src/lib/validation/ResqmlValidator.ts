@@ -186,10 +186,8 @@ function normalizeVersion(v: string | null): string | null {
 }
 
 /**
- * RESQML 2.0.1 and 2.0.2 are binary-compatible (2.0.2 is a small additive
- * extension over 2.0.1, not a separately released line). Both normalise to the
- * 2.0.1 schema family, so the whole 2.0.x family is treated uniformly (same
- * content-type conventions, same EML 2.0 domain).
+ * The whole 2.0.x family (content-type `2.0`, schema 2.0.1) is treated
+ * uniformly: same content-type conventions, same EML 2.0 domain.
  */
 function is201Family(version: string): boolean {
     return version === "2.0" || version === "2.0.1";

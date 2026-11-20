@@ -7,24 +7,22 @@
  * and content-types — the single most common source of "same data, different
  * graph" drift when objects are hand-assembled.
  *
- * ## Version awareness (2.0.1 / 2.0.2 / 2.2.0)
+ * ## Version awareness (2.0.1 / 2.2.0)
  *
  * The etpclient + server support 2.0.1 and 2.2.0 today. This module makes the
- * builders **version-parameterised** so the same call can emit any of the three
+ * builders **version-parameterised** so the same call can emit either of the
  * released lines the reservoir programme targets:
  *
  *   - **2.0.1** — production baseline (resqml20/eml20, HDF5 arrays).
- *   - **2.0.2** — additive, *binary-compatible* patch (same namespaces/types
- *     as 2.0.1; only `schemaVersion` + optional new elements differ — SealState,
- *     depth stats, SpatialArea bbox, typed Activity). 2.0.1 tools read it fine.
  *   - **2.2.0** — EML 2.3 external-data arrays (resqml22/eml, ExternalDataArray).
+ *
+ * Only published Energistics lines are emitted: anything stamped with a
+ * `SchemaVersion` that no released XSD defines is rejected by validators and
+ * cannot be round-tripped, so there is deliberately no in-between patch line.
  *
  * The version descriptor switches namespace prefix, content-type version,
  * schema-version stamp and the array-referencing model. Default is 2.0.1 so
  * existing behaviour is unchanged.
- *
- * Source of truth for the version model: `energistics/resqml/2.0.2` in
- * the rddmsmg package (Changelog, Migration Guide, kind-map).
  */
 
 import { createHash } from "crypto";
@@ -35,10 +33,10 @@ import type { DataObject, DataArrayInput } from "./types";
 export type Domain = "depth" | "time";
 
 /** Supported RESQML schema lines. */
-export type ResqmlVersion = "2.0.1" | "2.0.2" | "2.2.0";
+export type ResqmlVersion = "2.0.1" | "2.2.0";
 
 /** Runtime list of the supported lines (for query validation / Swagger enums). */
-export const RESQML_VERSIONS: readonly ResqmlVersion[] = ["2.0.1", "2.0.2", "2.2.0"];
+export const RESQML_VERSIONS: readonly ResqmlVersion[] = ["2.0.1", "2.2.0"];
 
 /** Type guard for a user-supplied version string. */
 export function isResqmlVersion(v: unknown): v is ResqmlVersion {
@@ -65,7 +63,6 @@ interface VersionDescriptor {
 
 const VERSIONS: Record<ResqmlVersion, VersionDescriptor> = {
     "2.0.1": { resqml: "resqml20", eml: "eml20", ct: "2.0", schema: "2.0.0.20140822", emlSchema: "2.0", arrays: "hdf5" },
-    "2.0.2": { resqml: "resqml20", eml: "eml20", ct: "2.0", schema: "2.0.2", emlSchema: "2.0", arrays: "hdf5" },
     "2.2.0": { resqml: "resqml22", eml: "eml23", ct: "2.2", schema: "2.2", emlSchema: "2.3", arrays: "external" },
 };
 

@@ -204,7 +204,7 @@ export function csvToChannels(csv: string, opts: CsvToChannelsOptions = {}): Las
 export interface CsvToCbtOptions extends CsvToChannelsOptions {
     /** EpcExternalPartReference (HDF proxy) the external column arrays hang off. */
     hdfUuid: string;
-    /** EML 2.3 line — `2.2.0` (default) or `2.3.0`. ColumnBasedTable is absent from 2.0.x. */
+    /** EML 2.3 line — `2.2.0` (default). ColumnBasedTable is absent from 2.0.x. */
     version?: ResqmlVersion;
     /**
      * Column mnemonics to treat as key/index columns (independent variables).
