@@ -330,9 +330,10 @@ describe("version awareness (2.0.1 / 2.2.0)", () => {
         expect(info.arrays).toBe("hdf5");
     });
 
-    it("rejects the unreleased 2.0.2 patch line", () => {
-        expect(isResqmlVersion("2.0.2")).toBe(false);
-        expect(() => versionInfo("2.0.2" as any)).toThrow(/unsupported RESQML version "2.0.2"/);
+    it("accepts only the published RESQML lines", () => {
+        expect(RESQML_VERSIONS).toEqual(["2.0.1", "2.2.0"]);
+        expect(isResqmlVersion("2.1.0")).toBe(false);
+        expect(() => versionInfo("2.1.0" as any)).toThrow(/unsupported RESQML version "2.1.0"/);
     });
 
     it("emits 2.2.0 with resqml22 prefixes and eml23 ExternalDataArray geometry", () => {
