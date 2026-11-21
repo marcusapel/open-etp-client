@@ -93,6 +93,20 @@ invalid identity claims or backend authentication rejection, and HTTP 403 for
 authenticated ownership mismatches. Existing shared authorization-header validation,
 route guards, dataspace checks and automatic timeout rollback remain unchanged.
 
+#### Manifest failure diagnostics
+
+Unexpected fatal manifest-build failures include the failing stage and underlying error
+message. Existing ETP errors retain their HTTP status mapping; unexpected
+failures return HTTP 500, and empty input returns HTTP 400. Server logs retain
+the original error name and stack without serializing attached request or
+authentication objects. Stack traces are not returned in HTTP responses.
+
+DMS registration, object-batch resolution, and individual object-conversion
+failures remain best-effort. Their diagnostic logs include sanitized error
+details and identify the affected ETP object URIs where applicable.
+Synchronous requests and asynchronous build jobs
+use the same diagnostic logging.
+
 ### GraphQL API
 
 Available at `/graphql` (with Playground in development mode). Same data as REST with field-level selection and DataLoader batching.

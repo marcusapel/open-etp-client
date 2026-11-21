@@ -95,7 +95,7 @@ import {
 } from "../../jsonTypes/Manifest";
 import { JwtPayload } from "jsonwebtoken";
 import { bigIntToString } from "../../mlTypes/XmlJsonUtil";
-import logging from "../../common/Logging";
+import logging, { sanitizeErrorForLog } from "../../common/Logging";
 
 const logger = logging.getLogger("EtpClient");
 
@@ -761,7 +761,10 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
       }
       res.send(JSON.stringify(manifest, bigIntToString, 2));
     } catch (err) {
-      logger.error("Error occurred during manifest creation.");
+      logger.error({
+        message: "Error occurred during manifest creation.",
+        error: sanitizeErrorForLog(err)
+      });
       throw httpErrorFromEtpError(err);
     }
   }
@@ -892,8 +895,16 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
       logger.info(`[manifest-async] job ${job.jobId} completed.`);
     } catch (err) {
       job.status = "failed";
-      job.error = (err as { message?: string })?.message ?? String(err);
-      logger.error(`[manifest-async] job ${job.jobId} failed: ${job.error}`);
+      const diagnostic = sanitizeErrorForLog(err);
+      job.error =
+        typeof diagnostic.message === "string"
+          ? diagnostic.message
+          : "Unknown error";
+      logger.error({
+        message: "Asynchronous manifest creation failed",
+        jobId: job.jobId,
+        error: diagnostic
+      });
     } finally {
       job.finishedAt = Date.now();
       job.durationMs = job.finishedAt - t0;
