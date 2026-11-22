@@ -22,13 +22,13 @@
  * accepts a domain spec per kind (bin grid, horizon, fault, velocity model,
  * checkshot / TZ curve), builds the spec-correct RESQML
  * object graph + bulk arrays with the *same* builders the SDK uses, and writes
- * them through the existing ETP session write path — so REST and SDK emit
+ * them through the existing ETP session write path - so REST and SDK emit
  * byte-identical graphs.
  *
  * ## RESQML version fidelity
  * - **Velocity** projects to a `ContinuousProperty` on every line (full round-trip).
- * - **Checkshots** are full-fidelity on 2.2/2.3 (native
- *   `SeismicWellboreFrameRepresentation`) and best-effort/lossy on 2.0.x
+ * - **Checkshots** are full-fidelity on 2.2 (native
+ *   `SeismicWellboreFrameRepresentation`) and best-effort/lossy on 2.0.1
  *   (decomposed WellboreFrame + time property). See `buildCheckshot`.
  *
  * Extending this lane is intentionally cheap: add a builder in
@@ -188,7 +188,7 @@ const velocityBodySchema = {
         originator: { type: "string" }
     },
     example: {
-        title: "Drogon interval velocity — Top Volantis",
+        title: "Drogon interval velocity - Top Volantis",
         hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
         version: "2.0.1",
         supportingRepUuid: "9a7c1e50-3b2d-4f68-8e14-6d0a5c9b2f31",
@@ -214,16 +214,16 @@ const checkshotBodySchema = {
         interpretationType: { type: "string" },
         mds: { type: "array", items: { type: "number" }, description: "Measured-depth of each pick." },
         times: { type: "array", items: { type: "number" }, description: "Time at each pick (same order/length as mds)." },
-        seismicReferenceDatum: { type: "number", description: "Z where seismic time = 0 (2.2/2.3 only)." },
-        weatheringVelocity: { type: "number", description: "Seismic replacement / weathering velocity (2.2/2.3 only)." },
-        timeCrsUuid: { type: "string", description: "LocalTime3dCrs the time axis is expressed in (2.2/2.3)." },
+        seismicReferenceDatum: { type: "number", description: "Z where seismic time = 0 (2.2 only)." },
+        weatheringVelocity: { type: "number", description: "Seismic replacement / weathering velocity (2.2 only)." },
+        timeCrsUuid: { type: "string", description: "LocalTime3dCrs the time axis is expressed in (2.2)." },
         timeCrsType: { type: "string" },
-        timeKind: { type: "string", enum: ["two-way time", "one-way time"], description: "Time convention for the decomposed 2.0.x property (default two-way time)." },
-        timeUom: { type: "string", description: "Time UOM for the decomposed 2.0.x property (default ms)." },
+        timeKind: { type: "string", enum: ["two-way time", "one-way time"], description: "Time convention for the decomposed 2.0.1 property (default two-way time)." },
+        timeUom: { type: "string", description: "Time UOM for the decomposed 2.0.1 property (default ms)." },
         originator: { type: "string" }
     },
     example: {
-        title: "Drogon checkshot — 55/33-1",
+        title: "Drogon checkshot - 55/33-1",
         hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
         version: "2.0.1",
         trajectoryUuid: "2c3d4e5f-6071-4b82-9ca3-b4d5e6f70819",
@@ -509,7 +509,7 @@ export default class SeismicAPI {
             "`horizons` (Grid2dRepresentation or PointSetRepresentation + HorizonInterpretation), " +
             "`faults` (PolylineSetRepresentation or PointSetRepresentation + FaultInterpretation), " +
             "`velocity` (ContinuousProperty with a canonical velocity kind), " +
-            "`checkshots` (SeismicWellboreFrameRepresentation on 2.2/2.3, decomposed frame + time property on 2.0.x)."
+            "`checkshots` (SeismicWellboreFrameRepresentation on 2.2, decomposed frame + time property on 2.0.1)."
     })
     @ApiQuery(transactionIdQueryParam)
     @ApiQuery({
@@ -526,8 +526,8 @@ export default class SeismicAPI {
         enum: [...RESQML_VERSIONS],
         description:
             "RESQML version override for `checkshots` and `bingrid` (2.0.1 or 2.2.0; unknown values are rejected with 400); falls back to the spec's `version`. " +
-            "Checkshots: 2.2 (EML 2.3) emits a native SeismicWellboreFrameRepresentation (full fidelity), 2.0.x decomposes to a WellboreFrame + time property (lossy). " +
-            "Bin grid: 2.0.x emit a Grid2dPatch + Offset lattice with scalar inline/crossline indices, 2.2/2.3 an EML 2.3 Dimension lattice with InlineLabels/CrosslineLabels."
+            "Checkshots: 2.2 (EML 2.3) emits a native SeismicWellboreFrameRepresentation (full fidelity), 2.0.1 decomposes to a WellboreFrame + time property (lossy). " +
+            "Bin grid: 2.0.1 emits a Grid2dPatch + Offset lattice with scalar inline/crossline indices, 2.2 an EML 2.3 Dimension lattice with InlineLabels/CrosslineLabels."
     })
     @ApiBody({
         description:
@@ -539,12 +539,29 @@ export default class SeismicAPI {
     @ApiOperation({
         summary: "Put a seismic interpretation object (bingrid | horizons | faults | velocity | checkshots)",
         description:
-            "Build and write one seismic-domain RESQML object graph with the same builders the SDK uses, " +
-            "through the ETP write path (auto-opens a transaction unless `transactionId` is supplied). " +
-            "Returns the written UUIDs per kind: `bingrid` -> binGridUuid, interpretationUuid, featureUuid; " +
+            "Domain facade over the generic write routes. Send seismic inputs (P6 bin-grid parameters, a Z grid or XYZ picks, " +
+            "fault sticks, velocity values, MD/TWT pairs) and the service builds and writes the complete RESQML chain " +
+            "(Feature -> Interpretation -> Representation -> arrays, plus the EpcExternalPartReference) in one request. " +
+            "The same builders back the SDK `rddms.seismic.*`, so REST and SDK emit identical graphs.\n\n" +
+            "**What it adds over `PUT /resources` + `PUT /resources/arrays`**\n" +
+            "- No RESQML authoring: no XML/JSON objects, DataObjectReferences, lattice/offset or node-count arrays, PropertyKind or UOM lookups on the caller side.\n" +
+            "- One atomic write: all objects and arrays go through one ETP session; auto-opens a transaction unless `transactionId` is supplied. " +
+            "The store rejects dangling references at commit, so a partial chain cannot be written by mistake.\n" +
+            "- Enforced correctness: version-aware object types (2.0.1 default, 2.2.0), the CRS domain (time vs depth) decides the later OSDU classification " +
+            "(SeismicHorizon vs StructureMap), velocity kinds and UOMs are canonicalised against the shared vocabulary (`POST /seismic/validate`), " +
+            "checkshots are native on 2.2 and decomposed (lossy) on 2.0.1.\n" +
+            "- Idempotent identity: feature and interpretation UUIDs derive from `featureSrn`/`interpretationSrn` " +
+            "(explicit uuid > UUID embedded in the SRN > uuid5(SRN) > random), so a re-PUT upserts instead of duplicating; pass `uuid` to upsert the representation too. " +
+            "The SRN stays on the object for the manifest builder.\n\n" +
+            "**When to use it**: landing interpretation results from tools that are not RESQML-aware, scripted re-ingestion, " +
+            "or data that must become OSDU-classifiable records (`POST /manifests/build`). Use the generic routes when you already hold RESQML objects " +
+            "(EPC import, fesapi) or for shapes outside the five kinds (2-D lines, irregular lattices, attribute volumes).\n\n" +
+            "**Prerequisites**: a `LocalDepth3dCrs`/`LocalTime3dCrs` must already exist (the route never creates a CRS); gridded horizons need the bin grid first; " +
+            "`checkshots` need a `WellboreTrajectoryRepresentation`.\n\n" +
+            "**Response**: written UUIDs per kind: `bingrid` -> binGridUuid, interpretationUuid, featureUuid; " +
             "`horizons` -> gridUuid or pointSetUuid, interpretationUuid, featureUuid (when created); " +
             "`faults` -> representationUuid, interpretationUuid, featureUuid (when created); " +
-            "`velocity` -> uuid + kindResolution; `checkshots` -> uuids. Every response also carries the object/array counts committed.",
+            "`velocity` -> uuid + kindResolution; `checkshots` -> uuids; plus the `objects`/`arrays` counts committed.",
         servers: swaggerServers
     })
     public async put(
@@ -621,7 +638,7 @@ export default class SeismicAPI {
 
     /**
      * Create/replace a checkshot / time-depth (TZ) curve. Full fidelity on
-     * 2.2/2.3, best-effort (lossy) on 2.0.x — see `buildCheckshot`.
+     * 2.2/2.3, best-effort (lossy) on 2.0.1 - see `buildCheckshot`.
      */
     private async putCheckshots(
         spec: CheckshotSpec,
@@ -722,7 +739,7 @@ export default class SeismicAPI {
     }
 
     /**
-     * Create a seismic bin grid from an OSDU P6/98 SeismicBinGrid definition —
+     * Create a seismic bin grid from an OSDU P6/98 SeismicBinGrid definition -
      * the *reverse* of the RESQML → OSDU SeismicBinGrid converter.
      *
      * Given the P6 georeferencing (origin, bin widths, J-axis bearing) and the

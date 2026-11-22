@@ -613,7 +613,7 @@ class Parser {
     private parseModifiers(): { limit?: number; offset?: number } {
         let limit: number | undefined;
         let offset: number | undefined;
-        // ORDER BY (parsed and ignored — results are a set)
+        // ORDER BY (parsed and ignored - results are a set)
         if (this.peek().kind === "keyword" && this.peek().value === "ORDER") {
             this.pos++;
             this.expectKeyword("BY");

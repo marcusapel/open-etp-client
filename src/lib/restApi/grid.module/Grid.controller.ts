@@ -23,11 +23,11 @@
  * (`src/lib/builders/grdecl`, `src/lib/builders/ijkgrid`) so REST and SDK emit
  * byte-identical graphs.
  *
- * - **PUT `grdecl`** — parse an ASCII GRDECL deck, synthesise split coordinate
+ * - **PUT `grdecl`** - parse an ASCII GRDECL deck, synthesise split coordinate
  *   lines for faults (full pillar-grid fidelity, incl. split faults), create a
  *   fresh HDF proxy and write the grid + geometry arrays through the shared ETP
  *   session write path.
- * - **GET `{uuid}/grdecl`** — read a RESQML IJK grid's coordinate-line node
+ * - **GET `{uuid}/grdecl`** - read a RESQML IJK grid's coordinate-line node
  *   array (+ split-line indexing when faulted), decode to a neutral
  *   corner-point grid and serialise it back to a GRDECL deck an OPM/xtgeo
  *   client can consume directly.
@@ -261,7 +261,7 @@ export class ZoneDto {
 }
 
 /**
- * Body for creating a stratigraphic zonation — a StratigraphicColumnRank
+ * Body for creating a stratigraphic zonation - a StratigraphicColumnRank
  * ordering N stratigraphic units (zones). Fully RESQML 2.0.1-native; the rank
  * UUID can drive a grid's `IntervalStratigraphicUnits` mapping.
  */
@@ -543,9 +543,15 @@ export default class GridAPI {
     @ApiOperation({
         summary: "Import a reservoir grid from an OPM/GRDECL deck",
         description:
-            "Parse an ASCII corner-point deck (COORD/ZCORN/ACTNUM), synthesise split " +
-            "coordinate lines for faults (full split-fault pillar-grid fidelity), create a " +
-            "fresh HDF proxy and write the IjkGridRepresentation + geometry arrays.",
+            "Parse an ASCII corner-point deck (SPECGRID/COORD/ZCORN/ACTNUM) and write it as a RESQML " +
+            "IjkGridRepresentation with its geometry arrays (points, pillar kinds, split coordinate lines) " +
+            "and an ACTNUM DiscreteProperty, in one transaction. Split pillars are synthesised where ZCORN " +
+            "corners disagree across a pillar so faulted grids keep full split-fault fidelity; `splitTolerance` " +
+            "controls that detection. A fresh EpcExternalPartReference (HDF proxy) is created for the arrays.\n\n" +
+            "Use it to bring simulator or Petrel exported decks into the store without authoring RESQML yourself. " +
+            "The target `crsUuid` must already exist in the dataspace. `version` selects 2.0.1 (default) or 2.2.0. " +
+            "After import, attach cell properties with `PUT /dataspaces/{dataspaceId}/resources/arrays` or the grid " +
+            "property mappings, and read the geometry back with `GET /dataspaces/{dataspaceId}/grids/{uuid}/export`.",
         servers: swaggerServers
     })
     public async importGrdecl(
@@ -616,7 +622,7 @@ export default class GridAPI {
     // ──────────────────────────────────────────────────────────────────────
     // Export: RESQML IjkGridRepresentation → OPM/GRDECL deck (grdecl|egrid|init)
     //
-    // One route, one `format` flag — the three formats share the same geometry
+    // One route, one `format` flag - the three formats share the same geometry
     // decode and differ only in the final serialiser, so a per-format path
     // would just be three copies of the same session/decode plumbing.
     // ──────────────────────────────────────────────────────────────────────
@@ -663,12 +669,12 @@ export default class GridAPI {
         description:
             "Read the coordinate-line node array (+ split-line indexing when faulted), decode to " +
             "a neutral corner-point grid and serialise it in the requested `format`:\n" +
-            "• **grdecl** — ASCII SPECGRID/COORD/ZCORN/ACTNUM deck (`text/plain`); ACTNUM and cell " +
+            "- **grdecl** - ASCII SPECGRID/COORD/ZCORN/ACTNUM deck (`text/plain`); ACTNUM and cell " +
             "properties on demand via the flags. Consumed by OPM / `xtgeo.grid_from_file`.\n" +
-            "• **egrid** — binary EGRID geometry + ACTNUM (big-endian, Fortran-unformatted); ~3–4× " +
+            "- **egrid** - binary EGRID geometry + ACTNUM (big-endian, Fortran-unformatted); about 3 to 4 times " +
             "smaller than grdecl with no text parse. Read by resdata, OPM, " +
             "`xtgeo.grid_from_file(fileformat='egrid')`.\n" +
-            "• **init** — binary INIT static properties (companion to egrid); each ContinuousProperty " +
+            "- **init** - binary INIT static properties (companion to egrid); each ContinuousProperty " +
             "becomes an active-cell keyword (`PORV` global). Read by resdata (`EclInitFile`) / " +
             "`xtgeo.gridproperty_from_file(fileformat='init')`.",
         servers: swaggerServers
@@ -966,7 +972,7 @@ export default class GridAPI {
     }
 
     // ──────────────────────────────────────────────────────────────────────
-    // Reservoir model — zones (stratigraphy) & fluid model (rock-fluid organisation)
+    // Reservoir model - zones (stratigraphy) & fluid model (rock-fluid organisation)
     // ──────────────────────────────────────────────────────────────────────
 
     private async putZones(
@@ -1073,8 +1079,8 @@ export default class GridAPI {
 
         // Two geometry encodings are supported: explicit corner-point nodes
         // (`Point3dHdf5Array`, what buildIjkGrid writes) and parametric pillar
-        // lines (`Point3dParametricArray`, what fesapi/resqpy writers — e.g. the
-        // Drogon Geogrid — emit). Both are reduced to the same explicit
+        // lines (`Point3dParametricArray`, what fesapi/resqpy writers - e.g. the
+        // Drogon Geogrid - emit). Both are reduced to the same explicit
         // coordinate-line node buffer before decoding to corner points.
         const parametric = xml.includes("Point3dParametricArray");
         const decoded = parametric
@@ -1548,7 +1554,7 @@ function readIntElement(xml: string, name: string): number {
 
 /**
  * Read the first text child element `name` (any namespace prefix) from a
- * RESQML object's XML — used to recover a property's citation `Title` (the
+ * RESQML object's XML - used to recover a property's citation `Title` (the
  * original GRDECL/INIT keyword) on export. Returns null when absent.
  */
 function readStringElement(xml: string, name: string): string | null {

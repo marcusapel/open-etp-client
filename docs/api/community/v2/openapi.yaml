@@ -4581,7 +4581,7 @@ paths:
             `ExternalDataArrayPart` references, mirroring WITSML log channel
             handling): time-series (`<DataValue>`) → Time/Value channels; DTS
             (ChannelSet / MeasurementTrace) → per-mnemonic temperature channels.
-            DAS (Raw/Fbe/Spectra) is skipped — its arrays are HDF5-only,
+            DAS (Raw/Fbe/Spectra) is skipped - its arrays are HDF5-only,
             ingested via `/epc/upload`. **Policy:** 'true' forces extraction at
             any size; 'false' disables it; when omitted, extraction is automatic
             only for ProdML payloads larger than the 64 KiB inline threshold.
@@ -5237,9 +5237,19 @@ paths:
         - Resources
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}:
     get:
-      description: |-
-        List all resources of a given type inside a dataspace.
-            Output can be paginated and filtered by content, last update time.
+      description: >-
+        List the resources (metadata only: URI, name, type, last write, link
+        counts) of one data object type inside a dataspace, for example
+        `resqml20.obj_IjkGridRepresentation` or `witsml21.ChannelSet`.
+
+
+        Use it when you already know which type you need: it is the cheapest
+        listing route because the store filters by type server side. Page with
+        `$skip` / `$top`, narrow with `$filter` (content match) and
+        `storeLastWriteFilter` (changed since), and set `$count` to get the
+        total. To list every type at once use `GET
+        /dataspaces/{dataspaceId}/resources`; to filter on object content or
+        follow links use `POST /dataspaces/{dataspaceId}/query/resources/find`.
       operationId: ResourcesReadAPI_ListResourcesByTypes
       parameters:
         - name: data-partition-id
@@ -7874,7 +7884,7 @@ paths:
 
         **Empty body**: creates an empty array of the given dimensions and type.
 
-        **Transaction**: should be done within a transaction — pass
+        **Transaction**: should be done within a transaction - pass
         `transactionId` from `POST /dataspaces/{ds}/transactions`.
       operationId: MutationsAPI_PutDataArrayBinary
       parameters:
@@ -8329,7 +8339,7 @@ paths:
             Representation of the array: `json` (default) returns a number
             array; `base64` returns a base64-encoded binary string; `binary`
             streams the raw little-endian typed-array bytes as
-            `application/octet-stream` (no base64 33% overhead — let the client
+            `application/octet-stream` (no base64 33% overhead - let the client
             reshape via the `x-array-dimensions` / `x-array-dtype` response
             headers).
           schema:
@@ -9192,7 +9202,7 @@ paths:
         Gather the requested objects (whole dataspace, or the `uuids` subset)
         plus every DOR-referenced child (CRS, HDF proxy, interpretations, …),
         pull their HDF5 arrays and return a self-contained `.epc` (OPC zip with
-        an embedded HDF5 file) — the inverse of the EPC uploader.
+        an embedded HDF5 file) - the inverse of the EPC uploader.
       operationId: EpcDownloadController_downloadEpc
       parameters:
         - name: dataspaceId
@@ -9535,12 +9545,18 @@ paths:
     post:
       description: >-
         Retrieve the full content of multiple data objects by URI in a single
-        call. More efficient than individual GET requests when fetching several
-        objects.
+        call (one ETP GetDataObjects round trip). More efficient than individual
+        GET requests when fetching several objects.
 
 
         Returns results in the same format as single-object GET (`$format=json`
         or `$format=xml`). Pass an array of ETP URIs in the request body.
+
+
+        Use it when you already hold the URIs (from a listing or a graph walk).
+        When you need to select the objects by type, content or link first, use
+        `POST /dataspaces/{dataspaceId}/query/resources/find` with
+        `includeContent`, which does both steps in one call.
       operationId: MultiObjectsReadAPI_GetDataObjects
       parameters:
         - name: $format
@@ -12546,7 +12562,7 @@ paths:
 
         ```
 
-        - Node: `(var:Label {prop: value})` — property keys: `uri`, `id`/`uuid`,
+        - Node: `(var:Label {prop: value})` - property keys: `uri`, `id`/`uuid`,
         `name`, `type`.
 
         - Relationship: `-[:TYPE|OTHER *min..max]->`, `<-[...]-`, or undirected
@@ -12564,7 +12580,7 @@ paths:
         **Not supported** (rejected with HTTP 400): writes
         (`CREATE/MERGE/SET/DELETE`), `WITH`, `UNWIND`, `CALL`, `OPTIONAL MATCH`,
         aggregations. Array-cell predicates (e.g. porosity > 0.3) are not
-        expressible in a pattern — use the GraphQL `stats`/`reduce`/`where`
+        expressible in a pattern - use the GraphQL `stats`/`reduce`/`where`
         fields for those.
 
 
@@ -12904,7 +12920,7 @@ paths:
         - Basic Graph Patterns with `;`/`,` lists and `a` for `rdf:type`.
 
         - Fixed-predicate property paths `rddms:references*` / `+` for
-        variable-length reachability (capped at 10 hops) — the SPARQL equivalent
+        variable-length reachability (capped at 10 hops) - the SPARQL equivalent
         of Cypher `*1..n`.
 
         - `FILTER` with `=, !=, <, <=, >, >=, &&, ||, !` and `regex(),
@@ -13593,8 +13609,16 @@ paths:
   /api/reservoir-ddms/v2/compute/jobs:
     get:
       description: >-
-        Jobs are submitted with `POST /dataspaces/{dataspaceId}/arrays/compute`
-        and `async: true`.
+        Returns every compute job the gateway still retains (oldest first) with
+        id, type, status (`queued` | `running` | `succeeded` | `failed` |
+        `canceled`), timestamps, `done/total` progress and the result of
+        finished jobs. Jobs are created by `POST
+        /dataspaces/{dataspaceId}/arrays/compute` with `async: true`. Use it to
+        find jobs whose id you lost or to watch the queue. Finished jobs are
+        evicted after `RDMS_COMPUTE_JOB_TTL_MS` (default 1 h) or when more than
+        `RDMS_COMPUTE_JOB_MAX` (default 100) jobs are retained. The queue is
+        process-local: it is not shared between gateway replicas and is cleared
+        on restart.
       operationId: ComputeJobsController_listJobs
       parameters: []
       responses:
@@ -13605,6 +13629,12 @@ paths:
         - Query
   /api/reservoir-ddms/v2/compute/jobs/{id}:
     get:
+      description: >-
+        Returns one job view: status, progress and, once `succeeded`, the
+        `result` exactly as the synchronous call would have answered it (an
+        array of results for `batches`); `failed` carries the error message.
+        Poll this after a 202 from `.../arrays/compute`. Answers 404 when the id
+        is unknown or the job has already been evicted.
       operationId: ComputeJobsController_getJob
       parameters:
         - name: id
@@ -13619,6 +13649,12 @@ paths:
       tags:
         - Query
     delete:
+      description: >-
+        Cancels a job: a `queued` job is removed from the queue and marked
+        `canceled`; a `running` job gets its abort signal and finishes as
+        `canceled` after the current batch stops. Jobs already finished are left
+        untouched and `canceled: false` is returned. Use it to free the compute
+        slot when a long `where-multi` batch is no longer needed.
       operationId: ComputeJobsController_cancelJob
       parameters:
         - name: id
@@ -14863,9 +14899,20 @@ paths:
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/tables/column-based:
     put:
       description: >-
-        Build and write an EML 2.3 ColumnBasedTable (relative-permeability /
-        capillary-pressure, PVT, facies). Each column binds a PropertyKind to an
-        external value array. Returns the table UUID and the write summary.
+        Build and write an EML 2.3 ColumnBasedTable from a column specification:
+        each column names a PropertyKind (and optional unit) and carries its
+        values, which the gateway stores as external arrays keyed on the table's
+        own EpcExternalPartReference. The table XML, the proxy and all arrays
+        are written in one transaction. Returns the table UUID and the write
+        summary.
+
+
+        Use it for tabular reservoir inputs that are not grid properties:
+        relative permeability and capillary pressure curves (SWOF/SGOF style),
+        PVT tables, facies or region lookup tables. Compared to `PUT /resources`
+        + `PUT /resources/arrays` you do not need to author the EML 2.3 XML, the
+        array container rule or the column/array bindings; they are generated
+        consistently.
       operationId: TableWriteAPI_putColumnBasedTable
       parameters:
         - name: data-partition-id
@@ -14900,7 +14947,7 @@ paths:
         required: true
         description: >-
           Column-based table spec (KrPc / PVT / facies). ColumnBasedTable is an
-          EML 2.3 object — use RESQML 2.2.0. Each column references a
+          EML 2.3 object - use RESQML 2.2.0. Each column references a
           PropertyKind and stores its values in an external (HDF5) array.
         content:
           application/json:
@@ -15006,7 +15053,7 @@ paths:
                 originator:
                   type: string
               example:
-                title: Drogon KrPc — Volantis drainage
+                title: Drogon KrPc - Volantis drainage
                 hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
                 version: 2.2.0
                 keyColumns:
@@ -16469,6 +16516,14 @@ paths:
         legal tags, ACL) as ExtraMetadata; Wellbore/Well anchors carry the
         master-data ids as osdu aliases, so the catalog identity stays the
         master-data record.
+
+
+        Use it to bring an existing OSDU WellLog into the reservoir dataspace
+        next to trajectories, markers and grids, instead of re-uploading the
+        curves. Requires the gateway to be configured with a reachable Wellbore
+        DDMS and a token valid for it. For logs that are not in OSDU, write the
+        ChannelSet with `PUT /dataspaces/{dataspaceId}/resources` or the WITSML
+        store route.
       operationId: WellLogImportAPI_importWellLog
       parameters:
         - name: data-partition-id
@@ -16612,9 +16667,20 @@ paths:
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/wells/markers:
     put:
       description: >-
-        Build and write a WellboreMarkerFrameRepresentation with per-marker
-        stratigraphy/FIRP linkage (reuse / OSDU-SRN masterdata / auto-create).
-        Returns the representation UUID and the referenced interpretation UUIDs.
+        Build and write a WellboreMarkerFrameRepresentation (markers + measured
+        depths) on an existing WellboreTrajectoryRepresentation. Each marker can
+        be linked to a horizon or fault interpretation in three ways: reuse an
+        existing interpretation UUID, resolve an OSDU master-data SRN to a
+        deterministic UUID, or let the gateway create the feature +
+        interpretation pair. The frame, its MD array and any auto-created
+        objects are written in one transaction. Returns the representation UUID
+        and the referenced interpretation UUIDs.
+
+
+        Use it to publish well tops / formation picks so that they join the
+        stratigraphic column and the seismic horizons in the knowledge graph.
+        Use the generic `PUT /resources` only when you need a marker frame shape
+        the builder does not cover.
       operationId: WellWriteAPI_putMarkers
       parameters:
         - name: data-partition-id
@@ -16755,7 +16821,7 @@ paths:
                 originator:
                   type: string
               example:
-                title: Drogon markers — 55/33-1
+                title: Drogon markers - 55/33-1
                 hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
                 version: 2.0.1
                 trajectoryUuid: 2c3d4e5f-6071-4b82-9ca3-b4d5e6f70819
@@ -17529,15 +17595,58 @@ paths:
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/seismic/{kind}:
     put:
       description: >-
-        Build and write one seismic-domain RESQML object graph with the same
-        builders the SDK uses, through the ETP write path (auto-opens a
-        transaction unless `transactionId` is supplied). Returns the written
-        UUIDs per kind: `bingrid` -> binGridUuid, interpretationUuid,
-        featureUuid; `horizons` -> gridUuid or pointSetUuid, interpretationUuid,
-        featureUuid (when created); `faults` -> representationUuid,
-        interpretationUuid, featureUuid (when created); `velocity` -> uuid +
-        kindResolution; `checkshots` -> uuids. Every response also carries the
-        object/array counts committed.
+        Domain facade over the generic write routes. Send seismic inputs (P6
+        bin-grid parameters, a Z grid or XYZ picks, fault sticks, velocity
+        values, MD/TWT pairs) and the service builds and writes the complete
+        RESQML chain (Feature -> Interpretation -> Representation -> arrays,
+        plus the EpcExternalPartReference) in one request. The same builders
+        back the SDK `rddms.seismic.*`, so REST and SDK emit identical graphs.
+
+
+        **What it adds over `PUT /resources` + `PUT /resources/arrays`**
+
+        - No RESQML authoring: no XML/JSON objects, DataObjectReferences,
+        lattice/offset or node-count arrays, PropertyKind or UOM lookups on the
+        caller side.
+
+        - One atomic write: all objects and arrays go through one ETP session;
+        auto-opens a transaction unless `transactionId` is supplied. The store
+        rejects dangling references at commit, so a partial chain cannot be
+        written by mistake.
+
+        - Enforced correctness: version-aware object types (2.0.1 default,
+        2.2.0), the CRS domain (time vs depth) decides the later OSDU
+        classification (SeismicHorizon vs StructureMap), velocity kinds and UOMs
+        are canonicalised against the shared vocabulary (`POST
+        /seismic/validate`), checkshots are native on 2.2 and decomposed (lossy)
+        on 2.0.1.
+
+        - Idempotent identity: feature and interpretation UUIDs derive from
+        `featureSrn`/`interpretationSrn` (explicit uuid > UUID embedded in the
+        SRN > uuid5(SRN) > random), so a re-PUT upserts instead of duplicating;
+        pass `uuid` to upsert the representation too. The SRN stays on the
+        object for the manifest builder.
+
+
+        **When to use it**: landing interpretation results from tools that are
+        not RESQML-aware, scripted re-ingestion, or data that must become
+        OSDU-classifiable records (`POST /manifests/build`). Use the generic
+        routes when you already hold RESQML objects (EPC import, fesapi) or for
+        shapes outside the five kinds (2-D lines, irregular lattices, attribute
+        volumes).
+
+
+        **Prerequisites**: a `LocalDepth3dCrs`/`LocalTime3dCrs` must already
+        exist (the route never creates a CRS); gridded horizons need the bin
+        grid first; `checkshots` need a `WellboreTrajectoryRepresentation`.
+
+
+        **Response**: written UUIDs per kind: `bingrid` -> binGridUuid,
+        interpretationUuid, featureUuid; `horizons` -> gridUuid or pointSetUuid,
+        interpretationUuid, featureUuid (when created); `faults` ->
+        representationUuid, interpretationUuid, featureUuid (when created);
+        `velocity` -> uuid + kindResolution; `checkshots` -> uuids; plus the
+        `objects`/`arrays` counts committed.
       operationId: SeismicAPI_put
       parameters:
         - name: data-partition-id
@@ -17567,8 +17676,8 @@ paths:
             (PolylineSetRepresentation or PointSetRepresentation +
             FaultInterpretation), `velocity` (ContinuousProperty with a
             canonical velocity kind), `checkshots`
-            (SeismicWellboreFrameRepresentation on 2.2/2.3, decomposed frame +
-            time property on 2.0.x).
+            (SeismicWellboreFrameRepresentation on 2.2, decomposed frame + time
+            property on 2.0.1).
           schema:
             enum:
               - bingrid
@@ -17609,11 +17718,10 @@ paths:
             RESQML version override for `checkshots` and `bingrid` (2.0.1 or
             2.2.0; unknown values are rejected with 400); falls back to the
             spec's `version`. Checkshots: 2.2 (EML 2.3) emits a native
-            SeismicWellboreFrameRepresentation (full fidelity), 2.0.x decomposes
-            to a WellboreFrame + time property (lossy). Bin grid: 2.0.x emit a
+            SeismicWellboreFrameRepresentation (full fidelity), 2.0.1 decomposes
+            to a WellboreFrame + time property (lossy). Bin grid: 2.0.1 emits a
             Grid2dPatch + Offset lattice with scalar inline/crossline indices,
-            2.2/2.3 an EML 2.3 Dimension lattice with
-            InlineLabels/CrosslineLabels.
+            2.2 an EML 2.3 Dimension lattice with InlineLabels/CrosslineLabels.
           schema:
             enum:
               - 2.0.1
@@ -18225,7 +18333,7 @@ paths:
                     originator:
                       type: string
                   example:
-                    title: Drogon interval velocity — Top Volantis
+                    title: Drogon interval velocity - Top Volantis
                     hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
                     version: 2.0.1
                     supportingRepUuid: 9a7c1e50-3b2d-4f68-8e14-6d0a5c9b2f31
@@ -18294,15 +18402,13 @@ paths:
                       description: Time at each pick (same order/length as mds).
                     seismicReferenceDatum:
                       type: number
-                      description: Z where seismic time = 0 (2.2/2.3 only).
+                      description: Z where seismic time = 0 (2.2 only).
                     weatheringVelocity:
                       type: number
-                      description: >-
-                        Seismic replacement / weathering velocity (2.2/2.3
-                        only).
+                      description: Seismic replacement / weathering velocity (2.2 only).
                     timeCrsUuid:
                       type: string
-                      description: LocalTime3dCrs the time axis is expressed in (2.2/2.3).
+                      description: LocalTime3dCrs the time axis is expressed in (2.2).
                     timeCrsType:
                       type: string
                     timeKind:
@@ -18311,15 +18417,15 @@ paths:
                         - two-way time
                         - one-way time
                       description: >-
-                        Time convention for the decomposed 2.0.x property
+                        Time convention for the decomposed 2.0.1 property
                         (default two-way time).
                     timeUom:
                       type: string
-                      description: Time UOM for the decomposed 2.0.x property (default ms).
+                      description: Time UOM for the decomposed 2.0.1 property (default ms).
                     originator:
                       type: string
                   example:
-                    title: Drogon checkshot — 55/33-1
+                    title: Drogon checkshot - 55/33-1
                     hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
                     version: 2.0.1
                     trajectoryUuid: 2c3d4e5f-6071-4b82-9ca3-b4d5e6f70819
@@ -18499,10 +18605,22 @@ paths:
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/grids:
     put:
       description: >-
-        Parse an ASCII corner-point deck (COORD/ZCORN/ACTNUM), synthesise split
-        coordinate lines for faults (full split-fault pillar-grid fidelity),
-        create a fresh HDF proxy and write the IjkGridRepresentation + geometry
-        arrays.
+        Parse an ASCII corner-point deck (SPECGRID/COORD/ZCORN/ACTNUM) and write
+        it as a RESQML IjkGridRepresentation with its geometry arrays (points,
+        pillar kinds, split coordinate lines) and an ACTNUM DiscreteProperty, in
+        one transaction. Split pillars are synthesised where ZCORN corners
+        disagree across a pillar so faulted grids keep full split-fault
+        fidelity; `splitTolerance` controls that detection. A fresh
+        EpcExternalPartReference (HDF proxy) is created for the arrays.
+
+
+        Use it to bring simulator or Petrel exported decks into the store
+        without authoring RESQML yourself. The target `crsUuid` must already
+        exist in the dataspace. `version` selects 2.0.1 (default) or 2.2.0.
+        After import, attach cell properties with `PUT
+        /dataspaces/{dataspaceId}/resources/arrays` or the grid property
+        mappings, and read the geometry back with `GET
+        /dataspaces/{dataspaceId}/grids/{uuid}/export`.
       operationId: GridAPI_importGrdecl
       parameters:
         - name: data-partition-id
@@ -18625,15 +18743,16 @@ paths:
         faulted), decode to a neutral corner-point grid and serialise it in the
         requested `format`:
 
-        • **grdecl** — ASCII SPECGRID/COORD/ZCORN/ACTNUM deck (`text/plain`);
+        - **grdecl** - ASCII SPECGRID/COORD/ZCORN/ACTNUM deck (`text/plain`);
         ACTNUM and cell properties on demand via the flags. Consumed by OPM /
         `xtgeo.grid_from_file`.
 
-        • **egrid** — binary EGRID geometry + ACTNUM (big-endian,
-        Fortran-unformatted); ~3–4× smaller than grdecl with no text parse. Read
-        by resdata, OPM, `xtgeo.grid_from_file(fileformat='egrid')`.
+        - **egrid** - binary EGRID geometry + ACTNUM (big-endian,
+        Fortran-unformatted); about 3 to 4 times smaller than grdecl with no
+        text parse. Read by resdata, OPM,
+        `xtgeo.grid_from_file(fileformat='egrid')`.
 
-        • **init** — binary INIT static properties (companion to egrid); each
+        - **init** - binary INIT static properties (companion to egrid); each
         ContinuousProperty becomes an active-cell keyword (`PORV` global). Read
         by resdata (`EclInitFile`) /
         `xtgeo.gridproperty_from_file(fileformat='init')`.
@@ -19154,65 +19273,44 @@ info:
 tags:
   - name: Health
     description: >-
-      Service identity and operational probes: `GET /info` (version, build,
-      connected store, capabilities), liveness/readiness, converter and
-      capability registries, and the Prometheus `GET /metrics` scrape endpoint.
+      Service identity, liveness/readiness probes, registries and Prometheus
+      metrics. No authentication.
   - name: Authentication
-    description: Token info and session management.
+    description: Development token endpoint.
   - name: Dataspaces
     description: >-
-      Manage dataspaces: list, create, get info, lock/unlock, validate, clone,
-      and delete. A dataspace is the top-level container; pass its URL-encoded
-      id as the `dataspaceId` path segment for all resource operations.
+      Dataspace lifecycle: list, create, info, lock/unlock, validate, clone,
+      delete. The URL-encoded dataspace id is the `dataspaceId` path segment of
+      every resource route.
   - name: Manifest
-    description: >-
-      OSDU manifest generation from ETP dataspaces (read-only, no transaction
-      required). `GET /health/converters` lists the registered source types and
-      their target OSDU kinds.
+    description: OSDU load-manifest generation from dataspace content (read-only).
   - name: Resources
     description: >-
-      Read-only, path-addressed access to objects, relationships and data arrays
-      of one dataspace, plus EPC export. `dataspaceId` is URL-encoded
-      (`foo%2Fdrogon`). Graph endpoints (`/graph/...`) return edges; flat
-      endpoints (`/resources/...`) return lists. `$skip`/`$top` paginate
-      client-side (ETP has no server-side pagination). No transaction required.
+      Read-only, path-addressed access to objects, relationships and arrays of
+      one dataspace, plus EPC export.
   - name: Query
     description: >-
-      Everything reached by a filter, a query language or a computation rather
-      than a single path: object/graph search and growing-object reads
-      (`/query/*`), the three graph query languages (`/graphql` typed records,
-      `/cypher` traversal, `/sparql` RDF), linked-data metadata
-      (`/rdf/{artifact}`), and server-side array compute with its async jobs
-      (`/arrays/compute`, `/compute/jobs`). Each operation documents its own
-      dialect and limits.
+      Search, graph query languages (GraphQL, openCypher, SPARQL),
+      growing-object reads and server-side array compute.
   - name: Write
     description: >-
-      Transactions and writes. Start a transaction (`POST /transactions`), pass
-      its `transactionId` to put objects, arrays, tables or an EPC+H5 upload,
-      then commit (or rollback). One active transaction per dataspace;
-      auto-rollback after the timeout (default 300 s). Domain writes under Well,
-      Seismic and Reservoir auto-open a transaction when none is supplied.
+      Transactions and generic writes: objects, arrays, column-based tables,
+      EPC+H5 upload. Domain lanes (Well, Seismic, Reservoir) sit on top of these
+      and auto-open a transaction when none is supplied.
   - name: Well
     description: >-
-      Well lifecycle: discover wells, store/read WITSML 2.1 and 1.4.1, import
-      well logs from the OSDU Wellbore DDMS while keeping their master-data
-      identity (`/wells/logs/import`), enrich with marker frames, align log
-      curves, and resolve/validate curve mnemonics with PWLS v4 (`/pwls/*`).
+      Well lane: discovery, WITSML 2.1 store/query, Wellbore DDMS log import,
+      marker frames, curve alignment and PWLS mnemonic resolution.
   - name: Seismic
     description: >-
-      Seismic interpretation writes: one route, `PUT /seismic/{kind}`, for bin
-      grids, horizons, faults, velocity models and checkshots, plus a standalone
-      `POST /seismic/validate` shape check. Horizon and fault writes are
-      FIRP-complete and upsert by SRN-derived UUID.
+      Seismic-interpretation lane: `PUT /seismic/{kind}` builder route for bin
+      grids, horizons, faults, velocity models and checkshots, plus `POST
+      /seismic/validate`.
   - name: Reservoir
     description: >-
-      Reservoir layer: grid import/export (`/grids`, `/grids/{uuid}/export`),
-      the two organisation interpretations that are tedious to hand-assemble
-      (`PUT /reservoir/{kind}`: zones, fluid-model) and the OSDU/RESQML/GRDECL
-      keyword registry. Grid-referencing representations (connection sets,
-      blocked wellbores, stratigraphic/fluid-phase units, region properties) go
-      through the generic `PUT /resources` + `PUT /resources/arrays` routes or
-      the SDK builders.
+      Reservoir lane: GRDECL/EGRID/INIT grid import and export, organisation
+      interpretations (`PUT /reservoir/{kind}`) and the grid-property keyword
+      registry.
 components:
   securitySchemes:
     HTTPBearer:
@@ -19267,7 +19365,7 @@ components:
           type: string
           description: >-
             UUID of the container object (ChannelSet/Log) this array belongs to.
-            Optional when the payload stores exactly one object — then that
+            Optional when the payload stores exactly one object - then that
             object's UUID is used.
           example: f8158c5d-1265-429b-89ce-ea60bee1274c
       required:
@@ -19308,7 +19406,7 @@ components:
             resistivity cubes): send a `ChannelSet` whose `<Channel>`/`<Index>`
             carry no inline `<Data>`, plus one `arrays` entry per mnemonic. The
             handler injects the required `ExternalDataArrayPart` references,
-            stores the object, writes the arrays, and commits together — so
+            stores the object, writes the arrays, and commits together - so
             neither 'Orphan array(s)' nor 'Missing array(s)' can occur. Shapes
             are preserved exactly (an N-D `dimensions` round-trips unchanged).
           type: array
@@ -20102,7 +20200,7 @@ components:
             schema-compatibility pass that resolves each record's kind against
             the target OSDU schema service and remaps/normalizes it to a
             registered kind (maximizes ingestibility). Omit or set `false`
-            (default) to SKIP it for a faster M26-style build — every record
+            (default) to SKIP it for a faster M26-style build - every record
             keeps its original kind, which the target OSDU may not have
             registered, so ingestion could reject them. Set `true` to RUN the
             pass; when forced on it is still auto-skipped for very large
@@ -20879,7 +20977,7 @@ components:
             - pathInResource
           additionalProperties: false
           description: >-
-            The shared index axis every curve is co-registered onto — typically
+            The shared index axis every curve is co-registered onto - typically
             the `NodeMd` array of a WellboreFrameRepresentation.
         curves:
           description: The curves to align onto the shared index.
@@ -21146,7 +21244,7 @@ components:
           description: >-
             ETP URI of the dataspace to run the graph query against. The
             dataspace subgraph is fetched once (Discovery protocol) and matched
-            entirely in-memory — no resolver-per-hop fan-out.
+            entirely in-memory - no resolver-per-hop fan-out.
           example: eml:///dataspace('demo/drogon')
         query:
           type: string

@@ -132,7 +132,7 @@ export default class TableWriteAPI {
     @ApiBody({
         description:
             "Column-based table spec (KrPc / PVT / facies). ColumnBasedTable is an " +
-            "EML 2.3 object — use RESQML 2.2.0. Each column references a " +
+            "EML 2.3 object - use RESQML 2.2.0. Each column references a " +
             "PropertyKind and stores its values in an external (HDF5) array.",
         schema: {
             type: "object",
@@ -179,7 +179,7 @@ export default class TableWriteAPI {
                 originator: { type: "string" }
             },
             example: {
-                title: "Drogon KrPc — Volantis drainage",
+                title: "Drogon KrPc - Volantis drainage",
                 hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
                 version: "2.2.0",
                 keyColumns: [
@@ -197,9 +197,14 @@ export default class TableWriteAPI {
     @ApiOperation({
         summary: "Put a column-based table",
         description:
-            "Build and write an EML 2.3 ColumnBasedTable (relative-permeability / " +
-            "capillary-pressure, PVT, facies). Each column binds a PropertyKind to an " +
-            "external value array. Returns the table UUID and the write summary.",
+            "Build and write an EML 2.3 ColumnBasedTable from a column specification: each column names a " +
+            "PropertyKind (and optional unit) and carries its values, which the gateway stores as external " +
+            "arrays keyed on the table's own EpcExternalPartReference. The table XML, the proxy and all " +
+            "arrays are written in one transaction. Returns the table UUID and the write summary.\n\n" +
+            "Use it for tabular reservoir inputs that are not grid properties: relative permeability and " +
+            "capillary pressure curves (SWOF/SGOF style), PVT tables, facies or region lookup tables. " +
+            "Compared to `PUT /resources` + `PUT /resources/arrays` you do not need to author the " +
+            "EML 2.3 XML, the array container rule or the column/array bindings; they are generated consistently.",
         servers: swaggerServers
     })
     public async putColumnBasedTable(

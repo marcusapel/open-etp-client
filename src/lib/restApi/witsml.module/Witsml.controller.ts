@@ -164,7 +164,7 @@ class WitsmlArrayDto {
   @ApiPropertyOptional({
     description:
       "UUID of the container object (ChannelSet/Log) this array belongs to. Optional when the " +
-      "payload stores exactly one object — then that object's UUID is used.",
+      "payload stores exactly one object - then that object's UUID is used.",
     example: "f8158c5d-1265-429b-89ce-ea60bee1274c"
   })
   @IsOptional()
@@ -215,7 +215,7 @@ class WitsmlStoreDto {
       "distributions, resistivity cubes): send a `ChannelSet` whose `<Channel>`/`<Index>` carry " +
       "no inline `<Data>`, plus one `arrays` entry per mnemonic. The handler injects the required " +
       "`ExternalDataArrayPart` references, stores the object, writes the arrays, and commits " +
-      "together — so neither 'Orphan array(s)' nor 'Missing array(s)' can occur. Shapes are " +
+      "together - so neither 'Orphan array(s)' nor 'Missing array(s)' can occur. Shapes are " +
       "preserved exactly (an N-D `dimensions` round-trips unchanged).",
     type: [WitsmlArrayDto]
   })

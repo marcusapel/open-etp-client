@@ -31,7 +31,12 @@ export default class ComputeJobsController {
   @ApiOperation({
     summary: "List compute jobs",
     description:
-      "Jobs are submitted with `POST /dataspaces/{dataspaceId}/arrays/compute` and `async: true`."
+      "Returns every compute job the gateway still retains (oldest first) with id, type, status " +
+      "(`queued` | `running` | `succeeded` | `failed` | `canceled`), timestamps, `done/total` progress and the result of finished jobs. " +
+      "Jobs are created by `POST /dataspaces/{dataspaceId}/arrays/compute` with `async: true`. " +
+      "Use it to find jobs whose id you lost or to watch the queue. Finished jobs are evicted after `RDMS_COMPUTE_JOB_TTL_MS` (default 1 h) " +
+      "or when more than `RDMS_COMPUTE_JOB_MAX` (default 100) jobs are retained. " +
+      "The queue is process-local: it is not shared between gateway replicas and is cleared on restart."
   })
   @ApiOkResponse({ description: "Known jobs, oldest first." })
   public listJobs(): ComputeJobView[] {
@@ -39,7 +44,13 @@ export default class ComputeJobsController {
   }
 
   @Get("compute/jobs/:id")
-  @ApiOperation({ summary: "Get a compute job status and result" })
+  @ApiOperation({
+    summary: "Get a compute job status and result",
+    description:
+      "Returns one job view: status, progress and, once `succeeded`, the `result` exactly as the synchronous call would have answered it " +
+      "(an array of results for `batches`); `failed` carries the error message. Poll this after a 202 from `.../arrays/compute`. " +
+      "Answers 404 when the id is unknown or the job has already been evicted."
+  })
   public getJob(@Param("id") id: string): ComputeJobView {
     const job = computeJobQueue.get(id);
     if (!job) {
@@ -49,7 +60,13 @@ export default class ComputeJobsController {
   }
 
   @Delete("compute/jobs/:id")
-  @ApiOperation({ summary: "Cancel a queued or running compute job" })
+  @ApiOperation({
+    summary: "Cancel a queued or running compute job",
+    description:
+      "Cancels a job: a `queued` job is removed from the queue and marked `canceled`; a `running` job gets its abort signal and finishes as `canceled` " +
+      "after the current batch stops. Jobs already finished are left untouched and `canceled: false` is returned. " +
+      "Use it to free the compute slot when a long `where-multi` batch is no longer needed."
+  })
   public cancelJob(@Param("id") id: string): { canceled: boolean } {
     const job = computeJobQueue.get(id);
     if (!job) {

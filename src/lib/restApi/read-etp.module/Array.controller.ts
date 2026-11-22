@@ -1127,7 +1127,7 @@ export const formatQueryParam: ApiQueryOptions = {
     "Representation of the array: `json` (default) returns a number array; " +
     "`base64` returns a base64-encoded binary string; `binary` streams the raw " +
     "little-endian typed-array bytes as `application/octet-stream` (no base64 " +
-    "33% overhead — let the client reshape via the `x-array-dimensions` / " +
+    "33% overhead - let the client reshape via the `x-array-dimensions` / " +
     "`x-array-dtype` response headers).",
   example: "json",
   schema: {
@@ -1552,7 +1552,6 @@ export default class DataArrayReadAPI {
       }
     }
   })
-  @ApiOperation({ servers: swaggerServers })
   public async GetArray(
     @Param() params: DataArrayParams,
     @Res({ passthrough: true }) response: express.Response,
@@ -1572,7 +1571,7 @@ export default class DataArrayReadAPI {
         request?.accepts(["application/json", "application/octet-stream"]) ===
           "application/octet-stream");
     // For binary transport we build the bytes via the base64 path (identical
-    // typed-array packing) and decode back to raw octets — dropping base64's
+    // typed-array packing) and decode back to raw octets - dropping base64's
     // 33% inflation on the wire. json/base64 flow through unchanged.
     const dataFormat: ArrayFormat = binary ? "base64" : (format as ArrayFormat) || "json";
     const m = dataObjectTypeRegexp.exec(params.dataObjectType);

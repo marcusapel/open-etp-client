@@ -327,7 +327,7 @@ export default class HealthAPI {
    * connected server can do WITHOUT opening a session or probing every route.
    *
    * It proxies the backend's ETP `.well-known/etp-server-capabilities`
-   * document — the same URL the readiness probe hits — which the REST gateway
+   * document - the same URL the readiness probe hits - which the REST gateway
    * does not otherwise publish (hence a client hitting
    * `/.well-known/etp-server-capabilities` directly gets a 404). Older servers
    * negotiate fewer protocols; routes needing an unsupported one return 501,

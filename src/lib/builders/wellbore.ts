@@ -9,7 +9,7 @@
  *   - `buildCheckshot` — a checkshot / time-depth (TZ) curve. On the EML-2.3
  *     line (RESQML 2.2.0) this is the dedicated
  *     `SeismicWellboreFrameRepresentation` (NodeMd + NodeTimeValues +
- *     SeismicReferenceDatum + LocalTime3dCrs). On the 2.0.x lines that object
+ *     SeismicReferenceDatum + LocalTime3dCrs). On the 2.0.1 line that object
  *     does not exist, so it decomposes into a `WellboreFrameRepresentation`
  *     plus a two-way/one-way-time `ContinuousProperty` on its nodes — the same
  *     call targets any RESQML line.
@@ -421,9 +421,9 @@ export interface CheckshotSpec {
     /** LocalTime3dCrs the time axis is expressed in (2.2.0 / EML 2.3). */
     timeCrsUuid?: string;
     timeCrsType?: string;
-    /** Time convention for the decomposed 2.0.x property. Default two-way time. */
+    /** Time convention for the decomposed 2.0.1 property. Default two-way time. */
     timeKind?: "two-way time" | "one-way time";
-    /** Time UOM for the decomposed 2.0.x property. Default "ms". */
+    /** Time UOM for the decomposed 2.0.1 property. Default "ms". */
     timeUom?: string;
     originator?: string;
 }
@@ -436,7 +436,7 @@ export interface CheckshotSpec {
  *   This is the **full-fidelity** path: everything reconstructs exactly.
  * - **2.0.1** — a `WellboreFrameRepresentation` plus a two-way/one-way
  *   time `ContinuousProperty` on its nodes (that dedicated object does not
- *   exist pre-EML-2.3). This is a **best-effort / lossy** path: RESQML 2.0.x
+ *   exist pre-EML-2.3). This is a **best-effort / lossy** path: RESQML 2.0.1
  *   has no home for `SeismicReferenceDatum` / `WeatheringVelocity` /
  *   `LocalTime3dCrs`, so those are not persisted on the RESQML side (the OSDU
  *   projection flags this via `ExtensionProperties.RoundTripFidelity`).
@@ -563,7 +563,7 @@ export interface OsduWellLog {
             /**
              * `full` — the source is a native `SeismicWellboreFrameRepresentation`
              * (2.2.0 / EML 2.3): datum, weathering velocity and time CRS survive, so the
-             * RESQML object reconstructs exactly. `lossy` — the source is a 2.0.x
+             * RESQML object reconstructs exactly. `lossy` — the source is a 2.0.1
              * `WellboreFrameRepresentation` + time property: that line has no home
              * for the seismic acquisition metadata, so the reverse rebuild is
              * best-effort (ad-hoc).
@@ -602,7 +602,7 @@ export function toOsduWellLog(
     const f = frame as Record<string, any>;
     const local = resqmlLocalName(f.$type);
     const isSeismic = local === "SeismicWellboreFrameRepresentation";
-    // DOR uuid is `UUID` on 2.0.x (eml20) and `Uuid` on 2.2.0 (eml23).
+    // DOR uuid is `UUID` on 2.0.1 (eml20) and `Uuid` on 2.2.0 (eml23).
     const timeCrsUuid = f.LocalTime3dCrs?.UUID ?? f.LocalTime3dCrs?.Uuid;
     const mds = opts?.mds;
     const top = mds && mds.length ? Math.min(...mds) : undefined;

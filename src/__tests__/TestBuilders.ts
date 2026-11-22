@@ -576,7 +576,7 @@ describe("checkshot / TZ curve (RESQML 2.0.1 vs 2.2.0) + OSDU round-trip", () =>
     });
 
     it("2.0.1 is LOSSY fidelity — seismic datum has no RESQML home, flagged as such", () => {
-        // 2.0.x drops the seismic acquisition metadata: the frame object carries none of it.
+        // 2.0.1 drops the seismic acquisition metadata: the frame object carries none of it.
         const [frame] = buildCheckshot({
             title: "CS-lossy",
             hdfUuid: "hdf",
@@ -1684,7 +1684,7 @@ describe("column-based table (ColumnBasedTable)", () => {
         expect(arrays[0].Dimensions).toEqual([2, 3]);
     });
 
-    it("defaults to 2.2.0 and rejects the 2.0.x lines (EML 2.3 object)", () => {
+    it("defaults to 2.2.0 and rejects the 2.0.1 line (EML 2.3 object)", () => {
         expect((buildColumnBasedTable({ ...base, columns: [{ propertyKind: "k", values: [1] }] }).object as any).SchemaVersion).toBe("2.3");
         expect(() =>
             buildColumnBasedTable({ ...base, version: "2.0.1", columns: [{ propertyKind: "k", values: [1] }] }),

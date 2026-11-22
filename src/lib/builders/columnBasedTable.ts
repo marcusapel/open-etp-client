@@ -11,7 +11,7 @@
  *
  * ColumnBasedTable is an EML-common object that only exists on the 2.3 common
  * schema, so this builder targets the 2.2.0 line (external arrays); it
- * rejects the 2.0.x lines where the object is absent.
+ * rejects the 2.0.1 line where the object is absent.
  *
  * Source of truth: energistics `common/v2.3` `ColumnBasedTable.xsd`
  * (`_ColumnBasedTable { Column[]; KeyColumn?[] }`, `_Column { PropertyKind;
@@ -42,7 +42,7 @@ export interface TableColumnSpec {
 export interface ColumnBasedTableSpec {
     uuid?: string;
     title: string;
-    /** 2.2.0 (default) — ColumnBasedTable is an EML 2.3 object, absent from 2.0.x. */
+    /** 2.2.0 (default) — ColumnBasedTable is an EML 2.3 object, absent from 2.0.1. */
     version?: ResqmlVersion;
     /** EpcExternalPartReference the external column arrays hang off. */
     hdfUuid: string;

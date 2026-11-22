@@ -25,7 +25,7 @@
  *
  * Honours the stratigraphy/FIRP model: each marker can reuse an existing
  * boundary interpretation, link to OSDU masterdata by SRN, or have the
- * Feature + Interpretation auto-created — see `buildWellboreMarkerFrame`.
+ * Feature + Interpretation auto-created - see `buildWellboreMarkerFrame`.
  */
 
 import {
@@ -177,7 +177,7 @@ export default class WellWriteAPI {
                 originator: { type: "string" }
             },
             example: {
-                title: "Drogon markers — 55/33-1",
+                title: "Drogon markers - 55/33-1",
                 hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
                 version: "2.0.1",
                 trajectoryUuid: "2c3d4e5f-6071-4b82-9ca3-b4d5e6f70819",
@@ -194,9 +194,15 @@ export default class WellWriteAPI {
     @ApiOperation({
         summary: "Put a wellbore marker frame",
         description:
-            "Build and write a WellboreMarkerFrameRepresentation with per-marker " +
-            "stratigraphy/FIRP linkage (reuse / OSDU-SRN masterdata / auto-create). " +
-            "Returns the representation UUID and the referenced interpretation UUIDs.",
+            "Build and write a WellboreMarkerFrameRepresentation (markers + measured depths) on an existing " +
+            "WellboreTrajectoryRepresentation. Each marker can be linked to a horizon or fault interpretation " +
+            "in three ways: reuse an existing interpretation UUID, resolve an OSDU master-data SRN to a " +
+            "deterministic UUID, or let the gateway create the feature + interpretation pair. The frame, " +
+            "its MD array and any auto-created objects are written in one transaction. Returns the " +
+            "representation UUID and the referenced interpretation UUIDs.\n\n" +
+            "Use it to publish well tops / formation picks so that they join the stratigraphic column and " +
+            "the seismic horizons in the knowledge graph. Use the generic `PUT /resources` only when you need " +
+            "a marker frame shape the builder does not cover.",
         servers: swaggerServers
     })
     public async putMarkers(

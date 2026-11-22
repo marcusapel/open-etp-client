@@ -20,7 +20,7 @@
  * pre-fetched {@link ResourceGraph} with no further ETP round-trips. The graph
  * is projected into the *same* RDF triples the `/rdf/*` endpoints publish (via
  * {@link graphToTriples}), so a SPARQL query sees exactly the linked data the
- * service serves — SPARQL is simply the query verb over the RDF noun.
+ * service serves - SPARQL is simply the query verb over the RDF noun.
  *
  * SELECT and ASK return the standard W3C SPARQL 1.1 Query Results JSON shape;
  * CONSTRUCT and DESCRIBE return the resulting RDF as structured triples (and,

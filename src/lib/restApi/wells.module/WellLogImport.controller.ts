@@ -156,7 +156,11 @@ export default class WellLogImportAPI {
             "Copy one OSDU Wellbore DDMS WellLog (record + bulk) into the dataspace as a WITSML 2.1 " +
             "ChannelSet with channel arrays. The ChannelSet carries the WellLog id as an osdu alias and " +
             "source provenance (id, version, legal tags, ACL) as ExtraMetadata; Wellbore/Well anchors carry " +
-            "the master-data ids as osdu aliases, so the catalog identity stays the master-data record.",
+            "the master-data ids as osdu aliases, so the catalog identity stays the master-data record.\n\n" +
+            "Use it to bring an existing OSDU WellLog into the reservoir dataspace next to trajectories, " +
+            "markers and grids, instead of re-uploading the curves. Requires the gateway to be configured " +
+            "with a reachable Wellbore DDMS and a token valid for it. For logs that are not in OSDU, write " +
+            "the ChannelSet with `PUT /dataspaces/{dataspaceId}/resources` or the WITSML store route.",
         servers: swaggerServers
     })
     public async importWellLog(

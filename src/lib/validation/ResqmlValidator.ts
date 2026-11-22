@@ -186,7 +186,7 @@ function normalizeVersion(v: string | null): string | null {
 }
 
 /**
- * The whole 2.0.x family (content-type `2.0`, schema 2.0.1) is treated
+ * The whole 2.0.1 family (content-type `2.0`, schema 2.0.1) is treated
  * uniformly: same content-type conventions, same EML 2.0 domain.
  */
 function is201Family(version: string): boolean {

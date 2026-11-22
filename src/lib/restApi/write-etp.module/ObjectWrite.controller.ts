@@ -427,7 +427,7 @@ export default class MutationsAPI {
       "arrays under `/PRODML/<uuid>/<mnemonic>` (replaced by `ExternalDataArrayPart` " +
       "references, mirroring WITSML log channel handling): time-series " +
       "(`<DataValue>`) → Time/Value channels; DTS (ChannelSet / MeasurementTrace) → " +
-      "per-mnemonic temperature channels. DAS (Raw/Fbe/Spectra) is skipped — its " +
+      "per-mnemonic temperature channels. DAS (Raw/Fbe/Spectra) is skipped - its " +
       "arrays are HDF5-only, ingested via `/epc/upload`. **Policy:** 'true' forces " +
       "extraction at any size; 'false' disables it; when omitted, extraction is " +
       "automatic only for ProdML payloads larger than the 64 KiB inline threshold. " +
@@ -634,7 +634,7 @@ Each object must conform to the Energistics JSON schema for its type and include
           let objXml = Buffer.from(buf).toString("utf-8");
           const { arrays, kind } = extractProdmlArrays(objXml, uri);
           // DAS objects (kind === "das") and objects with no inline samples are
-          // left untouched — DAS rides the HDF5/EPC ingest path.
+          // left untouched - DAS rides the HDF5/EPC ingest path.
           if (arrays.length === 0) continue;
           const uuid = String(requestBody[i].Uuid);
           if (kind === "timeseries") {
@@ -1313,7 +1313,7 @@ Each object must conform to the Energistics JSON schema for its type and include
   )
   @ApiOperation({
     summary: "Create or update a data array from a raw binary body",
-    description: `Binary counterpart to \`PUT /resources/arrays\` for a **single** array. The request body is the raw little-endian bytes of the array (no JSON envelope, no base64), and the array identity/shape are passed as path and query parameters. This avoids base64's ~33% size inflation and JSON parsing for large numeric arrays.\n\n**arrayType**: element type of the bytes (e.g. \`Float64Array\`).\n**dimensions**: repeat per dimension, e.g. \`dimensions=100&dimensions=3\`.\n**starts/counts**: optional, to write a subarray slice (both required together, matching \`dimensions\` length).\n**Empty body**: creates an empty array of the given dimensions and type.\n**Transaction**: should be done within a transaction — pass \`transactionId\` from \`POST /dataspaces/{ds}/transactions\`.`,
+    description: `Binary counterpart to \`PUT /resources/arrays\` for a **single** array. The request body is the raw little-endian bytes of the array (no JSON envelope, no base64), and the array identity/shape are passed as path and query parameters. This avoids base64's ~33% size inflation and JSON parsing for large numeric arrays.\n\n**arrayType**: element type of the bytes (e.g. \`Float64Array\`).\n**dimensions**: repeat per dimension, e.g. \`dimensions=100&dimensions=3\`.\n**starts/counts**: optional, to write a subarray slice (both required together, matching \`dimensions\` length).\n**Empty body**: creates an empty array of the given dimensions and type.\n**Transaction**: should be done within a transaction - pass \`transactionId\` from \`POST /dataspaces/{ds}/transactions\`.`,
     servers: swaggerServers
   })
   public async PutDataArrayBinary(

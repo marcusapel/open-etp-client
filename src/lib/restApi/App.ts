@@ -159,49 +159,37 @@ export default async function app(): Promise<NestExpressApplication> {
       { type: "http", scheme: "bearer" },
       "HTTPBearer"
     )
+    // Tag text = short section header. The what/when detail lives in each
+    // operation's `description`.
     .addTag("Health",
-      "Service identity and operational probes: `GET /info` (version, build, connected store, capabilities), liveness/readiness, " +
-      "converter and capability registries, and the Prometheus `GET /metrics` scrape endpoint."
+      "Service identity, liveness/readiness probes, registries and Prometheus metrics. No authentication."
     )
-    .addTag("Authentication", "Token info and session management.")
+    .addTag("Authentication", "Development token endpoint.")
     .addTag("Dataspaces",
-      "Manage dataspaces: list, create, get info, lock/unlock, validate, clone, and delete. " +
-      "A dataspace is the top-level container; pass its URL-encoded id as the `dataspaceId` path segment for all resource operations."
+      "Dataspace lifecycle: list, create, info, lock/unlock, validate, clone, delete. " +
+      "The URL-encoded dataspace id is the `dataspaceId` path segment of every resource route."
     )
     .addTag("Manifest",
-      "OSDU manifest generation from ETP dataspaces (read-only, no transaction required). " +
-      "`GET /health/converters` lists the registered source types and their target OSDU kinds."
+      "OSDU load-manifest generation from dataspace content (read-only)."
     )
     .addTag("Resources",
-      "Read-only, path-addressed access to objects, relationships and data arrays of one dataspace, plus EPC export. " +
-      "`dataspaceId` is URL-encoded (`foo%2Fdrogon`). Graph endpoints (`/graph/...`) return edges; flat endpoints (`/resources/...`) return lists. " +
-      "`$skip`/`$top` paginate client-side (ETP has no server-side pagination). No transaction required."
+      "Read-only, path-addressed access to objects, relationships and arrays of one dataspace, plus EPC export."
     )
     .addTag("Query",
-      "Everything reached by a filter, a query language or a computation rather than a single path: " +
-      "object/graph search and growing-object reads (`/query/*`), the three graph query languages (`/graphql` typed records, `/cypher` traversal, `/sparql` RDF), " +
-      "linked-data metadata (`/rdf/{artifact}`), and server-side array compute with its async jobs (`/arrays/compute`, `/compute/jobs`). " +
-      "Each operation documents its own dialect and limits."
+      "Search, graph query languages (GraphQL, openCypher, SPARQL), growing-object reads and server-side array compute."
     )
     .addTag("Write",
-      "Transactions and writes. Start a transaction (`POST /transactions`), pass its `transactionId` to put objects, arrays, tables or an EPC+H5 upload, then commit (or rollback). " +
-      "One active transaction per dataspace; auto-rollback after the timeout (default 300 s). " +
-      "Domain writes under Well, Seismic and Reservoir auto-open a transaction when none is supplied."
+      "Transactions and generic writes: objects, arrays, column-based tables, EPC+H5 upload. " +
+      "Domain lanes (Well, Seismic, Reservoir) sit on top of these and auto-open a transaction when none is supplied."
     )
     .addTag("Well",
-      "Well lifecycle: discover wells, store/read WITSML 2.1 and 1.4.1, import well logs from the OSDU Wellbore DDMS while keeping their master-data identity (`/wells/logs/import`), " +
-      "enrich with marker frames, align log curves, and resolve/validate curve mnemonics with PWLS v4 (`/pwls/*`)."
+      "Well lane: discovery, WITSML 2.1 store/query, Wellbore DDMS log import, marker frames, curve alignment and PWLS mnemonic resolution."
     )
     .addTag("Seismic",
-      "Seismic interpretation writes: one route, `PUT /seismic/{kind}`, for bin grids, horizons, faults, velocity models and checkshots, " +
-      "plus a standalone `POST /seismic/validate` shape check. Horizon and fault writes are FIRP-complete and upsert by SRN-derived UUID."
+      "Seismic-interpretation lane: `PUT /seismic/{kind}` builder route for bin grids, horizons, faults, velocity models and checkshots, plus `POST /seismic/validate`."
     )
     .addTag("Reservoir",
-      "Reservoir layer: grid import/export (`/grids`, `/grids/{uuid}/export`), the two organisation " +
-      "interpretations that are tedious to hand-assemble (`PUT /reservoir/{kind}`: zones, fluid-model) " +
-      "and the OSDU/RESQML/GRDECL keyword registry. Grid-referencing representations (connection sets, " +
-      "blocked wellbores, stratigraphic/fluid-phase units, region properties) go through the generic " +
-      "`PUT /resources` + `PUT /resources/arrays` routes or the SDK builders."
+      "Reservoir lane: GRDECL/EGRID/INIT grid import and export, organisation interpretations (`PUT /reservoir/{kind}`) and the grid-property keyword registry."
     )
     .build();
 
@@ -527,7 +515,7 @@ export default async function app(): Promise<NestExpressApplication> {
     express.raw({ type: "application/octet-stream", limit: restApiBodyLimit })
   );
   // Compress responses (gzip/brotli via Accept-Encoding negotiation). This is a
-  // pure bytes-on-wire win for the JSON routes — especially large numeric array
+  // pure bytes-on-wire win for the JSON routes - especially large numeric array
   // payloads, which compress very well. We explicitly skip
   // `application/octet-stream` (our raw binary array responses) so we don't burn
   // CPU gzipping already-compact, poorly-compressible float/int buffers and can

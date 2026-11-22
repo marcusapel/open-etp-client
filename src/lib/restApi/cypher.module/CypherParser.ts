@@ -35,7 +35,7 @@
  * NOT supported (rejected with a clear error): CREATE / MERGE / SET / DELETE /
  * REMOVE / WITH / UNWIND / CALL / OPTIONAL MATCH, aggregations, map projections,
  * list/path functions, and parameterised labels. Writes are intentionally out
- * of scope — the graph facade is read-only. Array-cell predicates
+ * of scope - the graph facade is read-only. Array-cell predicates
  * (e.g. porosity > 0.3) are not expressible in a pattern; use the dedicated
  * `stats` / `reduce` / `where` GraphQL fields or `/query` endpoints for those.
  */
