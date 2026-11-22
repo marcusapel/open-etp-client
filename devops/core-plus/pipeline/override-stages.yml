@@ -28,13 +28,19 @@ cimpl-containerize-bootstrap-gitlab:
     - apk add --no-cache curl bash python3
     # Same pin as bruno-integration-test (multipart marshalling crash in other releases).
     - npm install -g @usebruno/cli@4.0.0
-    - >
-      ACCESS_TOKEN=$(curl -s -X POST "${CIMPL_TOKEN_URI}"
-      -d "grant_type=client_credentials"
-      -d "client_id=${CIMPL_CLIENT_ID}"
-      -d "client_secret=${CIMPL_CLIENT_SECRET}"
-      -d "scope=openid"
-      | node -e "process.stdin.resume();let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>process.stdout.write(JSON.parse(d).access_token))")
+    # Tester credentials come from the target namespace's integration-tester
+    # Secret, like the upstream cimpl-<env>-test jobs (.cimpl_test_credentials,
+    # ci-cd-pipelines cloud-providers/cimpl-scripts.yml). The CI-variable
+    # fallback in .cimpl-<env>-variables is one secret per *environment*, but
+    # the release line maps refs to different *instances* of one environment
+    # (release branch -> dev, tag -> qa on osdu-m27), so the fallback only
+    # matches the tag instance.
+    - !reference [.cimpl_test_credentials, script]
+    # Fail here, with the IdP's answer, when there is no token - not later with
+    # an unrelated node stream error or a wall of 401s from Bruno.
+    - |
+      TOKEN_RESPONSE=$(curl -sS -X POST "${CIMPL_TOKEN_URI}" -d "grant_type=client_credentials" -d "client_id=${CIMPL_CLIENT_ID}" -d "client_secret=${CIMPL_CLIENT_SECRET}" -d "scope=openid")
+      ACCESS_TOKEN=$(printf '%s' "${TOKEN_RESPONSE}" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let t;try{t=JSON.parse(d).access_token}catch(e){}if(!t){console.error('No access_token from '+process.env.CIMPL_TOKEN_URI+' for client '+process.env.CIMPL_CLIENT_ID+': '+d);process.exit(1)}process.stdout.write(t)})") || exit 1
     # CIMPL_DNS_NAME is defined scheme-less ("osdu.$CIMPL_DOMAIN"). Bruno needs an
     # explicit scheme or it cannot reach the Istio https listener (every request
     # 404s at the gateway). Normalize to exactly one https:// scheme.
