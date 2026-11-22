@@ -325,7 +325,9 @@ export default class QueryController {
 
 **modifiedSince**: ISO timestamp; only resources written after this time (incremental sync).
 
-**Server support**: uses ETP DiscoveryQuery (Protocol 13) when the store negotiates it and falls back to Discovery (Protocol 3) otherwise, so it works against every store.`,
+**Server support**: uses ETP DiscoveryQuery (Protocol 13) when the store negotiates it and falls back to Discovery (Protocol 3) otherwise, so it works against every store.
+
+**Related routes**: when you already hold the URIs, \`POST /dataspaces/{dataspaceId}/multi-resources/get-content\` fetches their bodies without a discovery pass; for WITSML-specific filters (type names, title substring, pagination) see \`POST /witsml/query\`.`,
     servers: swaggerServers
   })
   @ApiOkResponse({

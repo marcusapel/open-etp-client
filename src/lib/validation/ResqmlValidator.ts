@@ -41,6 +41,8 @@ export enum ValidationCategory {
     FESAPI_COMPAT = "fesapi_compat",
     RDDMS_COMPAT = "rddms_compat",
     WITSML = "witsml",
+    /** Object scalar counts vs the dimensions of the arrays it references (see ArrayContracts). */
+    ARRAY_CONTRACT = "array_contract",
 }
 
 export interface ValidationError {
@@ -1697,7 +1699,8 @@ export function validateXml(
 
 // ─── Report Finalization ─────────────────────────────────────────────────────
 
-function finalizeReport(report: ValidationReport): ValidationReport {
+/** Recompute the counts and `is_valid` from `errors`; call after appending to a report. */
+export function finalizeReport(report: ValidationReport): ValidationReport {
     report.error_count = report.errors.filter(e => e.severity === Severity.ERROR).length;
     report.warning_count = report.errors.filter(e => e.severity === Severity.WARNING).length;
     report.is_valid = report.error_count === 0;

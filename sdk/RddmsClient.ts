@@ -1065,28 +1065,6 @@ export class RddmsClient {
                 const res = await this.model.put(ds, { parts: [built] }, opts);
                 return { ...res, uuid: built.object.Uuid, parts: [built] };
             },
-            /**
-             * Horizon control points — a `PointSetRepresentation` of picked XYZ
-             * control points tied to a `HorizonInterpretation` + `GeneticBoundaryFeature`.
-             * When `interpretationUuid` is omitted the feature + interpretation are
-             * created too (convenient one-call ingestion from a control-point JSON).
-             */
-            putControlPoints: async (
-                ds: string,
-                spec: builders.HorizonControlPointsSpec,
-                opts?: { validate?: "false" | "true" | "strict" },
-            ): Promise<SeismicPutResult & { pointSetUuid: string; interpretationUuid: string; featureUuid?: string }> => {
-                const built = builders.buildHorizonControlPoints(spec);
-                const res = await this.model.put(ds, { parts: built.parts }, opts);
-                return {
-                    ...res,
-                    uuid: built.pointSetUuid,
-                    parts: built.parts,
-                    pointSetUuid: built.pointSetUuid,
-                    interpretationUuid: built.interpretationUuid,
-                    featureUuid: built.featureUuid,
-                };
-            },
         },
 
         /**

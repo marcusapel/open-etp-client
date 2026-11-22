@@ -305,7 +305,7 @@ export default class HealthAPI {
   })
   @ApiOperation({
     summary: "List registered converters.",
-    description: "Returns all registered RESQML/WITSML → OSDU type converters for diagnostics and validation.",
+    description: "Returns every RESQML/WITSML to OSDU type converter registered in this build (`sourceType` = EnergyML type name, `targetKind` = OSDU kind). These converters back the OSDU projections on the read routes (`$format=osdu`, `/osdu`) and the WDMS import lanes under `/dataspaces/{dataspaceId}/wells/*`; use this list to check which types a given deployment can project before calling them.",
     security: [],
     servers: swaggerServers
   })

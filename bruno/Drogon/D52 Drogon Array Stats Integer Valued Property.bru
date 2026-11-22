@@ -4,21 +4,28 @@ meta {
   seq: 52
 }
 
-get {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/resqml20.obj_DiscreteProperty/{{drogonStatGuid2}}/arrays/%2FRESQML%2F{{drogonStatGuid2}}%2Fvalues_patch0/compute?op=stats&rangeLo=1&rangeHi=1
-  body: none
+post {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
+  body: json
   auth: none
-}
-
-params:query {
-  op: stats
-  rangeLo: 1
-  rangeHi: 1
 }
 
 headers {
   data-partition-id: {{data-partition-id}}
   Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "op": "stats",
+    "target": {
+      "dataObjectType": "resqml20.obj_DiscreteProperty",
+      "guid": "{{drogonStatGuid2}}",
+      "pathInResource": "/RESQML/{{drogonStatGuid2}}/values_patch0"
+    },
+    "rangeLo": 1,
+    "rangeHi": 1
+  }
 }
 
 script:post-response {

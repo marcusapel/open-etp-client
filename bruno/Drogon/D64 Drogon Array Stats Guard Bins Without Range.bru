@@ -4,20 +4,27 @@ meta {
   seq: 64
 }
 
-get {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/{{drogonPropType}}/{{drogonStatGuid}}/arrays/{{drogonStatArray}}/compute?op=stats&bins=10
-  body: none
+post {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
+  body: json
   auth: none
-}
-
-params:query {
-  op: stats
-  bins: 10
 }
 
 headers {
   data-partition-id: {{data-partition-id}}
   Authorization: Bearer {{access_token}}
+}
+
+body:json {
+  {
+    "op": "stats",
+    "target": {
+      "dataObjectType": "{{drogonPropType}}",
+      "guid": "{{drogonStatGuid}}",
+      "pathInResource": "/RESQML/{{drogonStatGuid}}/values_patch0"
+    },
+    "bins": 10
+  }
 }
 
 docs {

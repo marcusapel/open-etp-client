@@ -979,7 +979,8 @@ export default class WitsmlController {
       "- `relatedTo` + `scope` - traverse relationships from a given object (e.g. all Wellbores/Logs under a Well) using a bare UUID or full ETP URI\n" +
       "- `skip` / `top` - pagination\n\n" +
       "The response includes `total` (matches before pagination) and `count` (returned in this page).\n\n" +
-      "**Note**: For metadata-only listing, use the generic `GET /dataspaces/{dataspaceId}/resources/all` endpoint instead.",
+      "**Note**: For metadata-only listing, use the generic `GET /dataspaces/{dataspaceId}/resources/all` endpoint instead. " +
+      "For cross-domain discovery by URI (any RESQML/WITSML/ProdML type, graph depth, optional content and edges) use `POST /dataspaces/{dataspaceId}/query/resources/find`; this route adds the WITSML-specific filters (type names, title substring, `modifiedSince`, pagination) and the XML/JSON content choice.",
     servers: swaggerServers
   })
   @ApiBody({ type: WitsmlQueryDto })

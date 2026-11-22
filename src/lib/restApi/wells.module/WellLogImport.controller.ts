@@ -30,7 +30,6 @@ import {
     BadRequestException,
     Body,
     Controller,
-    NotFoundException,
     Param,
     Post,
     Query,
@@ -49,57 +48,35 @@ import {
     ApiTags
 } from "@nestjs/swagger";
 import express from "express";
-import { decode, JwtPayload } from "jsonwebtoken";
 
 import {
     FindInDataSpaceParams,
     HasBearerGuard,
     HasDataPartitionGuard,
-    commitTransaction,
-    createTransaction,
     errorMessageSchema,
-    extractDataPartitionId,
-    extractToken,
-    extractUserInfo,
-    httpErrorFromEtpError,
     partitionPattern,
     patternString,
-    rollbackTransaction,
     swaggerServers,
     transactionIdQueryParam
 } from "../ControllerUtils";
 import WitsmlController from "../witsml.module/Witsml.controller";
-import { OSDUContext } from "../../jsonTypes/OsduContext";
-import { wdmsPath } from "../../common/config";
 import { buildChannelSet } from "../../builders/channelSet";
-import { uuidV5 } from "../../builders/core";
-import {
-    OsduRecord,
-    WdmsSplitData,
-    WdmsWellData,
-    WdmsWellLogData,
-    WdmsWellboreData,
-    wdmsWellLogToChannelSetSpec,
-    wdmsWellToWitsml,
-    wdmsWellboreToWitsml
-} from "../../wellbore/wdms";
+import { WdmsWellLogData, wdmsWellLogToChannelSetSpec } from "../../wellbore/wdms";
 import logging from "../../common/Logging";
+import {
+    WdmsImportDto,
+    fetchWdmsRecord,
+    resolveWdmsAnchors,
+    importCaller,
+    wdmsImportBodyProperties,
+    withImportTransaction
+} from "./WdmsImport";
 
 const logger = logging.getLogger("EtpClient");
 const partitionId = process.env.DATA_PARTITION_ID ?? "data-partition-id";
 
-export interface WellLogImportDto {
-    /** `osdu:work-product-component--WellLog:...` record id. */
-    id: string;
-    /** Record version (latest when omitted). */
-    version?: number;
-    /** Existing `witsml21.Wellbore` to attach to; otherwise derived from the WDMS `WellboreID`. */
-    wellboreUuid?: string;
-    /** Existing `witsml21.Well` (only read when the Wellbore is created here). */
-    wellUuid?: string;
-    /** Citation originator (defaults to the token's `unique_name`). */
-    originator?: string;
-}
+/** `osdu:work-product-component--WellLog:...` record to import. */
+export type WellLogImportDto = WdmsImportDto;
 
 /**
  * Wellbore DDMS well-log import exposed over REST.
@@ -139,10 +116,7 @@ export default class WellLogImportAPI {
             required: ["id"],
             properties: {
                 id: { type: "string", description: "WellLog record id." },
-                version: { type: "number", description: "Record version (latest when omitted)." },
-                wellboreUuid: { type: "string", description: "Existing witsml21.Wellbore UUID to attach to; otherwise derived from the WDMS WellboreID (uuidV5 of the master-data id) and written with an osdu alias." },
-                wellUuid: { type: "string", description: "Existing witsml21.Well UUID (used only when the Wellbore is created here)." },
-                originator: { type: "string" }
+                ...wdmsImportBodyProperties
             },
             example: {
                 id: "osdu:work-product-component--WellLog:8b1c2d3e-4f50-4a61-b728-9c0d1e2f3a4b",
@@ -169,68 +143,22 @@ export default class WellLogImportAPI {
         @Query("transactionId") transactionId?: string,
         @Req() request?: express.Request
     ): Promise<Record<string, unknown>> {
-        if (!body?.id || typeof body.id !== "string") {
-            throw new BadRequestException({ description: "Body requires the WellLog record 'id'" });
-        }
-        const bearer = extractToken(request);
-        const callerUserInfo = extractUserInfo(request);
-        const partition = extractDataPartitionId(request);
-        const jwt = bearer ? (decode(bearer) as JwtPayload | null) : null;
-        const originator = body.originator ?? (jwt && typeof jwt === "object" ? jwt.unique_name : undefined);
-
-        const osdu = new OSDUContext(partition ?? "osdu", originator ?? "etpclient");
-        osdu.bearer = bearer;
+        const caller = importCaller(request, body.originator);
 
         // 1. WellLog record + bulk
-        const recordPath = `${wdmsPath}/welllogs/${encodeURIComponent(body.id)}`;
-        const record = await osdu.fetchOSDU<OsduRecord<WdmsWellLogData>>(
-            body.version !== undefined ? `${recordPath}/versions/${body.version}` : recordPath
-        );
-        if (!record?.data) {
-            throw new NotFoundException({ description: `WellLog ${body.id} not found in the Wellbore DDMS` });
-        }
-        const bulk = await osdu.fetchOSDU<WdmsSplitData>(`${recordPath}/data?orient=split`, {
-            headers: { Accept: "application/json" }
-        });
-        if (!bulk?.columns) {
-            throw new BadRequestException({ description: `WellLog ${body.id} has no bulk data` });
-        }
+        const { record, bulk } = await fetchWdmsRecord<WdmsWellLogData>(caller, "welllogs", body, "WellLog");
 
         // 2. Master-data anchors
         const wellboreId = record.data.WellboreID;
-        let wellbore: OsduRecord<WdmsWellboreData> | undefined;
-        let well: OsduRecord<WdmsWellData> | undefined;
-        if (!body.wellboreUuid) {
-            if (!wellboreId) {
-                throw new BadRequestException({
-                    description: `WellLog ${body.id} has no WellboreID; pass wellboreUuid to attach it to a stored Wellbore`
-                });
-            }
-            wellbore = await osdu.fetchOSDU<OsduRecord<WdmsWellboreData>>(
-                `${wdmsPath}/wellbores/${encodeURIComponent(wellboreId)}`
-            );
-            const wellId = wellbore?.data?.WellID;
-            if (wellId && !body.wellUuid) {
-                well = await osdu.fetchOSDU<OsduRecord<WdmsWellData>>(`${wdmsPath}/wells/${encodeURIComponent(wellId)}`);
-            }
-        }
-        const wellId = wellbore?.data?.WellID;
-        const wellUuid = body.wellUuid ?? (wellId ? uuidV5(wellId) : undefined);
-        const wellboreUuid = body.wellboreUuid ?? uuidV5(wellboreId as string);
-        if (!body.wellboreUuid && !wellUuid) {
-            throw new BadRequestException({
-                description: `Wellbore ${wellboreId} has no WellID; pass wellUuid (or wellboreUuid) to anchor the log`
-            });
-        }
-        const wellTitle = well?.data?.FacilityName ?? wellId ?? "";
-        const wellboreTitle = wellbore?.data?.FacilityName ?? wellboreId;
+        const anchors = await resolveWdmsAnchors(caller, body, wellboreId, "log");
+        const { wellboreUuid, wellUuid, wellId } = anchors;
 
         // 3. ChannelSet
         let spec;
         try {
             spec = wdmsWellLogToChannelSetSpec(record, bulk, {
-                originator,
-                wellbore: { uuid: wellboreUuid, title: wellboreTitle }
+                originator: caller.originator,
+                wellbore: { uuid: wellboreUuid, title: anchors.wellboreTitle }
             });
         } catch (err) {
             throw new BadRequestException({ description: String((err as Error).message ?? err) });
@@ -238,36 +166,15 @@ export default class WellLogImportAPI {
         const built = buildChannelSet(spec);
 
         // 4. Store (one transaction)
-        const anchors: Record<string, unknown>[] = [];
-        if (!body.wellboreUuid) {
-            if (!body.wellUuid && wellId) {
-                anchors.push(wdmsWellToWitsml(wellId, well?.data, wellUuid, { originator }));
-            }
-            anchors.push(
-                wdmsWellboreToWitsml(
-                    wellboreId as string,
-                    wellbore?.data,
-                    { uuid: wellUuid as string, title: wellTitle },
-                    wellboreUuid,
-                    { originator }
-                )
-            );
-        }
-
-        const ownTransaction = !transactionId;
-        const txId =
-            transactionId ?? (await createTransaction(bearer, params.dataspaceId, undefined, partition, 300, 6, callerUserInfo).catch(err => {
-                throw httpErrorFromEtpError(err);
-            }));
         let objectsStored = 0;
         let arraysStored = 0;
-        try {
+        await withImportTransaction(caller, params.dataspaceId, transactionId, async txId => {
             logger.info(
                 `WDMS import: WellLog ${body.id} -> ChannelSet ${built.uuid} (${built.arrays.length} arrays) into ${params.dataspaceId}`
             );
-            if (anchors.length > 0) {
+            if (anchors.objects.length > 0) {
                 const r = await this.witsml.putWitsmlObjects(
-                    { dataspace: params.dataspaceId, json: anchors },
+                    { dataspace: params.dataspaceId, json: anchors.objects },
                     request as express.Request,
                     txId
                 );
@@ -284,11 +191,7 @@ export default class WellLogImportAPI {
             );
             objectsStored += r.stored.length;
             arraysStored = r.arraysStored;
-            if (ownTransaction) {await commitTransaction(txId, bearer, partition, callerUserInfo);}
-        } catch (err) {
-            if (ownTransaction) {await rollbackTransaction(txId, bearer, partition, callerUserInfo).catch(() => undefined);}
-            throw err;
-        }
+        });
 
         // 5. Result
         return {

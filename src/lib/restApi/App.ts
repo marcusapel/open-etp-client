@@ -186,7 +186,8 @@ export default async function app(): Promise<NestExpressApplication> {
       "Well lane: discovery, WITSML 2.1 store/query, Wellbore DDMS log import, marker frames, curve alignment and PWLS mnemonic resolution."
     )
     .addTag("Seismic",
-      "Seismic-interpretation lane: `PUT /seismic/{kind}` builder route for bin grids, horizons, faults, velocity models and checkshots, plus `POST /seismic/validate`."
+      "Seismic bin grid: `PUT /seismic/bingrid` writes the RESQML survey lattice from an OSDU P6/98 SeismicBinGrid definition (metadata only), " +
+      "`POST /seismic/validate` checks the P6 round-trip. Horizons, faults and other array-carrying seismic objects go through the generic resource and array routes."
     )
     .addTag("Reservoir",
       "Reservoir lane: GRDECL/EGRID/INIT grid import and export, organisation interpretations (`PUT /reservoir/{kind}`) and the grid-property keyword registry."
@@ -332,9 +333,8 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/arrays/compute": "Query",
       "/compute/jobs": "Query",
       "/compute/jobs/{id}": "Query",
-      // Resources: read-side EPC export and the GET array compute shortcut.
+      // Resources: read-side EPC export.
       "/dataspaces/{dataspaceId}/epc": "Resources",
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/compute": "Resources",
       // Write: transactions belong with the writes they guard.
       "/dataspaces/{dataspaceId}/transactions": "Write",
       "/dataspaces/{dataspaceId}/transactions/{transactionId}": "Write",
@@ -393,7 +393,6 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays",       // arrays of an object
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/metadata", // array metadata
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}",          // array content (sub-array)
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/compute",  // ?op=stats|where
       // ── Resources: export, projections, rarely used / deprecated (section bottom) ──
       "/dataspaces/{dataspaceId}/epc",                                            // export dataspace / uuid subset as EPC+H5
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/rdf",          // single-object RDF projection
@@ -429,8 +428,8 @@ export default async function app(): Promise<NestExpressApplication> {
       "/pwls/validate",
       "/pwls/catalog",
       "/pwls/status",
-      // ── Seismic (one write route per kind → standalone check) ──
-      "/dataspaces/{dataspaceId}/seismic/{kind}",         // bingrid | horizons | faults | velocity | checkshots
+      // ── Seismic (bin grid write → standalone P6 check) ──
+      "/dataspaces/{dataspaceId}/seismic/bingrid",
       "/seismic/validate",
       // ── Reservoir (grid I/O → framework interpretations → registry) ──
       "/dataspaces/{dataspaceId}/grids",                                          // import grid (GRDECL)

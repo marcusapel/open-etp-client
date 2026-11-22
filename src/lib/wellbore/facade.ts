@@ -16,11 +16,12 @@
 
 import type { DataObject, DataArrayInput } from "../builders/types";
 import type { ResqmlVersion } from "../builders/core";
+import { versionInfo } from "../builders/core";
 import { parseLas } from "./las";
 import { parseDlis } from "./dlis";
 import { lasToWitsml } from "./witsmlChannels";
 import { bridgeWellbore, type WitsmlWellboreRef, type WellboreDomain } from "./bridge";
-import { buildWellboreTrajectory, type TrajectoryStation } from "./trajectory";
+import { buildMdDatum, buildWellboreTrajectory, type TrajectoryStation } from "./trajectory";
 import { projectChannelOntoFrame, type LogCurveInput } from "./logProject";
 
 export interface WellboreBridgeOptions {
@@ -104,31 +105,51 @@ export class WellboreBridge {
         };
     }
 
-    /** Convert WITSML survey stations into a RESQML trajectory (min-curvature geometry). */
+    /**
+     * Convert WITSML survey stations into a RESQML trajectory (min-curvature
+     * geometry). On 2.0.1 an MdDatum at `origin` is emitted when none is given.
+     */
     convertTrajectory(
         stations: TrajectoryStation[],
         opts: {
+            /** Local CRS of the control points. */
+            crsUuid: string;
+            /** Existing MD datum (2.0.1); derived at `origin` when omitted. */
+            mdDatumUuid?: string;
             title?: string;
             interpretationUuid?: string;
             origin?: { x: number; y: number; z: number };
             mdUom?: string;
-            mdDatumUuid?: string;
-        } = {},
-    ): { trajectoryUuid: string } {
+        },
+    ): { trajectoryUuid: string; mdDatumUuid?: string } {
+        const title = opts.title ?? "Trajectory";
+        let mdDatumUuid = opts.mdDatumUuid;
+        if (!mdDatumUuid && versionInfo(this.opts.version).arrays !== "external") {
+            const datum = buildMdDatum({
+                title: `${title} MD datum`,
+                version: this.opts.version,
+                originator: this.opts.originator,
+                crsUuid: opts.crsUuid,
+                location: opts.origin,
+            });
+            this.resqmlObjects.push(datum.object);
+            mdDatumUuid = datum.object.Uuid;
+        }
         const built = buildWellboreTrajectory({
-            title: opts.title ?? "Trajectory",
+            title,
             hdfUuid: this.opts.hdfUuid,
             version: this.opts.version,
             originator: this.opts.originator,
+            crsUuid: opts.crsUuid,
             stations,
             origin: opts.origin,
             mdUom: opts.mdUom,
             interpretationUuid: opts.interpretationUuid,
-            mdDatumUuid: opts.mdDatumUuid,
+            mdDatumUuid,
         });
         this.resqmlObjects.push(built.object);
         this.resqmlArrays.push(...built.arrays);
-        return { trajectoryUuid: built.object.Uuid };
+        return { trajectoryUuid: built.object.Uuid, mdDatumUuid };
     }
 
     /** Sample a WITSML curve onto a RESQML frame as a PWLS-typed `ContinuousProperty`. */

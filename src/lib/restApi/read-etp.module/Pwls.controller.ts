@@ -274,8 +274,9 @@ export default class PwlsController {
   @Get("status")
   @ApiOkResponse({ description: "PWLS catalog status", type: PwlsStatusDto })
   @ApiOperation({
-    summary: "Get PWLS catalog status",
-    description: "Returns the number of loaded PWLS properties, vendor mnemonics, and vendor names.",
+    summary: "Get PWLS catalog status (deprecated, use GET /pwls/catalog).",
+    description: "Deprecated since M28: `GET /pwls/catalog` returns the same counts in its `status` field next to the property list. Kept for M27 (0.30) clients. Returns the number of loaded PWLS properties, vendor mnemonics, and vendor names.",
+    deprecated: true,
     security: [],
     servers: swaggerServers
   })
@@ -477,7 +478,7 @@ export default class PwlsController {
   @ApiOperation({
     summary: "Get the PWLS curve-property catalogue",
     description:
-      "Returns the PWLS v4 catalogue. Default JSON lists the standard properties and their QuantityClass. Content-negotiate (Accept or `format`) to receive a SKOS concept scheme in Turtle, JSON-LD or N-Triples.",
+      "Returns the PWLS v4 catalogue. Default JSON lists the standard properties and their QuantityClass plus the load counts in `status` (properties, mnemonics, vendors; supersedes `GET /pwls/status`). Content-negotiate (Accept or `format`) to receive a SKOS concept scheme in Turtle, JSON-LD or N-Triples.",
     security: [],
     servers: swaggerServers
   })

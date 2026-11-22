@@ -100,6 +100,8 @@ import { bigIntToString } from "../../mlTypes/XmlJsonUtil";
 
 import { ValidatorClient } from "../../client/ValidatorClient";
 import type { ValidationReport } from "../../client/ValidatorClient";
+import { finalizeReport } from "../../validation/ResqmlValidator";
+import { preflightArrayContracts } from "./ArrayContractPreflight";
 
 import { AnyTypedArray } from "../../protocols/ArrayCustomer";
 import { EmlObjectDto } from "../read-etp.module/Object.controller";
@@ -438,7 +440,10 @@ export default class MutationsAPI {
     name: "validate",
     required: false,
     description:
-      "When 'true', runs RESQML validation (XSD, DOR integrity, business rules) on the objects before writing. " +
+      "When 'true', runs RESQML validation (XSD, DOR integrity, business rules) on the objects before writing, " +
+      "plus the array contract: for representations that pin their array shapes (Grid2d axis counts, PointSet/PolylineSet " +
+      "counts, trajectory KnotCount, frame NodeCount) the referenced arrays are looked up in the store and their dimensions " +
+      "and number family compared (category `array_contract`; an array not written yet is a warning, a mismatch an error). " +
       "The write still proceeds but the response includes a `validation` report. " +
       "Set to 'strict' to reject the write on validation errors (returns 400).",
     schema: {
@@ -693,6 +698,18 @@ Each object must conform to the Energistics JSON schema for its type and include
           };
         });
         validationReport = await validator.validateObjects(xmlPayloads);
+        // Array contracts: the representation's counts against the arrays it
+        // references, as the store sees them right now (same session, so
+        // arrays already put in this transaction count). Missing arrays are
+        // warnings, shape or number-family mismatches are errors.
+        const contractErrors = await preflightArrayContracts(
+          c,
+          dataObjects.map((d, i) => ({ uri: d.resource.uri, object: requestBody[i] as unknown as Record<string, unknown> }))
+        );
+        if (contractErrors.length > 0) {
+          validationReport.errors.push(...contractErrors);
+          finalizeReport(validationReport);
+        }
         logger.info(
           `Validation: ${validationReport.is_valid ? "VALID" : "INVALID"} ` +
           `(${validationReport.error_count} errors, ${validationReport.warning_count} warnings)`

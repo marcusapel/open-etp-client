@@ -2954,9 +2954,9 @@
           "description": "In-store array compute: `GET .../arrays/{path}/compute`, `POST .../arrays/compute` (sync and async) and the `/compute/jobs` lifecycle.",
           "item": [
             {
-              "name": "Q3 Array Stats (GET compute)",
+              "name": "Q3 Array Stats (POST compute)",
               "request": {
-                "method": "GET",
+                "method": "POST",
                 "header": [
                   {
                     "key": "Authorization",
@@ -2967,41 +2967,32 @@
                     "key": "data-partition-id",
                     "value": "{{data-partition-id}}",
                     "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
                   }
                 ],
                 "url": {
-                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/eml20.obj_EpcExternalPartReference/{{ext_guid}}/arrays/{{array_path_encoded}}/compute?op=stats&rangeLo=2&rangeHi=7&bins=4",
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/arrays/compute",
                   "host": [
                     "{{RDDMS_URL}}"
                   ],
                   "path": [
                     "dataspaces",
                     "{{test_ds_encoded}}",
-                    "resources",
-                    "eml20.obj_EpcExternalPartReference",
-                    "{{ext_guid}}",
                     "arrays",
-                    "{{array_path_encoded}}",
                     "compute"
-                  ],
-                  "query": [
-                    {
-                      "key": "op",
-                      "value": "stats"
-                    },
-                    {
-                      "key": "rangeLo",
-                      "value": "2"
-                    },
-                    {
-                      "key": "rangeHi",
-                      "value": "7"
-                    },
-                    {
-                      "key": "bins",
-                      "value": "4"
-                    }
                   ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"op\": \"stats\",\n  \"target\": {\n    \"dataObjectType\": \"eml20.obj_EpcExternalPartReference\",\n    \"guid\": \"{{ext_guid}}\",\n    \"pathInResource\": \"/RESQML/{{psr_guid}}/points_patch0\"\n  },\n  \"rangeLo\": 2,\n  \"rangeHi\": 7,\n  \"bins\": 4\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
               },
               "response": [],
@@ -8580,7 +8571,7 @@
         {
           "name": "DC02 Drogon Array Stats",
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [
               {
                 "key": "Authorization",
@@ -8591,29 +8582,32 @@
                 "key": "data-partition-id",
                 "value": "{{data-partition-id}}",
                 "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{drogon_ds_encoded}}/resources/{{drogon_prop_type}}/{{drogon_stat_guid}}/arrays/{{drogon_stat_array}}/compute?op=stats",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{drogon_ds_encoded}}/arrays/compute",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "dataspaces",
                 "{{drogon_ds_encoded}}",
-                "resources",
-                "{{drogon_prop_type}}",
-                "{{drogon_stat_guid}}",
                 "arrays",
-                "{{drogon_stat_array}}",
                 "compute"
-              ],
-              "query": [
-                {
-                  "key": "op",
-                  "value": "stats"
-                }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"op\": \"stats\",\n  \"target\": {\n    \"dataObjectType\": \"{{drogon_prop_type}}\",\n    \"guid\": \"{{drogon_stat_guid}}\",\n    \"pathInResource\": \"/RESQML/{{drogon_stat_guid}}/values_patch0\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": [],
@@ -8642,7 +8636,7 @@
         {
           "name": "DC03 Drogon Array Stats In Range + Histogram",
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [
               {
                 "key": "Authorization",
@@ -8653,41 +8647,32 @@
                 "key": "data-partition-id",
                 "value": "{{data-partition-id}}",
                 "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{drogon_ds_encoded}}/resources/{{drogon_prop_type}}/{{drogon_stat_guid}}/arrays/{{drogon_stat_array}}/compute?op=stats&rangeLo=0.1&rangeHi=0.3&bins=8",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{drogon_ds_encoded}}/arrays/compute",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "dataspaces",
                 "{{drogon_ds_encoded}}",
-                "resources",
-                "{{drogon_prop_type}}",
-                "{{drogon_stat_guid}}",
                 "arrays",
-                "{{drogon_stat_array}}",
                 "compute"
-              ],
-              "query": [
-                {
-                  "key": "op",
-                  "value": "stats"
-                },
-                {
-                  "key": "rangeLo",
-                  "value": "0.1"
-                },
-                {
-                  "key": "rangeHi",
-                  "value": "0.3"
-                },
-                {
-                  "key": "bins",
-                  "value": "8"
-                }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"op\": \"stats\",\n  \"target\": {\n    \"dataObjectType\": \"{{drogon_prop_type}}\",\n    \"guid\": \"{{drogon_stat_guid}}\",\n    \"pathInResource\": \"/RESQML/{{drogon_stat_guid}}/values_patch0\"\n  },\n  \"rangeLo\": 0.1,\n  \"rangeHi\": 0.3,\n  \"bins\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": [],
