@@ -1,14 +1,23 @@
 version: "3.9"
 
+# One stack per Compose project. Container names, network and volumes are scoped
+# by COMPOSE_PROJECT_NAME plus the optional RDMS_STACK_SUFFIX on the fixed
+# container names, and every host-published port is a variable, so several
+# stacks can share one Docker daemon (CI runners run jobs side by side on one
+# host). Defaults keep the historical single local stack: etp-rest-api on
+# RDMS_REST_PORT, etp-client-etp-server on RDMS_ETP_PORT, PostgreSQL on 5442.
+# Services talk to each other by service name, which Compose resolves inside the
+# project network whatever the container names are.
+
 services:
   etp-client-postgresql:
     image: postgres
-    container_name: etp-client-postgresql
+    container_name: etp-client-postgresql${RDMS_STACK_SUFFIX:-}
     security_opt:
       - no-new-privileges:true
     ports:
       - target: 5432
-        published: 5442
+        published: ${RDMS_POSTGRES_HOST_PORT:-5442}
     environment:
       - POSTGRES_PASSWORD=tester
       - POSTGRES_USER=tester
@@ -23,7 +32,7 @@ services:
   etp-client-etp-server:
     depends_on:
       - etp-client-postgresql
-    container_name: etp-client-etp-server
+    container_name: etp-client-etp-server${RDMS_STACK_SUFFIX:-}
     image: ${RDMS_ETP_IMAGE?}
     security_opt:
       - no-new-privileges:true
@@ -50,7 +59,7 @@ services:
   etp-client-etp-server-init:
     depends_on:
       - etp-client-etp-server
-    container_name: etp-client-etp-server-init
+    container_name: etp-client-etp-server-init${RDMS_STACK_SUFFIX:-}
     image: ${RDMS_ETP_IMAGE?}
     security_opt:
       - no-new-privileges:true
@@ -84,7 +93,7 @@ services:
       # (--new) before --import-epc, so its mere existence is not enough.
       etp-client-etp-server-init:
         condition: service_completed_successfully
-    container_name: etp-rest-api
+    container_name: etp-rest-api${RDMS_STACK_SUFFIX:-}
     image: ${RDMS_REST_RUNTIME_IMAGE}
     security_opt:
       - no-new-privileges:true
@@ -134,7 +143,7 @@ services:
       - compute
     depends_on:
       - etp-client-postgresql
-    container_name: etp-client-etp-compute
+    container_name: etp-client-etp-compute${RDMS_STACK_SUFFIX:-}
     image: ${RDMS_ETP_IMAGE?}
     security_opt:
       - no-new-privileges:true

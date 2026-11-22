@@ -20,12 +20,16 @@ compile-and-unit-test:
     - npm ci
     - npm run build
     - tar -czvf dist.tgz dist node_modules package*
+    # This job's own stack on the runner host's shared daemon: job-unique
+    # Compose project, container names, host ports and REST image tag
+    # (devops/scripts/ci-stack-env.sh). Concurrent jobs on one host no longer
+    # recreate, port-clash with or tear down each other's containers.
+    - . devops/scripts/ci-stack-env.sh
     # Test the image this job built, not whatever `osdu-reservoir-rest-api` a
     # recycled runner host already has (compose `up` never rebuilds an existing
     # image, and the daemon is the host's): build the shipped runtime image from
-    # this job's dist.tgz under a job-unique tag and point compose at it (CI
+    # this job's dist.tgz under the job-unique tag and point compose at it (CI
     # env wins over config.default.env: env-cmd --no-override).
-    - export RDMS_REST_RUNTIME_IMAGE=osdu-reservoir-rest-api:ci-${CI_JOB_ID}
     - devops/scripts/build-rest-image.sh "${RDMS_REST_RUNTIME_IMAGE}" dist.tgz
     - echo "Setting up for OpenETPServer in docker compose"
     - echo "Give rights to postgres user to run init script:"
@@ -38,10 +42,11 @@ compile-and-unit-test:
     - npm run docker:compose:start
     - npm run test:cov
   after_script:
-    # Leave the shared host clean: no stack for the next job to "recreate", no
-    # job-tagged image piling up.
+    # Leave the shared host clean: this job's stack and job-tagged image only
+    # (fresh shell, so re-derive the job's names).
+    - . devops/scripts/ci-stack-env.sh
     - npm run docker:compose:stop || true
-    - docker rmi -f osdu-reservoir-rest-api:ci-${CI_JOB_ID} || true
+    - docker rmi -f "${RDMS_REST_RUNTIME_IMAGE}" || true
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH'
@@ -73,9 +78,12 @@ compile-and-unit-test:
     - apk update && apk add --no-cache python3 docker docker-compose nodejs npm curl bash git && ln -sf python3 /usr/bin/python
     # Restore the built app (dist/ + node_modules/ + package*) from the build job.
     - tar -xzf dist.tgz
+    # This job's own stack (project, container names, host ports, image tag;
+    # devops/scripts/ci-stack-env.sh) - the integration jobs run side by side
+    # on one runner host, so nothing here may be shared with another job.
+    - . devops/scripts/ci-stack-env.sh
     # Build this job's REST runtime image from that dist.tgz (job-unique tag,
     # see compile-and-unit-test) and point compose at it.
-    - export RDMS_REST_RUNTIME_IMAGE=osdu-reservoir-rest-api:ci-${CI_JOB_ID}
     - devops/scripts/build-rest-image.sh "${RDMS_REST_RUNTIME_IMAGE}" dist.tgz
     - chmod o+rwx -R devops/scripts/init-db
     - export DOCKER_GATEWAY_HOST=172.17.0.1
@@ -88,10 +96,13 @@ compile-and-unit-test:
     - npm run env:set -- sh -c 'devops/scripts/wait-for-rddms.sh "${RDMS_REST_MAIN_URL}:${RDMS_REST_PORT}${RDMS_REST_ROOT_PATH}" "${RDMS_SEED_DATASPACE}"'
     - . /tmp/rddms.env
   after_script:
-    - echo "=== etp-rest-api log tail ===" && docker logs --tail 60 etp-rest-api || true
-    - echo "=== etp-client-etp-server-init log tail ===" && docker logs --tail 20 etp-client-etp-server-init || true
+    # Fresh shell: re-derive this job's container names before reading logs and
+    # tearing down its stack.
+    - . devops/scripts/ci-stack-env.sh
+    - echo "=== etp-rest-api log tail ===" && docker logs --tail 60 "etp-rest-api${RDMS_STACK_SUFFIX}" || true
+    - echo "=== etp-client-etp-server-init log tail ===" && docker logs --tail 20 "etp-client-etp-server-init${RDMS_STACK_SUFFIX}" || true
     - npm run docker:compose:stop || true
-    - docker rmi -f osdu-reservoir-rest-api:ci-${CI_JOB_ID} || true
+    - docker rmi -f "${RDMS_REST_RUNTIME_IMAGE}" || true
   artifacts:
     when: always
     expire_in: 15 days
