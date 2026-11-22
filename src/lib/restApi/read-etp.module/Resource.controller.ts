@@ -94,7 +94,10 @@ import {
   toDate,
   toJSonCustomData,
   transactionIdQueryParam,
-  webSocketSessionTerminatedSchema
+  webSocketSessionTerminatedSchema,
+  appendLinkHeader,
+  applyDeprecatedRouteHeaders,
+  splitRequestUrl
 } from "../ControllerUtils";
 
 import express from "express";
@@ -181,12 +184,6 @@ const RDF_ALTERNATES: ReadonlyArray<readonly [RdfFormat, string]> = [
   ["ntriples", RDF_MIME_NTRIPLES]
 ];
 
-/** Split a request URL into its path and query-string parts. */
-const splitUrl = (req?: express.Request): [string, string] => {
-  const [path, qs = ""] = (req?.originalUrl ?? req?.url ?? "").split("?");
-  return [path, qs];
-};
-
 /**
  * Build `Link` header values advertising the RDF alternate representations of
  * the current resource (via `?format=`). Only emitted on the default JSON
@@ -194,7 +191,7 @@ const splitUrl = (req?: express.Request): [string, string] => {
  */
 const rdfAlternateLinks = (req?: express.Request): string[] => {
   if (!req) return [];
-  const [path, qs] = splitUrl(req);
+  const [path, qs] = splitRequestUrl(req);
   return RDF_ALTERNATES.map(([fmt, mime]) => {
     const p = new URLSearchParams(qs);
     p.set("format", fmt);
@@ -210,7 +207,7 @@ const paginationLinks = (
   top?: number
 ): string[] => {
   if (!req || top === undefined) return [];
-  const [path, qs] = splitUrl(req);
+  const [path, qs] = splitRequestUrl(req);
   const make = (newSkip: number, rel: string): string => {
     const p = new URLSearchParams(qs);
     p.set("$skip", String(newSkip));
@@ -223,17 +220,6 @@ const paginationLinks = (
   return links;
 };
 
-/** Append `Link` header values without clobbering ones already set. */
-export const appendLinkHeader = (
-  response: express.Response,
-  values: string[]
-): void => {
-  if (values.length === 0) return;
-  const existing = response.getHeader("Link");
-  const all = [...(existing ? String(existing).split(", ") : []), ...values];
-  response.setHeader("Link", all.join(", "));
-};
-
 /**
  * Date the top-level `/graph/…` routes were deprecated in favour of the
  * `?edges=true` flag on the `/resources/…` routes (a8e7afa3).
@@ -241,27 +227,20 @@ export const appendLinkHeader = (
 const GRAPH_ROUTES_DEPRECATED_AT = new Date("2026-09-03T00:00:00Z");
 
 /**
- * Signal on the wire that a deprecated `/graph/…` route served the request,
- * so programmatic clients learn the replacement without reading Swagger:
- * `Deprecation: @<unix-seconds>` (RFC 9745) and
- * `Link: <successor>; rel="successor-version"` (RFC 8288). The successor is
- * the same request on the canonical `/resources/…` path with `edges=true`,
- * which is exactly what each deprecated route's description recommends.
+ * Deprecation headers for the `/graph/…` routes. The successor is the same
+ * request on the canonical `/resources/…` path with `edges=true`, which is
+ * exactly what each deprecated route's description recommends.
  */
 export const applyDeprecatedGraphRouteHeaders = (
   request?: express.Request,
   response?: express.Response
 ): void => {
   if (!request || !response) return;
-  const [path, qs] = splitUrl(request);
+  const [path, qs] = splitRequestUrl(request);
   const p = new URLSearchParams(qs);
   p.set("edges", "true");
   const successor = `${path.replace("/graph/", "/resources/")}?${p.toString()}`;
-  response.setHeader(
-    "Deprecation",
-    `@${Math.floor(GRAPH_ROUTES_DEPRECATED_AT.getTime() / 1000)}`
-  );
-  appendLinkHeader(response, [`<${successor}>; rel="successor-version"`]);
+  applyDeprecatedRouteHeaders(response, GRAPH_ROUTES_DEPRECATED_AT, successor);
 };
 
 /** Compute a weak ETag for a response payload. */

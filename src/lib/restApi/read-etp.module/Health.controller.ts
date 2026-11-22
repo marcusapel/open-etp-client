@@ -14,7 +14,14 @@
 // limitations under the License.
 // ============================================================================
 
-import { Controller, Get, InternalServerErrorException } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  InternalServerErrorException,
+  Req,
+  Res
+} from "@nestjs/common";
+import type express from "express";
 
 import {
   ApiDefaultResponse,
@@ -29,9 +36,11 @@ import {
 } from "@nestjs/swagger";
 
 import {
+  applyDeprecatedRouteHeaders,
   errorMessageSchema,
   getSchemasForType,
   patternString,
+  splitRequestUrl,
   swaggerServers
 } from "../ControllerUtils";
 
@@ -58,8 +67,8 @@ export interface ClientInfo {
 }
 
 /**
- * Collect service build identity (package + git) for the `/info` and
- * `/health/info` endpoints. Build identity is injected at container-build time
+ * Collect service build identity (package + git) for `GET /info` (and its
+ * deprecated alias `/health/info`). Build identity is injected at container-build time
  * via env vars using the SAME names as open-etp-server (GIT_COMMIT_HASH /
  * GIT_COMMIT_TIMESTAMP / BUILD_TIME) so client and server report their build
  * the same way. GitLab-native vars (CI_COMMIT_SHA / CI_COMMIT_TIMESTAMP) are
@@ -110,6 +119,27 @@ export function collectClientInfo(): ClientInfo {
     buildTime
   };
 }
+
+/**
+ * The one handler body behind `GET /info` and its deprecated alias
+ * `GET /health/info`: both routes return exactly this.
+ */
+export const serviceInfo = (): Promise<ClientInfo> =>
+  new Promise<ClientInfo>(resolve => {
+    try {
+      resolve(collectClientInfo());
+    } catch (e) {
+      throw new InternalServerErrorException({
+        description: "Unknown Server Error"
+      });
+    }
+  });
+
+/**
+ * Date `GET /health/info` was deprecated in favour of the service-root
+ * `GET /info` (4475aeae), the path OSDU platform checks expect on every DDMS.
+ */
+const HEALTH_INFO_DEPRECATED_AT = new Date("2026-10-22T00:00:00Z");
 
 export class ClientInfoDto {
   @ApiProperty({
@@ -249,7 +279,8 @@ export default class HealthAPI {
   }
 
   /**
-   * Return service information
+   * Deprecated alias of `GET /info`: same payload, plus `Deprecation` and
+   * `Link rel="successor-version"` headers pointing at the successor.
    *
    * @memberof HealthAPI
    */
@@ -261,22 +292,23 @@ export default class HealthAPI {
   @ApiNotFoundResponse(errorMessageSchema("Not found", 404))
   @ApiInternalServerErrorResponse(errorMessageSchema("Unknown Error"))
   @ApiOperation({
-    summary: "Get server version and build metadata (deprecated, use GET /info).",
-    description: `Deprecated since M28: use \`GET /info\` which returns the same payload. Kept for M26 (0.29) clients. Returns package name, version, git commit hash, commit time, and build time from package.json and git.`,
     deprecated: true,
+    summary: "Deprecated → use GET /info (server version and build metadata)",
+    description: `**Deprecated since M28.** Use [\`GET /info\`](#/Health/InfoAPI_Info) at the service root instead; it returns the same payload and is the path OSDU platform checks expect on every DDMS. Kept for M26 (0.29) clients and removed in the release after M28. Responses carry a \`Deprecation\` header and a \`Link: <…/info>; rel="successor-version"\` header pointing at the successor.`,
     security: [],
     servers: swaggerServers
   })
-  public Info(): Promise<ClientInfo> {
-    return new Promise<ClientInfo>(resolve => {
-      try {
-        resolve(collectClientInfo());
-      } catch (e) {
-        throw new InternalServerErrorException({
-          description: "Unknown Server Error"
-        });
-      }
-    });
+  public Info(
+    @Req() request?: express.Request,
+    @Res({ passthrough: true }) response?: express.Response
+  ): Promise<ClientInfo> {
+    const [path] = splitRequestUrl(request);
+    applyDeprecatedRouteHeaders(
+      response,
+      HEALTH_INFO_DEPRECATED_AT,
+      path.replace(/\/health\/info$/, "/info")
+    );
+    return serviceInfo();
   }
 
   /**
