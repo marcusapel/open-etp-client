@@ -20,6 +20,13 @@ compile-and-unit-test:
     - npm ci
     - npm run build
     - tar -czvf dist.tgz dist node_modules package*
+    # Test the image this job built, not whatever `osdu-reservoir-rest-api` a
+    # recycled runner host already has (compose `up` never rebuilds an existing
+    # image, and the daemon is the host's): build the shipped runtime image from
+    # this job's dist.tgz under a job-unique tag and point compose at it (CI
+    # env wins over config.default.env: env-cmd --no-override).
+    - export RDMS_REST_RUNTIME_IMAGE=osdu-reservoir-rest-api:ci-${CI_JOB_ID}
+    - devops/scripts/build-rest-image.sh "${RDMS_REST_RUNTIME_IMAGE}" dist.tgz
     - echo "Setting up for OpenETPServer in docker compose"
     - echo "Give rights to postgres user to run init script:"
     - chmod o+rwx -R devops/scripts/init-db
@@ -30,6 +37,11 @@ compile-and-unit-test:
     - export SOURCE_HOST_DIR=$MOUNT_NAME/osdu/platform/domain-data-mgmt-services/reservoir/open-etp-client
     - npm run docker:compose:start
     - npm run test:cov
+  after_script:
+    # Leave the shared host clean: no stack for the next job to "recreate", no
+    # job-tagged image piling up.
+    - npm run docker:compose:stop || true
+    - docker rmi -f osdu-reservoir-rest-api:ci-${CI_JOB_ID} || true
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH'
@@ -39,8 +51,9 @@ compile-and-unit-test:
 #
 # Each job brings up the same docker-compose stack as compile-and-unit-test
 # (postgres + open-etp-server pinned in config.default.env + the init container
-# that imports data/Demo_Drogon.epc into demo/Drogon + the REST API image built
-# from the dist.tgz artifact) and tests the REST API *container* at
+# that imports data/Demo_Drogon.epc into demo/Drogon + the REST runtime image
+# this job builds from the dist.tgz artifact under a job-unique tag, see
+# devops/scripts/build-rest-image.sh) and tests the REST API *container* at
 # ${RDMS_REST_MAIN_URL}:${RDMS_REST_PORT}${RDMS_REST_ROOT_PATH}, i.e. the same
 # image/dist that gets shipped. devops/scripts/wait-for-rddms.sh waits for
 # readiness + the seeded dataspace and mints the dev JWT (GET /auth/token).
@@ -60,6 +73,10 @@ compile-and-unit-test:
     - apk update && apk add --no-cache python3 docker docker-compose nodejs npm curl bash git && ln -sf python3 /usr/bin/python
     # Restore the built app (dist/ + node_modules/ + package*) from the build job.
     - tar -xzf dist.tgz
+    # Build this job's REST runtime image from that dist.tgz (job-unique tag,
+    # see compile-and-unit-test) and point compose at it.
+    - export RDMS_REST_RUNTIME_IMAGE=osdu-reservoir-rest-api:ci-${CI_JOB_ID}
+    - devops/scripts/build-rest-image.sh "${RDMS_REST_RUNTIME_IMAGE}" dist.tgz
     - chmod o+rwx -R devops/scripts/init-db
     - export DOCKER_GATEWAY_HOST=172.17.0.1
     - export CONTAINER_ID=$(docker ps -q -f "label=com.gitlab.gitlab-runner.job.id=$CI_JOB_ID" -f "label=com.gitlab.gitlab-runner.type=build")
@@ -74,6 +91,7 @@ compile-and-unit-test:
     - echo "=== etp-rest-api log tail ===" && docker logs --tail 60 etp-rest-api || true
     - echo "=== etp-client-etp-server-init log tail ===" && docker logs --tail 20 etp-client-etp-server-init || true
     - npm run docker:compose:stop || true
+    - docker rmi -f osdu-reservoir-rest-api:ci-${CI_JOB_ID} || true
   artifacts:
     when: always
     expire_in: 15 days
