@@ -223,6 +223,47 @@ const paginationLinks = (
   return links;
 };
 
+/** Append `Link` header values without clobbering ones already set. */
+export const appendLinkHeader = (
+  response: express.Response,
+  values: string[]
+): void => {
+  if (values.length === 0) return;
+  const existing = response.getHeader("Link");
+  const all = [...(existing ? String(existing).split(", ") : []), ...values];
+  response.setHeader("Link", all.join(", "));
+};
+
+/**
+ * Date the top-level `/graph/…` routes were deprecated in favour of the
+ * `?edges=true` flag on the `/resources/…` routes (a8e7afa3).
+ */
+const GRAPH_ROUTES_DEPRECATED_AT = new Date("2026-09-03T00:00:00Z");
+
+/**
+ * Signal on the wire that a deprecated `/graph/…` route served the request,
+ * so programmatic clients learn the replacement without reading Swagger:
+ * `Deprecation: @<unix-seconds>` (RFC 9745) and
+ * `Link: <successor>; rel="successor-version"` (RFC 8288). The successor is
+ * the same request on the canonical `/resources/…` path with `edges=true`,
+ * which is exactly what each deprecated route's description recommends.
+ */
+export const applyDeprecatedGraphRouteHeaders = (
+  request?: express.Request,
+  response?: express.Response
+): void => {
+  if (!request || !response) return;
+  const [path, qs] = splitUrl(request);
+  const p = new URLSearchParams(qs);
+  p.set("edges", "true");
+  const successor = `${path.replace("/graph/", "/resources/")}?${p.toString()}`;
+  response.setHeader(
+    "Deprecation",
+    `@${Math.floor(GRAPH_ROUTES_DEPRECATED_AT.getTime() / 1000)}`
+  );
+  appendLinkHeader(response, [`<${successor}>; rel="successor-version"`]);
+};
+
 /** Compute a weak ETag for a response payload. */
 const weakEtag = (payload: string): string =>
   `W/"${createHash("sha1").update(payload).digest("hex")}"`;
@@ -245,11 +286,10 @@ const applyGraphResponseHeaders = (
   const etag = weakEtag(payload);
   response.setHeader("ETag", etag);
 
-  const links: string[] = [
+  appendLinkHeader(response, [
     ...(isRdf ? [] : rdfAlternateLinks(request)),
     ...paginationLinks(request, page.total, page.skip, page.top)
-  ];
-  if (links.length > 0) response.setHeader("Link", links.join(", "));
+  ]);
 
   const ifNoneMatch = request?.headers["if-none-match"];
   if (ifNoneMatch && ifNoneMatch === etag) {
@@ -1552,7 +1592,7 @@ export default class ResourcesReadAPI {
   @ApiOkResponse(resourceResponse)
   @ApiOperation({
     deprecated: true,
-    summary: "Full relationship graph for a dataspace (deprecated)",
+    summary: "Deprecated → use GET …/resources/all?edges=true (full relationship graph)",
     description: `**Deprecated** - use \`GET /dataspaces/{id}/resources/all?edges=true\` instead, which returns the same nodes-and-edges graph. This route remains for M26 backward compatibility.\n\nBuild a complete relationship graph for all resources in a dataspace. Returns nodes and edges (relationships between objects).\n\n**Linked data**: Send \`Accept: text/turtle\` or \`Accept: application/ld+json\` to receive the graph as RDF.\n\n**depth**: 1 = direct relationships only, N = recursive traversal. Higher values may be slow for large dataspaces.`,
     servers: swaggerServers
   })
@@ -1571,6 +1611,7 @@ export default class ResourcesReadAPI {
     @Req() request?: express.Request,
     @Res({ passthrough: true }) response?: express.Response
   ): Promise<ResourceGraphDto | string | Record<string, unknown> | null> {
+    applyDeprecatedGraphRouteHeaders(request, response);
     logger.info(
       `Received request to graph resources for dataspace: ${params.dataspaceId}`
     );
@@ -1992,7 +2033,7 @@ Use it when you already know which type you need: it is the cheapest listing rou
   @ApiOkResponse(resourceResponse)
   @ApiOperation({
     deprecated: true,
-    summary: "Graph targets (with edges) (deprecated)",
+    summary: "Deprecated → use GET …/resources/{type}/{guid}/targets?edges=true",
     description: `**Deprecated** - use \`GET /dataspaces/{id}/resources/{type}/{guid}/targets?edges=true\` instead, which returns the same nodes-and-edges graph. This route remains for M26 backward compatibility.\n\nGraph of resources referenced by this object, including the relationship edges between them. Same traversal as List Targets but returns edge information.`,
     servers: swaggerServers
   })
@@ -2010,8 +2051,10 @@ Use it when you already know which type you need: it is the cheapest listing rou
     includeSecondarySources?: boolean,
     @Query("countObjects", OptionalParseBoolPipe) countObjects = false,
     @Query("transactionId") transactionId?: string,
-    @Req() request?: express.Request
+    @Req() request?: express.Request,
+    @Res({ passthrough: true }) response?: express.Response
   ): Promise<ResourceGraphDto | null> {
+    applyDeprecatedGraphRouteHeaders(request, response);
     logger.info(
       `Received request to graph targets for dataspace: ${params.dataspaceId}, type: ${params.dataObjectType}, guid: ${params.guid}`
     );
@@ -2231,7 +2274,7 @@ Use it when you already know which type you need: it is the cheapest listing rou
   @ApiOkResponse(resourceResponse)
   @ApiOperation({
     deprecated: true,
-    summary: "Graph sources (with edges) (deprecated)",
+    summary: "Deprecated → use GET …/resources/{type}/{guid}/sources?edges=true",
     description: `**Deprecated** - use \`GET /dataspaces/{id}/resources/{type}/{guid}/sources?edges=true\` instead, which returns the same nodes-and-edges graph. This route remains for M26 backward compatibility.\n\nGraph of resources that reference this object, including the relationship edges. Same traversal as List Sources but returns edge information.`,
     servers: swaggerServers
   })
@@ -2249,8 +2292,10 @@ Use it when you already know which type you need: it is the cheapest listing rou
     includeSecondaryTargets?: boolean,
     @Query("countObjects", OptionalParseBoolPipe) countObjects = false,
     @Query("transactionId") transactionId?: string,
-    @Req() request?: express.Request
+    @Req() request?: express.Request,
+    @Res({ passthrough: true }) response?: express.Response
   ): Promise<ResourceGraphDto | null> {
+    applyDeprecatedGraphRouteHeaders(request, response);
     logger.info(
       `Received request to graph sources for dataspace: ${params.dataspaceId}, type: ${params.dataObjectType}, guid: ${params.guid}`
     );

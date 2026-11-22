@@ -12367,7 +12367,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Full relationship graph for a dataspace (deprecated)",
+        "summary": "Deprecated → use GET …/resources/all?edges=true (full relationship graph)",
         "tags": [
           "Resources"
         ]
@@ -12907,7 +12907,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Graph targets (with edges) (deprecated)",
+        "summary": "Deprecated → use GET …/resources/{type}/{guid}/targets?edges=true",
         "tags": [
           "Resources"
         ]
@@ -13447,7 +13447,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Graph sources (with edges) (deprecated)",
+        "summary": "Deprecated → use GET …/resources/{type}/{guid}/sources?edges=true",
         "tags": [
           "Resources"
         ]
