@@ -13,5 +13,6 @@ export * from "./witsmlChannels";
 export * from "./bridge";
 export * from "./trajectory";
 export * from "./logProject";
+export * from "./logToFrame";
 export * from "./facade";
 export * from "./validateWitsml";

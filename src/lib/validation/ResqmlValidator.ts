@@ -107,7 +107,7 @@ const VERSION_MAP: Record<string, string> = {
     // EML common objects (CRS, etc.) shipped inside RESQML 2.2 EPCs declare EML
     // common version 2.3. Map them to the 2.2 schema set so they are indexed for
     // DOR-integrity and validated, instead of being silently dropped.
-    // NOTE: this is EML common 2.3 only. RESQML 2.3.0 is NOT released yet, so it
+    // NOTE: this is EML common 2.3 only (there is no RESQML 2.3; 2.2 and 3.0.0 use EML 2.3), so it
     // is deliberately not mapped here - the validator must not accept it.
     "2.3": "2.2",
 };

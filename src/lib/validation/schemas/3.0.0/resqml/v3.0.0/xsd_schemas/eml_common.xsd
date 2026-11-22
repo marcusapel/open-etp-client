@@ -1,0 +1,2043 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:eml="http://www.energistics.org/energyml/data/commonv2" targetNamespace="http://www.energistics.org/energyml/data/commonv2" elementFormDefault="qualified" attributeFormDefault="unqualified" version="3.0.0">
+<!--
+    RESQML 3.0.0 - Energistics License Agreement
+    Generated from the RUM (model/model.yaml) and distributed under the Energistics
+    Product License Agreement at http://www.energistics.org/product-license-agreement
+    Use of this file constitutes agreement with the Energistics Product License Agreement.
+    Copyright (c) 2026 Energistics (an Open Group member). All rights reserved.
+    Energistics, WITSML, PRODML and RESQML are trademarks or registered trademarks of Energistics.
+  -->
+  <!-- Generated from RUM (model/model.yaml). Do not hand-edit. -->
+  <xs:simpleType name="UuidString">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="Measure">
+    <xs:simpleContent>
+      <xs:extension base="xs:double">
+        <xs:attribute name="uom" type="xs:string" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:simpleType name="EnergyMLStandard">
+    <xs:annotation>
+      <xs:documentation>The EnergyML standard that owns a referenced object (cross-standard interface discriminator).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="resqml">
+        <xs:annotation>
+          <xs:documentation>Subsurface representations (this standard).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="witsml">
+        <xs:annotation>
+          <xs:documentation>Well &amp; drilling data (wellbore, trajectory, log, mud log).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="prodml">
+        <xs:annotation>
+          <xs:documentation>Production &amp; fluid data (PVT, flow, DAS/DTS, well test).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="eml">
+        <xs:annotation>
+          <xs:documentation>Shared EnergyML common (CRS, UoM, activities).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="LifecycleStage">
+    <xs:annotation>
+      <xs:documentation>Where a data object sits in its curation/supersession lifecycle (PROV-O / OSDU lifecycle aligned).</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="proposed">
+            <xs:annotation>
+              <xs:documentation>Planned or draft; not yet authoritative.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="active">
+            <xs:annotation>
+              <xs:documentation>Current authoritative version.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="superseded">
+            <xs:annotation>
+              <xs:documentation>Replaced by a newer revision (see SupersededBy).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="archived">
+            <xs:annotation>
+              <xs:documentation>Retained for record; no longer in active use.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="deprecated">
+            <xs:annotation>
+              <xs:documentation>Discouraged from use; retained for compatibility.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="ExistenceKind">
+    <xs:annotation>
+      <xs:documentation>Real-world existence of the thing a data object describes (EML 2.3 AbstractObject.Existence). OSDU ExistenceKind codes first; `simulated` and `test` keep the RESQML 2.2 modelling cases OSDU lacks. Distinct from LifecycleStage, which is about the data record, not the subject.</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="Proposed">
+            <xs:annotation>
+              <xs:documentation>Subject is proposed (OSDU).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Planned">
+            <xs:annotation>
+              <xs:documentation>Subject is planned but does not yet exist (OSDU; 2.2 `planned`).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Active">
+            <xs:annotation>
+              <xs:documentation>Subject exists / is actual (OSDU; 2.2 `actual`).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Inactive">
+            <xs:annotation>
+              <xs:documentation>Subject exists but is not in use (OSDU).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Marked for Disposal">
+            <xs:annotation>
+              <xs:documentation>Subject is marked for disposal (OSDU).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="simulated">
+            <xs:annotation>
+              <xs:documentation>Subject exists only in a simulation (RESQML 2.2).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="test">
+            <xs:annotation>
+              <xs:documentation>Subject is a test artefact (RESQML 2.2).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="VerticalDirection">
+    <xs:annotation>
+      <xs:documentation>Positive direction of a vertical axis (EML 2.3 VerticalDirection).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="up">
+        <xs:annotation>
+          <xs:documentation>Values increase upward (elevation).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="down">
+        <xs:annotation>
+          <xs:documentation>Values increase downward (depth).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="DataMaturity">
+    <xs:annotation>
+      <xs:documentation>Processing maturity of the underlying values (raw vs corrected vs interpreted).</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="raw">
+            <xs:annotation>
+              <xs:documentation>As-acquired, unedited.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="edited">
+            <xs:annotation>
+              <xs:documentation>Despiked / gap-filled / unit-normalised.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="corrected">
+            <xs:annotation>
+              <xs:documentation>Environmentally / physically corrected.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="interpreted">
+            <xs:annotation>
+              <xs:documentation>Derived by interpretation from corrected inputs.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="derived">
+            <xs:annotation>
+              <xs:documentation>Computed from one or more other data objects.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="ArrayElementType">
+    <xs:annotation>
+      <xs:documentation>Element type of a bulk array, enabling ETP Protocol 9 (DataArray) sub-array reads and server-side array stats/reduce/arith without parsing the payload.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="double">
+        <xs:annotation>
+          <xs:documentation>64-bit IEEE float.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="float">
+        <xs:annotation>
+          <xs:documentation>32-bit IEEE float.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="int64">
+        <xs:annotation>
+          <xs:documentation>64-bit signed integer.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="int32">
+        <xs:annotation>
+          <xs:documentation>32-bit signed integer.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="int16">
+        <xs:annotation>
+          <xs:documentation>16-bit signed integer.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="int8">
+        <xs:annotation>
+          <xs:documentation>8-bit signed integer.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="uint8">
+        <xs:annotation>
+          <xs:documentation>8-bit unsigned integer.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="boolean">
+        <xs:annotation>
+          <xs:documentation>Boolean / bit array.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="string">
+        <xs:annotation>
+          <xs:documentation>UTF-8 string (variable length); label / reference-code columns of a lookup Table (OSDU reference-data codes), inline via InlineStrings or external as a variable-length string dataset.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ArrayEncoding">
+    <xs:annotation>
+      <xs:documentation>How a DataArrayPart&#x27;s values are materialised. Only `external` and `jagged` need a backing resource; `constant`, `lattice` and `inline` are self-describing (no bulk file), which is how regular grids, uniform regions and small index sets avoid being written out at all.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="external">
+        <xs:annotation>
+          <xs:documentation>Dense values in a backing resource (HDF5/Parquet/Zarr/JSONB); PathInResource required.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="constant">
+        <xs:annotation>
+          <xs:documentation>Every element equals ConstantValue; no storage. Uniform property/region.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="lattice">
+        <xs:annotation>
+          <xs:documentation>Implicit affine array: StartValue + repeated Offsets; no storage. Regular grid axes, sampling.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="jagged">
+        <xs:annotation>
+          <xs:documentation>Ragged rows: a flat values array (PathInResource) partitioned by cumulative lengths (CumulativeLengthPath).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="inline">
+        <xs:annotation>
+          <xs:documentation>Small array carried directly in InlineValues; no backing file.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ArrayStorageFormat">
+    <xs:annotation>
+      <xs:documentation>Backing format of an external/jagged array, so a store can pick HDF5, columnar Parquet, cloud-native Zarr v3 or a Postgres/JSON `jsonb` body without a model change.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="hdf5">
+        <xs:annotation>
+          <xs:documentation>HDF5 dataset referenced from the EPC (classic RESQML external part).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="parquet">
+        <xs:annotation>
+          <xs:documentation>Apache Parquet column chunk (efficient tabular/columnar bulk).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="zarr">
+        <xs:annotation>
+          <xs:documentation>Zarr v3 array (cloud-native chunked N-D, direct object-store range reads).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="jsonb">
+        <xs:annotation>
+          <xs:documentation>JSON/JSONB document body (array persisted in a Postgres `jsonb` column / OSDU JSON body; the RDDMS metadata-service layout).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ExternalResourceKind">
+    <xs:annotation>
+      <xs:documentation>Kind of backing CONTAINER an ExternalDataset locates - broader than the per-array ArrayStorageFormat. Covers the classic single-EPC+external-HDF5 part AND the modern RDDMS/ETP + OSDU-dataset + cloud-native world the reservoir DDMS actually runs on (EPCA archives, Zarr stores on object storage, OSDU dataset records, ETP data-objects in a dataspace).</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="epc-hdf5">
+            <xs:annotation>
+              <xs:documentation>Classic OPC EPC package with external HDF5 part(s) (OLC epc + .h5).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="epca">
+            <xs:annotation>
+              <xs:documentation>EPCA archive (EnergyML package with embedded/bundled arrays).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="zarr">
+            <xs:annotation>
+              <xs:documentation>Cloud-native Zarr v3 store (chunked N-D arrays on object storage; direct range reads).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="parquet">
+            <xs:annotation>
+              <xs:documentation>Apache Parquet file/dataset (columnar tabular bulk).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="simulation-deck">
+            <xs:annotation>
+              <xs:documentation>Raw reservoir-simulation input deck (Eclipse/OPM DATA + INCLUDE, Intersect, Nexus, CMG ...), opaque to RESQML; the Uri locates the file/collection, the simulator flavour is an Activity parameter.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="osdu-dataset">
+            <xs:annotation>
+              <xs:documentation>OSDU dataset record (dataset--File.Generic / FileCollection.Generic) resolved via the OSDU dataset service.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="etp-dataobject">
+            <xs:annotation>
+              <xs:documentation>ETP data-object addressed by dataspace URI (eml:///dataspace(...)) served over ETP (RDDMS).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="ChannelIndexKind">
+    <xs:annotation>
+      <xs:documentation>Index axis of a growing/streamed object, enabling ETP Protocol 6 (GrowingObject) and 21/22 (Channel streaming) range reads. Codes cover the OSDU/WITSML DataIndexKind set for lossless log-channel round-trip.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="measured depth">
+        <xs:annotation>
+          <xs:documentation>Measured depth along the wellbore.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="true vertical depth">
+        <xs:annotation>
+          <xs:documentation>True vertical depth.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="pass indexed depth">
+        <xs:annotation>
+          <xs:documentation>Pass-indexed depth (multi-pass logging; OSDU/WITSML).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="time">
+        <xs:annotation>
+          <xs:documentation>Elapsed time.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="elapsed time">
+        <xs:annotation>
+          <xs:documentation>Elapsed time (OSDU/WITSML DataIndexKind alias).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="date time">
+        <xs:annotation>
+          <xs:documentation>Absolute date-time.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="temperature">
+        <xs:annotation>
+          <xs:documentation>Temperature-indexed channel (OSDU/WITSML).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="pressure">
+        <xs:annotation>
+          <xs:documentation>Pressure-indexed channel (OSDU/WITSML).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="scalar">
+        <xs:annotation>
+          <xs:documentation>Dimensionless scalar index (OSDU/WITSML).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="TimeSetKind">
+    <xs:annotation>
+      <xs:documentation>How the time steps of a PropertySet relate the member properties to a TimeSeries (EML TimeSetKind). Governs PropertySet.TimeSetKind so the grouping semantics of a dynamic/ensemble set are validated, not free text.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="single time">
+        <xs:annotation>
+          <xs:documentation>All member properties share one time step.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="time series">
+        <xs:annotation>
+          <xs:documentation>Members form an ordered series, one property per TimeSeries step.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="equivalent times">
+        <xs:annotation>
+          <xs:documentation>Members are at times considered equivalent (e.g. across realizations).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="unordered">
+        <xs:annotation>
+          <xs:documentation>Members carry time steps with no defined ordering.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="DeclaredFidelity">
+    <xs:annotation>
+      <xs:documentation>How faithful a cross-standard/OSDU projection of a value is, so an agent knows exact vs best-effort.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="exact">
+        <xs:annotation>
+          <xs:documentation>Round-trips losslessly against the source schema.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="mapped">
+        <xs:annotation>
+          <xs:documentation>Deterministically mapped; semantics preserved, encoding changed.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="best effort">
+        <xs:annotation>
+          <xs:documentation>Heuristic or lossy projection; verify before trusting.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="referenced">
+        <xs:annotation>
+          <xs:documentation>Not copied - the authoritative value stays in the source standard.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="StatisticRole">
+    <xs:annotation>
+      <xs:documentation>Governed summary/statistic role carried explicitly on derived or representative properties (PropertyFacet.StatisticRole, with Kind=statistics). Projects to the official OSDU reference-data `FacetRole` (the open value list of AbstractFacet.FacetRoleID): `average` is the official code Average; p10 / p50 / p90 / standard deviation are proposed as the FacetRole 1.2.0 value-list minor (mapping/vocabulary_extensions.yaml, osdu/proposed-m28), so an OSDU record tags a P90 property as FacetIDs[{FacetTypeID: statistics, FacetRoleID: P90}] - no parallel StatisticRole reference-data kind.</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="p10"/>
+          <xs:enumeration value="p50"/>
+          <xs:enumeration value="p90"/>
+          <xs:enumeration value="average">
+            <xs:annotation>
+              <xs:documentation>Arithmetic mean over the ensemble (official OSDU FacetRole code Average).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="standard deviation"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="GeologicRole">
+    <xs:annotation>
+      <xs:documentation>Which geologic classification a Kind=geology facet conditions the value on (PropertyFacet.GeologicRole) - the typed twin of StatisticRole for the geology dimension. The free `Role` label may still name the local thing (&quot;top Valysar Fm&quot;); GeologicRole is what projects to the OSDU `FacetRole` code of FacetIDs[{FacetTypeID: geology, FacetRoleID}] so facies / lithology / unit conditioned properties are searchable as one classification across logs, grids and seismic picks. `stratigraphic unit` is the official code StratigraphicUnit; facies / lithology / depositional environment are proposed in the FacetRole 1.2.0 value-list minor (mapping/vocabulary_extensions.yaml).</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="facies">
+            <xs:annotation>
+              <xs:documentation>Codes resolve against a facies legend Table (GeologicReference).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="lithology">
+            <xs:annotation>
+              <xs:documentation>Rock type classification (LithologyType codes).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="depositional environment">
+            <xs:annotation>
+              <xs:documentation>Conditioned on a depositional environment / sub-environment.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="stratigraphic unit">
+            <xs:annotation>
+              <xs:documentation>Conditioned on a stratigraphic / geologic unit feature (GeologicReference).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="RegionRole">
+    <xs:annotation>
+      <xs:documentation>Which simulation region family a Kind=region DiscreteProperty indexes (PropertyFacet.RegionRole) - the generic, simulator-neutral form of the Eclipse-style SATNUM / PVTNUM / EQLNUM / FIPNUM / ROCKNUM / AQUNUM arrays. The cell value is the region index; the region-keyed Table (TableType SaturationFunction, PVT, Equilibration, RockCompressibility, Aquifer) carries the same index in a key column, so deck tables and grid arrays join without a dedicated object. Six roles cover every black-oil / compositional deck; anything else (e.g. MULTNUM, OPERNUM) is a `qualifier` facet. Projects to OSDU FacetRole codes SaturationRegion ... (FacetRole 1.2.0 proposal).</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="saturation">
+            <xs:annotation>
+              <xs:documentation>SCAL region: selects the Kr/Pc function set (SATNUM).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="pvt">
+            <xs:annotation>
+              <xs:documentation>Fluid PVT region (PVTNUM).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="equilibration">
+            <xs:annotation>
+              <xs:documentation>Initialisation / equilibration region (EQLNUM).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="fluid in place">
+            <xs:annotation>
+              <xs:documentation>Fluid-in-place reporting region (FIPNUM and FIP* families).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="rock">
+            <xs:annotation>
+              <xs:documentation>Rock compressibility / rock-type region (ROCKNUM).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="aquifer">
+            <xs:annotation>
+              <xs:documentation>Analytical aquifer connection region (AQUNUM).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="SensitivityRole">
+    <xs:annotation>
+      <xs:documentation>Role of a one-at-a-time sensitivity case or derived property. No official OSDU reference-data exists; locally governed reference-data target.</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="base case"/>
+          <xs:enumeration value="low case"/>
+          <xs:enumeration value="high case"/>
+          <xs:enumeration value="one-at-a-time variant"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="DistributionFamily">
+    <xs:annotation>
+      <xs:documentation>Sampling/distribution family used by an uncertainty parameter definition. No official OSDU reference-data exists; locally governed reference-data target.</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="uniform"/>
+          <xs:enumeration value="loguniform">
+            <xs:annotation>
+              <xs:documentation>Log-uniform sampling (ERT GEN_KW LOGUNIF) - uniform in log-space between bounds.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="triangular"/>
+          <xs:enumeration value="normal"/>
+          <xs:enumeration value="lognormal"/>
+          <xs:enumeration value="truncated normal"/>
+          <xs:enumeration value="discrete"/>
+          <xs:enumeration value="beta"/>
+          <xs:enumeration value="constant">
+            <xs:annotation>
+              <xs:documentation>Degenerate (fixed) value - a non-varied parameter held constant across the ensemble (ERT GEN_KW CONST / FMU defaults).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="UncertaintyDomain">
+    <xs:annotation>
+      <xs:documentation>Spatial axis / domain along which a positional-uncertainty distribution applies. Lets one PositionUncertainty carry an independent distribution per axis (e.g. a directional MD-vs-TVD depth band) instead of a single isotropic radius. The &#x27;radial&#x27; code reproduces the former isotropic 3D confidence sphere. No official OSDU reference-data exists; locally governed reference-data target.</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="measured depth">
+            <xs:annotation>
+              <xs:documentation>Along-hole (MD) axis.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="true vertical depth">
+            <xs:annotation>
+              <xs:documentation>Vertical (TVD/TVDSS) axis.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="easting">
+            <xs:annotation>
+              <xs:documentation>Map easting (X) axis.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="northing">
+            <xs:annotation>
+              <xs:documentation>Map northing (Y) axis.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="elevation">
+            <xs:annotation>
+              <xs:documentation>Vertical elevation (Z) axis.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="radial">
+            <xs:annotation>
+              <xs:documentation>Isotropic 3D radius (single confidence sphere) - the degenerate single-axis case replacing the former Radius3D.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="CorrelationMethod">
+    <xs:annotation>
+      <xs:documentation>Method by which an input-parameter correlation coefficient was derived (GL2371 correlation / shared-risk between uncertain inputs).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="pearson linear">
+        <xs:annotation>
+          <xs:documentation>Linear (Pearson) product-moment correlation.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="spearman rank">
+        <xs:annotation>
+          <xs:documentation>Rank (Spearman) correlation.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="copula">
+        <xs:annotation>
+          <xs:documentation>Dependency specified via a copula.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="StratigraphicRankKind">
+    <xs:annotation>
+      <xs:documentation>The kind of rank-unit occupied by a position in a stratigraphic column, projected onto the official OSDU reference-data `StratigraphicColumnRankUnitType` (OPEN, osdu:wks:reference-data--StratigraphicColumnRankUnitType:1.1.0, vendored in osdu/m27-baseline). Governance is OPEN: the canonical core codes are listed; the OSDU workbook extends them (e.g. GTS2020 variants). Rank ORDER is not encoded in the code: it is the unit&#x27;s RankIndex / the column rank&#x27;s RankIndex (OSDU carries the same thing as the record&#x27;s integer `Rank`, Sequence = 0, finer units negative down to Laminae = -13, coarser positive up to SuperSequence = 4). The sequence-stratigraphic branch therefore reaches far below Parasequence - every official sub-parasequence rank (Bedset, Bed, LaminaeSet, Laminae, ...) is listed here so that high-resolution / sub-parasequence correlation needs no local extension.</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="Chronostratigraphic.Eonothem"/>
+          <xs:enumeration value="Chronostratigraphic.Erathem"/>
+          <xs:enumeration value="Chronostratigraphic.System"/>
+          <xs:enumeration value="Chronostratigraphic.Series"/>
+          <xs:enumeration value="Chronostratigraphic.Stage"/>
+          <xs:enumeration value="Chronostratigraphic.Chronozone"/>
+          <xs:enumeration value="Lithostratigraphic.Group"/>
+          <xs:enumeration value="Lithostratigraphic.Formation"/>
+          <xs:enumeration value="Lithostratigraphic.Member"/>
+          <xs:enumeration value="Biostratigraphic.Biozone"/>
+          <xs:enumeration value="Biostratigraphic.Biosubzone"/>
+          <xs:enumeration value="Chemostratigraphic.Chemozone"/>
+          <xs:enumeration value="Magnetostratigraphic.Magnetochron"/>
+          <xs:enumeration value="Sequencestratigraphic.SuperSequence">
+            <xs:annotation>
+              <xs:documentation>Tectonic grouping of composite-sequence sets (OSDU Rank 4).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.CompositeSequenceSet">
+            <xs:annotation>
+              <xs:documentation>Succession of genetically related composite sequences (OSDU Rank 3).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.CompositeSequence">
+            <xs:annotation>
+              <xs:documentation>Succession of genetically related sequence sets (OSDU Rank 2).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.SequenceSet">
+            <xs:annotation>
+              <xs:documentation>Succession of genetically related sequences (OSDU Rank 1).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.Sequence">
+            <xs:annotation>
+              <xs:documentation>Depositional sequence bounded by unconformities / correlative conformities (OSDU Rank 0).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.LowstandSystemsTract">
+            <xs:annotation>
+              <xs:documentation>LST - systems tract of a sequence (OSDU Rank -1).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.TransgressiveSystemsTract">
+            <xs:annotation>
+              <xs:documentation>TST - systems tract of a sequence (OSDU Rank -2).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.HighstandSystemsTract">
+            <xs:annotation>
+              <xs:documentation>HST - systems tract of a sequence (OSDU Rank -3).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.Parasequence">
+            <xs:annotation>
+              <xs:documentation>Conformable succession of genetically related beds bounded by flooding surfaces (OSDU Rank -4).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.ComplexSet">
+            <xs:annotation>
+              <xs:documentation>Genetically related complexes / groups of complexes (OSDU Rank -5).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.Complex">
+            <xs:annotation>
+              <xs:documentation>Juxtaposed storey sets arranged in a systematic fashion (OSDU Rank -6).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.Channel">
+            <xs:annotation>
+              <xs:documentation>Superposed storeys / storey sets filling one channel form (OSDU Rank -7).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.StoreySet">
+            <xs:annotation>
+              <xs:documentation>Superposed storeys arranged rhythmically (OSDU Rank -8).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.Storey">
+            <xs:annotation>
+              <xs:documentation>Superposed bed sets arranged rhythmically (OSDU Rank -9).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.Bedset">
+            <xs:annotation>
+              <xs:documentation>Two or more superposed beds of similar composition / texture (OSDU Rank -10).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.Bed">
+            <xs:annotation>
+              <xs:documentation>Relatively conformable set of genetically related laminae / lamina sets (OSDU Rank -11).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.LaminaeSet">
+            <xs:annotation>
+              <xs:documentation>One lamina or group of laminae forming a distinctive structure (OSDU Rank -12).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Sequencestratigraphic.Laminae">
+            <xs:annotation>
+              <xs:documentation>Smallest megascopic layer in a sedimentary sequence (OSDU Rank -13).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="FacetKind">
+    <xs:annotation>
+      <xs:documentation>Classic RESQML/EML property-facet dimension (ex-CommonTypes FacetKind) - the kind of qualifier a PropertyFacet carries. Projects to the official OSDU reference-data `FacetType` (FIXED, osdu:wks:reference-data--FacetType:1.0.0, vendored in osdu/m27-baseline; the facet VALUE is the OPEN `FacetRole` list carried by PropertyFacet.Role). The six official codes are the RESQML 2.x list; `geology` is the RESQML 3.0.0 addition proposed as FacetType 1.1.0 (osdu/proposed-m28): it marks a facet whose Role names a geologic classification (facies, lithology, depositional environment, sequence-stratigraphic unit, ...) and whose full description is the PropertyFacet.Geology / GeologicReference chapter.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="conditions">
+        <xs:annotation>
+          <xs:documentation>Condition under which the property was acquired (surface / reservoir).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="direction">
+        <xs:annotation>
+          <xs:documentation>Directional property: X|Y|Z, I|J|K or tensor components (XX, IJ, ...).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="netgross">
+        <xs:annotation>
+          <xs:documentation>Spatial support averaged over net rock only, or over all (gross) rock.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="qualifier">
+        <xs:annotation>
+          <xs:documentation>Any other context not covered by the other facet kinds.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="statistics">
+        <xs:annotation>
+          <xs:documentation>Minimum, maximum, average, ... of the underlying quantity.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="what">
+        <xs:annotation>
+          <xs:documentation>The element that is measured, e.g. the mineral whose concentration is given.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="geology">
+        <xs:annotation>
+          <xs:documentation>Geologic classification the value is conditioned on (facies, lithology, depositional environment, stratigraphic unit); detail in PropertyFacet.Geology / GeologicReference. M28 proposal (FacetType 1.1.0).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="side">
+        <xs:annotation>
+          <xs:documentation>Which side of a boundary the value refers to, e.g. footwall | hanging wall, top | base (RESQML 2.2 Facet `side`; FacetType 1.1.0 proposal).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="region">
+        <xs:annotation>
+          <xs:documentation>The property IS a simulation region array (per-cell integer index into a region-keyed Table): which region family is in PropertyFacet.RegionRole. Replaces simulator keywords SATNUM/PVTNUM/EQLNUM/FIPNUM/ROCKNUM/AQUNUM by one facet on a DiscreteProperty. M28 proposal (FacetType 1.1.0).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="NorthReferenceKind">
+    <xs:annotation>
+      <xs:documentation>Azimuth/north reference frame of a trajectory or deviation survey (RESQML 2.2 NorthReferenceKind / WITSML AziRef). Projects to OSDU reference-data NorthReferenceType. Extensible so any WITSML azimuth-reference string round-trips losslessly.</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="astronomic north"/>
+          <xs:enumeration value="compass north"/>
+          <xs:enumeration value="grid north"/>
+          <xs:enumeration value="magnetic north"/>
+          <xs:enumeration value="plant north"/>
+          <xs:enumeration value="true north"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="InterpretationDomain">
+    <xs:annotation>
+      <xs:documentation>Interpretation domain (ex-RESQML 2.x Interpretation.Domain; OSDU DomainType) - depth | time | mixed.</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="depth"/>
+          <xs:enumeration value="time"/>
+          <xs:enumeration value="mixed"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="InterpretationKind">
+    <xs:annotation>
+      <xs:documentation>Discriminator of an InterpretationScenario: the dash-lower token of the RESQML 2.x *Interpretation `$type` it replaces (FaultInterpretation -&gt; fault, StratigraphicColumnRankInterpretation -&gt; stratigraphic-column-rank). Selects the OSDU work-product-component--*Interpretation kind in mapping/resqml_osdu_kindmap.yaml (predicate `interpretation_kind`); extensible so an unknown 2.x subtype round-trips losslessly (the kindmap then refuses to project it rather than guessing).</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="fault">
+            <xs:annotation>
+              <xs:documentation>2.x FaultInterpretation -&gt; OSDU FaultInterpretation.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="horizon">
+            <xs:annotation>
+              <xs:documentation>2.x HorizonInterpretation -&gt; OSDU HorizonInterpretation.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="geobody">
+            <xs:annotation>
+              <xs:documentation>2.x GeobodyInterpretation -&gt; OSDU GeobodyInterpretation.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="geobody-boundary">
+            <xs:annotation>
+              <xs:documentation>2.x GeobodyBoundaryInterpretation -&gt; OSDU GeobodyBoundaryInterpretation.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="fluid-boundary">
+            <xs:annotation>
+              <xs:documentation>2.x FluidBoundaryInterpretation -&gt; OSDU FluidBoundaryInterpretation.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="stratigraphic-unit">
+            <xs:annotation>
+              <xs:documentation>2.x StratigraphicUnitInterpretation -&gt; OSDU StratigraphicUnitInterpretation.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="rock-fluid-unit">
+            <xs:annotation>
+              <xs:documentation>2.x RockFluidUnitInterpretation -&gt; OSDU RockFluidUnitInterpretation.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="structural-organization">
+            <xs:annotation>
+              <xs:documentation>2.x StructuralOrganizationInterpretation -&gt; OSDU StructuralOrganizationInterpretation.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="stratigraphic-column-rank">
+            <xs:annotation>
+              <xs:documentation>2.x StratigraphicColumnRankInterpretation -&gt; OSDU StratigraphicColumnRankInterpretation.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="stratigraphic-organization">
+            <xs:annotation>
+              <xs:documentation>2.x StratigraphicOrganizationInterpretation (abstract in 2.0.1) -&gt; OSDU StratigraphicColumnRankInterpretation.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="stratigraphic-occurrence">
+            <xs:annotation>
+              <xs:documentation>2.x StratigraphicOccurrenceInterpretation -&gt; OSDU StratigraphicColumnRankInterpretation.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="rock-fluid-organization">
+            <xs:annotation>
+              <xs:documentation>2.x RockFluidOrganizationInterpretation -&gt; OSDU RockFluidOrganizationInterpretation.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="earth-model">
+            <xs:annotation>
+              <xs:documentation>2.x EarthModelInterpretation -&gt; OSDU EarthModelInterpretation.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="wellbore">
+            <xs:annotation>
+              <xs:documentation>2.x WellboreInterpretation; no OSDU *Interpretation kind (wellbore is master-data).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="generic-feature">
+            <xs:annotation>
+              <xs:documentation>2.x GenericFeatureInterpretation; no OSDU *Interpretation kind.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="ReferencePointKind">
+    <xs:annotation>
+      <xs:documentation>Named vertical-datum / reference point a measurement is referenced to (RESQML 2.2 ReferencePointKind; OSDU VerticalMeasurementType). Extensible so any OSDU datum term round-trips losslessly. Where OSDU already defines the concept under an abbreviated Code, `osdu_code` pins it (OSDU VerticalMeasurementType mixes abbreviations `KB`/`DF` with spelled-out `KellyBushing`).</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="casing flange"/>
+          <xs:enumeration value="crown valve"/>
+          <xs:enumeration value="derrick floor"/>
+          <xs:enumeration value="ground level"/>
+          <xs:enumeration value="kelly bushing"/>
+          <xs:enumeration value="kickoff point"/>
+          <xs:enumeration value="lowest astronomical tide"/>
+          <xs:enumeration value="mean high water"/>
+          <xs:enumeration value="mean higher high water"/>
+          <xs:enumeration value="mean low water"/>
+          <xs:enumeration value="mean lower low water"/>
+          <xs:enumeration value="mean sea level"/>
+          <xs:enumeration value="mean tide level"/>
+          <xs:enumeration value="rotary bushing"/>
+          <xs:enumeration value="rotary table"/>
+          <xs:enumeration value="seafloor"/>
+          <xs:enumeration value="wellhead"/>
+          <xs:enumeration value="well surface location"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="AxisRole">
+    <xs:annotation>
+      <xs:documentation>Geometric meaning of a non-element array axis (`AxisDefinition.Role`): the reference frame its coordinate values are measured in. Wellbore-relative roles are defined at each frame node of the supporting WellboreFrame (trajectory tangent / vertical plane through the tangent / high side); absolute roles are world coordinates in the representation CRS. Extensible so vendor axes round-trip (WP-12).</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="tvd offset">
+            <xs:annotation>
+              <xs:documentation>True-vertical offset from the trajectory at the node (positive down); the `up/down` axis of a resistivity curtain.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="normal offset">
+            <xs:annotation>
+              <xs:documentation>Offset perpendicular to the wellbore tangent in the vertical plane (borehole-normal), positive towards high side.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="lateral offset">
+            <xs:annotation>
+              <xs:documentation>Horizontal offset perpendicular to the wellbore azimuth (positive right, looking downhole).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="along-hole offset">
+            <xs:annotation>
+              <xs:documentation>Offset along the trajectory from the node (look-ahead / behind-bit).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="tvdss">
+            <xs:annotation>
+              <xs:documentation>Absolute true vertical depth sub-sea (world coordinate, representation vertical CRS).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="radial distance">
+            <xs:annotation>
+              <xs:documentation>Distance from the borehole axis (DoD envelope radius, distance-to-boundary).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="toolface azimuth">
+            <xs:annotation>
+              <xs:documentation>Azimuth bin around the borehole referenced to gravity high side.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="azimuth">
+            <xs:annotation>
+              <xs:documentation>Azimuth bin referenced to north (trajectory AzimuthReference).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="transmitter spacing">
+            <xs:annotation>
+              <xs:documentation>Transmitter-receiver spacing of the measurement (array-log axis).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="frequency">
+            <xs:annotation>
+              <xs:documentation>Operating frequency of the measurement (array-log axis).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="layer index">
+            <xs:annotation>
+              <xs:documentation>Ordinal layer of a 1-D layered inversion at each node (ragged; pair with RaggedCounts).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="component">
+            <xs:annotation>
+              <xs:documentation>Tensor / vector component (Rh, Rv, dip ...; label via Values with inline strings or Name).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="realization">
+            <xs:annotation>
+              <xs:documentation>Ensemble member when realizations are stacked in one array instead of one property per RealizationIndex.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="time">
+            <xs:annotation>
+              <xs:documentation>Time steps stacked in one array (alternative to one property per TimeStep).</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="OrganizationKind">
+    <xs:annotation>
+      <xs:documentation>The kind of organization grouped by an OrganizationFeature. Governed enum replacing the former free-text string (no official OSDU reference-data equivalent).</xs:documentation>
+    </xs:annotation>
+    <xs:union memberTypes="xs:string">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="structural">
+            <xs:annotation>
+              <xs:documentation>Faults + horizons forming a structural framework.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="stratigraphic">
+            <xs:annotation>
+              <xs:documentation>Ordered stratigraphic units/ranks forming a column.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="rock-fluid">
+            <xs:annotation>
+              <xs:documentation>Rock-fluid units forming a fluid organization.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="earth-model">
+            <xs:annotation>
+              <xs:documentation>Sub-organizations composing an earth model.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="fluid">
+            <xs:annotation>
+              <xs:documentation>Fluid phase organization.</xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:union>
+  </xs:simpleType>
+  <xs:simpleType name="OrderingCriteria">
+    <xs:annotation>
+      <xs:documentation>How members of an organization or units of a stratigraphic column are ordered. Governed enum replacing the former free-text string.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="age">
+        <xs:annotation>
+          <xs:documentation>Ordered by chronostratigraphic age (oldest-&gt;youngest).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="apparent depth">
+        <xs:annotation>
+          <xs:documentation>Ordered by apparent (vertical) depth.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="measured depth">
+        <xs:annotation>
+          <xs:documentation>Ordered by measured depth along a wellbore.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ColorMapKind">
+    <xs:annotation>
+      <xs:documentation>Whether a colour map interpolates continuously between entries (scalar fields, DEM/z) or looks up discrete integer codes (categorical fields, e.g. lithology from a map image). 2.2 Continuous/DiscreteColorMap.</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="continuous">
+        <xs:annotation>
+          <xs:documentation>Interpolate colours between entries across a scalar value range.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="discrete">
+        <xs:annotation>
+          <xs:documentation>Map discrete integer codes directly to colours (no interpolation).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ColorInterpolationDomain">
+    <xs:annotation>
+      <xs:documentation>Colour space a continuous colour map interpolates in (2.2 InterpolationDomain).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="rgb">
+        <xs:annotation>
+          <xs:documentation>Interpolate in sRGB.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="hsv">
+        <xs:annotation>
+          <xs:documentation>Interpolate in HSV (hue/saturation/value).</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ColorInterpolationMethod">
+    <xs:annotation>
+      <xs:documentation>How a continuous colour map maps the value axis to colours (2.2 InterpolationMethod).</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="linear">
+        <xs:annotation>
+          <xs:documentation>Linear value-&gt;colour interpolation.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+      <xs:enumeration value="logarithmic">
+        <xs:annotation>
+          <xs:documentation>Logarithmic value-&gt;colour interpolation.</xs:documentation>
+        </xs:annotation>
+      </xs:enumeration>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="Citation">
+    <xs:annotation>
+      <xs:documentation>Provenance metadata for a data object.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Title" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="Originator" type="xs:string" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="Editor" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Name of the person/system that last edited the object (restored from EML 2.x Citation.Editor; ISO 19115 citedResponsibleParty role &#x27;editor&#x27;).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Creation" type="xs:dateTime" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="Format" type="xs:string" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="Description" type="xs:string" minOccurs="0" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="NameAlias">
+    <xs:annotation>
+      <xs:documentation>An alternative identifier of a data object in another authority&#x27;s namespace (EML 2.3 ObjectAlias), named after OSDU AbstractAliasNames.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="AliasName" type="xs:string" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>The alias identifier (EML Identifier; OSDU AliasName).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="AliasNameType" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Kind of alias, e.g. well name, UWI, regulatory id (EML IdentifierKind; OSDU AliasNameTypeID).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="DefinitionOrganisation" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Authority that issued the alias (EML `authority`; OSDU DefinitionOrganisationID).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Description" type="xs:string" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="EffectiveDateTime" type="xs:dateTime" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>When the alias became valid.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="TerminationDateTime" type="xs:dateTime" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>When the alias ceased to be valid.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="LatticeOffset">
+    <xs:annotation>
+      <xs:documentation>One axis of a lattice (implicit) array: a constant step repeated Count times, so a regular axis costs no bulk storage.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Value" type="xs:double" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Step size added per increment along this axis.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Count" type="xs:long" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Number of increments along this axis.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="DataArrayPart">
+    <xs:annotation>
+      <xs:documentation>A typed, resolvable reference to one bulk array (or sub-array). The Encoding selects how values materialise: `external` (dense values in an HDF5/Parquet/Zarr/JSONB resource), `jagged` (ragged rows), `constant`, `lattice` (implicit affine) and `inline` are self-describing and need no bulk file. Carries enough metadata for an ETP Protocol 9 (DataArray) store to serve GetDataSubarrays range reads and server-side stats/reduce/arith without parsing the payload. Referential rules (checked by resqml_common.refcheck): external/jagged REQUIRE PathInResource (+ StorageFormat); constant REQUIRES ConstantValue; lattice REQUIRES StartValue+Offsets; inline REQUIRES InlineValues (numeric/boolean ElementType), InlineStrings (ElementType string) or InlineBytes (any numeric ElementType, little-endian packed base64 - the compact form for a few-thousand-element array in a JSON body); and Count must equal the product of Dimensions.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Encoding" type="eml:ArrayEncoding" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>How the values materialise (external|constant|lattice|jagged|inline).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="ElementType" type="eml:ArrayElementType" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="Dimensions" type="xs:long" minOccurs="1" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>Array shape, fastest-varying last.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Count" type="xs:long" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Total element count (product of Dimensions) when materialised.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="PathInResource" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>external/jagged: path of the array inside its backing resource (e.g. HDF5 dataset path).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="StorageFormat" type="eml:ArrayStorageFormat" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>external/jagged: backing format (hdf5|parquet|zarr|jsonb).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="ExternalDataset" type="eml:DataObjectReference" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>external/jagged: -&gt; ExternalDataset identifying WHICH backing resource (EPC+HDF5 part, EPCA, Zarr store, Parquet, OSDU dataset or ETP data-object) PathInResource indexes into - makes the array self-locating &amp; verifiable across ETP transfer, RDDMS dataspaces and OSDU datasets.</xs:documentation>
+          <xs:appinfo>
+            <target>ExternalDataset</target>
+          </xs:appinfo>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="ChunkDimensions" type="xs:long" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>Optional chunk shape enabling bounded sub-array (range) reads.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="ConstantValue" type="xs:double" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>constant: the value every element takes (no storage).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="StartValue" type="xs:double" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>lattice: value at the origin before any offset is applied.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Offsets" type="eml:LatticeOffset" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>lattice: one step+count per axis (fastest-varying last).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="CumulativeLengthPath" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>jagged: path to the per-row cumulative-length index in the backing resource.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="InlineValues" type="xs:double" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>inline: small value set carried directly (no backing file).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="InlineStrings" type="xs:string" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>inline, ElementType string: small label/code set carried directly (e.g. OSDU reference-data codes of a lookup Table column).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="InlineBytes" type="xs:base64Binary" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>inline, numeric/boolean ElementType: the packed little-endian element bytes (row-major, Dimensions order) as ONE base64 string in JSON/XML, a native Avro `bytes` field on the wire. Mutually exclusive with InlineValues; byte length MUST equal Count x sizeof(ElementType) (boolean = 1 byte per element).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="AxisDefinition">
+    <xs:annotation>
+      <xs:documentation>Semantics of ONE non-element dimension of a multi-dimensional property array (WITSML 2.x `Channel.AxisDefinition` analogue, WP-12 D-31). A property whose `DataArrayPart.Dimensions` has rank &gt; 1 carries one `AxisDefinition` per dimension beyond the indexable-element dimension, in storage order (fastest-varying last), so an azimuthal-resistivity `[node, spacing, frequency, azimuth-bin]` tensor, an inversion section `[node, up, lateral]` or a DoD envelope `[node, angle]` is self-describing without consulting a WITSML twin. `Values` holds the coordinate of each step along the axis and uses the existing `lattice` / `inline` encodings for regular axes at zero bulk cost. Null for scalar-per-element properties - no effect on existing use cases.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Order" type="xs:long" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>1-based position of this axis among the non-element dimensions (matches `Dimensions` order).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Count" type="xs:long" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Number of steps along this axis; must equal the corresponding `Dimensions` entry. For a ragged axis this is the padded maximum (see RaggedCounts).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Name" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Axis label (e.g. `azimuth bin`, `transmitter spacing`, `up offset`).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="PropertyKind" type="eml:DataObjectReference" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>-&gt; governed kind of the axis coordinate (plane angle, length, frequency ...).</xs:documentation>
+          <xs:appinfo>
+            <target>PropertyKind</target>
+          </xs:appinfo>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Uom" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>EML UoM of the axis coordinate values.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Values" type="eml:DataArrayPart" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Coordinate value per step. Either 1-D of length Count (one lattice shared by every element; lattice/inline for regular axes, external for irregular ones) or 2-D [element count, Count] when the coordinates differ per element (e.g. a curtain re-gridded at each station on the vendor&#x27;s native grid) - stored lossless instead of resampled onto a common lattice (WP-12, RI-6).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Role" type="eml:AxisRole" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Governed geometric meaning of the axis coordinate - what `Values` are measured relative to (true-vertical offset from the trajectory, wellbore-normal offset, lateral offset, absolute TVDSS, radial distance, toolface/north azimuth, spacing, frequency, layer index ...). Without it a renderer cannot place a curtain pixel; `Name`/`PropertyKind` alone do not say whether `up` is TVD or borehole-normal (WP-12).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="RaggedCounts" type="eml:DataArrayPart" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Per-element number of VALID steps along this axis when the axis is ragged (e.g. layers per MD station in a 1-D layered inversion): 1-D integer array of length = element count; entries beyond are padding (NullValue). Absent for rectangular axes (WP-12).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="GrowingObject">
+    <xs:annotation>
+      <xs:documentation>Append/streaming metadata for a growing representation, enabling ETP Protocol 6 (GrowingObject) and 21/22 (Channel) clients to discover the active index range and subscribe to incremental change.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="IndexKind" type="eml:ChannelIndexKind" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="StartIndex" type="xs:double" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Lowest index currently present.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="EndIndex" type="xs:double" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Highest index currently present (advances as the object grows).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IsActive" type="xs:boolean" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>True while the object may still receive appends (ETP Active status).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="LastAppend" type="xs:dateTime" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Store timestamp of the most recent append (drives ETP store notifications).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="IndexUom" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>EML UoM of StartIndex/EndIndex for depth/elapsed-time/scalar index kinds (WITSML ChannelIndex.Uom; WP-12 A-17).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="StartDateTime" type="xs:dateTime" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Lowest index present when IndexKind is `date time` (typed form of StartIndex; WP-12 A-17).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="EndDateTime" type="xs:dateTime" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Highest index present when IndexKind is `date time` (typed form of EndIndex; WP-12 A-17).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="SpatialEnvelope">
+    <xs:annotation>
+      <xs:documentation>Axis-aligned bounding box of a representation, enabling spatial (bbox) pre-filtering of discovery/range reads without opening the bulk geometry.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="MinX" type="xs:double" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="MinY" type="xs:double" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="MaxX" type="xs:double" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="MaxY" type="xs:double" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="MinZ" type="xs:double" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="MaxZ" type="xs:double" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="Crs" type="eml:DataObjectReference" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>-&gt; the CRS the bounds are expressed in (CoordinateReferenceSystem).</xs:documentation>
+          <xs:appinfo>
+            <target>CoordinateReferenceSystem</target>
+          </xs:appinfo>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="Extension">
+    <xs:annotation>
+      <xs:documentation>Structured, namespaced extension replacing EML 2.x ExtensionNameValue. Namespace/Name/Value are the governed triple; Uom, Index, Timestamp and Description keep the 2.x StringMeasure.uom / Index / DTim / Description semantics so a 2.x extension round-trips without re-encoding.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Namespace" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="Name" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="Value" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="Uom" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>EML UoM of Value when it is a measure (2.x ExtensionNameValue.Value@uom).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Index" type="xs:long" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Position when the same Name repeats (2.x ExtensionNameValue.Index).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Timestamp" type="xs:dateTime" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Date-time the value applies to (2.x ExtensionNameValue.DTim).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Description" type="xs:string" minOccurs="0" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="DistributionParameter">
+    <xs:annotation>
+      <xs:documentation>One named numeric parameter of an uncertainty distribution definition.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Name" type="xs:string" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="Value" type="xs:double" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="Uom" type="xs:string" minOccurs="0" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="DistributionPercentile">
+    <xs:annotation>
+      <xs:documentation>One cumulative-probability point of a distribution (a governed statistic facet carried as data rather than a fixed enum). Generalises the StatisticRole p10/p50/p90 facets to any probability so asymmetric bands round-trip losslessly (e.g. Pozo mdP05/mdP95, P50, or P16/P84 for a 68% interval).</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Probability" type="xs:double" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Cumulative probability in (0,1), e.g. 0.05, 0.5, 0.95.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Value" type="xs:double" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Distribution value at this probability.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Uom" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>UoM of Value (defaults to the parent Distribution.Uom).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="Distribution">
+    <xs:annotation>
+      <xs:documentation>Structured uncertainty-distribution definition attached to a typed activity parameter, a facet, a table column or a positional-uncertainty axis. Generic by design: Family + named Parameters + optional Mode + explicit Percentile points + asymmetric Lower/Upper support bounds cover symmetric, skewed, bounded and discrete uncertainties without per-use-case fields.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Family" type="eml:DistributionFamily" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="Parameter" type="eml:DistributionParameter" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>Named shape parameters (mean, stddev, scale, shape...).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Mode" type="xs:double" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Most-likely value (triangular/PERT peak; the Pozo &#x27;Expected&#x27; case).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Percentile" type="eml:DistributionPercentile" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>Explicit cumulative-probability points (P05/P50/P95...) - canonical, UoM-typed.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="LowerBound" type="xs:double" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Lower support bound (asymmetric; the Pozo &#x27;Shallow&#x27; edge).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="UpperBound" type="xs:double" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Upper support bound (asymmetric; the Pozo &#x27;Deep&#x27; edge).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Uom" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Default UoM for Mode / bounds / percentile values when homogeneous.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ArrayStatistics">
+    <xs:annotation>
+      <xs:documentation>Summary statistics computed over a property&#x27;s value array (ex-RESQML 2.2 FloatingPointArrayStatistics). Lets a reader rank/QC realisations without reading the bulk array; pairs with StatisticRole facets (p10/p50/p90/mean/stdev).</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="ValidValueCount" type="xs:long" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Count of defined (non-null) values.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="MinimumValue" type="xs:double" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="MaximumValue" type="xs:double" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="Mean" type="xs:double" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Arithmetic mean.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Median" type="xs:double" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="Mode" type="xs:double" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="ModePercentage" type="xs:double" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Fraction (%) of values at the mode.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="StandardDeviation" type="xs:double" minOccurs="0" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="PositionUncertaintyComponent">
+    <xs:annotation>
+      <xs:documentation>Positional uncertainty along one spatial axis, carried as a generic Distribution. One component per Domain lets a location express a directional, asymmetric band (e.g. independent MD and TVD depth uncertainty) or - with a single &#x27;radial&#x27; component - the former isotropic confidence sphere.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Domain" type="eml:UncertaintyDomain" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Axis this uncertainty applies to (measured depth | true vertical depth | radial | ...).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Distribution" type="eml:Distribution" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>The uncertainty distribution on this axis (asymmetric bounds, percentiles, mode).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="ConfidenceInterval" type="xs:double" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Central interval (%) that the bounds / percentiles represent, e.g. 68 | 80 | 95 (Pozo ConfidenceInterval).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="PositionUncertainty">
+    <xs:annotation>
+      <xs:documentation>Positional (location) uncertainty of a point / node / marker, expressed as one or more per-axis uncertainty distributions (ex-OSDU AbstractLocationUncertainty). Replaces the former single isotropic Radius3D sphere: an isotropic case is now a single component with Domain=&#x27;radial&#x27;, while a directional depth band is separate &#x27;measured depth&#x27; and &#x27;true vertical depth&#x27; components. Reuses Distribution so asymmetric bands, percentiles and confidence intervals round-trip losslessly.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Component" type="eml:PositionUncertaintyComponent" minOccurs="1" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>One uncertainty distribution per spatial axis/domain.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ParameterCorrelation">
+    <xs:annotation>
+      <xs:documentation>Structured dependency between two uncertain inputs of an ensemble/design (GL2371 correlation / shared-risk). Quantifies what the free-text PropertyFacet.CorrelationGroup tag can only name.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="FirstParameter" type="xs:string" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Title of the first correlated activity parameter.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="SecondParameter" type="xs:string" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Title of the second correlated activity parameter.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="CorrelationCoefficient" type="xs:double" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Correlation in [-1,1] (linear or rank, per Method).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Method" type="eml:CorrelationMethod" minOccurs="0" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="TimeIndex">
+    <xs:annotation>
+      <xs:documentation>A reference to one time step of a TimeSeries, marking the time a dynamic property snapshot represents (dynamic P(t), Sw(t)).</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Index" type="xs:long" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>0-based position into the referenced TimeSeries.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="TimeSeries" type="eml:DataObjectReference" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>-&gt; the TimeSeries object.</xs:documentation>
+          <xs:appinfo>
+            <target>TimeSeries</target>
+          </xs:appinfo>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="TimeInterval">
+    <xs:annotation>
+      <xs:documentation>A constant time step for a regularly-sampled TimeSeries: the duration added per increment, mirroring the LatticeOffset idea for the time axis so a uniformly-sampled monitoring/simulation series costs no per-step storage. The k-th regular step is StartTime + k * Step (in Uom).</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Step" type="xs:double" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Step magnitude added per increment.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Uom" type="xs:string" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Time unit of the step (EML time UoM, e.g. s, h, d, a).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="StratigraphicColumnRank">
+    <xs:annotation>
+      <xs:documentation>One rank level of a stratigraphic column: an ordered set of StratigraphicUnitFeatures sharing the same rank kind, ordered oldest-&gt;youngest. Projects onto the official OSDU StratigraphicColumnRankInterpretation (osdu:wks:work-product-component--StratigraphicColumnRankInterpretation:1.3.0); RankKind projects onto the official reference-data StratigraphicColumnRankUnitType. The rank stays a nested complex of its StratigraphicColumn (no separate interpretation object) but carries its own `Uuid` so interval sets, markers and the 2.x&lt;-&gt;3.0.0 bridge can address an individual rank by reference (an *identified complex*: a legal DOR target, resolved by `resqml_common.refcheck` RI-1 through its owning object).</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Uuid" type="eml:UuidString" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Stable identity of this rank, resolvable as a DOR target (e.g. WellboreIntervalSet.StratigraphicColumnRank); carries the 2.x StratigraphicColumnRankInterpretation uuid across the bridge.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="RankIndex" type="xs:long" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>0-based rank position (increasing left-&gt;right / coarser-&gt;finer).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Name" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Human-readable rank name.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Domain" type="eml:InterpretationDomain" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Domain the rank was interpreted in: depth | time | mixed (RESQML 2.2 StratigraphicColumnRankInterpretation.Domain).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="RankKind" type="eml:StratigraphicRankKind" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Official OSDU rank-unit kind (StratigraphicColumnRankUnitType).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Unit" type="eml:DataObjectReference" minOccurs="1" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>-&gt; ordered StratigraphicUnitFeatures (oldest-&gt;youngest) at this rank.</xs:documentation>
+          <xs:appinfo>
+            <target>StratigraphicUnitFeature</target>
+          </xs:appinfo>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="DataObjectReference">
+    <xs:annotation>
+      <xs:documentation>A DOR: typed, resolvable reference to another data object.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Uuid" type="eml:UuidString" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="Title" type="xs:string" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="QualifiedType" type="xs:string" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="ObjectVersion" type="xs:string" minOccurs="0" maxOccurs="1"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ExternalObjectReference">
+    <xs:annotation>
+      <xs:documentation>Cross-standard EnergyML interface: a typed reference to a WITSML or PRODML (or EML) object. The shared EML common layer makes the reference uniform; `Standard` + the EnergyML `QualifiedType` identify the foreign object, and `OsduKind` records the deterministic OSDU target so the link survives RESQML&lt;-&gt;OSDU round-trips.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Uuid" type="eml:UuidString" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="Standard" type="eml:EnergyMLStandard" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="QualifiedType" type="xs:string" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>e.g. witsml20.Wellbore, prodml22.FluidCharacterization.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Title" type="xs:string" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="ObjectVersion" type="xs:string" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="OsduKind" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Deterministic OSDU kind of the foreign object (e.g. master-data--Wellbore).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Fidelity" type="eml:DeclaredFidelity" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Declared faithfulness of this cross-standard projection (exact vs best-effort).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="VerticalMeasurement">
+    <xs:annotation>
+      <xs:documentation>A vertical reference measurement (elevation/depth) against a named vertical reference (KB, MSL, ground level ...). Mirrors the OSDU VerticalMeasurement / SeismicReferenceElevation structure so well datums survive the RESQML&lt;-&gt;OSDU bridge rather than being flattened to a single number.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Measurement" type="xs:double" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Elevation/depth value (OSDU VerticalMeasurement).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Uom" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>EML UoM of the measurement (OSDU VerticalMeasurementUnitOfMeasureID).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="VerticalReference" type="eml:ReferencePointKind" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Named vertical reference/datum: kelly bushing | mean sea level | ground level ... (RESQML 2.2 ReferencePointKind; OSDU VerticalMeasurementType; extensible).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Path" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Measurement path: measured depth / true vertical depth (OSDU VerticalMeasurementPathID).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Source" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Origin of the measurement (OSDU VerticalMeasurementSourceID).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Crs" type="eml:DataObjectReference" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>-&gt; vertical CRS the measurement is expressed in (OSDU VerticalCRSID).</xs:documentation>
+          <xs:appinfo>
+            <target>CoordinateReferenceSystem</target>
+          </xs:appinfo>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="AbstractObject" abstract="true">
+    <xs:annotation>
+      <xs:documentation>Root of all RESQML/EML data objects. Carries identity, citation, OSDU system props, and extensions natively.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Field" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="Country" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="OwnerGroup" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="ViewerGroup" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="LegalTags" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="OSDUGeoJSON" type="xs:string" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="Source" type="xs:string" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="CurationStatus" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>OSDU ResourceCurationStatus (governance QC state: Created | Curated ...). Orthogonal to Provenance.DataMaturity (processing maturity).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="SecurityClassification" type="xs:string" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="IsDiscoverable" type="xs:boolean" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="Tags" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="ObjectVersion" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Store version key; pairs with the UUID for ETP object versioning.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="StoreLastWrite" type="xs:dateTime" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Last-write timestamp (ETP Resource.storeLastWrite); drives change notifications.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="LifecycleStage" type="eml:LifecycleStage" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Lifecycle state of this object; projects to OSDU ResourceLifecycleStatus (the single home of lifecycle status - no duplicate string on OSDUSystemProperties).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="DataMaturity" type="eml:DataMaturity" minOccurs="0" maxOccurs="1"/>
+      <xs:element name="ExistenceKind" type="eml:ExistenceKind" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Real-world existence of the described subject (EML 2.3 Existence; OSDU ExistenceKind).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="ValidFrom" type="xs:dateTime" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Start of the object&#x27;s business-validity interval.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="ValidTo" type="xs:dateTime" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>End of the object&#x27;s business-validity interval (open if absent).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="ChangeReason" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Human-readable reason for the most recent revision.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Supersedes" type="eml:DataObjectReference" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>PROV-O wasRevisionOf (inverse) - object(s) this revision replaces. Any data object (open on purpose).</xs:documentation>
+          <xs:appinfo>
+            <target>AbstractObject</target>
+          </xs:appinfo>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="SupersededBy" type="eml:DataObjectReference" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>The newer revision that replaces this object, if any. Any data object (open on purpose).</xs:documentation>
+          <xs:appinfo>
+            <target>AbstractObject</target>
+          </xs:appinfo>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="WasDerivedFrom" type="eml:DataObjectReference" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>PROV-O wasDerivedFrom - source object(s) this one was computed from. Any data object (open on purpose).</xs:documentation>
+          <xs:appinfo>
+            <target>AbstractObject</target>
+          </xs:appinfo>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="WasGeneratedBy" type="eml:DataObjectReference" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>PROV-O wasGeneratedBy - the Activity that produced this object.</xs:documentation>
+          <xs:appinfo>
+            <target>Activity</target>
+          </xs:appinfo>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Iri" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Stable global IRI, identical across file/store/catalog; the persistent cross-plane identity.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Citation" type="eml:Citation" minOccurs="1" maxOccurs="1"/>
+      <xs:element name="NameAliases" type="eml:NameAlias" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>Alternative identifiers in other authorities&#x27; namespaces (EML 2.3 Aliases; OSDU NameAliases).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Extension" type="eml:Extension" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="uuid" type="eml:UuidString" use="required"/>
+    <xs:attribute name="schemaVersion" type="xs:string" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="CoordinateReferenceSystem">
+    <xs:annotation>
+      <xs:documentation>A typed local depth CRS: a projected (XY) + vertical (Z) EPSG pairing with an explicit depth orientation, so geometry carries machine-readable CRS/UoM rather than an out-of-band assumption.</xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+      <xs:extension base="eml:AbstractObject">
+        <xs:sequence>
+          <xs:element name="ProjectedEpsgCode" type="xs:long" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>EPSG code of the projected (XY) CRS.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="VerticalEpsgCode" type="xs:long" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>EPSG code of the vertical (Z) CRS.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="TransformationEpsgCode" type="xs:long" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>W3 - EPSG code of the datum transformation (coordinate operation) carrying the XY projected CRS to its base geographic datum (e.g. 1612 for ED50-&gt;WGS84 over the North Sea). Resolves the raw-vs-shifted ambiguity for cross-datum use (OSDU BoundProjected); absent when the projected CRS needs no datum shift.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="BaseGeographicEpsgCode" type="xs:long" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>W3 - EPSG code of the geographic (datum) CRS the TransformationEpsgCode targets (e.g. 4326 WGS84). Optional; derivable from the transformation but carried explicitly for self-describing cross-datum interop.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="ProjectedUom" type="xs:string" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>UoM of the XY axes (EML UoM, e.g. m).</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="VerticalUom" type="xs:string" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>UoM of the Z axis (EML UoM, e.g. m).</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="ZIncreasingDownward" type="xs:boolean" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>True when depth increases downward.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="OriginX" type="xs:double" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>XY offset of the local origin in the projected CRS.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="OriginY" type="xs:double" minOccurs="0" maxOccurs="1"/>
+          <xs:element name="ArealRotation" type="xs:double" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>Rotation of the local areal axes (radians).</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="Azimuth" type="eml:Measure" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>Azimuth of the local Y axis from AzimuthReference (EML 2.3 LocalEngineering2dCrs.Azimuth); the measure form of ArealRotation.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="AzimuthReference" type="eml:NorthReferenceKind" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>North reference Azimuth is measured from (EML 2.3 LocalEngineering2dCrs.AzimuthReference).</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="OriginVerticalCoordinate" type="eml:Measure" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>Vertical offset of the local origin in the vertical CRS (EML 2.3 LocalEngineeringCompoundCrs.OriginVerticalCoordinate).</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="VerticalDirection" type="eml:VerticalDirection" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>up | down - positive direction of the vertical axis (EML 2.3 VerticalCrs.Direction); typed form of ZIncreasingDownward.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="OriginUncertaintyAtOneSigma" type="eml:Measure" minOccurs="0" maxOccurs="1">
+            <xs:annotation>
+              <xs:documentation>Positional uncertainty of the local origin (EML 2.3 OriginUncertaintyVectorAtOneSigma magnitude).</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:element name="CoordinateReferenceSystem" type="eml:CoordinateReferenceSystem"/>
+  <xs:complexType name="Color">
+    <xs:annotation>
+      <xs:documentation>An RGBA colour (2.2 HsvColor, re-expressed in web/OSDU-native sRGB). Each channel is a normalised fraction in [0,1]; Alpha is opacity (1 = opaque). Title optionally names the colour (e.g. a lithology label carried from an SLD rule or legend).</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Red" type="xs:double" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Red channel, 0..1.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Green" type="xs:double" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Green channel, 0..1.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Blue" type="xs:double" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Blue channel, 0..1.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Alpha" type="xs:double" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Opacity, 0..1 (default 1 = opaque).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Title" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Optional colour / category label.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ColorMapEntry">
+    <xs:annotation>
+      <xs:documentation>One stop of a colour map: the property value (Index) and the Colour shown at it. For a discrete map Index is an integer-valued code; for a continuous map Index is the scalar property value at which the Colour is placed (2.2 Continuous/DiscreteColorMapEntry).</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Index" type="xs:double" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Property value / category code this colour is placed at.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Color" type="eml:Color" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Colour shown at this index.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ColumnFacet">
+    <xs:annotation>
+      <xs:documentation>Facet of a table column (eml23 PropertyKindFacet): the facet dimension and its value. The richer resqml PropertyFacet is the property-side equivalent.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Kind" type="eml:FacetKind" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Facet dimension (OSDU FacetType).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Facet" type="xs:string" minOccurs="1" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Facet value (OSDU FacetRole code or free label).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="TableColumn">
+    <xs:annotation>
+      <xs:documentation>One column of a Table (eml23 AbstractColumn/ColumnBasedTableColumn). A key (argument) or value column; bulk values ride the inherited DataArrayPart machinery (same HDF5/Parquet/Zarr + ETP Protocol 9 sub-array reads as properties), so a table costs no per-cell storage. Length of every column&#x27;s array equals the table&#x27;s row count.</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="Title" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Column name/header (e.g. Sw, Krw, Pcow, STOIIP).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="PropertyKind" type="eml:DataObjectReference" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>-&gt; PropertyKind grounding the column in a governed (PWLS/Energistics) kind.</xs:documentation>
+          <xs:appinfo>
+            <target>PropertyKind</target>
+          </xs:appinfo>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Uom" type="xs:string" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Unit of measure of the column values (EML UoM).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="ArrayParts" type="eml:DataArrayPart" minOccurs="1" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>Typed bulk-array reference(s) holding this column&#x27;s values (HDF5/Parquet/Zarr, constant, lattice or inline).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Distribution" type="eml:Distribution" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Optional parametric uncertainty for this column (reuses the Distribution scaffold).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="Facet" type="eml:ColumnFacet" minOccurs="0" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>Facet(s) qualifying the column values beyond PropertyKind (eml23 ColumnBasedTable Column/KeyColumn.Facet).</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="ValueCountPerRow" type="xs:long" minOccurs="0" maxOccurs="1">
+        <xs:annotation>
+          <xs:documentation>Number of values per row for vector columns (eml23 ColumnBasedTableColumn.ValueCountPerRow); default 1.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+</xs:schema>

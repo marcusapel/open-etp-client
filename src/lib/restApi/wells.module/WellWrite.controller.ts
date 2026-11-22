@@ -65,6 +65,7 @@ import {
 import { executeBuiltWrite } from "../BuiltObjectWriter";
 
 import {
+    BuiltObject,
     RESQML_VERSIONS,
     WellboreMarkerFrameSpec,
     buildWellboreMarkerFrame
@@ -117,7 +118,7 @@ export default class WellWriteAPI {
             properties: {
                 title: { type: "string", description: "Citation title." },
                 uuid: { type: "string", description: "WellboreMarkerFrameRepresentation Uuid (generated when omitted)." },
-                version: { type: "string", enum: [...RESQML_VERSIONS], description: "RESQML version (default 2.0.1)." },
+                version: { type: "string", enum: [...RESQML_VERSIONS], description: "RESQML version (default 2.0.1; 2.0.1, 2.2.0 or 3.0.0)." },
                 hdfUuid: { type: "string", description: "HDF proxy the node-MD array hangs off. Written automatically when absent from the dataspace." },
                 trajectoryUuid: { type: "string", description: "Wellbore trajectory the markers are picked along." },
                 trajectoryType: { type: "string", description: "Trajectory object type (default obj_WellboreTrajectoryRepresentation)." },
@@ -141,7 +142,10 @@ export default class WellWriteAPI {
                             interpretationSrn: { type: "string", description: "OSDU SRN of the boundary interpretation (deterministic UUID)." },
                             featureSrn: { type: "string", description: "OSDU SRN of the boundary feature (deterministic UUID)." },
                             interpretationTitle: { type: "string", description: "Title for the auto-created interpretation." },
-                            featureTitle: { type: "string", description: "Title for the auto-created feature." }
+                            featureTitle: { type: "string", description: "Title for the auto-created feature." },
+                            sealState: { type: "string", enum: ["sealed", "leaking", "partially_sealed", "open", "unknown"], description: "Fault seal state (auto-created FaultInterpretation, 3.0.0 only)." },
+                            transmissibilityMultiplier: { type: "number", description: "Fault transmissibility multiplier." },
+                            sealMechanism: { type: "string", description: "Fault seal mechanism." }
                         }
                     }
                 },

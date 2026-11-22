@@ -35,4 +35,12 @@ export interface DataArrayInput {
     Data?: number[] | string;
     Starts?: number[];
     Counts?: number[];
+    /**
+     * Chunk shape hint for the store (ETP 1.2
+     * `DataArrayMetadata.preferredSubarrayDimensions`): the sub-array an N-D
+     * tensor is read/written in (e.g. one station's `[1, spacing, freq, azimuth]`
+     * slab, or `[nodes, offsets]` for a whole curtain). Mirrors the 3.0.0
+     * `DataArrayPart.ChunkDimensions` of the object that references the array.
+     */
+    PreferredSubarrayDimensions?: number[];
 }

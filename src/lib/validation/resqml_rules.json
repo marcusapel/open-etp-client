@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "description": "Declarative catalog of RESQML validation rules beyond XSD structural checks, versioned independently of the RESQML XSDs. Applies to RESQML 2.0.1 - 2.2.0.",
+  "description": "Declarative catalog of RESQML validation rules beyond XSD structural checks, versioned independently of the RESQML XSDs. Applies to RESQML 2.0.1, 2.2 and 3.0.0.",
   "rules": [
     {
       "id": "S01",
@@ -10,11 +10,11 @@
       "source": "XSD annotation",
       "applies_to": {
         "type_contains": [
-          "IjkGridRepresentation"
+          "Grid3d"
         ]
       },
       "check": {
-        "field": "Ni",
+        "field": "Ijk.Ni",
         "op": "gt",
         "value": 0
       },
@@ -28,11 +28,11 @@
       "source": "XSD annotation",
       "applies_to": {
         "type_contains": [
-          "IjkGridRepresentation"
+          "Grid3d"
         ]
       },
       "check": {
-        "field": "Nj",
+        "field": "Ijk.Nj",
         "op": "gt",
         "value": 0
       },
@@ -40,32 +40,31 @@
     },
     {
       "id": "S03",
-      "title": "Column-layer grid Nk must be positive",
+      "title": "IJK grid Nk must be positive",
       "category": "resqml_business_rule",
       "severity": "error",
       "source": "XSD annotation",
       "applies_to": {
         "type_contains": [
-          "ColumnLayer",
-          "IjkGrid"
+          "Grid3d"
         ]
       },
       "check": {
-        "field": "Nk",
+        "field": "Ijk.Nk",
         "op": "gt",
         "value": 0
       },
-      "message": "Column-layer grid Nk must be positive, got {value}"
+      "message": "IJK grid Nk (layer count) must be positive, got {value}"
     },
     {
       "id": "S04",
-      "title": "Unstructured grid CellCount must be positive",
+      "title": "Grid3d CellCount must be positive",
       "category": "resqml_business_rule",
       "severity": "error",
       "source": "XSD annotation",
       "applies_to": {
         "type_contains": [
-          "UnstructuredGridRepresentation"
+          "Grid3d"
         ]
       },
       "check": {
@@ -73,46 +72,25 @@
         "op": "gt",
         "value": 0
       },
-      "message": "Unstructured grid CellCount must be positive, got {value}"
-    },
-    {
-      "id": "S05",
-      "title": "TrianglePatch NodeCount must be positive",
-      "category": "resqml_business_rule",
-      "severity": "error",
-      "source": "XSD annotation",
-      "applies_to": {
-        "type_contains": [
-          "TriangulatedSetRepresentation"
-        ]
-      },
-      "check": {
-        "for_each": "TrianglePatch",
-        "satisfy": {
-          "field": "NodeCount",
-          "op": "gt",
-          "value": 0
-        }
-      },
-      "message": "TrianglePatch.NodeCount must be positive, got {value}"
+      "message": "Grid3d CellCount must be positive, got {value}"
     },
     {
       "id": "S06",
-      "title": "TriangulatedSetRepresentation must have at least one TrianglePatch",
+      "title": "TriangulatedSet must have at least one patch",
       "category": "resqml_business_rule",
       "severity": "error",
       "source": "XSD min_occurs=1",
       "applies_to": {
         "type_contains": [
-          "TriangulatedSetRepresentation"
+          "TriangulatedSet"
         ]
       },
       "check": {
-        "count_of": "TrianglePatch",
+        "field": "PatchCount",
         "op": "ge",
         "value": 1
       },
-      "message": "TriangulatedSetRepresentation must have at least one TrianglePatch"
+      "message": "TriangulatedSet must have at least one patch (PatchCount >= 1), got {value}"
     },
     {
       "id": "S07",
@@ -200,39 +178,30 @@
     },
     {
       "id": "S13",
-      "title": "Grid representations should reference an Interpretation",
+      "title": "Grid representations should reference a Feature",
       "category": "resqml_business_rule",
       "severity": "warning",
       "source": "Tech Ref / FESAPI",
       "applies_to": {
         "type_contains": [
-          "IjkGrid",
-          "UnstructuredGrid"
+          "Grid3d"
         ],
         "type_excludes": [
           "Sub"
         ]
       },
       "check": {
-        "any_of": [
-          {
-            "field": "RepresentedInterpretation",
-            "op": "present"
-          },
-          {
-            "field": "RepresentedObject",
-            "op": "present"
-          }
-        ]
+        "field": "Feature",
+        "op": "present"
       },
-      "message": "Grid representation should reference an Interpretation (RepresentedInterpretation/RepresentedObject)"
+      "message": "Grid representation should reference a Feature (AbstractRepresentation.Feature)"
     },
     {
       "id": "S19",
-      "title": "Surface/fault/point representations must reference an Interpretation",
+      "title": "Surface/fault/point representations must reference a Feature",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "Tech Ref / FESAPI (FIRP completeness)",
+      "source": "Tech Ref / FESAPI (FRP completeness)",
       "applies_to": {
         "type_contains": [
           "TriangulatedSet",
@@ -245,37 +214,101 @@
         ]
       },
       "check": {
-        "any_of": [
-          {
-            "field": "RepresentedInterpretation",
-            "op": "present"
-          },
-          {
-            "field": "RepresentedObject",
-            "op": "present"
-          }
-        ]
+        "field": "Feature",
+        "op": "present"
       },
-      "message": "Surface/fault/point representation must reference an Interpretation (RepresentedInterpretation/RepresentedObject)"
+      "message": "Surface/fault/point representation must reference a Feature (AbstractRepresentation.Feature)"
     },
     {
-      "id": "S14",
-      "title": "PointGeometry must reference a LocalCRS",
+      "id": "IC01",
+      "title": "InterpretationScenario must reference its master Feature (child->master)",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "FESAPI enforces",
-      "check": {
-        "for_each": "PointGeometry",
-        "satisfy": {
-          "field": "LocalCrs",
-          "op": "present"
-        }
+      "source": "Tech Ref / OSDU (master-data direction)",
+      "applies_to": {
+        "type_contains": [
+          "InterpretationScenario"
+        ]
       },
-      "message": "PointGeometry must reference a LocalCRS"
+      "check": {
+        "field": "InterpretedFeature",
+        "op": "present"
+      },
+      "message": "InterpretationScenario must carry an InterpretedFeature DOR to its master Feature (OSDU FeatureID / child->master)"
+    },
+    {
+      "id": "IC03",
+      "title": "PropertyFacet.ScenarioId must name a scenario of the supporting representation",
+      "category": "cross_object",
+      "severity": "error",
+      "source": "Formal review 2026-11-11 (R-01) / docs/ISSUES.md WP-1",
+      "applies_to": {
+        "type_contains": [
+          "Property"
+        ],
+        "type_excludes": [
+          "PropertyKind",
+          "PropertySet",
+          "PropertyType"
+        ]
+      },
+      "handler": "facet_scenario_agreement",
+      "message": "PropertyFacet.ScenarioId '{value}' does not match any InterpretationScenario.ScenarioId in the supporting representation's Context"
+    },
+    {
+      "id": "IC04",
+      "title": "Representation CRS vertical axis should agree with its scenario Domain",
+      "category": "cross_object",
+      "severity": "warning",
+      "source": "Seismic companion profile 2026-11-11 / docs/ISSUES.md A-09",
+      "applies_to": {
+        "type_contains": [
+          "Grid2d",
+          "TriangulatedSet",
+          "PolylineSet",
+          "PointSet"
+        ]
+      },
+      "handler": "scenario_domain_crs_agreement",
+      "message": "CRS VerticalUom '{value}' is a {field}-axis unit but the Context scenario Domain is not {field}"
+    },
+    {
+      "id": "IC05",
+      "title": "Context scenario must interpret the representation's own Feature",
+      "category": "cross_object",
+      "severity": "error",
+      "source": "Seismic companion profile 2026-11-11 (fault/horizon cardinality)",
+      "applies_to": {
+        "type_contains": [
+          "Grid2d",
+          "TriangulatedSet",
+          "PolylineSet",
+          "PointSet"
+        ]
+      },
+      "handler": "scenario_feature_agreement",
+      "message": "Context InterpretationScenario '{value}' interprets a different Feature than Representation.Feature"
+    },
+    {
+      "id": "AT01",
+      "title": "ActivityTemplate must declare at least one parameter slot",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "Tech Ref / OSDU (RESQML 2.0.1 Activity/ActivityTemplate pair)",
+      "applies_to": {
+        "type_contains": [
+          "ActivityTemplate"
+        ]
+      },
+      "check": {
+        "field": "Parameter",
+        "op": "nonempty"
+      },
+      "message": "ActivityTemplate must declare at least one Parameter slot (the typed contract an Activity instantiates)"
     },
     {
       "id": "S16",
-      "title": "Grid2dPatch axis counts must be positive",
+      "title": "Grid2d axis counts must be positive",
       "category": "resqml_business_rule",
       "severity": "error",
       "source": "XSD annotation",
@@ -284,42 +317,19 @@
           "Grid2d"
         ]
       },
-      "check": {
-        "for_each": "Grid2DPatch",
-        "satisfy": {
-          "all_of": [
-            {
-              "field": "FastestAxisCount",
-              "op": "gt",
-              "value": 0
-            },
-            {
-              "field": "SlowestAxisCount",
-              "op": "gt",
-              "value": 0
-            }
-          ]
+      "checks": [
+        {
+          "field": "FastAxisCount",
+          "op": "gt",
+          "value": 0
+        },
+        {
+          "field": "SlowAxisCount",
+          "op": "gt",
+          "value": 0
         }
-      },
-      "message": "Grid2dPatch axis counts (FastestAxisCount/SlowestAxisCount) must be positive"
-    },
-    {
-      "id": "S18",
-      "title": "KGaps.Count must be non-negative",
-      "category": "resqml_business_rule",
-      "severity": "error",
-      "source": "XSD BUSINESS RULE",
-      "applies_to": {
-        "type_contains": [
-          "IjkGridRepresentation"
-        ]
-      },
-      "check": {
-        "field": "KGaps.Count",
-        "op": "ge",
-        "value": 0
-      },
-      "message": "KGaps.Count must be non-negative, got {value}"
+      ],
+      "message": "Grid2d axis counts (FastAxisCount/SlowAxisCount) must be positive, got {value}"
     },
     {
       "id": "S15",
@@ -329,7 +339,7 @@
       "source": "XSD BUSINESS RULE",
       "applies_to": {
         "type_contains": [
-          "StratigraphicOrganization"
+          "StratigraphicColumn"
         ]
       },
       "handler": "strat_rank_ordering",
@@ -348,6 +358,48 @@
       },
       "handler": "subrep_indices_nonnegative",
       "message": "SubRepresentation element indices must be non-negative"
+    },
+    {
+      "id": "S20",
+      "title": "AxisDefinition count must equal tensor rank - 1",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml AxisDefinition doc (WP-12 D-31); ToDoEtpServer Stage 4",
+      "applies_to": {
+        "type_contains": [
+          "Property"
+        ]
+      },
+      "handler": "axis_definition_rank",
+      "message": "Property must carry one AxisDefinition per non-element array dimension: len(AxisDefinition) must equal rank(ArrayParts.Dimensions) - 1, got {value}"
+    },
+    {
+      "id": "S21",
+      "title": "AxisDefinition.Count must equal the matching Dimensions entry",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml AxisDefinition.Count doc (WP-12 D-31)",
+      "applies_to": {
+        "type_contains": [
+          "Property"
+        ]
+      },
+      "handler": "axis_definition_extent",
+      "message": "AxisDefinition.Count must equal ArrayParts.Dimensions[Order] for every axis, got {value}"
+    },
+    {
+      "id": "S22",
+      "title": "AxisDefinition.Order must be a 1..N permutation",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml AxisDefinition.Order doc (WP-12 D-31)",
+      "applies_to": {
+        "type_contains": [
+          "Property"
+        ]
+      },
+      "handler": "axis_definition_order",
+      "message": "AxisDefinition.Order values must be exactly 1..N (N = number of axes), unique and contiguous, got {value}"
     },
     {
       "id": "D01",
@@ -555,6 +607,256 @@
       "source": "RDDMS/ETP",
       "handler": "rddms_tag_match",
       "message": "Opening/closing tag mismatch (obj_ prefix inconsistency)"
+    },
+    {
+      "id": "RD01",
+      "title": "FaultInterpretation.SealState must be a valid SealStateKind",
+      "category": "resqml_300_reference_data",
+      "severity": "error",
+      "source": "RESQML 3.0.0 reference data",
+      "applies_to": {
+        "type_contains": [
+          "TectonicBoundaryFeature"
+        ]
+      },
+      "check": {
+        "field": "SealState",
+        "op": "in",
+        "value": [
+          "sealed",
+          "leaking",
+          "partially sealed",
+          "open",
+          "unknown"
+        ]
+      },
+      "message": "FaultInterpretation.SealState '{value}' is not a valid SealStateKind"
+    },
+    {
+      "id": "RD02",
+      "title": "SaturationFunction.FunctionKind must be a valid SaturationFunctionKind",
+      "category": "resqml_300_reference_data",
+      "severity": "error",
+      "source": "RESQML 3.0.0 reference data",
+      "applies_to": {
+        "type_contains": [
+          "SaturationFunctionSet"
+        ]
+      },
+      "check": {
+        "for_each": "Function",
+        "satisfy": {
+          "field": "FunctionKind",
+          "op": "in",
+          "value": [
+            "relative permeability",
+            "capillary pressure"
+          ]
+        }
+      },
+      "message": "SaturationFunction.FunctionKind '{value}' is not a valid SaturationFunctionKind"
+    },
+    {
+      "id": "RD03",
+      "title": "SaturationFunction fluid phases must be a valid FluidPhase",
+      "category": "resqml_300_reference_data",
+      "severity": "error",
+      "source": "RESQML 3.0.0 reference data",
+      "applies_to": {
+        "type_contains": [
+          "SaturationFunctionSet"
+        ]
+      },
+      "check": {
+        "for_each": "Function",
+        "satisfy": {
+          "all_of": [
+            {
+              "field": "WettingPhase",
+              "op": "in",
+              "value": [
+                "gas",
+                "oil",
+                "water"
+              ]
+            },
+            {
+              "field": "NonWettingPhase",
+              "op": "in",
+              "value": [
+                "gas",
+                "oil",
+                "water"
+              ]
+            }
+          ]
+        }
+      },
+      "message": "SaturationFunction fluid phase '{value}' is not a valid FluidPhase"
+    },
+    {
+      "id": "RD04",
+      "title": "SimulationRunMetadata.Status must be a valid SimulationRunStatus",
+      "category": "resqml_300_reference_data",
+      "severity": "error",
+      "source": "RESQML 3.0.0 reference data",
+      "applies_to": {
+        "type_contains": [
+          "SimulationRunMetadata"
+        ]
+      },
+      "check": {
+        "field": "Status",
+        "op": "in",
+        "value": [
+          "cancelled",
+          "completed",
+          "failed",
+          "queued",
+          "running"
+        ]
+      },
+      "message": "SimulationRunMetadata.Status '{value}' is not a valid SimulationRunStatus"
+    },
+    {
+      "id": "RD05",
+      "title": "SeismicLatticeFeature.AcquisitionMethod must be valid",
+      "category": "resqml_300_reference_data",
+      "severity": "error",
+      "source": "RESQML 3.0.0 reference data",
+      "applies_to": {
+        "type_contains": [
+          "SeismicLatticeFeature"
+        ]
+      },
+      "check": {
+        "field": "AcquisitionMethod",
+        "op": "in",
+        "value": [
+          "marine towed streamer",
+          "ocean bottom cable",
+          "ocean bottom node",
+          "land vibroseis",
+          "land dynamite",
+          "vertical seismic profile",
+          "crosswell"
+        ]
+      },
+      "message": "SeismicLatticeFeature.AcquisitionMethod '{value}' is not a valid SeismicAcquisitionMethod"
+    },
+    {
+      "id": "RD06",
+      "title": "PropertySet.TimeSetKind must be a valid TimeSetKind",
+      "category": "resqml_300_reference_data",
+      "severity": "error",
+      "source": "RESQML 3.0.0 reference data",
+      "applies_to": {
+        "type_contains": [
+          "PropertySet"
+        ]
+      },
+      "check": {
+        "field": "TimeSetKind",
+        "op": "in",
+        "value": [
+          "single time",
+          "time series",
+          "equivalent times",
+          "unordered"
+        ]
+      },
+      "message": "PropertySet.TimeSetKind '{value}' is not a valid TimeSetKind"
     }
-  ]
+  ],
+  "lineage": {
+    "types": {
+      "BlockedWellboreRepresentation": "BlockedWellbore",
+      "DeviationSurveyRepresentation": "DeviationSurvey",
+      "DoubleTableLookup": "Table",
+      "GpGridRepresentation": "Grid3d",
+      "Grid2dRepresentation": "Grid2d",
+      "GridConnectionSetRepresentation": "GridConnectionSet",
+      "IjkGridRepresentation": "Grid3d",
+      "LocalDepth3dCrs": "CoordinateReferenceSystem",
+      "LocalEngineering2dCrs": "CoordinateReferenceSystem",
+      "LocalEngineering3dCrs": "CoordinateReferenceSystem",
+      "LocalEngineeringCompoundCrs": "CoordinateReferenceSystem",
+      "LocalTime3DCrs": "CoordinateReferenceSystem",
+      "LocalTime3dCrs": "CoordinateReferenceSystem",
+      "NonSealedSurfaceFrameworkRepresentation": "NonSealedSurfaceFramework",
+      "PointSetRepresentation": "PointSet",
+      "PolylineRepresentation": "Polyline",
+      "PolylineSetRepresentation": "PolylineSet",
+      "RepresentationSetRepresentation": "RepresentationSet",
+      "SealedSurfaceFrameworkRepresentation": "SealedSurfaceFramework",
+      "SealedVolumeFrameworkRepresentation": "SealedVolumeFramework",
+      "StratigraphicColumnRankInterpretation": "StratigraphicColumn",
+      "StratigraphicOccurrenceInterpretation": "StratigraphicColumn",
+      "StratigraphicOrganizationInterpretation": "StratigraphicColumn",
+      "StringTableLookup": "Table",
+      "TriangulatedSetRepresentation": "TriangulatedSet",
+      "TruncatedIjkGridRepresentation": "Grid3d",
+      "UnstructuredColumnLayerGridRepresentation": "Grid3d",
+      "UnstructuredGridRepresentation": "Grid3d",
+      "VerticalCrs": "CoordinateReferenceSystem",
+      "WellboreFeature": "Wellbore",
+      "WellboreFrameRepresentation": "WellboreFrame",
+      "WellboreMarkerFrameRepresentation": "WellboreMarkerFrame",
+      "WellboreTrajectoryRepresentation": "WellboreTrajectory"
+    },
+    "fields": [
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.Ni",
+        "v2x": [
+          "Ni"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.Nj",
+        "v2x": [
+          "Nj"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.Nk",
+        "v2x": [
+          "Nk"
+        ]
+      },
+      {
+        "v300": "Feature",
+        "v2x": [
+          "RepresentedInterpretation",
+          "RepresentedObject"
+        ]
+      },
+      {
+        "owner": "TriangulatedSet",
+        "v300": "PatchCount",
+        "count_of": "TrianglePatch"
+      },
+      {
+        "owner": "PolylineSet",
+        "v300": "PatchCount",
+        "count_of": "LinePatch"
+      },
+      {
+        "owner": "Grid2d",
+        "v300": "FastAxisCount",
+        "v2x": [
+          "FastestAxisCount"
+        ]
+      },
+      {
+        "owner": "Grid2d",
+        "v300": "SlowAxisCount",
+        "v2x": [
+          "SlowestAxisCount"
+        ]
+      }
+    ]
+  }
 }

@@ -359,6 +359,8 @@ interface ChannelDef {
     repCode: number;
     /** Product of the DIMENSION attribute (number of samples per frame row). */
     elements: number;
+    /** DIMENSION attribute as given (per-row sample shape); `[]` for scalars. */
+    shape: number[];
 }
 
 interface FrameDef {
@@ -473,6 +475,7 @@ export function parseDlis(bytes: Uint8Array, opts: DlisToChannelsOptions = {}): 
         if (e.setType.toUpperCase() === "CHANNEL") {
             for (const o of e.objects) {
                 const dim = o.attrs["DIMENSION"]?.values ?? [];
+                const shape = dim.map((v) => num(v, 1)).filter((n) => n > 1);
                 const elements = dim.length ? dim.reduce((a: number, v) => a * num(v, 1), 1) : 1;
                 channels.set(obNameKey(o.name), {
                     name: o.name,
@@ -480,6 +483,7 @@ export function parseDlis(bytes: Uint8Array, opts: DlisToChannelsOptions = {}): 
                     units: o.attrs["UNITS"]?.units || str(o.attrs["UNITS"]?.values?.[0], ""),
                     repCode: num(o.attrs["REPRESENTATION-CODE"]?.values?.[0], RC.FSINGL),
                     elements: Math.max(1, elements),
+                    shape,
                 });
             }
         } else if (e.setType.toUpperCase() === "ORIGIN") {
@@ -561,6 +565,11 @@ export function parseDlis(bytes: Uint8Array, opts: DlisToChannelsOptions = {}): 
         well["WELL"] = { mnemonic: "WELL", unit: "", value: wellName, description: "WELL NAME" };
     }
 
+    const arrayShapes: Record<string, number[]> = {};
+    for (const ch of frameChannels) {
+        if (ch.elements > 1) arrayShapes[ch.name.id] = ch.shape.length ? ch.shape : [ch.elements];
+    }
+
     return {
         version: "DLIS",
         wrap: false,
@@ -568,6 +577,7 @@ export function parseDlis(bytes: Uint8Array, opts: DlisToChannelsOptions = {}): 
         well,
         curves,
         wellName,
+        ...(Object.keys(arrayShapes).length ? { arrayShapes } : {}),
     };
 }
 

@@ -7,10 +7,15 @@
  * engine (`resqml_converter/rule_engine.py`); both consume the SAME registry,
  * which is how the two validators stay in sync.
  *
- * Only *declarative* rules (those with `check` / `checks`) run here. Rules
- * carrying a `handler` are catalog-only: their logic stays in the imperative
- * validator (DOR / EPC / HDF5 / serialization layers), which needs EPC-wide or
- * binary context an XML string view cannot provide.
+ * Declarative rules (those with `check` / `checks`) are interpreted directly.
+ * Rules carrying a `handler` run when the name is bound in `HANDLERS` below
+ * (mirrors Python `strict_validation.RULE_HANDLERS` and the open-etp-server
+ * C++ `RuleEngine`); unbound handlers (DOR / EPC / HDF5 / serialization layers
+ * needing package or binary context) stay in the imperative validator.
+ *
+ * Objects are accessed through the `ObjectView` abstraction so the SAME rule
+ * logic evaluates RESQML 2.x XML parts (`XmlView`) and RESQML 3.0.0 JSON
+ * `$type` objects (`JsonView`).
  *
  * Edit rules in the YAML source only, then regenerate the JSON - never here.
  */
@@ -24,6 +29,7 @@ import {
 } from "./ResqmlValidator";
 
 import registryJson from "./resqml_rules.json";
+import { EMPTY_LINEAGE, FieldAlias, Lineage, canonicalType } from "../model/resqml3/lineage";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -67,9 +73,11 @@ interface Registry {
     version: string;
     description?: string;
     rules: Rule[];
+    lineage?: Lineage;
 }
 
 const REGISTRY = registryJson as unknown as Registry;
+export { Lineage, canonicalType };
 
 // ─── XML object view ─────────────────────────────────────────────────────────
 //
@@ -109,11 +117,6 @@ function xmlBlocks(xml: string, typeName: string): string[] {
     return blocks;
 }
 
-/** Number of occurrences of a (possibly nested) element type. */
-function xmlCount(xml: string, typeName: string): number {
-    return xmlBlocks(xml, typeName).length;
-}
-
 /** Whether a (namespaced) element with the given local name exists at all. */
 function xmlHas(xml: string, localName: string): boolean {
     return new RegExp(`<(?:[\\w-]+:)?${localName}[\\s>/]`, "i").test(xml);
@@ -129,27 +132,175 @@ function refUuid(xml: string, elementName: string): string | null {
     return m ? m[1].trim() : null;
 }
 
-/** A view over an object (or a nested element block during for_each). */
-class ObjView {
-    constructor(
-        public xml: string,
-        public uuid: string,
-        public objectType: string
-    ) { }
+// ─── Object views ────────────────────────────────────────────────────────────
+//
+// Substrate-neutral read access used by predicates and handlers. Field paths
+// are the registry's PascalCase names; `Uuid` / `SchemaVersion` resolve to the
+// object identity. A view over a nested block (for_each / blocks) keeps the
+// owning object's identity.
 
-    /** Last segment resolved as element text (Uuid / SchemaVersion special). */
+export interface ObjectView {
+    readonly uuid: string;
+    /** Type as serialized (2.x kind or 3.0.0 class). */
+    readonly objectType: string;
+    /** 3.0.0 class the registry selectors are matched against. */
+    readonly canonicalType: string;
+    /** Scalar text of a field (null when absent). */
+    fieldText(path: string): string | null;
+    /** Every scalar occurrence of a repeated field, as integers (non-numeric dropped). */
+    fieldInts(path: string): number[];
+    /** Whether the field exists at all (containers or leaves). */
+    has(path: string): boolean;
+    /** Nested complex occurrences of a type / field (one sub-view each). */
+    blocks(typeName: string): ObjectView[];
+    /** UUID carried by a DataObjectReference field. */
+    refUuid(fieldName: string): string | null;
+}
+
+function toInt(t: string | null): number | null {
+    if (t === null) return null;
+    const n = parseInt(t, 10);
+    return isNaN(n) ? null : n;
+}
+
+/** RESQML 2.x XML part (or a nested element block), read through the lineage. */
+export class XmlView implements ObjectView {
+    readonly canonicalType: string;
+
+    constructor(
+        public readonly xml: string,
+        public readonly uuid: string,
+        public readonly objectType: string,
+        private readonly lineage: Lineage = EMPTY_LINEAGE
+    ) {
+        this.canonicalType = canonicalType(objectType, lineage);
+    }
+
+    private seg(path: string): string {
+        return path.split(".").pop() as string;
+    }
+
+    /** Field alias applicable to this object for a 3.0.0 path, if any. */
+    private alias(path: string): FieldAlias | undefined {
+        return this.lineage.fields.find(
+            a => a.v300 === path && (!a.owner || a.owner === this.canonicalType)
+        );
+    }
+
+    /** 2.x element names to try for a registry path (aliases first, then the path tail). */
+    private candidates(path: string): string[] {
+        const a = this.alias(path);
+        return a?.v2x ? [...a.v2x, this.seg(path)] : [this.seg(path)];
+    }
+
     fieldText(path: string): string | null {
         if (path === "Uuid") return this.uuid || null;
         if (path === "SchemaVersion") return xmlRootAttr(this.xml, "schemaVersion");
-        const seg = path.split(".").pop() as string;
-        return xmlText(this.xml, seg);
+        const a = this.alias(path);
+        if (a?.count_of) return String(xmlBlocks(this.xml, a.count_of).length);
+        for (const name of this.candidates(path)) {
+            const t = xmlText(this.xml, name);
+            if (t !== null) return t;
+        }
+        return null;
     }
 
-    fieldInt(path: string): number | null {
-        const t = this.fieldText(path);
-        if (t === null) return null;
-        const n = parseInt(t, 10);
-        return isNaN(n) ? null : n;
+    fieldInts(path: string): number[] {
+        const a = this.alias(path);
+        if (a?.count_of) return [xmlBlocks(this.xml, a.count_of).length];
+        for (const name of this.candidates(path)) {
+            const re = new RegExp(`<(?:[\\w-]+:)?${name}[^>]*>([^<]*)<\\/`, "gi");
+            const out: number[] = [];
+            let m: RegExpExecArray | null;
+            while ((m = re.exec(this.xml)) !== null) {
+                const n = toInt(m[1].trim());
+                if (n !== null) out.push(n);
+            }
+            if (out.length) return out;
+        }
+        return [];
+    }
+
+    has(path: string): boolean {
+        if (path === "Uuid") return !!this.uuid;
+        if (path === "SchemaVersion") return xmlRootAttr(this.xml, "schemaVersion") !== null;
+        const a = this.alias(path);
+        if (a?.count_of) return xmlBlocks(this.xml, a.count_of).length > 0;
+        return this.candidates(path).some(name => xmlHas(this.xml, name));
+    }
+
+    blocks(typeName: string): ObjectView[] {
+        return xmlBlocks(this.xml, typeName).map(
+            b => new XmlView(b, this.uuid, this.objectType, this.lineage)
+        );
+    }
+
+    refUuid(fieldName: string): string | null {
+        for (const name of this.candidates(fieldName)) {
+            const u = refUuid(this.xml, name);
+            if (u) return u;
+        }
+        return null;
+    }
+}
+
+/** RESQML 3.0.0 JSON `$type` object (or a nested object). */
+export class JsonView implements ObjectView {
+    readonly uuid: string;
+    readonly objectType: string;
+    readonly canonicalType: string;
+
+    constructor(public readonly node: Record<string, any>, owner?: { uuid: string; objectType: string }) {
+        this.uuid = owner?.uuid ?? String(node.Uuid ?? "");
+        this.objectType = owner?.objectType ?? String(node.$type ?? "");
+        this.canonicalType = this.objectType;
+    }
+
+    private get(path: string): any {
+        let cur: any = this.node;
+        for (const seg of path.split(".")) {
+            if (cur === null || typeof cur !== "object") return undefined;
+            cur = cur[seg];
+        }
+        return cur;
+    }
+
+    private static list(v: any): any[] {
+        if (v === undefined || v === null) return [];
+        return Array.isArray(v) ? v : [v];
+    }
+
+    fieldText(path: string): string | null {
+        if (path === "Uuid") return this.uuid || null;
+        if (path === "SchemaVersion") return this.node.SchemaVersion ?? null;
+        const v = this.get(path);
+        if (v === undefined || v === null || typeof v === "object") return null;
+        return String(v);
+    }
+
+    fieldInts(path: string): number[] {
+        return JsonView.list(this.get(path))
+            .map(v => (typeof v === "number" ? Math.trunc(v) : toInt(String(v))))
+            .filter((n): n is number => n !== null);
+    }
+
+    has(path: string): boolean {
+        if (path === "Uuid") return !!this.uuid;
+        const v = this.get(path);
+        return v !== undefined && v !== null;
+    }
+
+    blocks(typeName: string): ObjectView[] {
+        return JsonView.list(this.get(typeName))
+            .filter(v => v && typeof v === "object")
+            .map(v => new JsonView(v, this));
+    }
+
+    refUuid(fieldName: string): string | null {
+        const v = this.get(fieldName);
+        if (!v || typeof v !== "object") return null;
+        const u = v.Uuid ?? v.UUID;
+        return typeof u === "string" ? u : null;
     }
 }
 
@@ -168,25 +319,17 @@ interface EngineContext {
     uuidIndex: Set<string>; // lowercased
 }
 
-/** Existence of a field: element presence (containers/leaves), or identity. */
-function existsField(path: string, view: ObjView): boolean {
-    if (path === "Uuid") return !!view.uuid;
-    if (path === "SchemaVersion") return xmlRootAttr(view.xml, "schemaVersion") !== null;
-    const seg = path.split(".").pop() as string;
-    return xmlHas(view.xml, seg);
-}
-
 /** Evaluate a leaf `field` predicate; returns offending values ([] == ok). */
-function evalLeafField(pred: Predicate, view: ObjView): any[] {
+function evalLeafField(pred: Predicate, view: ObjectView): any[] {
     const path = pred.field as string;
     const op = pred.op as string;
     const nullOk = pred.null_ok !== false;
 
     if (op === "present") {
-        return existsField(path, view) ? [] : [null];
+        return view.has(path) ? [] : [null];
     }
     if (op === "absent") {
-        return existsField(path, view) ? [null] : [];
+        return view.has(path) ? [null] : [];
     }
 
     const raw = view.fieldText(path);
@@ -216,7 +359,7 @@ function evalLeafField(pred: Predicate, view: ObjView): any[] {
     }
 }
 
-function evalPredicate(pred: Predicate, view: ObjView, ctx: EngineContext): any[] {
+function evalPredicate(pred: Predicate, view: ObjectView, ctx: EngineContext): any[] {
     if (pred.all_of) {
         const out: any[] = [];
         for (const sub of pred.all_of) out.push(...evalPredicate(sub, view, ctx));
@@ -233,19 +376,18 @@ function evalPredicate(pred: Predicate, view: ObjView, ctx: EngineContext): any[
     }
     if (pred.for_each) {
         const out: any[] = [];
-        for (const block of xmlBlocks(view.xml, pred.for_each)) {
-            const sub = new ObjView(block, view.uuid, view.objectType);
+        for (const sub of view.blocks(pred.for_each)) {
             out.push(...evalPredicate(pred.satisfy as Predicate, sub, ctx));
         }
         return out;
     }
     if (pred.count_of) {
-        const n = xmlCount(view.xml, pred.count_of);
+        const n = view.blocks(pred.count_of).length;
         const op = pred.op as string;
         return NUMERIC_OPS[op](n, pred.value) ? [] : [n];
     }
     if (pred.ref) {
-        const uuid = refUuid(view.xml, pred.ref);
+        const uuid = view.refUuid(pred.ref);
         if (!uuid) return [];
         if (ctx.uuidIndex.has(uuid.toLowerCase())) return [];
         if (pred.allow_standard_property_kind && isStandardPropertyKindUuid(uuid)) return [];
@@ -257,28 +399,120 @@ function evalPredicate(pred: Predicate, view: ObjView, ctx: EngineContext): any[
     return [];
 }
 
+// ─── Handlers ────────────────────────────────────────────────────────────────
+//
+// Registry rules whose logic is not a per-field predicate. Each handler returns
+// one `{ value, xpath }` per finding (value fills `{value}` in the message).
+// Names MUST match `handler:` in resqml_rules.yaml and the Python RULE_HANDLERS.
+
+export interface HandlerFinding {
+    value: string;
+    xpath?: string;
+}
+
+export type RuleHandler = (view: ObjectView) => HandlerFinding[];
+
+/**
+ * Shape consistency between `AxisDefinition[]` and `ArrayParts[*].Dimensions`
+ * (S20/S21/S22). Shared algorithm, kept 1:1 with Python
+ * `strict_validation._axis_definition_findings` and the C++ RuleEngine:
+ *
+ *   S20  len(AxisDefinition) == rank(part.Dimensions) - 1   for every part
+ *   S22  {axis.Order} == {1..N}                            (N = len(AxisDefinition))
+ *   S21  axis.Count == part.Dimensions[axis.Order]          for every axis x part
+ *
+ * Dimension 0 is the indexable-element dimension; `Order` is 1-based among the
+ * non-element dimensions, so it indexes `Dimensions` directly. S21 is only
+ * evaluated for in-range (axis, part) pairs, so a rank mismatch yields S20 (and
+ * S22 if applicable) rather than a cascade.
+ */
+function axisDefinitionFindings(view: ObjectView): Array<HandlerFinding & { ruleId: string }> {
+    const axes = view.blocks("AxisDefinition");
+    const parts = view.blocks("ArrayParts");
+    const partDims = parts.map(p => p.fieldInts("Dimensions"));
+    const nAxes = axes.length;
+    const out: Array<HandlerFinding & { ruleId: string }> = [];
+
+    partDims.forEach((dims, pi) => {
+        if (dims.length === 0) return; // structural (JSON Schema) concern
+        if (dims.length - 1 !== nAxes) {
+            out.push({
+                ruleId: "S20", xpath: `ArrayParts[${pi}].Dimensions`,
+                value: `${nAxes} axis definition(s) vs Dimensions [${dims.join(", ")}] (rank ${dims.length})`,
+            });
+        }
+    });
+
+    const orders = axes.map(a => toInt(a.fieldText("Order")));
+    if (nAxes > 0) {
+        const sorted = orders.filter((o): o is number => o !== null).sort((a, b) => a - b);
+        const expected = Array.from({ length: nAxes }, (_, i) => i + 1);
+        if (sorted.length !== nAxes || sorted.some((o, i) => o !== expected[i])) {
+            out.push({
+                ruleId: "S22", xpath: "AxisDefinition[*].Order",
+                value: `Order sequence [${orders.map(o => (o === null ? "null" : o)).join(", ")}]`,
+            });
+        }
+    }
+
+    axes.forEach((axis, ai) => {
+        const order = toInt(axis.fieldText("Order"));
+        const count = toInt(axis.fieldText("Count"));
+        if (order === null || count === null) return;
+        partDims.forEach((dims, pi) => {
+            if (order >= 1 && order < dims.length && dims[order] !== count) {
+                out.push({
+                    ruleId: "S21", xpath: `AxisDefinition[${ai}].Count`,
+                    value: `axis Order=${order} Count=${count} vs ArrayParts[${pi}].Dimensions[${order}]=${dims[order]}`,
+                });
+            }
+        });
+    });
+    return out;
+}
+
+function axisHandler(ruleId: string): RuleHandler {
+    return view => axisDefinitionFindings(view).filter(f => f.ruleId === ruleId);
+}
+
+export const HANDLERS: Record<string, RuleHandler> = {
+    axis_definition_rank: axisHandler("S20"),
+    axis_definition_extent: axisHandler("S21"),
+    axis_definition_order: axisHandler("S22"),
+};
+
 // ─── Engine ──────────────────────────────────────────────────────────────────
 
 export class RuleEngine {
-    private declarative: Rule[];
+    /** Declarative rules plus handler rules bound in HANDLERS. */
+    private executable: Rule[];
 
-    constructor(private registry: Registry = REGISTRY) {
-        this.declarative = registry.rules.filter(r => r.check || r.checks);
+    constructor(private registry: Registry = REGISTRY, private handlers: Record<string, RuleHandler> = HANDLERS) {
+        this.executable = registry.rules.filter(
+            r => r.check || r.checks || (r.handler !== undefined && r.handler in handlers)
+        );
     }
 
-    private applies(rule: Rule, objectType: string): boolean {
+    /** Handler names declared in the registry that this engine does not bind. */
+    unboundHandlers(): string[] {
+        return this.registry.rules
+            .filter(r => r.handler !== undefined && !(r.handler in this.handlers))
+            .map(r => r.handler as string);
+    }
+
+    private applies(rule: Rule, canonical: string): boolean {
         const sel = rule.applies_to;
         if (!sel) return true;
-        if (sel.type_contains && !sel.type_contains.some(t => objectType.includes(t))) {
+        if (sel.type_contains && !sel.type_contains.some(t => canonical.includes(t))) {
             return false;
         }
-        if (sel.type_excludes && sel.type_excludes.some(t => objectType.includes(t))) {
+        if (sel.type_excludes && sel.type_excludes.some(t => canonical.includes(t))) {
             return false;
         }
         return true;
     }
 
-    private finding(rule: Rule, obj: EpcObject, value: any): ValidationError {
+    private finding(rule: Rule, view: ObjectView, value: any): ValidationError {
         let msg = rule.message;
         if (msg.includes("{value}")) {
             msg = msg.replace("{value}", value === null || value === undefined ? "" : String(value));
@@ -287,29 +521,49 @@ export class RuleEngine {
             message: `[${rule.id}] ${msg}`,
             severity: rule.severity as Severity,
             category: rule.category as ValidationCategory,
-            object_uuid: obj.uuid,
-            object_type: obj.objectType,
+            object_uuid: view.uuid,
+            object_type: view.objectType,
         };
     }
 
-    evaluate(objects: EpcObject[], uuidIndex?: Set<string>): ValidationError[] {
+    /** Core evaluation over substrate-neutral views. */
+    evaluateViews(views: ObjectView[], uuidIndex?: Set<string>): ValidationError[] {
         const index =
-            uuidIndex ?? new Set(objects.map(o => o.uuid.toLowerCase()));
+            uuidIndex ?? new Set(views.map(v => v.uuid.toLowerCase()));
         const ctx: EngineContext = { uuidIndex: index };
         const errors: ValidationError[] = [];
 
-        for (const obj of objects) {
-            const view = new ObjView(obj.xmlString, obj.uuid, obj.objectType);
-            for (const rule of this.declarative) {
-                if (!this.applies(rule, obj.objectType)) continue;
+        for (const view of views) {
+            for (const rule of this.executable) {
+                if (!this.applies(rule, view.canonicalType)) continue;
+                if (rule.handler !== undefined) {
+                    for (const f of this.handlers[rule.handler](view)) {
+                        errors.push(this.finding(rule, view, f.value));
+                    }
+                    continue;
+                }
                 const preds = rule.checks ?? [rule.check as Predicate];
                 for (const pred of preds) {
                     for (const value of evalPredicate(pred, view, ctx)) {
-                        errors.push(this.finding(rule, obj, value));
+                        errors.push(this.finding(rule, view, value));
                     }
                 }
             }
         }
         return errors;
+    }
+
+    /** RESQML 2.x EPC parts (XML), resolved through the registry lineage. */
+    evaluate(objects: EpcObject[], uuidIndex?: Set<string>): ValidationError[] {
+        const lineage = this.registry.lineage ?? EMPTY_LINEAGE;
+        return this.evaluateViews(
+            objects.map(o => new XmlView(o.xmlString, o.uuid, o.objectType, lineage)),
+            uuidIndex
+        );
+    }
+
+    /** RESQML 3.0.0 JSON `$type` objects. */
+    evaluateJson(objects: Array<Record<string, any>>, uuidIndex?: Set<string>): ValidationError[] {
+        return this.evaluateViews(objects.map(o => new JsonView(o)), uuidIndex);
     }
 }

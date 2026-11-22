@@ -51,6 +51,16 @@ export interface ContinuousPropertySpec {
     uom: string;
     values: number[];
     dimensions?: number[];
+    /**
+     * Values per indexable element (`Count`, default 1). An N-D property
+     * (`dimensions.length > 1`) carries `product(dimensions[1..])` values per
+     * element - see `buildNdContinuousProperty`.
+     */
+    count?: number;
+    /** Curve/channel mnemonic (2.x: stored as `ExtraMetadata mnemonic`). */
+    mnemonic?: string;
+    /** Extra `ExtraMetadata` name/value pairs (2.x escape hatch for 3.0.0-only semantics). */
+    extraMetadata?: { Name: string; Value: string }[];
     indexable?: IndexableElement;
     originator?: string;
     /**
@@ -81,13 +91,18 @@ export function buildContinuousProperty(spec: ContinuousPropertySpec): BuiltObje
     const { min, max } = arrayBacked
         ? { min: spec.minValue, max: spec.maxValue }
         : minMax(spec.values);
+    const extra = [
+        ...(spec.mnemonic ? [{ Name: "mnemonic", Value: spec.mnemonic }] : []),
+        ...(spec.extraMetadata ?? []),
+    ];
 
     const object = {
         $type: rtype("obj_ContinuousProperty", v),
         Uuid: uuid,
         SchemaVersion: schemaVersion(v),
         Citation: citation(spec.title, { originator: spec.originator }),
-        Count: 1,
+        ...(extra.length ? { ExtraMetadata: extra } : {}),
+        Count: spec.count ?? 1,
         IndexableElement: spec.indexable ?? "nodes",
         PropertyKind: { $type: rtype("StandardPropertyKind", v), Kind: kindRes.kind },
         SupportingRepresentation: ref(spec.supportingRepType, spec.supportingRepUuid, spec.title, v),

@@ -322,7 +322,7 @@ describe("property builders", () => {
     });
 });
 
-describe("version awareness (2.0.1 / 2.2.0)", () => {
+describe("version awareness (2.0.1 / 2.2.0 / 3.0.0)", () => {
     it("defaults to the 2.0.1 baseline", () => {
         const info = versionInfo();
         expect(info.resqml).toBe("resqml20");
@@ -331,7 +331,7 @@ describe("version awareness (2.0.1 / 2.2.0)", () => {
     });
 
     it("accepts only the published RESQML lines", () => {
-        expect(RESQML_VERSIONS).toEqual(["2.0.1", "2.2.0"]);
+        expect(RESQML_VERSIONS).toEqual(["2.0.1", "2.2.0", "3.0.0"]);
         expect(isResqmlVersion("2.1.0")).toBe(false);
         expect(() => versionInfo("2.1.0" as any)).toThrow(/unsupported RESQML version "2.1.0"/);
     });
@@ -373,8 +373,20 @@ describe("version awareness (2.0.1 / 2.2.0)", () => {
     });
 });
 
-describe("fault interpretation OSDU projection", () => {
-    it("never stamps seal fields on a released RESQML line and leaves OSDU IsSealed unset", () => {
+describe("fault seal (3.0.0) and OSDU projection", () => {
+    it("omits seal fields on a 2.2.0 fault interpretation (seal is 3.0.0 only)", () => {
+        const { object } = buildInterpretation({
+            title: "F1",
+            kind: "fault",
+            domain: "depth",
+            version: "2.2.0",
+            featureUuid: "feat",
+            sealState: "sealed",
+        });
+        expect((object as any).SealState).toBeUndefined();
+    });
+
+    it("omits seal fields on a 2.0.1 fault interpretation", () => {
         const { object } = buildInterpretation({
             title: "F1",
             kind: "fault",
@@ -382,12 +394,69 @@ describe("fault interpretation OSDU projection", () => {
             featureUuid: "feat",
         });
         expect((object as any).SealState).toBeUndefined();
-        expect((object as any).TransmissibilityMultiplier).toBeUndefined();
+    });
+
+    it("carries SealState + TransmissibilityMultiplier on 3.0.0", () => {
+        const { object } = buildInterpretation({
+            title: "F1",
+            kind: "fault",
+            domain: "depth",
+            version: "3.0.0",
+            featureUuid: "feat",
+            sealState: "partially_sealed",
+            transmissibilityMultiplier: 0.25,
+            sealMechanism: "clay smear",
+        });
+        // RESQML on-object value uses the space form validated by resqml_rules.
+        expect((object as any).SealState).toBe("partially sealed");
+        expect((object as any).TransmissibilityMultiplier).toBe(0.25);
+        expect((object as any).SealMechanism).toBe("clay smear");
+    });
+
+    it("projects a sealed fault to OSDU IsSealed=true with reversibility discriminators", () => {
+        const { object } = buildInterpretation({
+            title: "F2",
+            kind: "fault",
+            domain: "depth",
+            version: "3.0.0",
+            featureUuid: "feat",
+            sealState: "sealed",
+            transmissibilityMultiplier: 0,
+        });
         const osdu = toOsduFaultInterpretation(object, { interpretedFeatureId: "osdu:...:feat:" });
-        expect((osdu.data as any).IsSealed).toBeUndefined();
+        expect(osdu.data.IsSealed).toBe(true);
+        expect(osdu.data.ExtensionProperties.SealState).toBe("sealed");
+        expect(osdu.data.ExtensionProperties.DefaultTransmissibilityMultiplier).toBe(0);
         expect(osdu.data.ExtensionProperties["x-resqml-type"]).toBe("FaultInterpretation");
-        expect(osdu.data.ExtensionProperties.ResqmlSchemaVersion).toBe("2.0.0.20140822");
+        expect(osdu.data.ExtensionProperties.ResqmlSchemaVersion).toBe("3.0");
         expect(osdu.data.InterpretedFeatureID).toBe("osdu:...:feat:");
+    });
+
+    it("round-trips partially_sealed code through RESQML value and back to OSDU code", () => {
+        const { object } = buildInterpretation({
+            title: "F4",
+            kind: "fault",
+            domain: "depth",
+            version: "3.0.0",
+            featureUuid: "feat",
+            sealState: "partially_sealed",
+        });
+        expect((object as any).SealState).toBe("partially sealed");
+        const osdu = toOsduFaultInterpretation(object);
+        expect(osdu.data.ExtensionProperties.SealState).toBe("partially_sealed");
+        expect(osdu.data.IsSealed).toBe(false);
+    });
+
+    it("derives IsSealed=false for a leaking fault", () => {
+        const { object } = buildInterpretation({
+            title: "F3",
+            kind: "fault",
+            domain: "depth",
+            version: "3.0.0",
+            featureUuid: "feat",
+            sealState: "leaking",
+        });
+        expect(toOsduFaultInterpretation(object).data.IsSealed).toBe(false);
     });
 });
 
@@ -468,7 +537,7 @@ describe("checkshot / TZ curve (RESQML 2.0.1 vs 2.2.0) + OSDU round-trip", () =>
     it("rejects an unknown RESQML version with a clear error (2.3.0 is EML, not RESQML)", () => {
         expect(isResqmlVersion("2.2.0")).toBe(true);
         expect(isResqmlVersion("2.3.0")).toBe(false);
-        expect(RESQML_VERSIONS).toEqual(["2.0.1", "2.2.0"]);
+        expect(RESQML_VERSIONS).toEqual(["2.0.1", "2.2.0", "3.0.0"]);
         expect(() => versionInfo("2.3.0" as any)).toThrow(/unsupported RESQML version "2.3.0"/);
         expect(() =>
             buildCheckshot({

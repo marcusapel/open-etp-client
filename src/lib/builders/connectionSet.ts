@@ -24,7 +24,7 @@
  * and whose indexable element is `contacts` — build it with
  * `buildFaultTransmissibilityMultiplier`.
  *
- * Source of truth: energistics RESQML
+ * Source of truth: energistics `resqml/3.0.0`
  * `GridConnectionSetRepresentation`; fesapi `GridConnectionSetRepresentation`
  * (`setCellIndexPairs` / `setConnectionInterpretationIndices`).
  */

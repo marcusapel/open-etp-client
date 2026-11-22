@@ -52,6 +52,9 @@ import {
 
 import express from "express";
 import * as path from "path";
+import * as zlib from "zlib";
+import * as crypto from "crypto";
+import * as libxml from "libxmljs2";
 
 import {
     Energistics,
@@ -218,6 +221,206 @@ function buildRels(rels: Relationship[]): string {
 }
 
 // ---------------------------------------------------------------------------
+// Alternate packaging formats: .epcj (JSON parts) / .epca (Avro container)
+//
+// Mirrors the RESQML 3.0.0 reference tooling (geoconverter `epc_pack`): the
+// *packaging* changes but the bulk arrays never move (they stay in the shared
+// `.h5` sidecar). Each XML object part is represented by a canonical,
+// order-preserving element dict (`tag`/`attrib`/`text`/`children`/`nsmap`) so
+// the round-trip is lossless.
+// ---------------------------------------------------------------------------
+
+export type ExportFormat = "epc" | "epcj" | "epca" | "epcz";
+
+interface ElementDict {
+    tag: string;
+    attrib?: Record<string, string>;
+    text?: string;
+    children?: ElementDict[];
+    nsmap?: Record<string, string>;
+}
+
+/**
+ * Lossless XML element -> canonical dict, matching the geoconverter's
+ * `xml_to_dict`: `tag` in Clark notation (`{ns}local`), `attrib`, raw `text`
+ * (only when non-whitespace), recursive `children`, and locally-declared
+ * namespaces as `nsmap` (default namespace keyed by "").
+ */
+function nodeToDict(node: libxml.Element): ElementDict {
+    const ns = node.namespace();
+    const href = ns ? ns.href() : null;
+    const dict: ElementDict = {
+        tag: href ? `{${href}}${node.name()}` : node.name()
+    };
+
+    const attrs = node.attrs();
+    if (attrs.length > 0) {
+        const attrib: Record<string, string> = {};
+        for (const a of attrs) {
+            const ans = a.namespace();
+            const ahref = ans ? ans.href() : null;
+            attrib[ahref ? `{${ahref}}${a.name()}` : a.name()] = a.value();
+        }
+        dict.attrib = attrib;
+    }
+
+    const children: ElementDict[] = [];
+    let text = "";
+    for (const child of node.childNodes()) {
+        const t = child.type() as string;
+        if (t === "element") {
+            children.push(nodeToDict(child as libxml.Element));
+        } else if (t === "text" || t === "cdata") {
+            text += (child as unknown as { text(): string }).text();
+        }
+    }
+    if (text.trim().length > 0) dict.text = text;
+    if (children.length > 0) dict.children = children;
+
+    // Locally-declared namespaces on this node (libxmljs2: `local=true`).
+    const nsdecls = node.namespaces(true);
+    if (nsdecls.length > 0) {
+        const nsmap: Record<string, string> = {};
+        for (const n of nsdecls) nsmap[n.prefix() ?? ""] = n.href();
+        dict.nsmap = nsmap;
+    }
+    return dict;
+}
+
+/** Convert an object-part XML string to its canonical element dict. */
+function xmlToElementDict(xml: string): ElementDict {
+    const doc = libxml.parseXml(xml);
+    const root = doc.root();
+    if (!root) throw new Error("empty XML part");
+    return nodeToDict(root);
+}
+
+/** Replace a part's `.xml` suffix with another logical extension. */
+function withExt(partName: string, ext: string): string {
+    return partName.replace(/\.xml$/i, `.${ext}`);
+}
+
+/** Build `[Content_Types].xml` for an alternate part extension. */
+function buildContentTypesExt(
+    parts: EpcPart[],
+    ext: "json" | "avro",
+    extraDefaults: Array<{ ext: string; ct: string }>,
+    perPartOverrides: boolean
+): string {
+    const defaults = extraDefaults
+        .map(
+            d => `  <Default Extension="${d.ext}" ContentType="${d.ct}"/>`
+        )
+        .join("\n");
+    const overrides = perPartOverrides
+        ? parts
+              .map(
+                  p =>
+                      `  <Override PartName="/${withExt(
+                          p.partName,
+                          ext
+                      )}" ContentType="${p.contentType}"/>`
+              )
+              .join("\n")
+        : "";
+    return (
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
+        `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n` +
+        `  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n` +
+        `  <Default Extension="xml" ContentType="application/xml"/>\n` +
+        `  <Default Extension="h5" ContentType="application/x-hdf5"/>\n` +
+        (defaults ? `${defaults}\n` : "") +
+        (overrides ? `${overrides}\n` : "") +
+        `</Types>\n`
+    );
+}
+
+// Avro envelope schema — one record per EPC object part. `content` is the
+// element dict JSON-encoded, matching the geoconverter's `_AVRO_SCHEMA` so the
+// produced `.epca` is readable by `fastavro`.
+const AVRO_SCHEMA = {
+    type: "record",
+    name: "EpcPart",
+    namespace: "org.energistics.resqml.v3.epc",
+    doc: "One RESQML 3.0.0 EPC object part (bulk arrays stay in the sidecar).",
+    fields: [
+        { name: "part_name", type: "string" },
+        { name: "class_name", type: "string" },
+        { name: "content", type: "string" }
+    ]
+};
+
+/** Encode a non-negative integer as an Avro `long` (zig-zag varint). */
+function avroLong(n: number): Buffer {
+    let zz = BigInt(n) << 1n; // zig-zag for n >= 0
+    const out: number[] = [];
+    for (;;) {
+        const b = Number(zz & 0x7fn);
+        zz >>= 7n;
+        if (zz !== 0n) out.push(b | 0x80);
+        else {
+            out.push(b);
+            break;
+        }
+    }
+    return Buffer.from(out);
+}
+
+/** Encode an Avro `string`/`bytes` (length-prefixed). */
+function avroBytes(b: Buffer): Buffer {
+    return Buffer.concat([avroLong(b.length), b]);
+}
+function avroString(s: string): Buffer {
+    return avroBytes(Buffer.from(s, "utf-8"));
+}
+
+/** Class name from a part name, e.g. "obj_IjkGrid_<uuid>.xml" -> "obj_IjkGrid". */
+function classOf(partName: string): string {
+    const stem = path.basename(partName).replace(/\.[^.]+$/, "");
+    const i = stem.indexOf("_");
+    return i >= 0 ? stem.slice(0, i) : stem;
+}
+
+/**
+ * Write an Avro object-container file (OCF) with the `deflate` codec holding
+ * one {@link AVRO_SCHEMA} record per EPC part.
+ */
+function writeAvroOcf(
+    records: Array<{ part_name: string; class_name: string; content: string }>
+): Buffer {
+    const sync = crypto.randomBytes(16);
+    const magic = Buffer.from([0x4f, 0x62, 0x6a, 0x01]); // "Obj\x01"
+    const meta = Buffer.concat([
+        avroLong(2), // metadata map: 2 entries
+        avroString("avro.schema"),
+        avroBytes(Buffer.from(JSON.stringify(AVRO_SCHEMA), "utf-8")),
+        avroString("avro.codec"),
+        avroBytes(Buffer.from("deflate", "utf-8")),
+        avroLong(0) // end of map
+    ]);
+    const header = Buffer.concat([magic, meta, sync]);
+
+    const body = Buffer.concat(
+        records.map(r =>
+            Buffer.concat([
+                avroString(r.part_name),
+                avroString(r.class_name),
+                avroString(r.content)
+            ])
+        )
+    );
+    const compressed = zlib.deflateRawSync(body);
+    const block = Buffer.concat([
+        avroLong(records.length),
+        avroLong(compressed.length),
+        compressed,
+        sync
+    ]);
+    return Buffer.concat([header, block]);
+}
+
+
+// ---------------------------------------------------------------------------
 // Controller
 // ---------------------------------------------------------------------------
 
@@ -234,7 +437,9 @@ export default class EpcDownloadController {
             "Gather the requested objects (whole dataspace, or the `uuids` subset) " +
             "plus every DOR-referenced child (CRS, HDF proxy, interpretations, …), " +
             "pull their HDF5 arrays and return a self-contained `.epc` (OPC zip with " +
-            "an embedded HDF5 file) - the inverse of the EPC uploader.",
+            "an embedded HDF5 file) — the inverse of the EPC uploader. Use " +
+            "`?format=epcj`/`epca` for the JSON / Avro packaging peers (HDF5 " +
+            "sidecar), or `?format=epcz` for the fully cloud-native JSON + Zarr v3 peer.",
         servers: swaggerServers
     })
     @ApiQuery({
@@ -250,6 +455,20 @@ export default class EpcDownloadController {
         description:
             "Follow DOR references and include all referenced children (default true)."
     })
+    @ApiQuery({
+        name: "format",
+        required: false,
+        enum: ["epc", "epcj", "epca", "epcz"],
+        description:
+            "Packaging format. The first three keep the bulk arrays in an HDF5 " +
+            "sidecar; `epcz` is the fully cloud-native peer (JSON parts + Zarr):\n" +
+            "- `epc` (default): OPC/zip of `<Class>_<uuid>.xml` parts + `.h5`.\n" +
+            "- `epcj`: OPC/zip of `<Class>_<uuid>.json` parts + `.h5`.\n" +
+            "- `epca`: OPC/zip with one Avro object-container `parts.avro` + `.h5`.\n" +
+            "- `epcz`: OPC/zip of `<Class>_<uuid>.json` parts + a Zarr v3 " +
+            "`.zarr.zip` array sidecar (arrays keyed by their original dataset " +
+            "path, so storage is neutral between HDF5 and Zarr)."
+    })
     @ApiOkResponse({
         description: "EPC package (application/epc+zip)",
         schema: { type: "string", format: "binary" }
@@ -259,9 +478,16 @@ export default class EpcDownloadController {
         @Res() res: express.Response,
         @Query("uuids") uuids?: string,
         @Query("includeReferences") includeReferences?: string,
+        @Query("format") format?: string,
         @Req() request?: express.Request
     ): Promise<void> {
         const withRefs = includeReferences !== "false";
+        const fmt = (format ?? "epc").toLowerCase() as ExportFormat;
+        if (fmt !== "epc" && fmt !== "epcj" && fmt !== "epca" && fmt !== "epcz") {
+            throw new BadRequestException({
+                description: `Unsupported format '${format}' (want epc, epcj, epca or epcz)`
+            });
+        }
         const wanted = (uuids ?? "")
             .split(",")
             .map(s => s.trim().toLowerCase())
@@ -400,13 +626,24 @@ export default class EpcDownloadController {
                 }
             }
 
-            // 4. Materialise the HDF5 file(s).
+            // 4. Materialise the array sidecar(s) — one Zarr v3 ZipStore for
+            //    `epcz` (cloud-native), else the HDF5 file(s).
             const h5Blobs = new Map<string, Buffer>();
             let totalArrays = 0;
-            for (const [name, datasets] of h5Files) {
-                if (datasets.length === 0) continue;
-                h5Blobs.set(name, await writeH5(datasets));
-                totalArrays += datasets.length;
+            if (fmt === "epcz") {
+                const all: H5Dataset[] = [];
+                for (const datasets of h5Files.values()) all.push(...datasets);
+                if (all.length > 0) {
+                    const zarrName = defaultH5.replace(/\.h5$/i, ".zarr.zip");
+                    h5Blobs.set(zarrName, await writeZarrZip(all));
+                    totalArrays = all.length;
+                }
+            } else {
+                for (const [name, datasets] of h5Files) {
+                    if (datasets.length === 0) continue;
+                    h5Blobs.set(name, await writeH5(datasets));
+                    totalArrays += datasets.length;
+                }
             }
 
             // 4b. Build the OPC relationship graph (`_rels/*.rels`):
@@ -463,40 +700,105 @@ export default class EpcDownloadController {
                 });
             }
 
-            // 5. Assemble the OPC package.
+            // 5. Assemble the OPC package (format-dependent part serialisation;
+            //    bulk arrays stay in the shared `.h5` sidecar either way).
             const AdmZip = (await import("adm-zip")).default;
             const zip = new AdmZip();
-            zip.addFile(
-                "[Content_Types].xml",
-                Buffer.from(buildContentTypes(parts), "utf-8")
-            );
             zip.addFile("_rels/.rels", Buffer.from(ROOT_RELS, "utf-8"));
-            for (const p of parts) {
-                zip.addFile(p.partName, Buffer.from(p.xml, "utf-8"));
-                const rels = relsMap.get(p.partName);
-                if (rels && rels.length > 0) {
-                    zip.addFile(
-                        `_rels/${p.partName}.rels`,
-                        Buffer.from(buildRels(rels), "utf-8")
-                    );
+
+            if (fmt === "epc") {
+                zip.addFile(
+                    "[Content_Types].xml",
+                    Buffer.from(buildContentTypes(parts), "utf-8")
+                );
+                for (const p of parts) {
+                    zip.addFile(p.partName, Buffer.from(p.xml, "utf-8"));
+                    const rels = relsMap.get(p.partName);
+                    if (rels && rels.length > 0) {
+                        zip.addFile(
+                            `_rels/${p.partName}.rels`,
+                            Buffer.from(buildRels(rels), "utf-8")
+                        );
+                    }
                 }
+            } else if (fmt === "epcj" || fmt === "epcz") {
+                // Both use JSON parts; `epcz` additionally needs a `.zip`
+                // content-type default for its Zarr ZipStore sidecar.
+                const extraDefaults =
+                    fmt === "epcz"
+                        ? [
+                              { ext: "json", ct: "application/json" },
+                              { ext: "zip", ct: "application/zip" }
+                          ]
+                        : [{ ext: "json", ct: "application/json" }];
+                zip.addFile(
+                    "[Content_Types].xml",
+                    Buffer.from(
+                        buildContentTypesExt(parts, "json", extraDefaults, true),
+                        "utf-8"
+                    )
+                );
+                for (const p of parts) {
+                    const jsonName = withExt(p.partName, "json");
+                    const dict = xmlToElementDict(p.xml);
+                    zip.addFile(
+                        jsonName,
+                        Buffer.from(JSON.stringify(dict) + "\n", "utf-8")
+                    );
+                    // Re-point per-part DOR rels at the `.json` logical names
+                    // (external `.h5` targets keep their extension).
+                    const rels = relsMap.get(p.partName);
+                    if (rels && rels.length > 0) {
+                        const remapped = rels.map(r =>
+                            r.mode === "External"
+                                ? r
+                                : { ...r, target: withExt(r.target, "json") }
+                        );
+                        zip.addFile(
+                            `_rels/${jsonName}.rels`,
+                            Buffer.from(buildRels(remapped), "utf-8")
+                        );
+                    }
+                }
+            } else {
+                // epca — one Avro object-container holding every part.
+                zip.addFile(
+                    "[Content_Types].xml",
+                    Buffer.from(
+                        buildContentTypesExt(
+                            parts,
+                            "avro",
+                            [{ ext: "avro", ct: "application/avro" }],
+                            false
+                        ),
+                        "utf-8"
+                    )
+                );
+                const records = parts.map(p => ({
+                    part_name: p.partName,
+                    class_name: classOf(p.partName),
+                    content: JSON.stringify(xmlToElementDict(p.xml))
+                }));
+                zip.addFile("parts.avro", writeAvroOcf(records));
             }
+
             for (const [name, blob] of h5Blobs) {
                 zip.addFile(name, blob);
             }
             const out = zip.toBuffer();
 
+            const ext = fmt;
             const fileBase = dataspaceId.replace(/[^\w.-]+/g, "_");
             logger.info(
-                `[epc-export] ${dataspaceId}: ${parts.length} objects, ` +
-                `${totalArrays} arrays, ${h5Blobs.size} h5 file(s), ` +
+                `[epc-export] ${dataspaceId} (${fmt}): ${parts.length} objects, ` +
+                `${totalArrays} arrays, ${h5Blobs.size} sidecar file(s), ` +
                 `${(out.length / 1e6).toFixed(1)}MB`
             );
 
             res.set("Content-Type", "application/epc+zip");
             res.set(
                 "Content-Disposition",
-                `attachment; filename="${fileBase}.epc"`
+                `attachment; filename="${fileBase}.${ext}"`
             );
             res.send(out);
 
@@ -681,3 +983,71 @@ async function writeH5(datasets: H5Dataset[]): Promise<Buffer> {
     }
     return buf;
 }
+
+/** Map the internal HDF5 dtype token to a Zarr v3 data_type. */
+const ZARR_DTYPE: Record<string, string> = {
+    "<f8": "float64",
+    "<f4": "float32",
+    "<i4": "int32",
+    "<i8": "int64",
+    b: "int8"
+};
+
+/**
+ * Write a set of datasets to an in-memory Zarr v3 ZipStore and return the
+ * `.zarr.zip` bytes — the cloud-native array sidecar and write-side inverse of
+ * {@link ZarrReader}. Each dataset becomes a single-chunk array node (`bytes`
+ * codec, little-endian, no compression) keyed by its original HDF5 path, so the
+ * array identity (the path) is storage-neutral between HDF5 and Zarr.
+ */
+async function writeZarrZip(datasets: H5Dataset[]): Promise<Buffer> {
+    const AdmZip = (await import("adm-zip")).default;
+    const store = new AdmZip();
+    // Root group node.
+    store.addFile(
+        "zarr.json",
+        Buffer.from(
+            JSON.stringify({ zarr_format: 3, node_type: "group" }) + "\n",
+            "utf-8"
+        )
+    );
+    for (const ds of datasets) {
+        const dataType = ZARR_DTYPE[ds.dtype];
+        if (!dataType) {
+            logger.warn(
+                `[epc-export] zarr: unsupported dtype ${ds.dtype} for ${ds.path}`
+            );
+            continue;
+        }
+        const key = ds.path.replace(/^\//, "");
+        const meta = {
+            zarr_format: 3,
+            node_type: "array",
+            shape: ds.shape,
+            data_type: dataType,
+            chunk_grid: {
+                name: "regular",
+                configuration: { chunk_shape: ds.shape.slice() }
+            },
+            chunk_key_encoding: {
+                name: "default",
+                configuration: { separator: "/" }
+            },
+            fill_value: 0,
+            codecs: [{ name: "bytes", configuration: { endian: "little" } }]
+        };
+        store.addFile(
+            `${key}/zarr.json`,
+            Buffer.from(JSON.stringify(meta) + "\n", "utf-8")
+        );
+        // Single chunk -> index 0 on every dimension (`c/0/0/...`).
+        const chunkKey = `${key}/c/${ds.shape.map(() => "0").join("/")}`;
+        const view = ds.data;
+        store.addFile(
+            chunkKey,
+            Buffer.from(view.buffer, view.byteOffset, view.byteLength)
+        );
+    }
+    return store.toBuffer();
+}
+

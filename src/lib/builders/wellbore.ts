@@ -7,7 +7,7 @@
  *     wellbore trajectory. The generic support for anything sampled down a
  *     wellbore (checkshots, T-Z curves, extracted logs).
  *   - `buildCheckshot` — a checkshot / time-depth (TZ) curve. On the EML-2.3
- *     line (RESQML 2.2.0) this is the dedicated
+ *     lines (2.2.0 / 3.0.0) this is the dedicated
  *     `SeismicWellboreFrameRepresentation` (NodeMd + NodeTimeValues +
  *     SeismicReferenceDatum + LocalTime3dCrs). On the 2.0.1 line that object
  *     does not exist, so it decomposes into a `WellboreFrameRepresentation`
@@ -22,28 +22,63 @@
 import type { DataObject, DataArrayInput } from "./types";
 import { BuiltObject, Domain, ResqmlVersion, arrayNode, citation, etype, newUuid, ref, resolveIdentity, rtype, schemaVersion, versionInfo } from "./core";
 import { buildContinuousProperty } from "./property";
-import { BoundaryKind, InterpretedFeatureRef, resolveInterpretedFeature } from "./interpretation";
+import { BoundaryKind, InterpretedFeatureRef, SealState, resolveInterpretedFeature } from "./interpretation";
 
 export interface WellboreFrameSpec {
     uuid?: string;
     title: string;
     hdfUuid: string;
     version?: ResqmlVersion;
-    /** Wellbore trajectory the frame is sampled along. */
+    /** Wellbore trajectory the frame is sampled along (2.x `Trajectory`). */
     trajectoryUuid: string;
     trajectoryType?: string;
-    /** Wellbore interpretation this frame represents (optional but recommended). */
+    /** Wellbore interpretation this frame represents (2.x; optional but recommended). */
     interpretationUuid?: string;
     interpretationType?: string;
+    /**
+     * 3.0.0: the `Wellbore` feature the frame represents (`Feature` DOR; the
+     * interpretation layer is removed on that line). Falls back to
+     * `interpretationUuid` when omitted.
+     */
+    wellboreUuid?: string;
     /** Measured-depth of each node, monotonically increasing. */
     nodeMd: number[];
+    /** MD unit (3.0.0 `MinMd`/`MaxMd`/reference channel; default "m"). */
+    mdUom?: string;
+    /** 3.0.0: UUID of the emitted MD reference channel (generated when omitted). */
+    referenceChannelUuid?: string;
+    /** 3.0.0: the WITSML `Log`/`ChannelSet` this frame summarises (`WitsmlLog`). */
+    witsmlLog?: { uuid: string; title?: string; qualifiedType?: string };
+    /** 3.0.0: mark the frame as still growing (ETP GrowingObject metadata). */
+    growing?: boolean;
     originator?: string;
 }
 
+/** `buildWellboreFrame` result: on 3.0.0 the MD index lives in a companion `ContinuousProperty`. */
+export interface WellboreFrameBuild extends BuiltObject {
+    /** 3.0.0 only — the `ReferenceChannel` (MD) property; undefined on 2.x lines. */
+    referenceChannel?: BuiltObject;
+    /** Every object + array to store, in dependency order. */
+    parts: BuiltObject[];
+}
+
+/** Regular sampling step when `md` is an arithmetic progression (within 1e-6 relative), else undefined. */
+export function regularStep(md: number[]): number | undefined {
+    if (md.length < 2) return undefined;
+    const step = md[1] - md[0];
+    if (!(step > 0)) return undefined;
+    const tol = Math.abs(step) * 1e-6;
+    for (let i = 2; i < md.length; i++) {
+        if (Math.abs(md[i] - md[i - 1] - step) > tol) return undefined;
+    }
+    return step;
+}
+
 /** Build a WellboreFrameRepresentation (MD nodes along a trajectory). */
-export function buildWellboreFrame(spec: WellboreFrameSpec): BuiltObject {
+export function buildWellboreFrame(spec: WellboreFrameSpec): WellboreFrameBuild {
     const uuid = spec.uuid ?? newUuid();
     const v = spec.version;
+    if (v === "3.0.0") return buildWellboreFrame300(spec, uuid);
     const mdPath = `/RESQML/${uuid}/nodeMd`;
     const count = spec.nodeMd.length;
 
@@ -77,7 +112,116 @@ export function buildWellboreFrame(spec: WellboreFrameSpec): BuiltObject {
             ArrayType: "Float64Array",
         },
     ];
-    return { object, arrays };
+    const built = { object, arrays };
+    return { ...built, parts: [built] };
+}
+
+/**
+ * 3.0.0 `WellboreFrame`: depth summary (`NodeCount`, `MinMd`, `MaxMd`,
+ * `SamplingInterval`, `IndexKind`) + a `ReferenceChannel` `ContinuousProperty`
+ * carrying the node MDs — as a zero-bulk `lattice` part when the sampling is
+ * regular, else an external array. The trajectory link of 2.x is replaced by
+ * the direct `Feature` (Wellbore) link; `WitsmlLog` reaches the acquisition
+ * context that stays in WITSML.
+ */
+function buildWellboreFrame300(spec: WellboreFrameSpec, uuid: string): WellboreFrameBuild {
+    const v: ResqmlVersion = "3.0.0";
+    const md = spec.nodeMd;
+    const count = md.length;
+    const uom = spec.mdUom ?? "m";
+    const channelUuid = spec.referenceChannelUuid ?? newUuid();
+    const step = regularStep(md);
+    const featureUuid = spec.wellboreUuid ?? spec.interpretationUuid;
+
+    const frame = {
+        $type: rtype("WellboreFrame", v),
+        Uuid: uuid,
+        SchemaVersion: schemaVersion(v),
+        Citation: citation(spec.title, { originator: spec.originator }),
+        ...(featureUuid ? { Feature: ref("Wellbore", featureUuid, spec.title, v) } : {}),
+        NodeCount: count,
+        ...(count
+            ? {
+                MinMd: { value: md[0], uom },
+                MaxMd: { value: md[count - 1], uom },
+            }
+            : {}),
+        ...(step !== undefined ? { SamplingInterval: { value: step, uom } } : {}),
+        IndexKind: "measured depth",
+        ReferenceChannel: ref("ContinuousProperty", channelUuid, `MD channel - ${spec.title}`, v),
+        ...(spec.growing !== undefined
+            ? {
+                GrowingObject: {
+                    IndexKind: "measured depth",
+                    ...(count ? { StartIndex: md[0], EndIndex: md[count - 1] } : {}),
+                    IsActive: spec.growing,
+                    IndexUom: uom,
+                },
+            }
+            : {}),
+        ...(spec.witsmlLog
+            ? {
+                WitsmlLog: {
+                    Uuid: spec.witsmlLog.uuid,
+                    Standard: "witsml",
+                    QualifiedType: spec.witsmlLog.qualifiedType ?? "witsml21.Log",
+                    Title: spec.witsmlLog.title ?? spec.title,
+                    Fidelity: "referenced",
+                },
+            }
+            : {}),
+    } as unknown as DataObject;
+
+    const mdPath = `/RESQML/${channelUuid}/values`;
+    const channel = {
+        $type: rtype("ContinuousProperty", v),
+        Uuid: channelUuid,
+        SchemaVersion: schemaVersion(v),
+        Citation: citation(`MD channel - ${spec.title}`, { originator: spec.originator }),
+        Count: count,
+        IndexableElement: "nodes",
+        SupportingRepresentation: ref("WellboreFrame", uuid, spec.title, v),
+        Mnemonic: "MD",
+        ArrayParts: [
+            step !== undefined
+                ? {
+                    Encoding: "lattice",
+                    ElementType: "double",
+                    Dimensions: [count],
+                    Count: count,
+                    StartValue: md[0],
+                    Offsets: [{ Value: step, Count: count - 1 }],
+                }
+                : {
+                    Encoding: "external",
+                    ElementType: "double",
+                    Dimensions: [count],
+                    Count: count,
+                    PathInResource: mdPath,
+                    StorageFormat: "hdf5",
+                    ExternalDataset: ref("ExternalDataset", spec.hdfUuid, "External dataset", v),
+                },
+        ],
+        Uom: uom,
+    } as unknown as DataObject;
+
+    const channelArrays: DataArrayInput[] =
+        step !== undefined
+            ? []
+            : [
+                {
+                    ContainerType: etype("obj_EpcExternalPartReference", v),
+                    ContainerUuid: spec.hdfUuid,
+                    PathInResource: mdPath,
+                    Dimensions: [count],
+                    Data: md,
+                    ArrayType: "Float64Array",
+                },
+            ];
+
+    const frameBuilt: BuiltObject = { object: frame, arrays: [] };
+    const referenceChannel: BuiltObject = { object: channel, arrays: channelArrays };
+    return { ...frameBuilt, referenceChannel, parts: [frameBuilt, referenceChannel] };
 }
 
 /** RESQML `GeologicBoundaryKind` a wellbore marker can pick. */
@@ -101,6 +245,12 @@ export interface WellboreMarkerSpec extends InterpretedFeatureRef {
     domain?: Domain;
     /** Explicit marker element Uuid (generated when omitted). */
     uuid?: string;
+    /** Fault seal state forwarded to an auto-created FaultInterpretation (3.0.0 only). */
+    sealState?: SealState;
+    /** Fault transmissibility multiplier forwarded to an auto-created FaultInterpretation. */
+    transmissibilityMultiplier?: number;
+    /** Fault seal mechanism forwarded to an auto-created FaultInterpretation. */
+    sealMechanism?: string;
 }
 
 export interface WellboreMarkerFrameSpec {
@@ -431,7 +581,7 @@ export interface CheckshotSpec {
 /**
  * Build a checkshot / time-depth (TZ) curve.
  *
- * - **2.2.0** (EML 2.3) — one `SeismicWellboreFrameRepresentation` carrying
+ * - **2.2.0 / 3.0.0** — one `SeismicWellboreFrameRepresentation` carrying
  *   `NodeMd` + `NodeTimeValues` + `SeismicReferenceDatum` + `LocalTime3dCrs`.
  *   This is the **full-fidelity** path: everything reconstructs exactly.
  * - **2.0.1** — a `WellboreFrameRepresentation` plus a two-way/one-way

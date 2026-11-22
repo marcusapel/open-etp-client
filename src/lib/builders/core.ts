@@ -7,36 +7,47 @@
  * and content-types — the single most common source of "same data, different
  * graph" drift when objects are hand-assembled.
  *
- * ## Version awareness (2.0.1 / 2.2.0)
+ * ## Version awareness (2.0.1 / 2.2.0 / 3.0.0)
  *
- * The etpclient + server support 2.0.1 and 2.2.0 today. This module makes the
- * builders **version-parameterised** so the same call can emit either of the
- * released lines the reservoir programme targets:
+ * This module makes the builders **version-parameterised** so the same call
+ * can emit any of the released lines the reservoir programme targets:
  *
  *   - **2.0.1** — production baseline (resqml20/eml20, HDF5 arrays).
- *   - **2.2.0** — EML 2.3 external-data arrays (resqml22/eml, ExternalDataArray).
+ *   - **2.2.0** — EML 2.3 external-data arrays (resqml22/eml23, ExternalDataArray).
+ *   - **3.0.0** — JSON `$type` bodies over the 2.2 lineage (resqml30/eml23,
+ *     ExternalDataArray); 2.x kinds fold onto their 3.0.0 class through
+ *     `model/resqml3/lineage`.
  *
- * Only published Energistics lines are emitted: anything stamped with a
+ * Only **published** Energistics lines are accepted: anything stamped with a
  * `SchemaVersion` that no released XSD defines is rejected by validators and
  * cannot be round-tripped, so there is deliberately no in-between patch line.
+ * Fault-seal and the other additive elements are available on 3.0.0 only.
  *
  * The version descriptor switches namespace prefix, content-type version,
  * schema-version stamp and the array-referencing model. Default is 2.0.1 so
  * existing behaviour is unchanged.
+ *
+ * Source of truth for the version model: `energistics/resqml/{2.0.1,2.2,3.0.0}`
+ * in the rddmsmg package (Changelog, Migration Guide, kind-map).
  */
 
 import { createHash } from "crypto";
 
 import type { DataObject, DataArrayInput } from "./types";
+import { canonicalType } from "../model/resqml3/lineage";
 
 /** RESQML interpretation/coordinate domain. Drives CRS type + WPC classification. */
 export type Domain = "depth" | "time";
 
-/** Supported RESQML schema lines. */
-export type ResqmlVersion = "2.0.1" | "2.2.0";
+/**
+ * Supported RESQML schema lines — single source of truth. Swagger `enum`s and
+ * runtime validation should reference {@link RESQML_VERSIONS} so adding a line
+ * (e.g. a future 3.x patch) is a one-line change here, not a scattered edit.
+ */
+export const RESQML_VERSIONS = ["2.0.1", "2.2.0", "3.0.0"] as const;
 
-/** Runtime list of the supported lines (for query validation / Swagger enums). */
-export const RESQML_VERSIONS: readonly ResqmlVersion[] = ["2.0.1", "2.2.0"];
+/** Supported RESQML schema lines. */
+export type ResqmlVersion = (typeof RESQML_VERSIONS)[number];
 
 /** Type guard for a user-supplied version string. */
 export function isResqmlVersion(v: unknown): v is ResqmlVersion {
@@ -64,6 +75,9 @@ interface VersionDescriptor {
 const VERSIONS: Record<ResqmlVersion, VersionDescriptor> = {
     "2.0.1": { resqml: "resqml20", eml: "eml20", ct: "2.0", schema: "2.0.0.20140822", emlSchema: "2.0", arrays: "hdf5" },
     "2.2.0": { resqml: "resqml22", eml: "eml23", ct: "2.2", schema: "2.2", emlSchema: "2.3", arrays: "external" },
+    // 3.0.0 uses JSON-$type bodies; common/EML stays EML 2.3 (eml23 token), arrays
+    // are external (ExternalDataArray) as in 2.2. Wire prefix resqml30 per server.
+    "3.0.0": { resqml: "resqml30", eml: "eml23", ct: "3.0", schema: "3.0", emlSchema: "2.3", arrays: "external" },
 };
 
 /** Resolve a version descriptor (defaults to 2.0.1). */
@@ -102,7 +116,19 @@ export interface BuiltObject {
 
 /** Version-qualified RESQML `$type`, e.g. rtype("obj_Grid2dRepresentation","2.2.0"). */
 export function rtype(bare: string, v: ResqmlVersion = DEFAULT_VERSION): string {
-    return `${versionInfo(v).resqml}.${bareTypeName(bare, v)}`;
+    return `${versionInfo(v).resqml}.${className(bare, v)}`;
+}
+
+/**
+ * Class name as the target line spells it: 2.0.1 keeps the name as given (incl.
+ * the `obj_` XML-tag artefact), 2.2.0 drops the `obj_` prefix ({@link bareTypeName}),
+ * and 3.0.0 additionally folds 2.x kinds onto their 3.0.0 class through the shared
+ * lineage (`obj_WellboreFrameRepresentation` → `WellboreFrame`,
+ * `obj_IjkGridRepresentation` → `Grid3d`, ...), so a builder written against the
+ * 2.x vocabulary emits the correct 3.0.0 `$type` without a per-builder rename.
+ */
+export function className(bare: string, v: ResqmlVersion = DEFAULT_VERSION): string {
+    return v === "3.0.0" ? canonicalType(bare) : bareTypeName(bare, v);
 }
 
 /**
@@ -214,7 +240,11 @@ export function contentType(type: string, v: ResqmlVersion = DEFAULT_VERSION): s
  * Strips any leading `obj_` (a 2.0.1 XML-tag artefact absent from the 2.2 tokens).
  */
 export function qualifiedType(type: string, v: ResqmlVersion = DEFAULT_VERSION): string {
-    const bare = (type.includes(".") ? type.split(".")[1] : type).replace(/^obj_/, "");
+    const bare = className((type.includes(".") ? type.split(".")[1] : type).replace(/^obj_/, ""), v);
+    // 3.0.0 is a single-namespace line: former EML top-level objects
+    // (PropertyKind, Activity, TimeSeries, the CRS) are resqml30 classes and the
+    // store knows no `eml30` token.
+    if (v === "3.0.0") return `${versionInfo(v).resqml}.${bare}`;
     // EML/common top-level types keep the eml namespace; everything else is RESQML.
     const isEml = /^(Epc|EpcExternalPartReference|Activity|ActivityTemplate|PropertyKind|GraphicalInformationSet|TimeSeries|PropertyKindDictionary)/.test(bare);
     return `${isEml ? versionInfo(v).eml : versionInfo(v).resqml}.${bare}`;

@@ -954,6 +954,11 @@ Built on RESQML **2.2.0** (with **2.0.1** fallback).
   `LocalModelCompoundCrs` stamps that BoundProjected id on write. **Purely
   additive** — unset leaves all CRS behaviour byte-for-byte unchanged. No new
   route; applies server-side to every REST/SDK call that resolves a CRS.
+- **Fault seal (O2, RESQML 3.0.0 only)** — `FaultInterpretation` maps `SealState` →
+  `IsSealed` + `ExtensionProperties` (seal code, `DefaultTransmissibilityMultiplier`,
+  `SealMechanism`); enum locked lockstep with `reference-data--FaultSealState`.
+  Unset on the 2.x lines (no released 2.x object carries a seal state). See
+  *RESQML 3.0.0 line* below.
 - **Well converters complete** — Well, Wellbore, Trajectory, Tubular, Completion,
   WellLog, Activity, BhaRun, Rig, FluidsReport.
 - **RESQML strict validator** — PropertyKind-hierarchy validation (P02–P04);
@@ -1168,6 +1173,67 @@ until server `d91e958`.
 Against a stock server `main` (without !583 / !616) the `/query/*` routes and the
 P13 / P6 / P21 customers answer 501 Not Implemented; everything else in this delta is
 compatible with the M27 server.
+
+## RESQML 3.0.0 line (preview — `resqml3` branch, M29+)
+
+This branch is `main` (the M28 delta above, unchanged) **plus** a RESQML 3.0.0
+target for every version-aware builder. Nothing here is in scope for M28: the
+M28 server does not negotiate `resqml30`, and no route changes shape for 2.0.1 /
+2.2.0 callers. Priority order stays 2.0.1 correctness > 2.0.1→3.0.0 bridge >
+2.2.0 (2.2.0 is the published baseline 3.0.0 inherits from, not an
+industry-adopted line).
+
+- **Version table** — `RESQML_VERSIONS = ["2.0.1", "2.2.0", "3.0.0"]`
+  (`builders/core.ts`); `3.0.0` ⇒ `resqml30` / `eml23`, `SchemaVersion "3.0"`,
+  external arrays. Every `version` body field / Swagger enum that reads
+  `[...RESQML_VERSIONS]` accepts `3.0.0` automatically; unknown versions still
+  throw `unsupported RESQML version`.
+- **Lineage folding, one table** — `model/resqml3/lineage.ts` (compiled from
+  `rddmsmg/energistics/resqml/3.0.0/model/mapping/resqml_version_migration.yaml`
+  into `validation/resqml_rules.json.lineage`). `rtype("obj_X", "3.0.0")`
+  emits the 3.0.0 class name (single namespace, no `obj_`), so builders need no
+  per-type rename table; the same table lets rules authored in 3.0.0 names
+  evaluate 2.x XML.
+- **Typed 3.0.0 bindings** — `model/resqml3/model.ts` (generated from the RUM
+  `model.yaml`, do not edit) + vendored `validation/schemas/3.0.0/**/*.xsd`.
+- **Rule engine 3.0.0 rules** — `resqml_rules.json` 42 → 53 rule ids
+  (tensor S20–S22, lineage-aware field aliases); `RuleEngine` gains `for_each`
+  / nested-block views. Parity suites `TestRuleEngineParity` +
+  `TestRuleEngineResqml3`.
+- **N-D (tensor) properties** — `buildNdContinuousProperty` (`builders/tensor.ts`):
+  on 3.0.0 `ArrayParts[0].Dimensions` + one `AxisDefinition` per extra dimension
+  (WITSML `Channel.AxisDefinition` analogue); on 2.x the same spec degrades to
+  an N-D `PatchOfValues` with axis semantics in `ExtraMetadata`
+  (`axis.<order>.<field>`). `chunkDimensions` → `DataArrayPart.ChunkDimensions`
+  (3.0.0) and ETP `preferredSubarrayDimensions` on every line
+  (`PreferredSubarrayDimensions` on `BuiltArray`).
+- **Positional uncertainty** — `buildPointGeometryProperty` /
+  `validatePositionUncertainty` (`builders/uncertainty.ts`): governed
+  per-depth-domain `Distribution` + `Percentile` points (asymmetric Pozo
+  Shallow/Expected/Deep round-trips losslessly). Reference shape
+  `energistics/resqml/3.0.0/examples/marker_position_uncertainty.json`.
+- **Fault seal on `PUT /dataspaces/{id}/wells/markers`** — `sealState`,
+  `transmissibilityMultiplier`, `sealMechanism` accepted and emitted on
+  `FaultInterpretation` **only when `version: "3.0.0"`**; ignored (not
+  rejected) on 2.x. OSDU projection per the O2 bullet above.
+- **WITSML log → `WellboreFrame`** — `importLogToFrame` (`wellbore/logToFrame.ts`),
+  wired into the wellbore facade (`importLogToFrame`, `frameFromImportedLog`):
+  scalar and N-D array channels on a common index become one frame + one
+  `ContinuousProperty` per channel, on any supported line; `axisFromWitsml`
+  (WITSML 2.x `LogChannelAxis`) and `regroupArrayCurves` (DLIS/LAS `MNEM[k]`)
+  adapters.
+- **EPC download packaging** — `GET /dataspaces/{id}/epc?format=epc|epcj|epca|epcz`.
+  `epcj` (JSON parts) / `epca` (Avro container) mirror the 3.0.0 reference
+  tooling (`epc_pack`); `epcz` is the cloud-native peer (JSON parts + Zarr v3
+  arrays). Default `epc` byte-identical to `main`.
+- **Live round-trip test** — `TestResqml3RoundTrip` (PUT/GET 2.0.1 and native
+  `resqml30` objects) runs only against a server that advertises `resqml30`;
+  it is expected to fail on an M28 server.
+
+Not ported from the previous `resqml3` snapshot (superseded by `main`): the
+`/ddms/v3` Wellbore-DDMS shim (replaced by the WDMS well-log import), the
+per-op `GET /arrays/*` compute routes (replaced by `POST /arrays/compute`), the
+older EPC-upload array path, and the CIMPL acceptance runner.
 
 ## Not yet included
 

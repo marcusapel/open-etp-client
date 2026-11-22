@@ -16,12 +16,15 @@
  *   Fluid contact  → GeneticBoundaryFeature   → BoundaryFeatureInterpretation
  *   Generic        → (any feature)            → GenericFeatureInterpretation
  *
- * ## OSDU round-trip
+ * ## Fault seal (3.0.0) and OSDU round-trip
  *
- * `toOsduFaultInterpretation` projects a FaultInterpretation deterministically
- * and reversibly (the OSDU record carries `x-resqml-type` + `ResqmlSchemaVersion`
- * so the RESQML ← OSDU reconstruction is exact). No released RESQML 2.x line
- * carries a fault seal state, so OSDU `IsSealed` is left unset.
+ * The FaultInterpretation builder carries the RESQML 3.0.0 seal
+ * fields (`SealState`, `TransmissibilityMultiplier`, `SealMechanism`) that the
+ * OSDU `FaultInterpretation` schema needs — closing the permanent-null
+ * `IsSealed` gap (datadef interpretation §5.1). `toOsduFaultInterpretation`
+ * projects them deterministically and reversibly (the OSDU record carries
+ * `x-resqml-type` + `ResqmlSchemaVersion` so 3.0.0 ← OSDU reconstruction is
+ * exact).
  */
 
 import type { DataObject } from "./types";
@@ -45,6 +48,39 @@ const INTERP_TYPE: Record<BoundaryKind, string> = {
     fluid: "obj_BoundaryFeatureInterpretation",
     generic: "obj_GenericFeatureInterpretation",
 };
+
+/**
+ * Fault seal state — locked to the OSDU `reference-data--FaultSealState:1.0.0`
+ * codes (energistics/resqml/3.0.0/osdu/reference-data). The SDK carries the
+ * OSDU **Code** form (underscore); the RESQML on-object value uses the RESQML
+ * enum form (space: `partially sealed`) validated by `resqml_rules`
+ * (FaultInterpretation.SealState ∈ {sealed, leaking, partially sealed, open,
+ * unknown}). `resqmlSealValue`/`osduSealCode` convert between the two.
+ */
+export type SealState = "sealed" | "leaking" | "partially_sealed" | "open" | "unknown";
+
+/** Canonical OSDU FaultSealState codes (order matches the reference-data manifest). */
+export const SEAL_STATES: readonly SealState[] = ["sealed", "leaking", "partially_sealed", "open", "unknown"];
+
+/** RESQML 3.0.0 seal-mechanism enum (`SealMechanism`). */
+export const SEAL_MECHANISMS = ["juxtaposition", "clay smear", "cataclasis", "cementation", "unknown"] as const;
+export type SealMechanism = (typeof SEAL_MECHANISMS)[number];
+
+/** OSDU Code → RESQML on-object value (`partially_sealed` → `partially sealed`). */
+function resqmlSealValue(code: SealState): string {
+    return code === "partially_sealed" ? "partially sealed" : code;
+}
+
+/** RESQML on-object value → OSDU Code (`partially sealed` → `partially_sealed`). */
+function osduSealCode(resqmlValue?: string): SealState | undefined {
+    if (resqmlValue === undefined) return undefined;
+    return resqmlValue.replace(/\s+/g, "_") as SealState;
+}
+
+/** Seal fields exist on RESQML FaultInterpretation only in the 3.0.0 line. */
+function supportsSeal(v?: ResqmlVersion): boolean {
+    return v === "3.0.0";
+}
 
 export interface FeatureSpec {
     uuid?: string;
@@ -83,12 +119,28 @@ export interface InterpretationSpec {
     version?: ResqmlVersion;
     originator?: string;
     creation?: string;
+    /** Fault seal (3.0.0 only). Silently omitted for 2.0.1 / 2.2.0 emits. */
+    sealState?: SealState;
+    /** Cross-fault transmissibility multiplier [0,1] (3.0.0 only). */
+    transmissibilityMultiplier?: number;
+    /** Seal mechanism qualifier (3.0.0 only). */
+    sealMechanism?: string;
 }
 
 /** Build the Interpretation object referencing its Feature. */
 export function buildInterpretation(spec: InterpretationSpec): { uuid: string; object: DataObject } {
     const uuid = spec.uuid ?? newUuid();
     const v = spec.version;
+    const seal =
+        spec.kind === "fault" && supportsSeal(v)
+            ? {
+                ...(spec.sealState !== undefined ? { SealState: resqmlSealValue(spec.sealState) } : {}),
+                ...(spec.transmissibilityMultiplier !== undefined
+                    ? { TransmissibilityMultiplier: spec.transmissibilityMultiplier }
+                    : {}),
+                ...(spec.sealMechanism !== undefined ? { SealMechanism: spec.sealMechanism } : {}),
+            }
+            : {};
     const object = {
         $type: rtype(INTERP_TYPE[spec.kind], v),
         Uuid: uuid,
@@ -96,6 +148,7 @@ export function buildInterpretation(spec: InterpretationSpec): { uuid: string; o
         Citation: citation(spec.title, { originator: spec.originator, creation: spec.creation }),
         Domain: spec.domain,
         InterpretedFeature: ref(FEATURE_TYPE[spec.kind], spec.featureUuid, spec.featureTitle ?? spec.title, v),
+        ...seal,
     } as unknown as DataObject;
     return { uuid, object };
 }
@@ -114,6 +167,9 @@ export function buildInterpretedFeature(spec: {
     featureTitle?: string;
     interpretationUuid?: string;
     originator?: string;
+    sealState?: SealState;
+    transmissibilityMultiplier?: number;
+    sealMechanism?: string;
 }): {
     featureUuid: string;
     interpretationUuid: string;
@@ -135,6 +191,9 @@ export function buildInterpretedFeature(spec: {
         featureUuid: feature.uuid,
         featureTitle: spec.featureTitle ?? spec.title,
         originator: spec.originator,
+        sealState: spec.sealState,
+        transmissibilityMultiplier: spec.transmissibilityMultiplier,
+        sealMechanism: spec.sealMechanism,
     });
     return {
         featureUuid: feature.uuid,
@@ -197,6 +256,9 @@ export function resolveInterpretedFeature(
         title: string;
         version?: ResqmlVersion;
         originator?: string;
+        sealState?: SealState;
+        transmissibilityMultiplier?: number;
+        sealMechanism?: string;
     },
 ): ResolvedInterpretedFeature {
     const interpretationType = INTERP_TYPE[opts.kind];
@@ -221,6 +283,9 @@ export function resolveInterpretedFeature(
         domain: opts.domain,
         version: opts.version,
         originator: opts.originator,
+        sealState: opts.sealState,
+        transmissibilityMultiplier: opts.transmissibilityMultiplier,
+        sealMechanism: opts.sealMechanism,
     });
     return {
         objects: interpreted.objects,
@@ -236,12 +301,17 @@ export interface OsduFaultInterpretation {
     data: {
         Name: string;
         Domain?: Domain;
+        IsSealed?: boolean;
         InterpretedFeatureID?: string;
         /**
-         * Reversibility metadata: the RESQML type + UUID + schema version make
-         * the reverse RESQML ← OSDU reconstruction exact.
+         * Non-native + reversibility metadata. SealState/DefaultTransmissibilityMultiplier
+         * live here per the 1.1.0 converter mapping (energistics 3.0.0 Changelog Change 1);
+         * the RESQML type + UUID + schema version make the reverse 3.0.0 ← OSDU exact.
          */
         ExtensionProperties: {
+            SealState?: SealState;
+            DefaultTransmissibilityMultiplier?: number;
+            SealMechanism?: string;
             "x-resqml-type": string;
             ResqmlObjectUUID: string;
             ResqmlSchemaVersion: string;
@@ -251,21 +321,32 @@ export interface OsduFaultInterpretation {
 
 /**
  * Project a RESQML FaultInterpretation object onto the OSDU
- * FaultInterpretation:1.1.0 record. The RESQML type + schema version are
- * stamped for exact reverse reconstruction.
+ * FaultInterpretation:1.1.0 record. `IsSealed` is derived from `SealState`
+ * (`sealed`→true, `unknown`→null/undefined, `leaking`/`open`/`partially sealed`
+ * →false). SealState is normalised to its OSDU Code and, with the transmissibility
+ * multiplier, placed under `ExtensionProperties`; the RESQML type + schema version
+ * are stamped for exact reverse reconstruction.
  */
 export function toOsduFaultInterpretation(
     fault: DataObject,
     opts?: { version?: ResqmlVersion; interpretedFeatureId?: string },
 ): OsduFaultInterpretation {
     const f = fault as Record<string, any>;
+    const code = osduSealCode(f.SealState);
+    const isSealed = code === "sealed" ? true : code === "unknown" || code === undefined ? undefined : false;
     return {
         kind: "osdu:wks:work-product-component--FaultInterpretation:1.1.0",
         data: {
             Name: f.Citation?.Title ?? "",
             Domain: f.Domain,
+            ...(isSealed !== undefined ? { IsSealed: isSealed } : {}),
             ...(opts?.interpretedFeatureId ? { InterpretedFeatureID: opts.interpretedFeatureId } : {}),
             ExtensionProperties: {
+                ...(code !== undefined ? { SealState: code } : {}),
+                ...(f.TransmissibilityMultiplier !== undefined
+                    ? { DefaultTransmissibilityMultiplier: f.TransmissibilityMultiplier }
+                    : {}),
+                ...(f.SealMechanism !== undefined ? { SealMechanism: f.SealMechanism } : {}),
                 "x-resqml-type": "FaultInterpretation",
                 ResqmlObjectUUID: f.Uuid ?? "",
                 ResqmlSchemaVersion: f.SchemaVersion ?? schemaVersion(opts?.version),

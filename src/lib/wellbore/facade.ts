@@ -23,6 +23,8 @@ import { lasToWitsml } from "./witsmlChannels";
 import { bridgeWellbore, type WitsmlWellboreRef, type WellboreDomain } from "./bridge";
 import { buildMdDatum, buildWellboreTrajectory, type TrajectoryStation } from "./trajectory";
 import { projectChannelOntoFrame, type LogCurveInput } from "./logProject";
+import { channelsFromParsedLog, importLogToFrame, type LogToFrameResult, type LogToFrameSpec } from "./logToFrame";
+import type { ParsedLas } from "./las";
 
 export interface WellboreBridgeOptions {
     /** External-part (HDF) proxy UUID that owns the emitted RESQML arrays. */
@@ -45,14 +47,14 @@ export class WellboreBridge {
     private readonly witsmlArrays: DataArrayInput[] = [];
     private readonly resqmlObjects: DataObject[] = [];
     private readonly resqmlArrays: DataArrayInput[] = [];
+    /** Parsed LAS/DLIS documents by the WITSML `ChannelSet` UUID they became. */
+    private readonly importedLogs = new Map<string, ParsedLas>();
 
     constructor(opts: WellboreBridgeOptions) {
         this.opts = opts;
     }
 
-    /** Import a LAS 2.0 document as WITSML `ChannelSet` + `Channel`s (raw data → WITSML). */
-    importLas(text: string, opts: { wellboreUuid?: string; title?: string } = {}): { channelSetUuid: string; mnemonics: string[] } {
-        const parsed = parseLas(text);
+    private importParsed(parsed: ParsedLas, opts: { wellboreUuid?: string; title?: string }): { channelSetUuid: string; mnemonics: string[] } {
         const { objects, arrays } = lasToWitsml(parsed, {
             originator: this.opts.originator,
             wellboreUuid: opts.wellboreUuid,
@@ -61,10 +63,14 @@ export class WellboreBridge {
         this.witsmlObjects.push(...objects);
         this.witsmlArrays.push(...arrays);
         const set = objects.find((o) => o.$type === "witsml21.ChannelSet");
-        return {
-            channelSetUuid: (set?.Uuid as string) ?? "",
-            mnemonics: parsed.curves.map((c) => c.mnemonic),
-        };
+        const channelSetUuid = (set?.Uuid as string) ?? "";
+        if (channelSetUuid) this.importedLogs.set(channelSetUuid, parsed);
+        return { channelSetUuid, mnemonics: parsed.curves.map((c) => c.mnemonic) };
+    }
+
+    /** Import a LAS 2.0 document as WITSML `ChannelSet` + `Channel`s (raw data → WITSML). */
+    importLas(text: string, opts: { wellboreUuid?: string; title?: string } = {}): { channelSetUuid: string; mnemonics: string[] } {
+        return this.importParsed(parseLas(text), opts);
     }
 
     /** Import a DLIS (RP66 V1) blob as WITSML `ChannelSet` + `Channel`s (raw data → WITSML). */
@@ -73,19 +79,7 @@ export class WellboreBridge {
         opts: { wellboreUuid?: string; title?: string; frameName?: string } = {},
     ): { channelSetUuid: string; mnemonics: string[] } {
         const bytes = typeof input === "string" ? Buffer.from(input, "base64") : input;
-        const parsed = parseDlis(bytes, { frameName: opts.frameName, title: opts.title });
-        const { objects, arrays } = lasToWitsml(parsed, {
-            originator: this.opts.originator,
-            wellboreUuid: opts.wellboreUuid,
-            title: opts.title,
-        });
-        this.witsmlObjects.push(...objects);
-        this.witsmlArrays.push(...arrays);
-        const set = objects.find((o) => o.$type === "witsml21.ChannelSet");
-        return {
-            channelSetUuid: (set?.Uuid as string) ?? "",
-            mnemonics: parsed.curves.map((c) => c.mnemonic),
-        };
+        return this.importParsed(parseDlis(bytes, { frameName: opts.frameName, title: opts.title }), opts);
     }
     linkWitsmlWellbore(
         witsmlWellbore: WitsmlWellboreRef,
@@ -175,6 +169,50 @@ export class WellboreBridge {
         this.resqmlObjects.push(...res.objects);
         this.resqmlArrays.push(...res.arrays);
         return { frameUuid: res.frameUuid, propertyUuid: res.propertyUuid };
+    }
+
+    /**
+     * Import a whole acquisition log (scalar and N-D array channels) onto one
+     * RESQML `WellboreFrame` — the WITSML→RESQML frame path for any RESQML line.
+     */
+    importLogToFrame(spec: Omit<LogToFrameSpec, "version" | "hdfUuid" | "originator">): LogToFrameResult {
+        const res = importLogToFrame({
+            ...spec,
+            version: this.opts.version,
+            hdfUuid: this.opts.hdfUuid,
+            originator: this.opts.originator,
+        });
+        for (const p of res.parts) {
+            this.resqmlObjects.push(p.object);
+            this.resqmlArrays.push(...p.arrays);
+        }
+        return res;
+    }
+
+    /**
+     * Frame a previously imported LAS/DLIS document (by its `ChannelSet` UUID):
+     * the index curve becomes the frame MD, every other curve a property, and
+     * DLIS array channels are regrouped into tensors. The WITSML set is linked
+     * as `WitsmlLog` on 3.0.0.
+     */
+    frameFromImportedLog(
+        channelSetUuid: string,
+        opts: Omit<LogToFrameSpec, "version" | "hdfUuid" | "originator" | "nodeMd" | "channels" | "witsmlLog"> & {
+            kindOf: (mnemonic: string) => string;
+        },
+    ): LogToFrameResult {
+        const parsed = this.importedLogs.get(channelSetUuid);
+        if (!parsed) throw new Error(`No imported log for ChannelSet ${channelSetUuid}`);
+        const index = parsed.curves[0];
+        if (!index) throw new Error("Imported log has no index curve");
+        const { kindOf, ...rest } = opts;
+        return this.importLogToFrame({
+            ...rest,
+            nodeMd: index.data,
+            mdUom: rest.mdUom ?? index.unit,
+            witsmlLog: { uuid: channelSetUuid, title: parsed.wellName, qualifiedType: "witsml21.ChannelSet" },
+            channels: channelsFromParsedLog(parsed, kindOf),
+        });
     }
 
     /** Return the two store-scoped payloads accumulated so far. */

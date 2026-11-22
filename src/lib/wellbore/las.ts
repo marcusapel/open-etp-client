@@ -43,6 +43,13 @@ export interface ParsedLas {
     curves: LasCurve[];
     /** Convenience: `~W WELL` value, if present. */
     wellName?: string;
+    /**
+     * Per-sample shape of array channels (DLIS `DIMENSION`), keyed by base
+     * mnemonic. Such channels are flattened to `MNEM[k]` scalar curves in
+     * `curves`; this map lets a consumer regroup them into one N-D channel
+     * (`[rows, ...shape]`). Absent/empty for LAS, which is scalar-only.
+     */
+    arrayShapes?: Record<string, number[]>;
 }
 
 const SECTION_RE = /^~(\w)/;
