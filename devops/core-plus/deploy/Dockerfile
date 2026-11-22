@@ -53,6 +53,12 @@ LABEL version="${VERSION}"
 LABEL vendor="OSDU Reservoir DMS"
 LABEL description="Open ETP Client Runtime Image"
 
+# The runtime only executes `node`; drop the package managers the base image
+# ships (npm, npx, corepack, yarn). Nothing installs at run time, and npm's
+# bundled dependencies are what the container scanners keep flagging.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 # Create new non-root user and use it
 RUN addgroup -g 10001 -S nonroot && \
     adduser -S -u 10001 -G nonroot nonroot
