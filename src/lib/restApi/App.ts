@@ -169,14 +169,18 @@ export default async function app(): Promise<NestExpressApplication> {
       "Dataspace lifecycle: list, create, info, lock/unlock, validate, clone, delete. " +
       "The URL-encoded dataspace id is the `dataspaceId` path segment of every resource route."
     )
-    .addTag("Manifest",
-      "OSDU load-manifest generation from dataspace content (read-only)."
-    )
     .addTag("Resources",
       "Read-only, path-addressed access to objects, relationships and arrays of one dataspace, plus EPC export."
     )
+    .addTag("Manifest",
+      "OSDU load-manifest generation from dataspace content (read-only)."
+    )
     .addTag("Query",
       "Search, graph query languages (GraphQL, openCypher, SPARQL), growing-object reads and server-side array compute."
+    )
+    .addTag("Linked Data",
+      "Public, read-only semantic-web vocabulary (`GET /rdf/{artifact}`): JSON-LD context, graph ontology, RESQML→OSDU OWL alignment. " +
+      "Complements the per-object RDF projection (`GET …/resources/{type}/{guid}/rdf`) and `POST /sparql`. No dataspace, no transaction."
     )
     .addTag("Write",
       "Transactions and generic writes: objects, arrays, column-based tables, EPC+H5 upload. " +
@@ -203,11 +207,13 @@ export default async function app(): Promise<NestExpressApplication> {
   // Group dataspace-lifecycle operations (list/create/info/lock/validate/
   // clone/delete) under their own "Dataspaces" tag so they form a section
   // ahead of Resources, instead of being split between Resources and Write.
-  // Then order operations to follow the natural workflow: manage dataspaces,
-  // drill down into resources (list -> object -> references/arrays -> array
-  // content), query, write, then the domain sections (Well, Seismic,
-  // Reservoir); Health and Authentication lead, as in the M27 base. This drives
-  // both the generated JSON/YAML and (with operationsSorter off) the Swagger UI order.
+  // Then order operations to follow the request lifecycle: manage dataspaces,
+  // the no-transaction read lanes (drill down into resources: list -> object
+  // -> references/arrays -> array content; manifest; query; linked data),
+  // write, then the domain sections (Well, Seismic, Reservoir); Health and
+  // Authentication lead, as in the M27 base. Same section design as
+  // release/0.30. This drives both the generated JSON/YAML and (with
+  // operationsSorter off) the Swagger UI order.
   if (document.paths) {
     const paths: any = document.paths;
 
@@ -309,10 +315,10 @@ export default async function app(): Promise<NestExpressApplication> {
 
     // 1b) Normalise section membership. NestJS merges class-level and
     // method-level @ApiTags, so an operation could end up double-tagged and
-    // appear twice. Assign each operation exactly one of the ten canonical
-    // sections here (Health, Authentication, Dataspaces, Manifest, Resources,
-    // Query, Write, Well, Seismic, Reservoir). This map is the single source
-    // of truth and overrides whatever the decorators produced.
+    // Assign each operation exactly one of the eleven canonical
+    // sections here (Health, Authentication, Dataspaces, Resources, Manifest,
+    // Query, Linked Data, Write, Well, Seismic, Reservoir). This map is the
+    // single source of truth and overrides whatever the decorators produced.
     const sectionByPath: Record<string, string> = {
       // Health: identity, probes, registries, metrics.
       "/info": "Health",
@@ -323,16 +329,17 @@ export default async function app(): Promise<NestExpressApplication> {
       "/health/converters": "Health",
       "/metrics": "Health",
       // Query: search, growing/channel reads, graph query languages,
-      // linked-data metadata, array compute + jobs.
+      // array compute + jobs.
       "/query/resources/find": "Query",
       "/query/growing": "Query",
-      "/rdf/{artifact}": "Query",
       "/graphql": "Query",
       "/cypher": "Query",
       "/sparql": "Query",
       "/dataspaces/{dataspaceId}/arrays/compute": "Query",
       "/compute/jobs": "Query",
       "/compute/jobs/{id}": "Query",
+      // Linked Data: static vocabulary (context, ontology, alignment).
+      "/rdf/{artifact}": "Linked Data",
       // Resources: read-side EPC export.
       "/dataspaces/{dataspaceId}/epc": "Resources",
       // Write: transactions belong with the writes they guard.
@@ -379,9 +386,6 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/validate",                                       // validate content
       "/dataspaces/{dataspaceId}/clone",                                          // clone (new dataspace, or ?intoExisting)
       "/dataspaces/{dataspaceId}",                                                // delete
-      // ── Manifest (build → poll the async job) ──
-      "/manifests/build",
-      "/manifests/jobs/{jobId}",
       // ── Resources: drill-down (dataspace → type → object → references → arrays → array content) ──
       "/dataspaces/{dataspaceId}/resources/all",                                  // all resources
       "/dataspaces/{dataspaceId}/resources",                                      // types (+ put objects)
@@ -400,16 +404,20 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/graph/all",                                      // deprecated graph variants
       "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets",
       "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources",
-      // ── Query (find → growing/channel reads → graph languages → linked data → compute → jobs) ──
+      // ── Manifest (build → poll the async job) ──
+      "/manifests/build",
+      "/manifests/jobs/{jobId}",
+      // ── Query (find → growing/channel reads → graph languages → compute → jobs) ──
       "/query/resources/find",                                                    // DiscoveryQuery (13) / Discovery (3): find, content, edges
       "/query/growing",                                                           // GrowingObject (6) + ChannelSubscribe (21)
       "/graphql",                                                                 // typed record retrieval
       "/cypher",                                                                  // property-graph traversal
       "/sparql",                                                                  // RDF / semantic web
-      "/rdf/{artifact}",                                                          // linked-data metadata (context, ontology, alignment)
       "/dataspaces/{dataspaceId}/arrays/compute",                                 // compute envelope (sync or async)
       "/compute/jobs",                                                            // list jobs
       "/compute/jobs/{id}",                                                       // poll / cancel
+      // ── Linked Data (static vocabulary: context, ontology, alignment) ──
+      "/rdf/{artifact}",
       // ── Write (transaction → objects → arrays → tables → EPC upload) ──
       "/dataspaces/{dataspaceId}/transactions",
       "/dataspaces/{dataspaceId}/transactions/{transactionId}",

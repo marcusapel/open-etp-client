@@ -3951,633 +3951,6 @@
         ]
       }
     },
-    "/Reservoir/v2/manifests/build": {
-      "post": {
-        "description": "Generate an OSDU-compatible manifest from ETP dataspace resources. Converts RESQML, WITSML, PRODML, and EML objects to OSDU record format.\n\n**Supported source domains**: RESQML 2.0.1 & 2.2, PRODML 2.3, WITSML 2.1, EML 2.3. Use `GET /health/converters` to list all registered mappings.\n\n**Type filtering**: By DEFAULT a curated discovery set is emitted (M26 behaviour): top-level types (features, interpretations, representations, stratigraphic columns, collections, WITSML 2.1) with only canonical (standard-named) properties and CRS always included. Two independent controls override this:\n- `typePatterns`: restrict/expand NON-property types. Pass `[\"*\"]` to include EVERY type.\n- `propertyFilter`: `canonical` (default, only standard-named properties like PORO/PERMX/SW) | `none` (exclude properties) | `all` (every property).\n- `excludePatterns`: hard type exclusions. When omitted the default is property-aware - whenever `propertyFilter` is not `all` (e.g. the `canonical` default) `*Activity`/`*ActivityTemplate`/`*PropertySet`/`*WellboreFrameRepresentation`/`witsml21.Log` are excluded by default. Activity records reference every property they consumed (dangling once any property is dropped); well frames/logs convert to OSDU WellLog work-products, but wells are authoritative in the Wellbore DDMS and their curves stay searchable here in RDDMS, so a redundant OSDU copy is skipped (its orphaned curve properties are auto-suppressed to avoid dangling references). With `propertyFilter:\"all\"` nothing is dropped and Activities/wells are kept. Pass `[]` to opt out.\n\nTo reproduce the M27 \"everything\" build, pass `typePatterns: [\"*\"]` and `propertyFilter: \"all\"` (this also retains Activities and wells). CRS objects are always included regardless of the filter.\n\n**Key behaviors**:\n- Best-effort mode - partial results returned on converter errors (check `errors[]` in response)\n- Auto-generates deterministic collaboration UUID (v5 from dataspace name)\n- Uses `OSDU_MILESTONE` env var (default M27) for OSDU schema versions\n- GridConnectionSet records report `HasTransmissibilityMultipliers` when attached transmissibility properties are found\n- WellLog records populate TopMeasuredDepth/BottomMeasuredDepth from frame index arrays\n- GenericProperty records populate `RealizationIndices` from the RESQML realisation-index join key: the scalar `RealizationIndex` (2.0.1 / 2.2) unioned with any inline `RealizationIndices` integer array (constant / range / lattice, resqml20 or eml23). HDF5-backed or multi-dimensional index arrays are left unresolved (and logged) rather than emitted as malformed values\n\n**createMissingReferences**: When true, creates placeholder records for unresolved data object references (DORs). When false, missing references appear in the error list.",
-        "operationId": "ObjectsManifestAPI_GetManifest",
-        "parameters": [
-          {
-            "name": "x-collaboration",
-            "in": "header",
-            "description": "Optional collaboration context forwarded to OSDU storage services (JSON string).",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "data-partition-id",
-            "in": "header",
-            "description": "Data partition id",
-            "schema": {
-              "type": "string",
-              "example": "data-partition-id",
-              "maxLength": 1048,
-              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ManifestInputDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ManifestDto"
-                }
-              }
-            }
-          },
-          "202": {
-            "description": "Accepted (async:true). Body contains { jobId, status, statusUrl }. Poll GET /manifests/jobs/{jobId}."
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 401,
-                      "maximum": 401,
-                      "example": 401
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 403,
-                      "maximum": 403,
-                      "example": 403
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 404,
-                      "maximum": 404,
-                      "example": 404
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "406": {
-            "description": "Not acceptable response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 406,
-                      "maximum": 406,
-                      "example": 406
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The underlying ETP WebSocket session has been terminated by the ETP server. The transaction is no longer usable and must not be retried; clients should open a new transaction.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "example": "WEBSOCKET_SESSION_TERMINATED",
-                      "description": "Stable machine-readable identifier for this error condition."
-                    },
-                    "description": {
-                      "type": "string",
-                      "example": "ETP WebSocket session terminated (code 1011, reason: Internal server error)."
-                    },
-                    "transactionId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "description": "Transaction id that was terminated."
-                    },
-                    "closeCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "example": 1011,
-                      "description": "WebSocket close code reported by the ETP server."
-                    },
-                    "closeReason": {
-                      "type": "string",
-                      "description": "WebSocket close reason reported by the ETP server."
-                    },
-                    "terminatedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "description": "ISO-8601 timestamp when the session was terminated."
-                    },
-                    "retryable": {
-                      "type": "boolean",
-                      "example": false,
-                      "description": "Always false. The transaction cannot be reused; open a new one."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 429,
-                      "maximum": 429,
-                      "example": 429
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unknown Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 500,
-                      "maximum": 500,
-                      "example": 500
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Unknown Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 500,
-                      "maximum": 500,
-                      "example": 500
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Build OSDU manifest from ETP resources",
-        "tags": [
-          "Manifest"
-        ]
-      }
-    },
-    "/Reservoir/v2/manifests/jobs/{jobId}": {
-      "get": {
-        "description": "Returns the current state of an async manifest build started via `POST /manifests/build` with `async: true`.\n\n- `status: \"running\"` - build in progress; poll again.\n- `status: \"completed\"` - includes `manifest` and `diagnostics`.\n- `status: \"failed\"` - includes `error`.\n\nBuild diagnostics are also echoed in the `X-Manifest-Build-Diagnostics` response header when available.",
-        "operationId": "ObjectsManifestAPI_GetManifestJob",
-        "parameters": [
-          {
-            "name": "x-collaboration",
-            "in": "header",
-            "description": "Optional collaboration context forwarded to OSDU storage services (JSON string).",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "data-partition-id",
-            "in": "header",
-            "description": "Data partition id",
-            "schema": {
-              "type": "string",
-              "example": "data-partition-id",
-              "maxLength": 1048,
-              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
-            }
-          },
-          {
-            "name": "jobId",
-            "required": true,
-            "in": "path",
-            "description": "Job id returned by POST /manifests/build with async:true.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Job status (and manifest when completed)."
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 401,
-                      "maximum": 401,
-                      "example": 401
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 403,
-                      "maximum": 403,
-                      "example": 403
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 404,
-                      "maximum": 404,
-                      "example": 404
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "406": {
-            "description": "Not acceptable response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 406,
-                      "maximum": 406,
-                      "example": 406
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The underlying ETP WebSocket session has been terminated by the ETP server. The transaction is no longer usable and must not be retried; clients should open a new transaction.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "example": "WEBSOCKET_SESSION_TERMINATED",
-                      "description": "Stable machine-readable identifier for this error condition."
-                    },
-                    "description": {
-                      "type": "string",
-                      "example": "ETP WebSocket session terminated (code 1011, reason: Internal server error)."
-                    },
-                    "transactionId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "description": "Transaction id that was terminated."
-                    },
-                    "closeCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "example": 1011,
-                      "description": "WebSocket close code reported by the ETP server."
-                    },
-                    "closeReason": {
-                      "type": "string",
-                      "description": "WebSocket close reason reported by the ETP server."
-                    },
-                    "terminatedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "description": "ISO-8601 timestamp when the session was terminated."
-                    },
-                    "retryable": {
-                      "type": "boolean",
-                      "example": false,
-                      "description": "Always false. The transaction cannot be reused; open a new one."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 429,
-                      "maximum": 429,
-                      "example": 429
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unknown Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 500,
-                      "maximum": 500,
-                      "example": 500
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Unknown Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "statusCode": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 500,
-                      "maximum": 500,
-                      "example": 500
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    },
-                    "error": {
-                      "type": "string",
-                      "pattern": "^[a-zA-Z0-9 ]*$",
-                      "maxLength": 2048
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Get the status/result of an async manifest build",
-        "tags": [
-          "Manifest"
-        ]
-      }
-    },
     "/Reservoir/v2/dataspaces/{dataspaceId}/resources/all": {
       "get": {
         "description": "List all resources (data objects) in a dataspace as a **flat list** of nodes (URI, name, type, timestamps).\n\n**List vs graph**: By default this returns only the resource nodes. Set `edges=true` to additionally return the relationship **edges** between them (the relationship graph) - this makes the endpoint equivalent to the deprecated `GET /dataspaces/{id}/graph/all`.\n\n**Linked data**: Send `Accept: text/turtle` or `Accept: application/ld+json` to receive the relationship graph as RDF (edges are always included). ETP resource URIs are used verbatim as RDF subjects.\n\n**Filtering**: Use `dataObjectTypes` to restrict by type (e.g., `resqml20.obj_IjkGridRepresentation`), `storeLastWriteFilter` for incremental sync, and `$filter` for XPath content queries.\n\n**Graph traversal**: Set `depth` > 1 to recursively discover related resources. Combined with `dataObjectTypes`, this enables server-side deep search without N+1 client calls.\n\n**Pagination**: `$skip` and `$top` are applied client-side after fetching all results from ETP.",
@@ -14080,6 +13453,633 @@
         ]
       }
     },
+    "/Reservoir/v2/manifests/build": {
+      "post": {
+        "description": "Generate an OSDU-compatible manifest from ETP dataspace resources. Converts RESQML, WITSML, PRODML, and EML objects to OSDU record format.\n\n**Supported source domains**: RESQML 2.0.1 & 2.2, PRODML 2.3, WITSML 2.1, EML 2.3. Use `GET /health/converters` to list all registered mappings.\n\n**Type filtering**: By DEFAULT a curated discovery set is emitted (M26 behaviour): top-level types (features, interpretations, representations, stratigraphic columns, collections, WITSML 2.1) with only canonical (standard-named) properties and CRS always included. Two independent controls override this:\n- `typePatterns`: restrict/expand NON-property types. Pass `[\"*\"]` to include EVERY type.\n- `propertyFilter`: `canonical` (default, only standard-named properties like PORO/PERMX/SW) | `none` (exclude properties) | `all` (every property).\n- `excludePatterns`: hard type exclusions. When omitted the default is property-aware - whenever `propertyFilter` is not `all` (e.g. the `canonical` default) `*Activity`/`*ActivityTemplate`/`*PropertySet`/`*WellboreFrameRepresentation`/`witsml21.Log` are excluded by default. Activity records reference every property they consumed (dangling once any property is dropped); well frames/logs convert to OSDU WellLog work-products, but wells are authoritative in the Wellbore DDMS and their curves stay searchable here in RDDMS, so a redundant OSDU copy is skipped (its orphaned curve properties are auto-suppressed to avoid dangling references). With `propertyFilter:\"all\"` nothing is dropped and Activities/wells are kept. Pass `[]` to opt out.\n\nTo reproduce the M27 \"everything\" build, pass `typePatterns: [\"*\"]` and `propertyFilter: \"all\"` (this also retains Activities and wells). CRS objects are always included regardless of the filter.\n\n**Key behaviors**:\n- Best-effort mode - partial results returned on converter errors (check `errors[]` in response)\n- Auto-generates deterministic collaboration UUID (v5 from dataspace name)\n- Uses `OSDU_MILESTONE` env var (default M27) for OSDU schema versions\n- GridConnectionSet records report `HasTransmissibilityMultipliers` when attached transmissibility properties are found\n- WellLog records populate TopMeasuredDepth/BottomMeasuredDepth from frame index arrays\n- GenericProperty records populate `RealizationIndices` from the RESQML realisation-index join key: the scalar `RealizationIndex` (2.0.1 / 2.2) unioned with any inline `RealizationIndices` integer array (constant / range / lattice, resqml20 or eml23). HDF5-backed or multi-dimensional index arrays are left unresolved (and logged) rather than emitted as malformed values\n\n**createMissingReferences**: When true, creates placeholder records for unresolved data object references (DORs). When false, missing references appear in the error list.",
+        "operationId": "ObjectsManifestAPI_GetManifest",
+        "parameters": [
+          {
+            "name": "x-collaboration",
+            "in": "header",
+            "description": "Optional collaboration context forwarded to OSDU storage services (JSON string).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "data-partition-id",
+            "in": "header",
+            "description": "Data partition id",
+            "schema": {
+              "type": "string",
+              "example": "data-partition-id",
+              "maxLength": 1048,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManifestInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestDto"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted (async:true). Body contains { jobId, status, statusUrl }. Poll GET /manifests/jobs/{jobId}."
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 401,
+                      "maximum": 401,
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 403,
+                      "maximum": 403,
+                      "example": 403
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 404,
+                      "maximum": 404,
+                      "example": 404
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not acceptable response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 406,
+                      "maximum": 406,
+                      "example": 406
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The underlying ETP WebSocket session has been terminated by the ETP server. The transaction is no longer usable and must not be retried; clients should open a new transaction.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "WEBSOCKET_SESSION_TERMINATED",
+                      "description": "Stable machine-readable identifier for this error condition."
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "ETP WebSocket session terminated (code 1011, reason: Internal server error)."
+                    },
+                    "transactionId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Transaction id that was terminated."
+                    },
+                    "closeCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "example": 1011,
+                      "description": "WebSocket close code reported by the ETP server."
+                    },
+                    "closeReason": {
+                      "type": "string",
+                      "description": "WebSocket close reason reported by the ETP server."
+                    },
+                    "terminatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO-8601 timestamp when the session was terminated."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "example": false,
+                      "description": "Always false. The transaction cannot be reused; open a new one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 429,
+                      "maximum": 429,
+                      "example": 429
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Build OSDU manifest from ETP resources",
+        "tags": [
+          "Manifest"
+        ]
+      }
+    },
+    "/Reservoir/v2/manifests/jobs/{jobId}": {
+      "get": {
+        "description": "Returns the current state of an async manifest build started via `POST /manifests/build` with `async: true`.\n\n- `status: \"running\"` - build in progress; poll again.\n- `status: \"completed\"` - includes `manifest` and `diagnostics`.\n- `status: \"failed\"` - includes `error`.\n\nBuild diagnostics are also echoed in the `X-Manifest-Build-Diagnostics` response header when available.",
+        "operationId": "ObjectsManifestAPI_GetManifestJob",
+        "parameters": [
+          {
+            "name": "x-collaboration",
+            "in": "header",
+            "description": "Optional collaboration context forwarded to OSDU storage services (JSON string).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "data-partition-id",
+            "in": "header",
+            "description": "Data partition id",
+            "schema": {
+              "type": "string",
+              "example": "data-partition-id",
+              "maxLength": 1048,
+              "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "description": "Job id returned by POST /manifests/build with async:true.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job status (and manifest when completed)."
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 401,
+                      "maximum": 401,
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 403,
+                      "maximum": 403,
+                      "example": 403
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 404,
+                      "maximum": 404,
+                      "example": 404
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not acceptable response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 406,
+                      "maximum": 406,
+                      "example": 406
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The underlying ETP WebSocket session has been terminated by the ETP server. The transaction is no longer usable and must not be retried; clients should open a new transaction.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "WEBSOCKET_SESSION_TERMINATED",
+                      "description": "Stable machine-readable identifier for this error condition."
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "ETP WebSocket session terminated (code 1011, reason: Internal server error)."
+                    },
+                    "transactionId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Transaction id that was terminated."
+                    },
+                    "closeCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "example": 1011,
+                      "description": "WebSocket close code reported by the ETP server."
+                    },
+                    "closeReason": {
+                      "type": "string",
+                      "description": "WebSocket close reason reported by the ETP server."
+                    },
+                    "terminatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "ISO-8601 timestamp when the session was terminated."
+                    },
+                    "retryable": {
+                      "type": "boolean",
+                      "example": false,
+                      "description": "Always false. The transaction cannot be reused; open a new one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 429,
+                      "maximum": 429,
+                      "example": 429
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unknown Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 500,
+                      "maximum": 500,
+                      "example": 500
+                    },
+                    "message": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    },
+                    "error": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9 ]*$",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get the status/result of an async manifest build",
+        "tags": [
+          "Manifest"
+        ]
+      }
+    },
     "/Reservoir/v2/query/resources/find": {
       "post": {
         "description": "Search for resources below one or more URIs and return their metadata (URI, name, timestamps, relationship counts). Two switches extend the answer without a second round trip:\n\n- **includeContent**: also fetch every matched object's body (`data` + `format`), i.e. Discovery + GetDataObjects. Use for bulk export or OSDU Storage ingestion; prefer metadata only for large result sets.\n- **includeEdges**: also return the relationship `links` between the matched resources (a merged, deduplicated subgraph across all given `uri`s, traversed in both edge directions). Use for GraphQL-style deep search; split batches above ~100 URIs.\n\n**uri**: `eml:///dataspace('path/to/ds')` for a dataspace root, or object URI(s) to search below specific objects. A list of URIs is processed sequentially in a single ETP session; a URI that fails to traverse is skipped (best effort).\n\n**scope**: traversal direction - `targets` follows relationships forward (parent to child), `sources` backwards. **depth**: 1 = direct children, 2+ = recursive, 0 = unlimited (caution).\n\n**modifiedSince**: ISO timestamp; only resources written after this time (incremental sync).\n\n**titleContains** / **uuids**: narrow the matches by title substring or UUID list (applied after discovery). **skip** / **top**: page through the matches; `total` is the match count before paging. With `includeEdges`, `links` are restricted to the resources on the returned page.\n\n**Server support**: uses ETP DiscoveryQuery (Protocol 13) when the store negotiates it and falls back to Discovery (Protocol 3) otherwise, so it works against every store.\n\n**Related route**: when you already hold the URIs, `POST /dataspaces/multi-resources/get-content` fetches their bodies (optionally with referenced content and array values) without a discovery pass.",
@@ -15607,55 +15607,6 @@
         ]
       }
     },
-    "/Reservoir/v2/rdf/{artifact}": {
-      "get": {
-        "description": "Returns the static vocabulary that describes the RDF emitted by the resource graph endpoints. `ontology` and `alignment` are content-negotiated via the Accept header or the `format` query parameter; `context` is always JSON-LD.",
-        "operationId": "LinkedDataController_artifact",
-        "parameters": [
-          {
-            "name": "artifact",
-            "required": true,
-            "in": "path",
-            "description": "`context`: the JSON-LD `@context` used by the compacted JSON-LD of the graph endpoints. `ontology`: the rddms: vocabulary (classes and properties) used by the RDF graph serializations. `alignment`: owl:equivalentClass links from Reservoir DDMS data-object-type classes to the OSDU kinds the Manifest Builder converts them to.",
-            "schema": {
-              "enum": [
-                "context",
-                "ontology",
-                "alignment"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "format",
-            "required": false,
-            "in": "query",
-            "description": "RDF serialization to return. Overrides the Accept header. Defaults to Turtle.",
-            "schema": {
-              "enum": [
-                "turtle",
-                "jsonld",
-                "ntriples"
-              ],
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Vocabulary document. `context` is JSON-LD; `ontology` and `alignment` are Turtle (default), JSON-LD or N-Triples"
-          },
-          "404": {
-            "description": "Unknown artifact"
-          }
-        },
-        "security": [],
-        "summary": "Get a linked-data vocabulary artifact (context, ontology or alignment)",
-        "tags": [
-          "Query"
-        ]
-      }
-    },
     "/Reservoir/v2/dataspaces/{dataspaceId}/arrays/compute": {
       "post": {
         "description": "Evaluates one computation **inside the store** without transferring array bytes. Pick the operation with `op`:\n\n- `stats`: fixed-size summary (count, nulls, min/max/mean/stddev/sum) of `target`; add `rangeLo`/`rangeHi` for `inRangeCount` and `bins` for a histogram with p10/p50/p90.\n- `reduce`: collapse a 3-D property `[Nk, Nj, Ni]` over K into a 2-D column map with `reducer` (`sum`, `mean`, `min`, `max`, `count`, `net`), optionally inside a `[k0, k1)` K-zone. `count`/`net` need a value range; `net` multiplies by `cellDz`.\n- `where`: cells of `target` inside `[rangeLo, rangeHi]`: count, inclusive ijk bbox and ijk centroid.\n- `where-multi`: AND one predicate per property (`predicates`), or many predicate sets (`batches`, one result each); all arrays must share the grid shape.\n- `arith`: `C = op(A[, B | scalar])` written into the pre-declared writable array `arith.result` (see the `arith` schema for binary/scalar/unary forms).\n\n**async**: with `async: true` the request is queued and answered with 202 and a job view; poll `GET /compute/jobs/{id}`, cancel with `DELETE`. Synchronous calls answer the result of the op directly (an array of results for `batches`).\n\nReturns 501 when the connected store does not implement the requested extension. The curl-friendly `GET .../resources/{type}/{guid}/arrays/{path}/compute?op=stats|where` route (under Resources) is a shortcut for the `stats`/`where` ops.",
@@ -16069,6 +16020,55 @@
         "summary": "Cancel a queued or running compute job",
         "tags": [
           "Query"
+        ]
+      }
+    },
+    "/Reservoir/v2/rdf/{artifact}": {
+      "get": {
+        "description": "Returns the static vocabulary that describes the RDF emitted by the resource graph endpoints. `ontology` and `alignment` are content-negotiated via the Accept header or the `format` query parameter; `context` is always JSON-LD.",
+        "operationId": "LinkedDataController_artifact",
+        "parameters": [
+          {
+            "name": "artifact",
+            "required": true,
+            "in": "path",
+            "description": "`context`: the JSON-LD `@context` used by the compacted JSON-LD of the graph endpoints. `ontology`: the rddms: vocabulary (classes and properties) used by the RDF graph serializations. `alignment`: owl:equivalentClass links from Reservoir DDMS data-object-type classes to the OSDU kinds the Manifest Builder converts them to.",
+            "schema": {
+              "enum": [
+                "context",
+                "ontology",
+                "alignment"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "description": "RDF serialization to return. Overrides the Accept header. Defaults to Turtle.",
+            "schema": {
+              "enum": [
+                "turtle",
+                "jsonld",
+                "ntriples"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vocabulary document. `context` is JSON-LD; `ontology` and `alignment` are Turtle (default), JSON-LD or N-Triples"
+          },
+          "404": {
+            "description": "Unknown artifact"
+          }
+        },
+        "security": [],
+        "summary": "Get a linked-data vocabulary artifact (context, ontology or alignment)",
+        "tags": [
+          "Linked Data"
         ]
       }
     },
@@ -22258,16 +22258,20 @@
       "description": "Dataspace lifecycle: list, create, info, lock/unlock, validate, clone, delete. The URL-encoded dataspace id is the `dataspaceId` path segment of every resource route."
     },
     {
-      "name": "Manifest",
-      "description": "OSDU load-manifest generation from dataspace content (read-only)."
-    },
-    {
       "name": "Resources",
       "description": "Read-only, path-addressed access to objects, relationships and arrays of one dataspace, plus EPC export."
     },
     {
+      "name": "Manifest",
+      "description": "OSDU load-manifest generation from dataspace content (read-only)."
+    },
+    {
       "name": "Query",
       "description": "Search, graph query languages (GraphQL, openCypher, SPARQL), growing-object reads and server-side array compute."
+    },
+    {
+      "name": "Linked Data",
+      "description": "Public, read-only semantic-web vocabulary (`GET /rdf/{artifact}`): JSON-LD context, graph ontology, RESQML→OSDU OWL alignment. Complements the per-object RDF projection (`GET …/resources/{type}/{guid}/rdf`) and `POST /sparql`. No dataspace, no transaction."
     },
     {
       "name": "Write",
