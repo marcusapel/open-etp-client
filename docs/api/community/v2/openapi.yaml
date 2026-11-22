@@ -9970,7 +9970,9 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: Full relationship graph for a dataspace (deprecated)
+      summary: >-
+        Deprecated → use GET …/resources/all?edges=true (full relationship
+        graph)
       tags:
         - Resources
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets:
@@ -10409,7 +10411,7 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: Graph targets (with edges) (deprecated)
+      summary: Deprecated → use GET …/resources/{type}/{guid}/targets?edges=true
       tags:
         - Resources
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources:
@@ -10848,7 +10850,7 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: Graph sources (with edges) (deprecated)
+      summary: Deprecated → use GET …/resources/{type}/{guid}/sources?edges=true
       tags:
         - Resources
   /api/reservoir-ddms/v2/manifests/build:
