@@ -125,7 +125,7 @@ function validateEndpoint(curves: CurveEntry[]) {
 // --- Tests ---
 
 describe("PwlsController", () => {
-  describe("GET /pwls/status", () => {
+  describe("getPwlsStatus (status field of GET /pwls/catalog)", () => {
     it("should return status with properties, mnemonics, and vendors", () => {
       const status = getPwlsStatus();
       expect(status.properties).toBe(875);

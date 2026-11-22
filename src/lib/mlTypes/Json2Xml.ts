@@ -777,11 +777,13 @@ export class XMLBuilder {
       return "";
     }
     const lowerKey = key.charAt(0).toLowerCase() + key.slice(1);
-    if (
-      rule.attributeTbl["1:" + lowerKey] ||
-      rule.attributeTbl["2:" + lowerKey]
-    ) {
-      return lowerKey;
+    // attributeTbl keys are "<namespace id>:<name>" (inherited from base types);
+    // match on the local name whatever namespace the attribute is declared in.
+    const suffix = ":" + lowerKey;
+    for (const k in rule.attributeTbl) {
+      if (k.endsWith(suffix)) {
+        return lowerKey;
+      }
     }
     return "";
   }

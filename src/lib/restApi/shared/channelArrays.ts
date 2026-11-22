@@ -284,7 +284,7 @@ export function extractProdmlTimeSeriesArrays(xml: string): ChannelArray[] {
  * sample & time arrays live exclusively in companion HDF5 files (per the
  * Energistics DAS schema: DasRaw/DasFbe/DasSpectra reference external HDF5
  * datasets; the XML carries only metadata + refs). Such objects have NO inline
- * numeric arrays to extract — they must be ingested via the HDF5/EPC route
+ * numeric arrays to extract - they must be ingested via the HDF5/EPC route
  * (`/epc/upload`), so the inline-extraction path skips them.
  */
 export function isDasHdf5Object(uriOrType: string): boolean {

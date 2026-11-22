@@ -19,7 +19,6 @@ import {
   Body,
   Controller,
   HttpCode,
-  Post,
   Put,
   Query,
   Req,
@@ -80,7 +79,6 @@ import {
   httpErrorFromEtpError,
   patternString,
   requireProtocol,
-  sliceArray,
   swaggerServers,
   partitionPattern,
   transactionIdQueryParam,
@@ -164,7 +162,7 @@ class WitsmlArrayDto {
   @ApiPropertyOptional({
     description:
       "UUID of the container object (ChannelSet/Log) this array belongs to. Optional when the " +
-      "payload stores exactly one object — then that object's UUID is used.",
+      "payload stores exactly one object - then that object's UUID is used.",
     example: "f8158c5d-1265-429b-89ce-ea60bee1274c"
   })
   @IsOptional()
@@ -215,146 +213,13 @@ class WitsmlStoreDto {
       "distributions, resistivity cubes): send a `ChannelSet` whose `<Channel>`/`<Index>` carry " +
       "no inline `<Data>`, plus one `arrays` entry per mnemonic. The handler injects the required " +
       "`ExternalDataArrayPart` references, stores the object, writes the arrays, and commits " +
-      "together — so neither 'Orphan array(s)' nor 'Missing array(s)' can occur. Shapes are " +
+      "together - so neither 'Orphan array(s)' nor 'Missing array(s)' can occur. Shapes are " +
       "preserved exactly (an N-D `dimensions` round-trips unchanged).",
     type: [WitsmlArrayDto]
   })
   @IsOptional()
   @IsArray()
   arrays?: WitsmlArrayDto[];
-}
-
-class WitsmlQueryDto {
-  @ApiProperty({
-    description: "Target dataspace path (e.g., 'demo/drogon'). Must be an existing dataspace on the ETP server.",
-    example: "demo/drogon"
-  })
-  @IsString()
-  @IsNotEmpty()
-  @Matches(dataspaceNamePattern)
-  @MaxLength(256)
-  dataspace!: string;
-
-  @ApiPropertyOptional({
-    description: "Filter by a single ETP object type name (case-insensitive). Common values: Well, Wellbore, WellLog, Trajectory, ChannelSet, WellboreGeology",
-    example: "Well"
-  })
-  @IsOptional()
-  @IsString()
-  objectType?: string;
-
-  @ApiPropertyOptional({
-    description: "Filter by several object type names at once (case-insensitive). Combined with `objectType` if both are given.",
-    type: [String],
-    example: ["Well", "Wellbore"]
-  })
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  objectTypes?: string[];
-
-  @ApiPropertyOptional({
-    description: "Case-insensitive substring filter on the object title/name.",
-    example: "55/33-1"
-  })
-  @IsOptional()
-  @IsString()
-  titleContains?: string;
-
-  @ApiPropertyOptional({
-    description: "Return only objects whose UUID is in this list.",
-    type: [String]
-  })
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  uuids?: string[];
-
-  @ApiPropertyOptional({
-    description: "ISO 8601 timestamp - only return objects changed at or after this time (incremental sync).",
-    example: "2026-01-01T00:00:00.000Z"
-  })
-  @IsOptional()
-  @IsString()
-  modifiedSince?: string;
-
-  @ApiPropertyOptional({
-    description:
-      "Traverse relationships from a given object instead of listing the whole dataspace. " +
-      "Accepts a bare UUID (resolved within the dataspace) or a full ETP object URI. " +
-      "Use with `scope` to pick direction (e.g. all Wellbores/Logs under a Well).",
-    example: "2b8f1c5e-9d34-4a7e-b016-7c3e5f0a9d21"
-  })
-  @IsOptional()
-  @IsString()
-  relatedTo?: string;
-
-  @ApiPropertyOptional({
-    description: "Relationship direction when `relatedTo` is set.",
-    enum: ["self", "sources", "targets", "sourcesOrSelf", "targetsOrSelf"],
-    default: "targets"
-  })
-  @IsOptional()
-  @IsString()
-  scope?: string;
-
-  @ApiPropertyOptional({
-    description: "Number of results to skip (pagination).",
-    example: 0
-  })
-  @IsOptional()
-  @IsNumber()
-  skip?: number;
-
-  @ApiPropertyOptional({
-    description: "Maximum number of results to return (pagination).",
-    example: 100
-  })
-  @IsOptional()
-  @IsNumber()
-  top?: number;
-
-  @ApiPropertyOptional({
-    description: "Return format for object content: `xml` (raw Energistics XML, default) or `json` (parsed object).",
-    enum: ["xml", "json"],
-    default: "xml"
-  })
-  @IsOptional()
-  @IsString()
-  format?: string;
-}
-
-/** Map a scope string to an ETP ContextScopeKind (defaults to targets). */
-function witsmlScopeKind(
-  scope?: string
-): Energistics.Etp.v12.Datatypes.Object.ContextScopeKind {
-  const Kind = Energistics.Etp.v12.Datatypes.Object.ContextScopeKind;
-  switch (scope) {
-    case "self":
-      return Kind.self;
-    case "sources":
-      return Kind.sources;
-    case "sourcesOrSelf":
-      return Kind.sourcesOrSelf;
-    case "targetsOrSelf":
-      return Kind.targetsOrSelf;
-    default:
-      return Kind.targets;
-  }
-}
-
-/** Convert an ETP micro/epoch timestamp to ISO string, or null. */
-function microsToIso(lastChanged: unknown): string | null {
-  if (!lastChanged) {
-    return null;
-  }
-  try {
-    return new Date(
-      Number(BigInt(lastChanged as string | number | bigint) / BigInt(1000))
-    ).toISOString();
-  } catch {
-    return null;
-  }
 }
 
 // ─── WITSML XML Parser Utilities ─────────────────────────────────────────────
@@ -957,201 +822,6 @@ export default class WitsmlController {
       if (!transactionId) {
         await c?.closeSession();
       }
-      throw httpErrorFromEtpError(err);
-    }
-  }
-
-  /**
-   * Query WITSML objects from a dataspace with rich filtering.
-   */
-  @Post("query")
-  @HttpCode(200)
-  @ApiOperation({
-    summary: "Query WITSML objects with filters (XML or JSON)",
-    description:
-      "Retrieves WITSML 2.1 / EnergyML objects from a dataspace, returning the full content of each.\n\n" +
-      "**Format**: Set `format` to `xml` (raw Energistics XML, default) or `json` (parsed object).\n\n" +
-      "**Filters** (all optional, combinable):\n" +
-      "- `objectType` / `objectTypes` - restrict to one or several type names (Well, Wellbore, WellLog, ...)\n" +
-      "- `titleContains` - case-insensitive substring match on the title/name\n" +
-      "- `uuids` - return only a specific set of objects\n" +
-      "- `modifiedSince` - ISO timestamp for incremental sync\n" +
-      "- `relatedTo` + `scope` - traverse relationships from a given object (e.g. all Wellbores/Logs under a Well) using a bare UUID or full ETP URI\n" +
-      "- `skip` / `top` - pagination\n\n" +
-      "The response includes `total` (matches before pagination) and `count` (returned in this page).\n\n" +
-      "**Note**: For metadata-only listing, use the generic `GET /dataspaces/{dataspaceId}/resources/all` endpoint instead.",
-    servers: swaggerServers
-  })
-  @ApiBody({ type: WitsmlQueryDto })
-  @ApiQuery({ name: "format", required: false, enum: ["xml", "json"], description: "Output encoding; overrides the body `format` field. `xml` (default) returns raw Energistics XML in each object's `xml`; `json` returns the parsed object in `content`." })
-  @ApiOkResponse({
-    description: "Paged object array plus count (this page) and total (all matches before pagination)",
-    schema: {
-      type: "object",
-      properties: {
-        objects: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              uri: { type: "string", example: "eml:///dataspace('demo/drogon')/witsml21.Well(2b8f1c5e-9d34-4a7e-b016-7c3e5f0a9d21)" },
-              objectType: { type: "string", example: "Well" },
-              uuid: { type: "string", example: "2b8f1c5e-9d34-4a7e-b016-7c3e5f0a9d21" },
-              name: { type: "string", example: "55/33-1" },
-              xml: { type: "string", nullable: true, description: "Raw Energistics XML (present when format=xml)" },
-              content: { type: "object", nullable: true, description: "Parsed object (present when format=json)" },
-              lastChanged: { type: "string", format: "date-time", nullable: true }
-            }
-          }
-        },
-        count: { type: "integer", description: "Objects returned in this page", example: 1 },
-        total: { type: "integer", description: "Total matches before skip/top pagination", example: 1 }
-      }
-    }
-  })
-  @ApiNotFoundResponse({ description: "Dataspace not found or not accessible" })
-  async queryWitsmlObjects(
-    @Body() body: WitsmlQueryDto,
-    @Req() request: express.Request,
-    @Query("format") formatQuery?: string
-  ) {
-    const {
-      dataspace,
-      objectType,
-      objectTypes,
-      titleContains,
-      uuids,
-      modifiedSince,
-      relatedTo,
-      scope,
-      skip,
-      top
-    } = body;
-    const format =
-      (formatQuery ?? body.format ?? "xml").toLowerCase() === "json"
-        ? "json"
-        : "xml";
-    let c: ResqmlClient | undefined;
-
-    // The global ValidationPipe runs with skipUndefinedProperties, so a
-    // missing required property is not rejected by class-validator.
-    if (!dataspace) {
-      throw new BadRequestException("Body property 'dataspace' is required");
-    }
-
-    try {
-      c = await createSession(
-        extractToken(request),
-        extractDataPartitionId(request)
-      );
-
-      const dataspaceUri = `eml:///dataspace('${dataspace}')`;
-      const Kind = Energistics.Etp.v12.Datatypes.Object.ContextScopeKind;
-
-      // Determine the starting resource set: either relationship traversal from
-      // a given object, or the full dataspace table of contents.
-      let resources;
-      if (relatedTo) {
-        let relUri = relatedTo;
-        if (!relatedTo.startsWith("eml:")) {
-          // Resolve a bare UUID to its full URI within the dataspace.
-          const all = await c.getResources(dataspaceUri, Kind.targets);
-          const match = all.find(
-            r => new EtpUri(r.uri).uuid?.toLowerCase() === relatedTo.toLowerCase()
-          );
-          if (!match) {
-            await c.closeSession();
-            return { objects: [], count: 0, total: 0 };
-          }
-          relUri = match.uri;
-        }
-        resources = await c.getResources(relUri, witsmlScopeKind(scope));
-      } else {
-        resources = await c.getResources(dataspaceUri, Kind.targets);
-      }
-
-      // Build the (case-insensitive) type filter set.
-      const typeFilter = new Set<string>();
-      if (objectType) {
-        typeFilter.add(objectType.toLowerCase());
-      }
-      (objectTypes ?? []).forEach(t => typeFilter.add(t.toLowerCase()));
-
-      let filtered = resources;
-      if (typeFilter.size > 0) {
-        filtered = filtered.filter(r => {
-          const t = new EtpUri(r.uri).objectType?.toLowerCase();
-          return t !== undefined && typeFilter.has(t);
-        });
-      }
-      if (uuids && uuids.length > 0) {
-        const uuidSet = new Set(uuids.map(u => u.toLowerCase()));
-        filtered = filtered.filter(r => {
-          const u = new EtpUri(r.uri).uuid?.toLowerCase();
-          return u !== undefined && uuidSet.has(u);
-        });
-      }
-      if (titleContains) {
-        const needle = titleContains.toLowerCase();
-        filtered = filtered.filter(r =>
-          (r.name ?? "").toLowerCase().includes(needle)
-        );
-      }
-      if (modifiedSince) {
-        const ts = Date.parse(modifiedSince);
-        if (!isNaN(ts)) {
-          const tsMicros = BigInt(ts) * BigInt(1000);
-          filtered = filtered.filter(
-            r => r.lastChanged != null && BigInt(r.lastChanged) >= tsMicros
-          );
-        }
-      }
-
-      const total = filtered.length;
-      const windowed = sliceArray(skip, top, filtered);
-
-      if (windowed.length === 0) {
-        await c.closeSession();
-        return { objects: [], count: 0, total };
-      }
-
-      const uris = windowed.map(r => r.uri);
-
-      let objects;
-      if (format === "json") {
-        const parsed = await c.getObjects(uris);
-        objects = windowed.map((r, i) => {
-          const etpUri = new EtpUri(r.uri);
-          return {
-            uri: r.uri,
-            objectType: etpUri.objectType,
-            uuid: etpUri.uuid,
-            name: r.name,
-            content: parsed[i] ?? null,
-            lastChanged: microsToIso(r.lastChanged)
-          };
-        });
-      } else {
-        const dataObjects = await c.getDataObjects(uris);
-        objects = windowed.map((r, i) => {
-          const etpUri = new EtpUri(r.uri);
-          const o = dataObjects[i];
-          return {
-            uri: r.uri,
-            objectType: etpUri.objectType,
-            uuid: etpUri.uuid,
-            name: r.name,
-            xml: o ? byteToString(o.data) : null,
-            lastChanged: microsToIso(r.lastChanged)
-          };
-        });
-      }
-
-      await c.closeSession();
-
-      return { objects, count: objects.length, total };
-    } catch (err) {
-      await c?.closeSession();
       throw httpErrorFromEtpError(err);
     }
   }

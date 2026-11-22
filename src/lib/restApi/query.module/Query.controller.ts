@@ -44,6 +44,7 @@ import {
 } from "@nestjs/swagger";
 
 import {
+  IsArray,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -73,6 +74,7 @@ import {
   partitionPattern,
   patternString,
   requireProtocol,
+  sliceArray,
   toDate,
   toJSonCustomData,
   webSocketSessionTerminatedSchema
@@ -126,6 +128,37 @@ class FindResourcesDto {
   @IsOptional()
   @IsString()
   modifiedSince?: string;
+
+  @ApiPropertyOptional({
+    description: "Case-insensitive substring filter on the resource title (`name`). Applied client-side after discovery."
+  })
+  @IsOptional()
+  @IsString()
+  titleContains?: string;
+
+  @ApiPropertyOptional({
+    description: "Keep only resources whose UUID is in this list (case-insensitive). Applied client-side after discovery.",
+    type: [String]
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  uuids?: string[];
+
+  @ApiPropertyOptional({
+    description: "Pagination: number of matched resources to skip. `total` in the response is the match count before paging.",
+    default: 0
+  })
+  @IsOptional()
+  @IsNumber()
+  skip?: number;
+
+  @ApiPropertyOptional({
+    description: "Pagination: maximum number of resources to return (default: all)."
+  })
+  @IsOptional()
+  @IsNumber()
+  top?: number;
 
   @ApiPropertyOptional({
     description:
@@ -258,10 +291,33 @@ function scopeFromString(
   }
 }
 
+/**
+ * Client-side narrowing of discovered resources: ETP has no title or UUID
+ * predicate, so both filters are applied to the merged result.
+ */
+export function filterResources(
+  resources: Resource[],
+  filter: { titleContains?: string; uuids?: string[] }
+): Resource[] {
+  const needle = filter.titleContains?.toLowerCase();
+  const uuidSet =
+    filter.uuids && filter.uuids.length > 0
+      ? new Set(filter.uuids.map(u => u.toLowerCase()))
+      : undefined;
+  return resources.filter(r => {
+    if (uuidSet && !uuidSet.has((new EtpUri(r.uri).uuid ?? "").toLowerCase())) {
+      return false;
+    }
+    return !needle || (r.name ?? "").toLowerCase().includes(needle);
+  });
+}
+
 const resourceSummarySchema = {
   type: "object",
   properties: {
     uri: { type: "string" },
+    dataObjectType: { type: "string", description: "Qualified type parsed from the URI, e.g. witsml21.Well" },
+    uuid: { type: "string" },
     name: { type: "string" },
     sourceCount: { type: "number" },
     targetCount: { type: "number" },
@@ -325,14 +381,19 @@ export default class QueryController {
 
 **modifiedSince**: ISO timestamp; only resources written after this time (incremental sync).
 
-**Server support**: uses ETP DiscoveryQuery (Protocol 13) when the store negotiates it and falls back to Discovery (Protocol 3) otherwise, so it works against every store.`,
+**titleContains** / **uuids**: narrow the matches by title substring or UUID list (applied after discovery). **skip** / **top**: page through the matches; \`total\` is the match count before paging. With \`includeEdges\`, \`links\` are restricted to the resources on the returned page.
+
+**Server support**: uses ETP DiscoveryQuery (Protocol 13) when the store negotiates it and falls back to Discovery (Protocol 3) otherwise, so it works against every store.
+
+**Related route**: when you already hold the URIs, \`POST /dataspaces/multi-resources/get-content\` fetches their bodies (optionally with referenced content and array values) without a discovery pass.`,
     servers: swaggerServers
   })
   @ApiOkResponse({
-    description: "Matching resources; `links` only present when includeEdges is true",
+    description: "Matching resources; `total` is the match count before skip/top; `links` only present when includeEdges is true",
     schema: {
       type: "object",
       properties: {
+        total: { type: "number" },
         resources: { type: "array", items: resourceSummarySchema },
         links: {
           type: "array",
@@ -435,10 +496,15 @@ export default class QueryController {
         }
       }
 
+      const matched = filterResources([...nodes.values()], body);
+      const total = matched.length;
+      const page = sliceArray(body.skip, body.top, matched);
+      const pageUris = new Set(page.map(r => r.uri));
+
       const bodies = new Map<string, { format: string; data: unknown }>();
-      if (body.includeContent && nodes.size > 0) {
+      if (body.includeContent && page.length > 0) {
         const asJson = body.format === "json";
-        const objects = await c.getDataObjects([...nodes.keys()]);
+        const objects = await c.getDataObjects([...pageUris]);
         for (const o of objects) {
           if (!o) {
             continue;
@@ -458,28 +524,36 @@ export default class QueryController {
         }
       }
 
-      const resources = [...nodes.values()].map(r => ({
-        uri: r.uri,
-        name: r.name,
-        sourceCount: r.sourceCount,
-        targetCount: r.targetCount,
-        lastChanged: toDate(r.lastChanged),
-        storeLastWrite: toDate(r.storeLastWrite),
-        activeStatus: r.activeStatus,
-        customData: toJSonCustomData(r.customData) ?? {},
-        ...(bodies.get(r.uri) ?? {})
-      }));
+      const resources = page.map(r => {
+        const parsed = new EtpUri(r.uri);
+        return {
+          uri: r.uri,
+          dataObjectType: parsed.dataObjectType,
+          uuid: parsed.uuid,
+          name: r.name,
+          sourceCount: r.sourceCount,
+          targetCount: r.targetCount,
+          lastChanged: toDate(r.lastChanged),
+          storeLastWrite: toDate(r.storeLastWrite),
+          activeStatus: r.activeStatus,
+          customData: toJSonCustomData(r.customData) ?? {},
+          ...(bodies.get(r.uri) ?? {})
+        };
+      });
 
       return includeEdges
         ? {
+            total,
             resources,
-            links: edges.map(e => ({
-              source: e.sourceUri,
-              target: e.targetUri,
-              path: e.path
-            }))
+            links: edges
+              .filter(e => pageUris.has(e.sourceUri) && pageUris.has(e.targetUri))
+              .map(e => ({
+                source: e.sourceUri,
+                target: e.targetUri,
+                path: e.path
+              }))
           }
-        : { resources };
+        : { total, resources };
     } catch (err) {
       throw httpErrorFromEtpError(err);
     } finally {

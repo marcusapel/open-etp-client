@@ -489,7 +489,7 @@ export class ManifestInputDto {
 
   @ApiPropertyOptional({
     name: "schemaCompat",
-    description: `Opt-in (default OFF, M26 behaviour). Controls the schema-compatibility pass that resolves each record's kind against the target OSDU schema service and remaps/normalizes it to a registered kind (maximizes ingestibility). Omit or set \`false\` (default) to SKIP it for a faster M26-style build — every record keeps its original kind, which the target OSDU may not have registered, so ingestion could reject them. Set \`true\` to RUN the pass; when forced on it is still auto-skipped for very large datasets (assembled record count over \`MANIFEST_SCHEMA_COMPAT_MAX_RECORDS\`, default 500) because the per-kind schema-service round-trips can push the build past the ~60s edge/load-balancer timeout that fronts the platform ingress.`,
+    description: `Opt-in (default OFF, M26 behaviour). Controls the schema-compatibility pass that resolves each record's kind against the target OSDU schema service and remaps/normalizes it to a registered kind (maximizes ingestibility). Omit or set \`false\` (default) to SKIP it for a faster M26-style build - every record keeps its original kind, which the target OSDU may not have registered, so ingestion could reject them. Set \`true\` to RUN the pass; when forced on it is still auto-skipped for very large datasets (assembled record count over \`MANIFEST_SCHEMA_COMPAT_MAX_RECORDS\`, default 500) because the per-kind schema-service round-trips can push the build past the ~60s edge/load-balancer timeout that fronts the platform ingress.`,
     type: Boolean,
     example: false
   })

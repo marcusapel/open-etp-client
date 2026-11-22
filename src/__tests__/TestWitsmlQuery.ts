@@ -20,8 +20,8 @@
  * Tests cover:
  *   - Input validation (DTO decorators, guard responses)
  *   - Swagger contract conformance (status codes, error shapes)
- *   - WITSML store/query flow
- *   - Query protocol REST endpoints
+ *   - WITSML store flow
+ *   - Query protocol REST endpoints (resources/find filters, paging, json content)
  *
  * Prerequisites:
  *   - ETP server running on configured host/port
@@ -43,63 +43,59 @@ import {
 
 import restApp from "../lib/restApi/App";
 
-import { etpServerUrl, restApiServerPath } from "../lib/common/config";
+import {
+  restApiServerPath
+} from "../lib/common/config";
 
 const jwt = XmlUtils.createDefaultJWT();
 
 const testDataPartitionId =
   process.env.RDMS_TEST_DATA_PARTITION_ID || "osdu";
-// Validation-only suites use this name (never touched on the server).
-const testDataspace = process.env.RDMS_TEST_DATASPACE || "test/drogon";
-// Functional suites write into a dedicated dataspace created in beforeAll and
-// deleted in afterAll, so the run does not depend on pre-seeded data.
-const testWitsmlDataspace = "test/witsml-" + Date.now().toString(36);
-const testWitsmlDataspaceUri = EtpUri.createDataSpaceUri(
-  testWitsmlDataspace
-).uri;
+/** Dedicated dataspace: created in beforeAll, populated by the store tests, dropped in afterAll. */
+const testDataspace = "test/witsml-" + Date.now().toString(36);
+const testDataspaceUri = `eml:///dataspace('${testDataspace}')`;
 
-const createTestWitsmlDataspace = async (): Promise<void> => {
-  const c = new ResqmlClient();
-  await c.openSession(etpServerUrl, jwt, testDataPartitionId);
-  try {
-    expect(
-      await c.findOrCreateDataspace(testWitsmlDataspace, testWitsmlDataspace)
-    ).toBeTruthy();
-  } finally {
-    await c.closeSession();
-  }
-};
+const wellXmlUuid = "00000000-0000-0000-0000-0000000000a1";
+const wellJsonUuid = "00000000-0000-0000-0000-0000000000aa";
 
-const deleteTestWitsmlDataspace = async (): Promise<void> => {
-  const c = new ResqmlClient();
-  await c.openSession(etpServerUrl, jwt, testDataPartitionId);
-  try {
-    await c.deleteDataspaces([testWitsmlDataspaceUri]).catch(() => false);
-  } finally {
-    await c.closeSession();
-  }
-};
+// One Nest app for the whole file: the global exception filter registers a
+// Prometheus counter, which cannot be registered twice in one process.
+let nestAppServer: any;
+
+const authed = (req: request.Test) =>
+  req
+    .set("Authorization", `Bearer ${jwt}`)
+    .set("data-partition-id", testDataPartitionId);
+
+beforeAll(async () => {
+  const nestApp = await restApp();
+  nestAppServer = (await nestApp.init()).getHttpServer();
+  const created = await authed(
+    request(nestAppServer).post(`${restApiServerPath}/dataspaces`)
+  ).send([{ DataspaceId: testDataspace, Path: testDataspace, CustomData: {} }]);
+  expect(created.status).toBe(200);
+});
+
+afterAll(async () => {
+  await authed(
+    request(nestAppServer).delete(
+      `${restApiServerPath}/dataspaces/${encodeURIComponent(testDataspace)}`
+    )
+  );
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // WITSML Store REST API Tests
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("WITSML Store - Input Validation", () => {
-  let nestAppServer: any;
-
-  beforeAll(async () => {
-    const nestApp = await restApp();
-    nestAppServer = (await nestApp.init()).getHttpServer();
-  });
-
   it("PUT /witsml/store - rejects missing Authorization header", async () => {
     const response = await request(nestAppServer)
       .put(`${restApiServerPath}/witsml/store`)
       .set("data-partition-id", testDataPartitionId)
       .send({ dataspace: "test/ds", xml: "<Well/>" });
 
-    // HasBearerGuard denies -> Nest ForbiddenException (403), consistent with
-    // the other controllers (see TestClient "Get Dataspace Unauthorized").
+    // HasBearerGuard denies -> Nest answers 403 (no WWW-Authenticate challenge).
     expect(response.status).toBe(403);
   });
 
@@ -153,16 +149,6 @@ describe("WITSML Store - Input Validation", () => {
     expect(response.status).toBe(400);
   });
 
-  it("POST /witsml/query - rejects missing dataspace", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/witsml/query`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({});
-
-    expect(response.status).toBe(400);
-  });
-
   it("PUT /witsml/store - rejects when neither xml nor json is provided", async () => {
     const response = await request(nestAppServer)
       .put(`${restApiServerPath}/witsml/store`)
@@ -173,36 +159,6 @@ describe("WITSML Store - Input Validation", () => {
     // Handler rejects payloads with no xml and no json before touching ETP.
     expect([400, 502]).toContain(response.status);
   });
-
-  it("POST /witsml/query - rejects unknown field (forbidNonWhitelisted)", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/witsml/query`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({ dataspace: testDataspace, bogusField: true });
-
-    expect(response.status).toBe(400);
-  });
-
-  it("POST /witsml/query - rejects non-numeric skip", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/witsml/query`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({ dataspace: testDataspace, skip: "not-a-number" });
-
-    expect(response.status).toBe(400);
-  });
-
-  it("POST /witsml/query - rejects non-array objectTypes", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/witsml/query`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({ dataspace: testDataspace, objectTypes: "Well" });
-
-    expect(response.status).toBe(400);
-  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -210,24 +166,10 @@ describe("WITSML Store - Input Validation", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("WITSML Store - Functional", () => {
-  let nestAppServer: any;
-
-  beforeAll(async () => {
-    await createTestWitsmlDataspace();
-    const nestApp = await restApp();
-    nestAppServer = (await nestApp.init()).getHttpServer();
-  });
-
-  afterAll(async () => {
-    await deleteTestWitsmlDataspace();
-  });
-
-  // ETP requires a canonical UUID: "test-well-<ts>" style ids are rejected 400.
-  const sampleWellUuid = "00000000-0000-0000-0000-0000000000a1";
   const sampleWell = `
     <Well xmlns="http://www.energistics.org/energyml/data/witsmlv2"
           xmlns:eml="http://www.energistics.org/energyml/data/commonv2"
-          schemaVersion="2.1" uuid="${sampleWellUuid}">
+          schemaVersion="2.1" uuid="${wellXmlUuid}">
       <eml:Citation>
         <eml:Title>Test Well Integration</eml:Title>
         <eml:Originator>test</eml:Originator>
@@ -244,67 +186,21 @@ describe("WITSML Store - Functional", () => {
       .put(`${restApiServerPath}/witsml/store`)
       .set("Authorization", `Bearer ${jwt}`)
       .set("data-partition-id", testDataPartitionId)
-      .send({ dataspace: testWitsmlDataspace, xml: sampleWell });
+      .send({ dataspace: testDataspace, xml: sampleWell });
 
-    // Accept 200 (success) or 502 (ETP server not running in CI)
-    expect([200, 502]).toContain(response.status);
-    if (response.status === 200) {
-      expect(response.body).toHaveProperty("success", true);
-      expect(response.body.stored).toHaveLength(1);
-      expect(response.body.stored[0].uuid).toBe(sampleWellUuid);
-    }
-  });
-
-  it("POST /witsml/query - queries objects in a dataspace", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/witsml/query`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({ dataspace: testWitsmlDataspace });
-
-    expect([200, 502]).toContain(response.status);
-    if (response.status === 200) {
-      expect(Array.isArray(response.body.objects)).toBe(true);
-      expect(response.body).toHaveProperty("total");
-      expect(response.body).toHaveProperty("count");
-    }
-  });
-
-  it("POST /witsml/query - filters by object type", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/witsml/query`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({ dataspace: testWitsmlDataspace, objectType: "Well" });
-
-    expect([200, 502]).toContain(response.status);
-    if (response.status === 200) {
-      expect(Array.isArray(response.body.objects)).toBe(true);
-    }
+    expect(response.status).toBe(200);
+    expect(response.body).toHaveProperty("success");
   });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// WITSML M27 Enrichments - format flag, filters, relationships, JSON store
+// WITSML M27 Enrichments - JSON store
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("WITSML M27 Enrichments - Functional", () => {
-  let nestAppServer: any;
-
-  beforeAll(async () => {
-    await createTestWitsmlDataspace();
-    const nestApp = await restApp();
-    nestAppServer = (await nestApp.init()).getHttpServer();
-  });
-
-  afterAll(async () => {
-    await deleteTestWitsmlDataspace();
-  });
-
-  const wellUuid = "00000000-0000-0000-0000-0000000000aa";
   const sampleWellJson = {
     $type: "witsml21.Well",
-    Uuid: wellUuid,
+    Uuid: wellJsonUuid,
     SchemaVersion: "2.1",
     Citation: {
       $type: "eml23.Citation",
@@ -322,118 +218,10 @@ describe("WITSML M27 Enrichments - Functional", () => {
       .put(`${restApiServerPath}/witsml/store`)
       .set("Authorization", `Bearer ${jwt}`)
       .set("data-partition-id", testDataPartitionId)
-      .send({ dataspace: testWitsmlDataspace, json: [sampleWellJson] });
+      .send({ dataspace: testDataspace, json: [sampleWellJson] });
 
-    // 200 success, 400 if builder cannot map the $type, 502 if ETP is down.
-    expect([200, 400, 502]).toContain(response.status);
-    if (response.status === 200) {
-      expect(response.body).toHaveProperty("success");
-    }
-  });
-
-  it("POST /witsml/query - format=json returns parsed content", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/witsml/query`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({ dataspace: testWitsmlDataspace, format: "json", objectType: "Well" });
-
-    expect([200, 502]).toContain(response.status);
-    if (response.status === 200) {
-      expect(Array.isArray(response.body.objects)).toBe(true);
-      expect(response.body).toHaveProperty("total");
-      for (const o of response.body.objects) {
-        expect(o).toHaveProperty("content");
-        expect(o).not.toHaveProperty("xml");
-      }
-    }
-  });
-
-  it("POST /witsml/query - format query param overrides body", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/witsml/query?format=json`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({ dataspace: testWitsmlDataspace });
-
-    expect([200, 502]).toContain(response.status);
-    if (response.status === 200) {
-      for (const o of response.body.objects) {
-        expect(o).toHaveProperty("content");
-      }
-    }
-  });
-
-  it("POST /witsml/query - multiple objectTypes filter", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/witsml/query`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({
-        dataspace: testWitsmlDataspace,
-        objectTypes: ["Well", "Wellbore"]
-      });
-
-    expect([200, 502]).toContain(response.status);
-    if (response.status === 200) {
-      expect(Array.isArray(response.body.objects)).toBe(true);
-    }
-  });
-
-  it("POST /witsml/query - titleContains, uuids, modifiedSince, pagination", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/witsml/query`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({
-        dataspace: testWitsmlDataspace,
-        titleContains: "well",
-        uuids: [wellUuid],
-        modifiedSince: "2020-01-01T00:00:00.000Z",
-        skip: 0,
-        top: 10
-      });
-
-    expect([200, 502]).toContain(response.status);
-    if (response.status === 200) {
-      expect(response.body).toHaveProperty("total");
-      expect(response.body.objects.length).toBeLessThanOrEqual(10);
-    }
-  });
-
-  it("POST /witsml/query - relatedTo traversal by bare uuid", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/witsml/query`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({
-        dataspace: testWitsmlDataspace,
-        relatedTo: wellUuid,
-        scope: "targets"
-      });
-
-    expect([200, 502]).toContain(response.status);
-    if (response.status === 200) {
-      expect(Array.isArray(response.body.objects)).toBe(true);
-      expect(response.body).toHaveProperty("total");
-    }
-  });
-
-  it("POST /witsml/query - relatedTo unknown uuid returns empty set", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/witsml/query`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({
-        dataspace: testWitsmlDataspace,
-        relatedTo: "ffffffff-ffff-ffff-ffff-ffffffffffff"
-      });
-
-    expect([200, 502]).toContain(response.status);
-    if (response.status === 200) {
-      expect(response.body.count).toBe(0);
-      expect(response.body.total).toBe(0);
-    }
+    expect(response.status).toBe(200);
+    expect(response.body).toHaveProperty("success");
   });
 });
 
@@ -441,55 +229,140 @@ describe("WITSML M27 Enrichments - Functional", () => {
 // Query REST API Tests
 // ─────────────────────────────────────────────────────────────────────────────
 
+const find = (body: Record<string, unknown>) =>
+  authed(request(nestAppServer).post(`${restApiServerPath}/query/resources/find`)).send(body);
+
 describe("Query REST API - Input Validation", () => {
-  let nestAppServer: any;
-
-  beforeAll(async () => {
-    const nestApp = await restApp();
-    nestAppServer = (await nestApp.init()).getHttpServer();
-  });
-
   it("POST /query/resources/find - rejects missing uri", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/query/resources/find`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({});
-
+    const response = await find({});
     expect(response.status).toBe(400);
   });
 
+  it("POST /query/resources/find - rejects unknown field (forbidNonWhitelisted)", async () => {
+    const response = await find({ uri: testDataspaceUri, bogusField: true });
+    expect(response.status).toBe(400);
+  });
+
+  it("POST /query/resources/find - rejects non-numeric skip", async () => {
+    const response = await find({ uri: testDataspaceUri, skip: "not-a-number" });
+    expect(response.status).toBe(400);
+  });
+
+  it("POST /query/resources/find - rejects non-array uuids", async () => {
+    const response = await find({ uri: testDataspaceUri, uuids: "abc" });
+    expect(response.status).toBe(400);
+  });
+
+  it("POST /witsml/query - route removed (M28, superseded by /query/resources/find)", async () => {
+    const response = await authed(
+      request(nestAppServer).post(`${restApiServerPath}/witsml/query`)
+    ).send({ dataspace: testDataspace });
+    expect(response.status).toBe(404);
+  });
 });
 
 describe("Query REST API - Functional", () => {
-  let nestAppServer: any;
-  const testUri = `eml:///dataspace('${testDataspace}')`;
+  const base = { uri: testDataspaceUri, scope: "targets", depth: 1 };
+  const wells = { ...base, dataObjectTypes: ["witsml21.Well"] };
+  const uuidsOf = (r: { body: { resources: Array<{ uuid: string }> } }) =>
+    r.body.resources.map(o => o.uuid).sort();
 
-  beforeAll(async () => {
-    const nestApp = await restApp();
-    nestAppServer = (await nestApp.init()).getHttpServer();
+  it("POST /query/resources/find - metadata carries dataObjectType/uuid and total", async () => {
+    const response = await find(base);
+
+    // Each store call also records a resqml20 Activity (+ shared ActivityTemplate).
+    expect(response.status).toBe(200);
+    expect(response.body.total).toBe(response.body.resources.length);
+    expect(response.body.resources.length).toBeGreaterThanOrEqual(2);
+    const found = response.body.resources.filter(
+      (o: { dataObjectType: string }) => o.dataObjectType === "witsml21.Well"
+    );
+    expect(found.map((o: { uuid: string }) => o.uuid).sort()).toEqual(
+      [wellXmlUuid, wellJsonUuid].sort()
+    );
+    for (const o of response.body.resources) {
+      expect(o).not.toHaveProperty("data");
+      expect(o).not.toHaveProperty("format");
+    }
   });
 
-  it("POST /query/resources/find includeContent - retrieves objects with content", async () => {
-    const response = await request(nestAppServer)
-      .post(`${restApiServerPath}/query/resources/find`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({
-        uri: testUri,
-        scope: "targets",
-        depth: 1,
-        includeContent: true
-      });
+  it("POST /query/resources/find - dataObjectTypes filter", async () => {
+    const response = await find(wells);
+    expect(response.status).toBe(200);
+    expect(response.body.total).toBe(2);
+    expect(uuidsOf(response)).toEqual([wellXmlUuid, wellJsonUuid].sort());
 
-    // 404 when RDMS_TEST_DATASPACE is not present on the target server.
-    expect([200, 404, 502]).toContain(response.status);
-    if (response.status === 200) {
-      expect(Array.isArray(response.body.resources)).toBe(true);
-      for (const r of response.body.resources) {
-        expect(r).toHaveProperty("format");
-        expect(r).toHaveProperty("data");
-      }
+    const none = await find({ ...base, dataObjectTypes: ["witsml21.Wellbore"] });
+    expect(none.status).toBe(200);
+    expect(none.body).toEqual({ total: 0, resources: [] });
+  });
+
+  it("POST /query/resources/find - includeContent xml and json", async () => {
+    const xml = await find({ ...wells, includeContent: true });
+    expect(xml.status).toBe(200);
+    expect(xml.body.resources.length).toBe(2);
+    for (const o of xml.body.resources) {
+      expect(o.format).toBe("xml");
+      expect(typeof o.data).toBe("string");
+      expect(o.data).toMatch(/<(witsml21:)?Well[\s>]/);
+    }
+
+    const json = await find({ ...wells, includeContent: true, format: "json" });
+    expect(json.status).toBe(200);
+    expect(json.body.resources.length).toBe(2);
+    for (const o of json.body.resources) {
+      expect(o.format).toBe("json");
+      expect(typeof o.data).toBe("object");
+      expect(o.data.$type).toBe("witsml21.Well");
+      expect(o.data.Uuid).toBe(o.uuid);
+    }
+  });
+
+  it("POST /query/resources/find - skip/top paging keeps total", async () => {
+    const all = await find(wells);
+    expect(all.status).toBe(200);
+    expect(all.body.total).toBe(2);
+    expect(all.body.resources.length).toBe(2);
+
+    const page = await find({ ...wells, skip: 1, top: 2 });
+    expect(page.status).toBe(200);
+    expect(page.body.total).toBe(2);
+    expect(page.body.resources.length).toBe(1);
+    expect(page.body.resources[0].uri).toBe(all.body.resources[1].uri);
+  });
+
+  it("POST /query/resources/find - uuids and titleContains filters", async () => {
+    const all = await find({ ...base, top: 1 });
+    expect(all.status).toBe(200);
+    const first = all.body.resources[0];
+
+    const byUuid = await find({ ...base, uuids: [first.uuid.toUpperCase()] });
+    expect(byUuid.status).toBe(200);
+    expect(byUuid.body.total).toBe(1);
+    expect(byUuid.body.resources[0].uri).toBe(first.uri);
+
+    const byTitle = await find({ ...base, titleContains: first.name.slice(0, 4).toLowerCase() });
+    expect(byTitle.status).toBe(200);
+    expect(byTitle.body.resources.map((o: { uri: string }) => o.uri)).toContain(first.uri);
+
+    const m27Only = await find({ ...base, titleContains: "m27 json" });
+    expect(m27Only.status).toBe(200);
+    expect(m27Only.body.total).toBe(1);
+    expect(m27Only.body.resources[0].uuid).toBe(wellJsonUuid);
+
+    const none = await find({ ...base, uuids: ["ffffffff-ffff-ffff-ffff-ffffffffffff"] });
+    expect(none.status).toBe(200);
+    expect(none.body).toEqual({ total: 0, resources: [] });
+  });
+
+  it("POST /query/resources/find - includeEdges restricts links to the page", async () => {
+    const graph = await find({ ...base, includeEdges: true, top: 1 });
+    expect(graph.status).toBe(200);
+    expect(graph.body.resources.length).toBe(1);
+    expect(graph.body.total).toBeGreaterThanOrEqual(2);
+    const onPage = new Set(graph.body.resources.map((o: { uri: string }) => o.uri));
+    for (const l of graph.body.links) {
+      expect(onPage.has(l.source) && onPage.has(l.target)).toBe(true);
     }
   });
 });

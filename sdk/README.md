@@ -150,7 +150,7 @@ new RddmsClient(options: RddmsClientOptions)
 
 | Method                  | Returns               | Description                                                                                          |
 | ----------------------- | --------------------- | ---------------------------------------------------------------------------------------------------- |
-| `.findResources(input)` | `FindResourcesResult` | URI-based search; `uri` may be an array (batch), `includeContent` inlines objects, `includeEdges` adds links |
+| `.findResources(input)` | `FindResourcesResult` | URI-based search; `uri` may be an array (batch), `includeContent` inlines objects (`format` xml\|json), `includeEdges` adds links, `titleContains`/`uuids` narrow, `skip`/`top` page (`total` = pre-paging count) |
 | `.growing(input)`       | `GrowingObjectResult` | WellLog/Trajectory parts metadata, parts in `[startIndex, endIndex]`, `includeChannels` adds channel metadata |
 
 #### `rddms.cypher`

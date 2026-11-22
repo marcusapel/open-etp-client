@@ -18,13 +18,10 @@
 
 import {
   BadRequestException,
-  Body,
   Controller,
   Get,
   InternalServerErrorException,
-  NotImplementedException,
   Param,
-  Post,
   Query,
   Req,
   Res,
@@ -35,7 +32,6 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
-  ApiBody,
   ApiDefaultResponse,
   ApiForbiddenResponse,
   ApiGoneResponse,
@@ -60,11 +56,6 @@ import {
   ArrayOutput,
   Energistics,
   IArrayId,
-  IArrayStatsSummary,
-  IArrayReduceResult,
-  IArrayWhereResult,
-  IArrayMultiWhereResult,
-  IArrayArithResult,
   IDataArray,
   IDataArrayMetadata,
   ResqmlClient
@@ -82,7 +73,6 @@ import {
   IsString,
   IsNotEmpty,
   IsArray,
-  IsNumber,
   IsOptional,
   ValidateNested,
   ArrayMinSize,
@@ -105,6 +95,7 @@ import {
   extractUserInfo,
   getSchemasForType,
   httpErrorFromEtpError,
+  IsFiniteNumber,
   partitionPattern,
   patternString,
   swaggerServers,
@@ -114,7 +105,6 @@ import {
   webSocketSessionTerminatedSchema
 } from "../ControllerUtils";
 
-import { etpComputeUrl } from "../../common/config";
 
 import { uriPattern, versionQueryParam } from "./Resource.controller";
 
@@ -563,11 +553,11 @@ export class MultiWherePredicateDto {
   pathInResource!: string;
 
   @ApiProperty({ name: "rangeLo", type: "number", example: 0.2 })
-  @IsNumber()
+  @IsFiniteNumber()
   rangeLo!: number;
 
   @ApiProperty({ name: "rangeHi", type: "number", example: 1 })
-  @IsNumber()
+  @IsFiniteNumber()
   rangeHi!: number;
 }
 
@@ -760,7 +750,7 @@ export class DataArrayArithRequestDto {
     example: 2
   })
   @IsOptional()
-  @IsNumber()
+  @IsFiniteNumber()
   scalar?: number;
 
   @ApiPropertyOptional({
@@ -770,7 +760,7 @@ export class DataArrayArithRequestDto {
     example: 100
   })
   @IsOptional()
-  @IsNumber()
+  @IsFiniteNumber()
   scalar2?: number;
 }
 
@@ -1045,81 +1035,6 @@ export const countsQueryParam: ApiQueryOptions = {
   }
 };
 
-export const rangeLoQueryParam: ApiQueryOptions = {
-  name: "rangeLo",
-  required: false,
-  description:
-    "Lower bound (inclusive) of an optional range predicate; when both " +
-    "`rangeLo` and `rangeHi` are supplied the store also returns " +
-    "`inRangeCount` (values within [rangeLo, rangeHi]) in the same pass.",
-  example: 0.1,
-  schema: { type: "number" }
-};
-
-export const rangeHiQueryParam: ApiQueryOptions = {
-  name: "rangeHi",
-  required: false,
-  description:
-    "Upper bound (inclusive) of an optional range predicate; must be " +
-    "supplied together with `rangeLo`.",
-  example: 0.25,
-  schema: { type: "number" }
-};
-
-export const binsQueryParam: ApiQueryOptions = {
-  name: "bins",
-  required: false,
-  description:
-    "Number of fixed-width histogram bins over the `[rangeLo, rangeHi]` domain. " +
-    "When supplied (and > 0, with a range) the store folds a histogram in the " +
-    "same pass and returns `histogram`/`histBins`/`histLo`/`histHi`/`histUnderflow`/" +
-    "`histOverflow` plus percentiles `p10`/`p50`/`p90` (interpolated from the " +
-    "cumulative histogram). Requires both `rangeLo` and `rangeHi`.",
-  example: 20,
-  schema: { type: "integer", format: "int32", minimum: 1, maximum: 100000 }
-};
-
-export const reduceOpQueryParam: ApiQueryOptions = {
-  name: "op",
-  required: true,
-  description:
-    "Reduction operator applied down the K axis of a 3-D property [Nk, Nj, Ni]: " +
-    "`sum`, `mean`, `min`, `max`, `count` (cells in [rangeLo, rangeHi]) or `net` " +
-    "(net-thickness = in-range cell count * cellDz).",
-  example: "mean",
-  schema: { type: "string", enum: ["sum", "mean", "min", "max", "count", "net"] }
-};
-
-export const k0QueryParam: ApiQueryOptions = {
-  name: "k0",
-  required: false,
-  description:
-    "Lower K index (inclusive) of an optional K-zone restriction [k0, k1); " +
-    "must be supplied together with `k1`.",
-  example: 0,
-  schema: { type: "integer", format: "int32", minimum: 0 }
-};
-
-export const k1QueryParam: ApiQueryOptions = {
-  name: "k1",
-  required: false,
-  description:
-    "Upper K index (exclusive) of an optional K-zone restriction [k0, k1); " +
-    "must be supplied together with `k0`.",
-  example: 20,
-  schema: { type: "integer", format: "int32", minimum: 0 }
-};
-
-export const cellDzQueryParam: ApiQueryOptions = {
-  name: "cellDz",
-  required: false,
-  description:
-    "Per-cell thickness used by the `net` operator (net-thickness = in-range " +
-    "cell count * cellDz). Ignored for other operators. Defaults to 1.",
-  example: 0.5,
-  schema: { type: "number" }
-};
-
 export const formatQueryParam: ApiQueryOptions = {
   name: "format",
   required: false,
@@ -1127,7 +1042,7 @@ export const formatQueryParam: ApiQueryOptions = {
     "Representation of the array: `json` (default) returns a number array; " +
     "`base64` returns a base64-encoded binary string; `binary` streams the raw " +
     "little-endian typed-array bytes as `application/octet-stream` (no base64 " +
-    "33% overhead — let the client reshape via the `x-array-dimensions` / " +
+    "33% overhead - let the client reshape via the `x-array-dimensions` / " +
     "`x-array-dtype` response headers).",
   example: "json",
   schema: {
@@ -1295,210 +1210,6 @@ export default class DataArrayReadAPI {
   }
 
   /**
-   * One GET shortcut for the two most common server-side array computations
-   * (`op=stats`, `op=where`). The full envelope (reduce, where-multi, arith,
-   * async jobs) is `POST /dataspaces/{dataspaceId}/arrays/compute`.
-   */
-  @Get("arrays/:pathInResource/compute")
-  @ApiOperation({
-    summary: "Server-side array statistics or predicate count (op=stats | where)",
-    description: `GET shortcut for the two most common server-side array computations; the full envelope (\`reduce\`, \`where-multi\`, \`arith\`, async jobs) is \`POST /dataspaces/{dataspaceId}/arrays/compute\` under Query.\n\n**op=stats** folds the array into a fixed-size summary (count, null-count, min/max/mean/stddev/sum) **inside the store**, without transferring the array bytes. Optionally pass \`rangeLo\`&\`rangeHi\` to also get \`inRangeCount\` (values within the inclusive window) in the same pass; add \`bins\` (with a range) to also fold a histogram over \`[rangeLo, rangeHi]\` and derive \`p10\`/\`p50\`/\`p90\` (net-pay / saturation distributions without downloading the array).\n\n**op=where** evaluates the \`[rangeLo, rangeHi]\` predicate (both required) over the array **inside the store** and returns the count of matching cells, their inclusive ijk bounding box and their ijk centroid (aim point), the primitive behind targeting queries.\n\nReturns 501 when the connected store does not support the compute extensions.`,
-    servers: swaggerServers
-  })
-  @ApiQuery({
-    name: "op",
-    required: true,
-    enum: ["stats", "where"],
-    description: "Computation to run: `stats` (summary, optional range + histogram) or `where` (range predicate count + ijk bbox/centroid; `rangeLo`/`rangeHi` required)."
-  })
-  @ApiQuery(versionQueryParam)
-  @ApiQuery(rangeLoQueryParam)
-  @ApiQuery(rangeHiQueryParam)
-  @ApiQuery(binsQueryParam)
-  @ApiQuery(transactionIdQueryParam)
-  @ApiOkResponse({
-    description: "Success. `op=stats` returns the statistics summary; `op=where` returns the predicate result.",
-    schema: {
-      oneOf: [
-        { title: "stats", ...getSchemasForType(DataArrayStatsDto) },
-        { title: "where", ...getSchemasForType(DataArrayWhereDto) }
-      ]
-    }
-  })
-  public async GetArrayCompute(
-    @Param() params: DataArrayParams,
-    @Query("op") op?: string,
-    @Query("version") version?: string,
-    @Query("rangeLo") rangeLo?: string,
-    @Query("rangeHi") rangeHi?: string,
-    @Query("bins") bins?: string,
-    @Query("transactionId") transactionId?: string,
-    @Req() request?: express.Request
-  ): Promise<IArrayStatsSummary | IArrayWhereResult> {
-    switch (op) {
-      case "stats":
-        return this.getArrayStats(params, version, rangeLo, rangeHi, bins, transactionId, request);
-      case "where":
-        if (bins !== undefined) {
-          throw new BadRequestException({
-            description: `bins is only valid with op=stats`
-          });
-        }
-        return this.getArrayWhere(params, version, rangeLo, rangeHi, transactionId, request);
-      default:
-        throw new BadRequestException({
-          description: `op must be one of stats, where`
-        });
-    }
-  }
-
-  /** `op=stats`: server-side statistical summary (optional range + histogram). */
-  private async getArrayStats(
-    params: DataArrayParams,
-    version?: string,
-    rangeLo?: string,
-    rangeHi?: string,
-    bins?: string,
-    transactionId?: string,
-    request?: express.Request
-  ): Promise<IArrayStatsSummary> {
-    const m = dataObjectTypeRegexp.exec(params.dataObjectType);
-    const uri = EtpUri.createObjectUri(
-      params.dataspaceId,
-      m?.groups?.domainFamily ?? "",
-      m?.groups?.domainVersion ?? "",
-      m?.groups?.dataType ?? "",
-      params.guid,
-      version
-    ).uri;
-
-    let range: { lo: number; hi: number } | undefined = undefined;
-    if (rangeLo !== undefined || rangeHi !== undefined) {
-      const lo = Number(rangeLo);
-      const hi = Number(rangeHi);
-      if (rangeLo === undefined || rangeHi === undefined || Number.isNaN(lo) || Number.isNaN(hi)) {
-        throw new BadRequestException({
-          description: `rangeLo and rangeHi must both be supplied as finite numbers`
-        });
-      }
-      range = { lo, hi };
-    }
-
-    let histogramBins: number | undefined = undefined;
-    if (bins !== undefined) {
-      const b = Number(bins);
-      if (!Number.isInteger(b) || b <= 0) {
-        throw new BadRequestException({
-          description: `bins must be a positive integer`
-        });
-      }
-      if (range === undefined) {
-        throw new BadRequestException({
-          description: `bins requires rangeLo and rangeHi (the histogram domain)`
-        });
-      }
-      histogramBins = b;
-    }
-
-    let c: ResqmlClient | undefined = undefined;
-    try {
-      c = await createSession(
-        extractToken(request),
-        extractDataPartitionId(request),
-        undefined,
-        transactionId,
-        extractUserInfo(request),
-        etpComputeUrl
-      );
-      const stats = await c.getDataArrayStats(
-        uri,
-        params.pathInResource,
-        range,
-        histogramBins
-      );
-      if (!transactionId) {
-        await c.closeSession();
-      }
-      c = undefined;
-      if (!stats) {
-        throw new NotImplementedException({
-          description: `The connected store does not support server-side array statistics`
-        });
-      }
-      return stats;
-    } catch (err) {
-      if (!transactionId) {
-        await c?.closeSession();
-      }
-      throw httpErrorFromEtpError(err);
-    }
-  }
-
-  /** `op=where`: range-predicate count with ijk bbox + centroid. */
-  private async getArrayWhere(
-    params: DataArrayParams,
-    version?: string,
-    rangeLo?: string,
-    rangeHi?: string,
-    transactionId?: string,
-    request?: express.Request
-  ): Promise<IArrayWhereResult> {
-    const lo = Number(rangeLo);
-    const hi = Number(rangeHi);
-    if (
-      rangeLo === undefined ||
-      rangeHi === undefined ||
-      Number.isNaN(lo) ||
-      Number.isNaN(hi)
-    ) {
-      throw new BadRequestException({
-        description: `rangeLo and rangeHi must both be supplied as finite numbers`
-      });
-    }
-
-    const m = dataObjectTypeRegexp.exec(params.dataObjectType);
-    const uri = EtpUri.createObjectUri(
-      params.dataspaceId,
-      m?.groups?.domainFamily ?? "",
-      m?.groups?.domainVersion ?? "",
-      m?.groups?.dataType ?? "",
-      params.guid,
-      version
-    ).uri;
-
-    let c: ResqmlClient | undefined = undefined;
-    try {
-      c = await createSession(
-        extractToken(request),
-        extractDataPartitionId(request),
-        undefined,
-        transactionId,
-        extractUserInfo(request),
-        etpComputeUrl
-      );
-      const result = await c.getDataArrayWhere(uri, params.pathInResource, {
-        lo,
-        hi
-      });
-      if (!transactionId) {
-        await c.closeSession();
-      }
-      c = undefined;
-      if (!result) {
-        throw new NotImplementedException({
-          description: `The connected store does not support server-side array where queries`
-        });
-      }
-      return result;
-    } catch (err) {
-      if (!transactionId) {
-        await c?.closeSession();
-      }
-      throw httpErrorFromEtpError(err);
-    }
-  }
-
-  /**
    * Get the content of a single array.
    * For large arrays, it is recommended to use starts and counts and get array by slices.
    * Note that starts and counts need to be used together or not at all.
@@ -1552,7 +1263,6 @@ export default class DataArrayReadAPI {
       }
     }
   })
-  @ApiOperation({ servers: swaggerServers })
   public async GetArray(
     @Param() params: DataArrayParams,
     @Res({ passthrough: true }) response: express.Response,
@@ -1572,7 +1282,7 @@ export default class DataArrayReadAPI {
         request?.accepts(["application/json", "application/octet-stream"]) ===
           "application/octet-stream");
     // For binary transport we build the bytes via the base64 path (identical
-    // typed-array packing) and decode back to raw octets — dropping base64's
+    // typed-array packing) and decode back to raw octets - dropping base64's
     // 33% inflation on the wire. json/base64 flow through unchanged.
     const dataFormat: ArrayFormat = binary ? "base64" : (format as ArrayFormat) || "json";
     const m = dataObjectTypeRegexp.exec(params.dataObjectType);

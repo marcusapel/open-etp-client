@@ -1198,7 +1198,7 @@ export default class EpcUploadAPI {
             const dataspaceUri = `eml:///dataspace('${params.dataspaceId}')`;
             try {
                 // Governance (ACL + legal) is stamped into the new dataspace's
-                // ETP CustomData ONLY when it does not already exist — an
+                // ETP CustomData ONLY when it does not already exist - an
                 // existing dataspace keeps its own governance. Sources (each
                 // optional): request query params override the RDMS_DEFAULT_*
                 // env fallbacks. On OSDU-backed ETP servers a dataspace created

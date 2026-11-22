@@ -176,7 +176,7 @@ export class AlignRequestDto {
     ...getSchemasForType(ArrayRefDto),
     name: "index",
     description:
-      "The shared index axis every curve is co-registered onto — typically " +
+      "The shared index axis every curve is co-registered onto - typically " +
       "the `NodeMd` array of a WellboreFrameRepresentation."
   })
   @ValidateNested()

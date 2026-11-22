@@ -153,7 +153,7 @@ export default class SparqlController {
    * Execute a read-only SPARQL query over a dataspace's RESQML graph.
    *
    * The dataspace subgraph is fetched once via ETP Discovery, projected into
-   * the same RDF the `/rdf/*` serializers emit, and queried in-memory — so
+   * the same RDF the `/rdf/*` serializers emit, and queried in-memory - so
    * SPARQL is the query verb over the linked data this service already
    * publishes, with no further ETP round-trips during evaluation.
    */
@@ -178,7 +178,7 @@ CONSTRUCT { template } WHERE { BGP [FILTER …] } [LIMIT n] [OFFSET n]
 DESCRIBE  (?v | <iri>) … [WHERE { BGP }]
 \`\`\`
 - Basic Graph Patterns with \`;\`/\`,\` lists and \`a\` for \`rdf:type\`.
-- Fixed-predicate property paths \`rddms:references*\` / \`+\` for variable-length reachability (capped at 10 hops) — the SPARQL equivalent of Cypher \`*1..n\`.
+- Fixed-predicate property paths \`rddms:references*\` / \`+\` for variable-length reachability (capped at 10 hops) - the SPARQL equivalent of Cypher \`*1..n\`.
 - \`FILTER\` with \`=, !=, <, <=, >, >=, &&, ||, !\` and \`regex(), CONTAINS(), STRSTARTS(), STRENDS(), BOUND(), isIRI(), isLiteral()\`.
 
 **Not supported** (rejected with HTTP 400): updates (\`INSERT/DELETE/LOAD/…\`), federation (\`SERVICE\`), \`OPTIONAL\`, \`UNION\`, \`MINUS\`, \`BIND\`, \`VALUES\`, named graphs (\`GRAPH\`), aggregation/\`GROUP BY\`, and subqueries.

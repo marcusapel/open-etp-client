@@ -15,7 +15,7 @@
 // ============================================================================
 
 /**
- * EPC export lane — the inverse of the EPC uploader.
+ * EPC export lane - the inverse of the EPC uploader.
  *
  * Given a dataspace (and/or an explicit UUID list), gather the requested
  * objects **plus every object they reference through DORs** (CRS, HDF proxy /
@@ -25,7 +25,7 @@
  * embedded HDF5 file carrying every referenced dataset.
  *
  * The gather step uses {@link ResqmlClient.buildSearchMap} with deep resolution
- * so the produced EPC is dependency-closed — it can be re-uploaded through the
+ * so the produced EPC is dependency-closed - it can be re-uploaded through the
  * EPC uploader (or opened by fesapi / resqpy) without dangling references.
  */
 
@@ -234,7 +234,7 @@ export default class EpcDownloadController {
             "Gather the requested objects (whole dataspace, or the `uuids` subset) " +
             "plus every DOR-referenced child (CRS, HDF proxy, interpretations, …), " +
             "pull their HDF5 arrays and return a self-contained `.epc` (OPC zip with " +
-            "an embedded HDF5 file) — the inverse of the EPC uploader.",
+            "an embedded HDF5 file) - the inverse of the EPC uploader.",
         servers: swaggerServers
     })
     @ApiQuery({
@@ -276,7 +276,7 @@ export default class EpcDownloadController {
 
             const dsUri = EtpUri.createDataSpaceUri(dataspaceId).uri;
 
-            // 1. Seed URIs — the whole dataspace, optionally filtered to `uuids`.
+            // 1. Seed URIs - the whole dataspace, optionally filtered to `uuids`.
             const resources = await c.getDataspaceResources(dsUri);
             let seedUris = resources.map(r => r.uri);
             if (wanted.length > 0) {
@@ -296,7 +296,7 @@ export default class EpcDownloadController {
                 });
             }
 
-            // 2. Dependency closure — recursively follow the store graph's
+            // 2. Dependency closure - recursively follow the store graph's
             //    *targets* (the objects each object references: CRS,
             //    interpretations, features, …) so the EPC is self-contained.
             let allUris = seedUris;
@@ -329,7 +329,7 @@ export default class EpcDownloadController {
             const parts: EpcPart[] = [];
             const includedUuids = new Set<string>();
             // EpcExternalPartReference (HDF proxy) objects referenced from
-            // object XML — the store graph does not surface these as targets,
+            // object XML - the store graph does not surface these as targets,
             // so gather them explicitly to keep the EPC self-contained.
             const hdfProxyUuids = new Set<string>();
             // Datasets grouped by target HDF5 filename (v2.2 names an explicit
@@ -589,7 +589,7 @@ export default class EpcDownloadController {
         const key = any.item.__keyName;
         const shape = (a.data.dimensions ?? []).map(Number);
 
-        // Boolean (and other 1-byte) arrays are transported as raw bytes — the
+        // Boolean (and other 1-byte) arrays are transported as raw bytes - the
         // union branch is `_bytes` (a Buffer) with no `.values` accessor. Store
         // them as int8 (0/1) so booleans round-trip losslessly.
         if (key === "_bytes") {

@@ -20,7 +20,7 @@
  *
  * The engine is **pure**: it operates on a pre-fetched {@link ResourceGraph}
  * (one deep `getGraph` call on the dataspace), so pattern evaluation involves no
- * further ETP round-trips — a graph DB-style "follow the edge" traversal rather
+ * further ETP round-trips - a graph DB-style "follow the edge" traversal rather
  * than GraphQL's resolver-per-hop fan-out. Nodes are RESQML resources; edges are
  * DataObjectReferences whose semantic role is inferred by {@link edgeRole}.
  *

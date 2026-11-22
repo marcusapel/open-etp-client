@@ -215,6 +215,13 @@ export interface FindResourcesInput {
     dataObjectTypes?: string[];
     /** Only resources changed since this ISO timestamp. */
     modifiedSince?: string;
+    /** Case-insensitive substring filter on the title (`name`). */
+    titleContains?: string;
+    /** Keep only these UUIDs (case-insensitive). */
+    uuids?: string[];
+    /** Pagination over the matches; `total` in the result is the pre-paging count. */
+    skip?: number;
+    top?: number;
     /** Inline each object's content (`format` selects xml or json). */
     includeContent?: boolean;
     format?: "xml" | "json";
@@ -226,6 +233,9 @@ export interface FindResourcesInput {
 }
 
 export interface FoundResource extends ResourceSummary {
+    /** Qualified type parsed from the URI, e.g. `witsml21.Well`. */
+    dataObjectType: string;
+    uuid: string;
     lastChanged?: string;
     activeStatus?: string;
     customData?: Record<string, unknown>;
@@ -235,6 +245,8 @@ export interface FoundResource extends ResourceSummary {
 }
 
 export interface FindResourcesResult {
+    /** Match count before `skip`/`top`. */
+    total: number;
     resources: FoundResource[];
     /** Present when `includeEdges` is set. */
     links?: Array<{ source: string; target: string; path: string }>;
@@ -306,11 +318,17 @@ export interface SeismicGetResult<TOsdu = unknown> {
 
 export type RdfFormat = "turtle" | "jsonld" | "ntriples";
 
+/** Load counts returned in the `status` field of `GET /pwls/catalog` (JSON). */
 export interface PwlsStatus {
-    propertiesLoaded?: number;
-    mnemonicsLoaded?: number;
-    vendors?: string[];
-    [key: string]: unknown;
+    properties: number;
+    mnemonics: number;
+    vendors: string[];
+}
+
+export interface PwlsCatalog {
+    schemaVersion: string;
+    properties: Array<{ property: string; quantityClass: string }>;
+    status: PwlsStatus;
 }
 
 export interface ResolvedMnemonic {
@@ -354,20 +372,6 @@ export interface WitsmlStoreInput {
     dataspace: string;
     xml?: string;
     json?: DataObject[];
-}
-
-export interface WitsmlQueryInput {
-    dataspace: string;
-    objectType?: string;
-    objectTypes?: string[];
-    titleContains?: string;
-    uuids?: string[];
-    modifiedSince?: string;
-    relatedTo?: string;
-    scope?: "self" | "sources" | "targets" | "both";
-    skip?: number;
-    top?: number;
-    format?: "xml" | "json";
 }
 
 export interface WellChild {
@@ -672,7 +676,8 @@ export class RddmsClient {
         /**
          * Find resources by URI context(s) and scope. Options select the
          * variant: `includeContent` inlines the objects, `includeEdges` adds
-         * the graph links, an array `uri` runs a batch search.
+         * the graph links, an array `uri` runs a batch search;
+         * `titleContains` / `uuids` narrow and `skip` / `top` page the matches.
          */
         findResources: (input: FindResourcesInput) =>
             this.post<FindResourcesResult>("/query/resources/find", input),
@@ -791,9 +796,6 @@ export class RddmsClient {
     // ── PWLS (curve / property catalogue) ────────────────────────────────
 
     readonly pwls = {
-        /** Catalog status: loaded properties, mnemonics, vendors */
-        status: () => this.get<PwlsStatus>("/pwls/status"),
-
         /**
          * Resolve a vendor mnemonic (or a PWLS `property` name) to its PWLS
          * property, QuantityClass and PropertyType UUID. `include: "hierarchy"`
@@ -806,9 +808,9 @@ export class RddmsClient {
         validate: (input: CurveValidationInput) =>
             this.post<CurveValidationResult>("/pwls/validate", input),
 
-        /** Get the PWLS catalogue (JSON summary, or SKOS via format=turtle|jsonld|ntriples) */
+        /** Get the PWLS catalogue: JSON summary with load counts in `status`, or SKOS via format=turtle|jsonld|ntriples */
         catalog: (opts?: { format?: RdfFormat; mnemonics?: boolean }) =>
-            this.get<Record<string, unknown> | string>(`/pwls/catalog${qs(opts ?? {})}`),
+            this.get<PwlsCatalog | string>(`/pwls/catalog${qs(opts ?? {})}`),
 
         /** Load an additional vendor curve catalog (PWLS v4 JSON) */
         loadCatalog: (body: unknown) =>
@@ -877,10 +879,6 @@ export class RddmsClient {
         store: (input: WitsmlStoreInput, opts?: { transactionId?: string }) =>
             this.put<{ success: boolean; stored: Array<{ objectType: string; uuid: string; title: string }>; arraysStored: number }>(
                 `/witsml/store${qs(opts ?? {})}`, input),
-
-        /** Query WITSML objects with filters (xml or json output) */
-        query: (input: WitsmlQueryInput, opts?: { format?: "xml" | "json" }) =>
-            this.post<{ objects: unknown[]; count: number; total: number }>(`/witsml/query${qs(opts ?? {})}`, input),
     };
 
     // ── Wells ───────────────────────────────────────────────
@@ -1064,28 +1062,6 @@ export class RddmsClient {
                 const built = builders.buildPointSet(spec);
                 const res = await this.model.put(ds, { parts: [built] }, opts);
                 return { ...res, uuid: built.object.Uuid, parts: [built] };
-            },
-            /**
-             * Horizon control points — a `PointSetRepresentation` of picked XYZ
-             * control points tied to a `HorizonInterpretation` + `GeneticBoundaryFeature`.
-             * When `interpretationUuid` is omitted the feature + interpretation are
-             * created too (convenient one-call ingestion from a control-point JSON).
-             */
-            putControlPoints: async (
-                ds: string,
-                spec: builders.HorizonControlPointsSpec,
-                opts?: { validate?: "false" | "true" | "strict" },
-            ): Promise<SeismicPutResult & { pointSetUuid: string; interpretationUuid: string; featureUuid?: string }> => {
-                const built = builders.buildHorizonControlPoints(spec);
-                const res = await this.model.put(ds, { parts: built.parts }, opts);
-                return {
-                    ...res,
-                    uuid: built.pointSetUuid,
-                    parts: built.parts,
-                    pointSetUuid: built.pointSetUuid,
-                    interpretationUuid: built.interpretationUuid,
-                    featureUuid: built.featureUuid,
-                };
             },
         },
 

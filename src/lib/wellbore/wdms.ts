@@ -247,3 +247,153 @@ export function wdmsWellboreToWitsml(
 function now(): string {
     return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 }
+
+// ── WellboreTrajectory -> witsml21.Trajectory ───────────────────────────────
+
+/** `work-product-component--WellboreTrajectory` members this module reads. */
+export interface WdmsTrajectoryData {
+    Name?: string;
+    WellboreID?: string;
+    AzimuthReferenceType?: string;
+    AvailableTrajectoryStationProperties?: WdmsStationProperty[];
+    [k: string]: unknown;
+}
+
+export interface WdmsStationProperty {
+    /** `osdu:reference-data--TrajectoryStationPropertyType:MD:` */
+    TrajectoryStationPropertyTypeID?: string;
+    /** `osdu:reference-data--UnitOfMeasure:m:` */
+    StationPropertyUnitID?: string;
+    /** Bulk column name. */
+    Name?: string;
+}
+
+/**
+ * WITSML station member <- OSDU `TrajectoryStationPropertyType` reference
+ * codes (osdu/data/data-definitions `TrajectoryStationPropertyType.1.json`),
+ * matched case-insensitively on the reference id's code segment, then on the
+ * column name. `X`/`Y` (Easting/Northing) are absolute coordinates, not
+ * offsets, so they are deliberately not mapped to `DispEw`/`DispNs`.
+ */
+const STATION_PROPERTY_KINDS = {
+    md: ["md"],
+    incl: ["inclination"],
+    azi: ["azimuthtn", "azimuthgn", "azimuthmagn"],
+    tvd: ["tvd"],
+    dispNs: ["dy-gn", "dy-tn"],
+    dispEw: ["dx-gn", "dx-tn"],
+} as const;
+type StationKind = keyof typeof STATION_PROPERTY_KINDS;
+
+function stationKind(p: WdmsStationProperty): StationKind | undefined {
+    const candidates = [unitSymbol(p.TrajectoryStationPropertyTypeID), p.Name ?? ""].map(s => s.toLowerCase());
+    for (const [kind, names] of Object.entries(STATION_PROPERTY_KINDS) as [StationKind, readonly string[]][]) {
+        if (candidates.some(c => names.includes(c))) {return kind;}
+    }
+    return undefined;
+}
+
+export interface TrajectoryMappingOptions {
+    uuid?: string;
+    originator?: string;
+    /** `witsml21.Wellbore` the trajectory belongs to (default: uuidV5 of the record's WellboreID). */
+    wellbore?: { uuid: string; title?: string };
+}
+
+function measure(value: number, uom: string) {
+    return { _: value, uom };
+}
+
+/** OSDU `AzimuthReferenceType` reference value -> EML `NorthReferenceKind`. */
+const NORTH_REFERENCES: Record<string, string> = {
+    truenorth: "true north",
+    gridnorth: "grid north",
+    magneticnorth: "magnetic north",
+    astronomicnorth: "astronomic north",
+    compassnorth: "compass north",
+    plantnorth: "plant north"
+};
+
+/**
+ * Map a WDMS WellboreTrajectory record + bulk (`orient=split`) to a
+ * `witsml21.Trajectory` in the gateway JSON encoding (keys in XSD sequence,
+ * the XML builder emits in insertion order). Columns are resolved through
+ * {@link STATION_PROPERTY_KINDS}; MD, inclination and azimuth are required,
+ * TVD and the north/east offsets are carried when present so the RESQML
+ * derivation can use the survey's own positions.
+ */
+export function wdmsTrajectoryToWitsml(
+    record: OsduRecord<WdmsTrajectoryData>,
+    bulk: WdmsSplitData,
+    opts: TrajectoryMappingOptions = {}
+): Record<string, unknown> {
+    const props = record.data.AvailableTrajectoryStationProperties ?? [];
+    if (props.length === 0) {throw new Error(`WellboreTrajectory ${record.id} has no AvailableTrajectoryStationProperties`);}
+    if (!Array.isArray(bulk.columns) || !Array.isArray(bulk.data) || bulk.data.length === 0) {
+        throw new Error(`WellboreTrajectory ${record.id} has no bulk data`);
+    }
+    const columns = splitDataToColumns(bulk);
+    const byKind = new Map<StationKind, { values: number[]; uom: string }>();
+    for (const p of props) {
+        const kind = stationKind(p);
+        const col = p.Name ? columns.get(p.Name) : undefined;
+        if (!kind || !col || byKind.has(kind)) {continue;}
+        byKind.set(kind, { values: col.values, uom: unitSymbol(p.StationPropertyUnitID) });
+    }
+    for (const required of ["md", "incl", "azi"] as StationKind[]) {
+        if (!byKind.has(required)) {
+            throw new Error(`WellboreTrajectory ${record.id}: no ${required} column among ${bulk.columns.join(", ")}`);
+        }
+    }
+    const md = byKind.get("md")!;
+    const incl = byKind.get("incl")!;
+    const azi = byKind.get("azi")!;
+    const tvd = byKind.get("tvd");
+    const dispNs = byKind.get("dispNs");
+    const dispEw = byKind.get("dispEw");
+    const positional = tvd && dispNs && dispEw;
+
+    // TrajectoryStation sequence: Uid (attribute), Md, TypeTrajStation, Tvd, Incl, Azi, DispNs, DispEw.
+    const stations = md.values.map((m, i) => ({
+        Uid: `s${i}`,
+        Md: { MeasuredDepth: measure(m, md.uom) },
+        TypeTrajStation: "MD INCL and AZI",
+        ...(positional ? { Tvd: { VerticalDepth: measure(tvd.values[i], tvd.uom) } } : {}),
+        Incl: measure(incl.values[i], incl.uom),
+        Azi: measure(azi.values[i], azi.uom),
+        ...(positional
+            ? { DispNs: measure(dispNs.values[i], dispNs.uom), DispEw: measure(dispEw.values[i], dispEw.uom) }
+            : {})
+    }));
+
+    const wellboreId = record.data.WellboreID;
+    const wellbore = opts.wellbore ?? (wellboreId ? { uuid: uuidV5(wellboreId), title: wellboreId } : undefined);
+    if (!wellbore) {throw new Error(`WellboreTrajectory ${record.id} has no WellboreID; pass the wellbore to attach it to`);}
+
+    const extra: { Name: string; Value: { _: string | number } }[] = [{ Name: "osdu:sourceId", Value: { _: record.id } }];
+    if (record.version !== undefined) {extra.push({ Name: "osdu:sourceVersion", Value: { _: record.version } });}
+    if (record.kind) {extra.push({ Name: "osdu:sourceKind", Value: { _: record.kind } });}
+    if (wellboreId) {extra.push({ Name: "osdu:wellboreId", Value: { _: wellboreId } });}
+    const aziRef = NORTH_REFERENCES[unitSymbol(record.data.AzimuthReferenceType).toLowerCase()];
+
+    // Trajectory sequence: AbstractObject (Aliases, Citation, ExtensionNameValue),
+    // Index, MdInterval, then TrajectoryStation, Wellbore, ..., AziRef.
+    return {
+        $type: "witsml21.Trajectory",
+        Uuid: opts.uuid ?? uuidV5(record.id),
+        SchemaVersion: "2.1",
+        Aliases: [{ $type: "eml23.ObjectAlias", Authority: "osdu", Identifier: record.id }],
+        Citation: citation(record.data.Name ?? record.id, opts.originator ?? "etpclient", now()),
+        ExtensionNameValue: extra.map(e => ({ $type: "eml23.ExtensionNameValue", ...e })),
+        Index: { IndexKind: "measured depth", Uom: md.uom, Direction: "increasing" },
+        MdInterval: { MdMin: md.values[0], MdMax: md.values[md.values.length - 1], Uom: md.uom },
+        TrajectoryStation: stations,
+        Wellbore: {
+            $type: "eml23.DataObjectReference",
+            Uuid: wellbore.uuid,
+            QualifiedType: "witsml21.Wellbore",
+            Title: wellbore.title ?? wellbore.uuid
+        },
+        ...(aziRef ? { AziRef: aziRef } : {})
+    };
+}

@@ -493,8 +493,12 @@ paths:
   /api/reservoir-ddms/v2/health/converters:
     get:
       description: >-
-        Returns all registered RESQML/WITSML → OSDU type converters for
-        diagnostics and validation.
+        Returns every RESQML/WITSML to OSDU type converter registered in this
+        build (`sourceType` = EnergyML type name, `targetKind` = OSDU kind).
+        These converters back the OSDU projections on the read routes
+        (`$format=osdu`, `/osdu`) and the WDMS import lanes under
+        `/dataspaces/{dataspaceId}/wells/*`; use this list to check which types
+        a given deployment can project before calling them.
       operationId: HealthAPI_Converters
       parameters: []
       responses:
@@ -4562,9 +4566,14 @@ paths:
           in: query
           description: >-
             When 'true', runs RESQML validation (XSD, DOR integrity, business
-            rules) on the objects before writing. The write still proceeds but
-            the response includes a `validation` report. Set to 'strict' to
-            reject the write on validation errors (returns 400).
+            rules) on the objects before writing, plus the array contract: for
+            representations that pin their array shapes (Grid2d axis counts,
+            PointSet/PolylineSet counts, trajectory KnotCount, frame NodeCount)
+            the referenced arrays are looked up in the store and their
+            dimensions and number family compared (category `array_contract`; an
+            array not written yet is a warning, a mismatch an error). The write
+            still proceeds but the response includes a `validation` report. Set
+            to 'strict' to reject the write on validation errors (returns 400).
           schema:
             type: string
             enum:
@@ -4581,7 +4590,7 @@ paths:
             `ExternalDataArrayPart` references, mirroring WITSML log channel
             handling): time-series (`<DataValue>`) → Time/Value channels; DTS
             (ChannelSet / MeasurementTrace) → per-mnemonic temperature channels.
-            DAS (Raw/Fbe/Spectra) is skipped — its arrays are HDF5-only,
+            DAS (Raw/Fbe/Spectra) is skipped - its arrays are HDF5-only,
             ingested via `/epc/upload`. **Policy:** 'true' forces extraction at
             any size; 'false' disables it; when omitted, extraction is automatic
             only for ProdML payloads larger than the 64 KiB inline threshold.
@@ -5237,9 +5246,19 @@ paths:
         - Resources
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}:
     get:
-      description: |-
-        List all resources of a given type inside a dataspace.
-            Output can be paginated and filtered by content, last update time.
+      description: >-
+        List the resources (metadata only: URI, name, type, last write, link
+        counts) of one data object type inside a dataspace, for example
+        `resqml20.obj_IjkGridRepresentation` or `witsml21.ChannelSet`.
+
+
+        Use it when you already know which type you need: it is the cheapest
+        listing route because the store filters by type server side. Page with
+        `$skip` / `$top`, narrow with `$filter` (content match) and
+        `storeLastWriteFilter` (changed since), and set `$count` to get the
+        total. To list every type at once use `GET
+        /dataspaces/{dataspaceId}/resources`; to filter on object content or
+        follow links use `POST /dataspaces/{dataspaceId}/query/resources/find`.
       operationId: ResourcesReadAPI_ListResourcesByTypes
       parameters:
         - name: data-partition-id
@@ -7874,7 +7893,7 @@ paths:
 
         **Empty body**: creates an empty array of the given dimensions and type.
 
-        **Transaction**: should be done within a transaction — pass
+        **Transaction**: should be done within a transaction - pass
         `transactionId` from `POST /dataspaces/{ds}/transactions`.
       operationId: MutationsAPI_PutDataArrayBinary
       parameters:
@@ -8329,7 +8348,7 @@ paths:
             Representation of the array: `json` (default) returns a number
             array; `base64` returns a base64-encoded binary string; `binary`
             streams the raw little-endian typed-array bytes as
-            `application/octet-stream` (no base64 33% overhead — let the client
+            `application/octet-stream` (no base64 33% overhead - let the client
             reshape via the `x-array-dimensions` / `x-array-dtype` response
             headers).
           schema:
@@ -8688,511 +8707,13 @@ paths:
       summary: Get array content
       tags:
         - Resources
-  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/compute:
-    get:
-      description: >-
-        GET shortcut for the two most common server-side array computations; the
-        full envelope (`reduce`, `where-multi`, `arith`, async jobs) is `POST
-        /dataspaces/{dataspaceId}/arrays/compute` under Query.
-
-
-        **op=stats** folds the array into a fixed-size summary (count,
-        null-count, min/max/mean/stddev/sum) **inside the store**, without
-        transferring the array bytes. Optionally pass `rangeLo`&`rangeHi` to
-        also get `inRangeCount` (values within the inclusive window) in the same
-        pass; add `bins` (with a range) to also fold a histogram over `[rangeLo,
-        rangeHi]` and derive `p10`/`p50`/`p90` (net-pay / saturation
-        distributions without downloading the array).
-
-
-        **op=where** evaluates the `[rangeLo, rangeHi]` predicate (both
-        required) over the array **inside the store** and returns the count of
-        matching cells, their inclusive ijk bounding box and their ijk centroid
-        (aim point), the primitive behind targeting queries.
-
-
-        Returns 501 when the connected store does not support the compute
-        extensions.
-      operationId: DataArrayReadAPI_GetArrayCompute
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: dataspaceId
-          required: true
-          in: path
-          description: Name of dataspace
-          schema:
-            maxLength: 2048
-            pattern: ^[^/]+(\/[^/]+)?$
-            example: demo/drogon
-            type: string
-        - name: dataObjectType
-          required: true
-          in: path
-          description: Energistics type of the object
-          schema:
-            maxLength: 2048
-            pattern: >-
-              ^(?<domainFamily>resqml|eml|witsml|prodml)(?<domainVersion>\d+).(?<dataType>(obj_)?\w+)$
-            example: eml20.obj_EpcExternalPartReference
-            type: string
-        - name: guid
-          required: true
-          in: path
-          description: Unique Id of the object
-          schema:
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-            example: 53395ada-6f93-4bac-b506-d45997ded2a2
-            type: string
-        - name: pathInResource
-          required: true
-          in: path
-          description: Identifier of the array inside the container.
-          schema:
-            maxLength: 2048
-            pattern: ^(\/?[\w-]+)+$
-            example: /RESQML/a3f31b20-c93a-4682-8f6c-71be087202a4/points_patch0
-            type: string
-        - name: op
-          required: true
-          in: query
-          description: >-
-            Computation to run: `stats` (summary, optional range + histogram) or
-            `where` (range predicate count + ijk bbox/centroid;
-            `rangeLo`/`rangeHi` required).
-          schema:
-            enum:
-              - stats
-              - where
-            type: string
-        - name: version
-          required: false
-          in: query
-          description: Optional version of the object
-          schema:
-            type: string
-            pattern: ^[^']*?(?:''[^']*?)*$
-            maxLength: 2048
-        - name: rangeLo
-          required: false
-          in: query
-          description: >-
-            Lower bound (inclusive) of an optional range predicate; when both
-            `rangeLo` and `rangeHi` are supplied the store also returns
-            `inRangeCount` (values within [rangeLo, rangeHi]) in the same pass.
-          schema:
-            type: number
-        - name: rangeHi
-          required: false
-          in: query
-          description: >-
-            Upper bound (inclusive) of an optional range predicate; must be
-            supplied together with `rangeLo`.
-          schema:
-            type: number
-        - name: bins
-          required: false
-          in: query
-          description: >-
-            Number of fixed-width histogram bins over the `[rangeLo, rangeHi]`
-            domain. When supplied (and > 0, with a range) the store folds a
-            histogram in the same pass and returns
-            `histogram`/`histBins`/`histLo`/`histHi`/`histUnderflow`/`histOverflow`
-            plus percentiles `p10`/`p50`/`p90` (interpolated from the cumulative
-            histogram). Requires both `rangeLo` and `rangeHi`.
-          schema:
-            type: integer
-            format: int32
-            minimum: 1
-            maximum: 100000
-        - name: transactionId
-          required: false
-          in: query
-          description: >-
-            Identify current transaction. Requires authenticated credentials for
-            the creating principal and data partition.
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      responses:
-        '200':
-          description: >-
-            Success. `op=stats` returns the statistics summary; `op=where`
-            returns the predicate result.
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - title: stats
-                    type: object
-                    properties:
-                      valid:
-                        type: boolean
-                        description: >-
-                          false when the array held no finite value (all
-                          null/NaN or non-numeric).
-                        example: true
-                      count:
-                        type: integer
-                        description: Finite (non-null) values folded into the summary.
-                        example: 187500
-                      nullCount:
-                        type: integer
-                        description: Explicit-null and NaN values that were skipped.
-                        example: 12500
-                      minimum:
-                        type: number
-                        example: 0.02
-                      maximum:
-                        type: number
-                        example: 0.34
-                      mean:
-                        type: number
-                        example: 0.187
-                      stddev:
-                        type: number
-                        description: Population standard deviation.
-                        example: 0.041
-                      sum:
-                        type: number
-                        example: 35062.5
-                      inRangeCount:
-                        type: integer
-                        description: >-
-                          Finite values inside the requested inclusive [rangeLo,
-                          rangeHi] window (only when a range was asked).
-                        example: 4200
-                      rangeLo:
-                        type: number
-                        example: 0.1
-                      rangeHi:
-                        type: number
-                        example: 0.25
-                      histogram:
-                        type: array
-                        description: >-
-                          Per-bin counts of a fixed-width histogram over
-                          [histLo, histHi], folded in the same pass (only when
-                          `bins` was requested). Bin i covers [histLo + i*w,
-                          histLo + (i+1)*w) with w = (histHi-histLo)/bins.
-                        items:
-                          type: integer
-                        example:
-                          - 0
-                          - 12
-                          - 480
-                          - 1203
-                          - 640
-                          - 85
-                      histBins:
-                        type: integer
-                        description: Number of histogram bins (== histogram.length).
-                        example: 6
-                      histLo:
-                        type: number
-                        example: 0.1
-                      histHi:
-                        type: number
-                        example: 0.25
-                      histUnderflow:
-                        type: integer
-                        description: Finite values below histLo (not counted in any bin).
-                        example: 0
-                      histOverflow:
-                        type: integer
-                        description: Finite values above histHi (not counted in any bin).
-                        example: 0
-                      p10:
-                        type: number
-                        description: >-
-                          Percentiles interpolated from the cumulative histogram
-                          (only when `bins` was requested); approximate to
-                          within one bin width, clamped to [minimum, maximum].
-                        example: 0.12
-                      p50:
-                        type: number
-                        example: 0.18
-                      p90:
-                        type: number
-                        example: 0.23
-                    required:
-                      - valid
-                      - count
-                      - nullCount
-                    additionalProperties: false
-                  - title: where
-                    type: object
-                    properties:
-                      valid:
-                        type: boolean
-                        description: false when no cell matched the predicate.
-                        example: true
-                      count:
-                        type: integer
-                        description: >-
-                          Cells with value inside the inclusive [rangeLo,
-                          rangeHi] predicate.
-                        example: 3120
-                      rangeLo:
-                        type: number
-                        example: 0.2
-                      rangeHi:
-                        type: number
-                        example: 1
-                      iMin:
-                        type: integer
-                        example: 12
-                      iMax:
-                        type: integer
-                        example: 54
-                      jMin:
-                        type: integer
-                        example: 8
-                      jMax:
-                        type: integer
-                        example: 61
-                      kMin:
-                        type: integer
-                        example: 3
-                      kMax:
-                        type: integer
-                        example: 7
-                      ci:
-                        type: number
-                        description: >-
-                          I index of the ijk centroid (aim point) of the
-                          matching cells.
-                        example: 33.4
-                      cj:
-                        type: number
-                        example: 34.1
-                      ck:
-                        type: number
-                        example: 5.2
-                    required:
-                      - valid
-                      - count
-                    additionalProperties: false
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 401
-                    maximum: 401
-                    example: 401
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '429':
-          description: Too many request
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Server-side array statistics or predicate count (op=stats | where)
-      tags:
-        - Resources
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/epc:
     get:
       description: >-
         Gather the requested objects (whole dataspace, or the `uuids` subset)
         plus every DOR-referenced child (CRS, HDF proxy, interpretations, …),
         pull their HDF5 arrays and return a self-contained `.epc` (OPC zip with
-        an embedded HDF5 file) — the inverse of the EPC uploader.
+        an embedded HDF5 file) - the inverse of the EPC uploader.
       operationId: EpcDownloadController_downloadEpc
       parameters:
         - name: dataspaceId
@@ -9535,12 +9056,18 @@ paths:
     post:
       description: >-
         Retrieve the full content of multiple data objects by URI in a single
-        call. More efficient than individual GET requests when fetching several
-        objects.
+        call (one ETP GetDataObjects round trip). More efficient than individual
+        GET requests when fetching several objects.
 
 
         Returns results in the same format as single-object GET (`$format=json`
         or `$format=xml`). Pass an array of ETP URIs in the request body.
+
+
+        Use it when you already hold the URIs (from a listing or a graph walk).
+        When you need to select the objects by type, content or link first, use
+        `POST /dataspaces/{dataspaceId}/query/resources/find` with
+        `includeContent`, which does both steps in one call.
       operationId: MultiObjectsReadAPI_GetDataObjects
       parameters:
         - name: $format
@@ -11912,9 +11439,22 @@ paths:
         (incremental sync).
 
 
+        **titleContains** / **uuids**: narrow the matches by title substring or
+        UUID list (applied after discovery). **skip** / **top**: page through
+        the matches; `total` is the match count before paging. With
+        `includeEdges`, `links` are restricted to the resources on the returned
+        page.
+
+
         **Server support**: uses ETP DiscoveryQuery (Protocol 13) when the store
         negotiates it and falls back to Discovery (Protocol 3) otherwise, so it
         works against every store.
+
+
+        **Related route**: when you already hold the URIs, `POST
+        /dataspaces/multi-resources/get-content` fetches their bodies
+        (optionally with referenced content and array values) without a
+        discovery pass.
       operationId: QueryController_findResources
       parameters:
         - name: data-partition-id
@@ -11933,18 +11473,29 @@ paths:
               $ref: '#/components/schemas/FindResourcesDto'
       responses:
         '200':
-          description: Matching resources; `links` only present when includeEdges is true
+          description: >-
+            Matching resources; `total` is the match count before skip/top;
+            `links` only present when includeEdges is true
           content:
             application/json:
               schema:
                 type: object
                 properties:
+                  total:
+                    type: number
                   resources:
                     type: array
                     items:
                       type: object
                       properties:
                         uri:
+                          type: string
+                        dataObjectType:
+                          type: string
+                          description: >-
+                            Qualified type parsed from the URI, e.g.
+                            witsml21.Well
+                        uuid:
                           type: string
                         name:
                           type: string
@@ -12546,7 +12097,7 @@ paths:
 
         ```
 
-        - Node: `(var:Label {prop: value})` — property keys: `uri`, `id`/`uuid`,
+        - Node: `(var:Label {prop: value})` - property keys: `uri`, `id`/`uuid`,
         `name`, `type`.
 
         - Relationship: `-[:TYPE|OTHER *min..max]->`, `<-[...]-`, or undirected
@@ -12564,7 +12115,7 @@ paths:
         **Not supported** (rejected with HTTP 400): writes
         (`CREATE/MERGE/SET/DELETE`), `WITH`, `UNWIND`, `CALL`, `OPTIONAL MATCH`,
         aggregations. Array-cell predicates (e.g. porosity > 0.3) are not
-        expressible in a pattern — use the GraphQL `stats`/`reduce`/`where`
+        expressible in a pattern - use the GraphQL `stats`/`reduce`/`where`
         fields for those.
 
 
@@ -12904,7 +12455,7 @@ paths:
         - Basic Graph Patterns with `;`/`,` lists and `a` for `rdf:type`.
 
         - Fixed-predicate property paths `rddms:references*` / `+` for
-        variable-length reachability (capped at 10 hops) — the SPARQL equivalent
+        variable-length reachability (capped at 10 hops) - the SPARQL equivalent
         of Cypher `*1..n`.
 
         - `FILTER` with `=, !=, <, <=, >, >=, &&, ||, !` and `regex(),
@@ -13593,8 +13144,16 @@ paths:
   /api/reservoir-ddms/v2/compute/jobs:
     get:
       description: >-
-        Jobs are submitted with `POST /dataspaces/{dataspaceId}/arrays/compute`
-        and `async: true`.
+        Returns every compute job the gateway still retains (oldest first) with
+        id, type, status (`queued` | `running` | `succeeded` | `failed` |
+        `canceled`), timestamps, `done/total` progress and the result of
+        finished jobs. Jobs are created by `POST
+        /dataspaces/{dataspaceId}/arrays/compute` with `async: true`. Use it to
+        find jobs whose id you lost or to watch the queue. Finished jobs are
+        evicted after `RDMS_COMPUTE_JOB_TTL_MS` (default 1 h) or when more than
+        `RDMS_COMPUTE_JOB_MAX` (default 100) jobs are retained. The queue is
+        process-local: it is not shared between gateway replicas and is cleared
+        on restart.
       operationId: ComputeJobsController_listJobs
       parameters: []
       responses:
@@ -13605,6 +13164,12 @@ paths:
         - Query
   /api/reservoir-ddms/v2/compute/jobs/{id}:
     get:
+      description: >-
+        Returns one job view: status, progress and, once `succeeded`, the
+        `result` exactly as the synchronous call would have answered it (an
+        array of results for `batches`); `failed` carries the error message.
+        Poll this after a 202 from `.../arrays/compute`. Answers 404 when the id
+        is unknown or the job has already been evicted.
       operationId: ComputeJobsController_getJob
       parameters:
         - name: id
@@ -13619,6 +13184,12 @@ paths:
       tags:
         - Query
     delete:
+      description: >-
+        Cancels a job: a `queued` job is removed from the queue and marked
+        `canceled`; a `running` job gets its abort signal and finishes as
+        `canceled` after the current batch stops. Jobs already finished are left
+        untouched and `canceled: false` is returned. Use it to free the compute
+        slot when a long `where-multi` batch is no longer needed.
       operationId: ComputeJobsController_cancelJob
       parameters:
         - name: id
@@ -14863,9 +14434,20 @@ paths:
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/tables/column-based:
     put:
       description: >-
-        Build and write an EML 2.3 ColumnBasedTable (relative-permeability /
-        capillary-pressure, PVT, facies). Each column binds a PropertyKind to an
-        external value array. Returns the table UUID and the write summary.
+        Build and write an EML 2.3 ColumnBasedTable from a column specification:
+        each column names a PropertyKind (and optional unit) and carries its
+        values, which the gateway stores as external arrays keyed on the table's
+        own EpcExternalPartReference. The table XML, the proxy and all arrays
+        are written in one transaction. Returns the table UUID and the write
+        summary.
+
+
+        Use it for tabular reservoir inputs that are not grid properties:
+        relative permeability and capillary pressure curves (SWOF/SGOF style),
+        PVT tables, facies or region lookup tables. Compared to `PUT /resources`
+        + `PUT /resources/arrays` you do not need to author the EML 2.3 XML, the
+        array container rule or the column/array bindings; they are generated
+        consistently.
       operationId: TableWriteAPI_putColumnBasedTable
       parameters:
         - name: data-partition-id
@@ -14900,7 +14482,7 @@ paths:
         required: true
         description: >-
           Column-based table spec (KrPc / PVT / facies). ColumnBasedTable is an
-          EML 2.3 object — use RESQML 2.2.0. Each column references a
+          EML 2.3 object - use RESQML 2.2.0. Each column references a
           PropertyKind and stores its values in an external (HDF5) array.
         content:
           application/json:
@@ -15006,7 +14588,7 @@ paths:
                 originator:
                   type: string
               example:
-                title: Drogon KrPc — Volantis drainage
+                title: Drogon KrPc - Volantis drainage
                 hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
                 version: 2.2.0
                 keyColumns:
@@ -16167,299 +15749,6 @@ paths:
       summary: Store WITSML 2.1 objects (XML or JSON)
       tags:
         - Well
-  /api/reservoir-ddms/v2/witsml/query:
-    post:
-      description: >-
-        Retrieves WITSML 2.1 / EnergyML objects from a dataspace, returning the
-        full content of each.
-
-
-        **Format**: Set `format` to `xml` (raw Energistics XML, default) or
-        `json` (parsed object).
-
-
-        **Filters** (all optional, combinable):
-
-        - `objectType` / `objectTypes` - restrict to one or several type names
-        (Well, Wellbore, WellLog, ...)
-
-        - `titleContains` - case-insensitive substring match on the title/name
-
-        - `uuids` - return only a specific set of objects
-
-        - `modifiedSince` - ISO timestamp for incremental sync
-
-        - `relatedTo` + `scope` - traverse relationships from a given object
-        (e.g. all Wellbores/Logs under a Well) using a bare UUID or full ETP URI
-
-        - `skip` / `top` - pagination
-
-
-        The response includes `total` (matches before pagination) and `count`
-        (returned in this page).
-
-
-        **Note**: For metadata-only listing, use the generic `GET
-        /dataspaces/{dataspaceId}/resources/all` endpoint instead.
-      operationId: WitsmlController_queryWitsmlObjects
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          required: true
-          schema:
-            type: string
-            example: osdu
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: format
-          required: false
-          in: query
-          description: >-
-            Output encoding; overrides the body `format` field. `xml` (default)
-            returns raw Energistics XML in each object's `xml`; `json` returns
-            the parsed object in `content`.
-          schema:
-            enum:
-              - xml
-              - json
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/WitsmlQueryDto'
-      responses:
-        '200':
-          description: >-
-            Paged object array plus count (this page) and total (all matches
-            before pagination)
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  objects:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        uri:
-                          type: string
-                          example: >-
-                            eml:///dataspace('demo/drogon')/witsml21.Well(2b8f1c5e-9d34-4a7e-b016-7c3e5f0a9d21)
-                        objectType:
-                          type: string
-                          example: Well
-                        uuid:
-                          type: string
-                          example: 2b8f1c5e-9d34-4a7e-b016-7c3e5f0a9d21
-                        name:
-                          type: string
-                          example: 55/33-1
-                        xml:
-                          type: string
-                          nullable: true
-                          description: Raw Energistics XML (present when format=xml)
-                        content:
-                          type: object
-                          nullable: true
-                          description: Parsed object (present when format=json)
-                        lastChanged:
-                          type: string
-                          format: date-time
-                          nullable: true
-                  count:
-                    type: integer
-                    description: Objects returned in this page
-                    example: 1
-                  total:
-                    type: integer
-                    description: Total matches before skip/top pagination
-                    example: 1
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 401
-                    maximum: 401
-                    example: 401
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Dataspace not found or not accessible
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '429':
-          description: Too many requests
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Query WITSML objects with filters (XML or JSON)
-      tags:
-        - Well
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/wells/logs/import:
     post:
       description: >-
@@ -16469,6 +15758,14 @@ paths:
         legal tags, ACL) as ExtraMetadata; Wellbore/Well anchors carry the
         master-data ids as osdu aliases, so the catalog identity stays the
         master-data record.
+
+
+        Use it to bring an existing OSDU WellLog into the reservoir dataspace
+        next to trajectories, markers and grids, instead of re-uploading the
+        curves. Requires the gateway to be configured with a reachable Wellbore
+        DDMS and a token valid for it. For logs that are not in OSDU, write the
+        ChannelSet with `PUT /dataspaces/{dataspaceId}/resources` or the WITSML
+        store route.
       operationId: WellLogImportAPI_importWellLog
       parameters:
         - name: data-partition-id
@@ -16612,9 +15909,20 @@ paths:
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/wells/markers:
     put:
       description: >-
-        Build and write a WellboreMarkerFrameRepresentation with per-marker
-        stratigraphy/FIRP linkage (reuse / OSDU-SRN masterdata / auto-create).
-        Returns the representation UUID and the referenced interpretation UUIDs.
+        Build and write a WellboreMarkerFrameRepresentation (markers + measured
+        depths) on an existing WellboreTrajectoryRepresentation. Each marker can
+        be linked to a horizon or fault interpretation in three ways: reuse an
+        existing interpretation UUID, resolve an OSDU master-data SRN to a
+        deterministic UUID, or let the gateway create the feature +
+        interpretation pair. The frame, its MD array and any auto-created
+        objects are written in one transaction. Returns the representation UUID
+        and the referenced interpretation UUIDs.
+
+
+        Use it to publish well tops / formation picks so that they join the
+        stratigraphic column and the seismic horizons in the knowledge graph.
+        Use the generic `PUT /resources` only when you need a marker frame shape
+        the builder does not cover.
       operationId: WellWriteAPI_putMarkers
       parameters:
         - name: data-partition-id
@@ -16755,7 +16063,7 @@ paths:
                 originator:
                   type: string
               example:
-                title: Drogon markers — 55/33-1
+                title: Drogon markers - 55/33-1
                 hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
                 version: 2.0.1
                 trajectoryUuid: 2c3d4e5f-6071-4b82-9ca3-b4d5e6f70819
@@ -17176,9 +16484,9 @@ paths:
     get:
       description: >-
         Returns the PWLS v4 catalogue. Default JSON lists the standard
-        properties and their QuantityClass. Content-negotiate (Accept or
-        `format`) to receive a SKOS concept scheme in Turtle, JSON-LD or
-        N-Triples.
+        properties and their QuantityClass plus the load counts in `status`
+        (properties, mnemonics, vendors). Content-negotiate (Accept or `format`)
+        to receive a SKOS concept scheme in Turtle, JSON-LD or N-Triples.
       operationId: PwlsController_getCatalog
       parameters:
         - name: format
@@ -17420,124 +16728,37 @@ paths:
       summary: Load a vendor curve catalog
       tags:
         - Well
-  /api/reservoir-ddms/v2/pwls/status:
-    get:
-      description: >-
-        Returns the number of loaded PWLS properties, vendor mnemonics, and
-        vendor names.
-      operationId: PwlsController_getStatus
-      parameters: []
-      responses:
-        '200':
-          description: PWLS catalog status
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PwlsStatusDto'
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '429':
-          description: Too many request
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security: []
-      summary: Get PWLS catalog status
-      tags:
-        - Well
-  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/seismic/{kind}:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/seismic/bingrid:
     put:
       description: >-
-        Build and write one seismic-domain RESQML object graph with the same
-        builders the SDK uses, through the ETP write path (auto-opens a
-        transaction unless `transactionId` is supplied). Returns the written
-        UUIDs per kind: `bingrid` -> binGridUuid, interpretationUuid,
-        featureUuid; `horizons` -> gridUuid or pointSetUuid, interpretationUuid,
-        featureUuid (when created); `faults` -> representationUuid,
-        interpretationUuid, featureUuid (when created); `velocity` -> uuid +
-        kindResolution; `checkshots` -> uuids. Every response also carries the
-        object/array counts committed.
+        Writes the RESQML survey lattice a dataspace needs before it can hold
+        seismic interpretation: `SeismicLatticeFeature ->
+        GenericFeatureInterpretation -> Grid2dRepresentation` with an analytic
+        `Point3dLatticeArray` (origin + two offset vectors + counts), so no
+        numerical array is involved. The forward converter (`GET
+        /health/converters`) re-projects the written grid to the same P6 record,
+        which `POST /seismic/validate` checks.
+
+
+        **Input**: the OSDU `SeismicBinGrid` work-product-component fields
+        (P6BinGridOrigin*, P6BinWidthOn*, P6MapGridBearingOfBinGridJaxis,
+        P6BinNodeIncrementOn*), i.e. a P6 load sheet. Nothing gateway-specific.
+
+
+        **Not here**: horizons, faults, picks, velocity models and checkshots
+        are RESQML representations with external arrays. Write them as RESQML
+        objects through `PUT /resources` + `PUT /resources/arrays` (or EPC +
+        HDF5 upload) and reference this lattice via `SeismicSupport`; the
+        generic lane checks the array contract (dimensions, dtype, resolvable
+        references) before commit.
+
+
+        **Prerequisites**: a `LocalDepth3dCrs`/`LocalTime3dCrs` must already
+        exist (the route never creates a CRS).
+
+
+        **Response**: `binGridUuid`, `interpretationUuid`, `featureUuid` plus
+        the `objects`/`arrays` counts committed.
       operationId: SeismicAPI_put
       parameters:
         - name: data-partition-id
@@ -17557,40 +16778,6 @@ paths:
             pattern: ^[^/]+(\/[^/]+)?$
             example: demo/drogon
             type: string
-        - name: kind
-          required: true
-          in: path
-          description: >-
-            `bingrid` (P6/98 bin grid -> SeismicLatticeFeature +
-            Grid2dRepresentation), `horizons` (Grid2dRepresentation or
-            PointSetRepresentation + HorizonInterpretation), `faults`
-            (PolylineSetRepresentation or PointSetRepresentation +
-            FaultInterpretation), `velocity` (ContinuousProperty with a
-            canonical velocity kind), `checkshots`
-            (SeismicWellboreFrameRepresentation on 2.2/2.3, decomposed frame +
-            time property on 2.0.x).
-          schema:
-            enum:
-              - bingrid
-              - horizons
-              - faults
-              - velocity
-              - checkshots
-            type: string
-        - name: representation
-          required: false
-          in: query
-          description: >-
-            Carrier for `horizons` (`gridded` | `control-points`) and `faults`
-            (`sticks` | `control-points`). Inferred from the body when omitted:
-            `zValues` means gridded, `sticks` means sticks, `points` means
-            control-points. Ignored for other kinds.
-          schema:
-            enum:
-              - gridded
-              - control-points
-              - sticks
-            type: string
         - name: transactionId
           required: false
           in: query
@@ -17606,14 +16793,10 @@ paths:
           required: false
           in: query
           description: >-
-            RESQML version override for `checkshots` and `bingrid` (2.0.1 or
-            2.2.0; unknown values are rejected with 400); falls back to the
-            spec's `version`. Checkshots: 2.2 (EML 2.3) emits a native
-            SeismicWellboreFrameRepresentation (full fidelity), 2.0.x decomposes
-            to a WellboreFrame + time property (lossy). Bin grid: 2.0.x emit a
+            RESQML version override (2.0.1 or 2.2.0; unknown values are rejected
+            with 400); falls back to the spec's `version`. 2.0.1 emits a
             Grid2dPatch + Offset lattice with scalar inline/crossline indices,
-            2.2/2.3 an EML 2.3 Dimension lattice with
-            InlineLabels/CrosslineLabels.
+            2.2 an EML 2.3 Dimension lattice with InlineLabels/CrosslineLabels.
           schema:
             enum:
               - 2.0.1
@@ -17622,726 +16805,126 @@ paths:
       requestBody:
         required: true
         description: >-
-          Spec for the selected `kind` (see the titled variants). Horizon and
-          fault writes are FIRP-complete: the
-          GeneticBoundaryFeature/TectonicBoundaryFeature + interpretation are
-          created when `interpretationUuid` is omitted, and an
-          `interpretationSrn`/`featureSrn` derives a deterministic UUID so a
-          re-PUT upserts the same object.
+          OSDU P6/98 SeismicBinGrid definition (origin, bin widths, J-axis
+          bearing, first inline/crossline + increments, extents). Feature and
+          interpretation are created unless `featureUuid`/`interpretationUuid`
+          reuse existing ones.
         content:
           application/json:
             schema:
-              oneOf:
-                - title: bingrid
-                  type: object
-                  required:
-                    - title
-                    - crsUuid
-                    - originEasting
-                    - originNorthing
-                    - binWidthOnIaxis
-                    - binWidthOnJaxis
-                    - bearingJaxisDeg
-                    - firstInlineIndex
-                    - inlineIndexIncrement
-                    - firstCrosslineIndex
-                    - crosslineIndexIncrement
-                    - inlineBinCount
-                    - crosslineBinCount
-                  properties:
-                    title:
-                      type: string
-                      description: Citation title.
-                    uuid:
-                      type: string
-                      description: Grid2dRepresentation Uuid (generated when omitted).
-                    version:
-                      type: string
-                      enum:
-                        - 2.0.1
-                        - 2.2.0
-                      description: RESQML version (default 2.0.1).
-                    crsUuid:
-                      type: string
-                      description: >-
-                        CRS (LocalDepth3dCrs/LocalTime3dCrs) the origin/offsets
-                        are expressed in.
-                    crsType:
-                      type: string
-                      description: CRS object type; defaults from domain.
-                    domain:
-                      type: string
-                      enum:
-                        - depth
-                        - time
-                      description: Vertical domain (default depth).
-                    originator:
-                      type: string
-                    originEasting:
-                      type: number
-                      description: P6BinGridOriginEasting.
-                    originNorthing:
-                      type: number
-                      description: P6BinGridOriginNorthing.
-                    originZ:
-                      type: number
-                      description: Vertical coordinate of the lattice origin (default 0).
-                    binWidthOnIaxis:
-                      type: number
-                      description: P6BinWidthOnIaxis (inline bin width).
-                    binWidthOnJaxis:
-                      type: number
-                      description: P6BinWidthOnJaxis (crossline bin width).
-                    bearingJaxisDeg:
-                      type: number
-                      description: P6MapGridBearingOfBinGridJaxis (degrees).
-                    bearingIaxisDeg:
-                      type: number
-                      description: I-axis bearing (deg); defaults to bearingJaxisDeg - 90.
-                    firstInlineIndex:
-                      type: integer
-                      description: P6BinGridOriginI.
-                    inlineIndexIncrement:
-                      type: integer
-                      description: P6BinNodeIncrementOnIaxis.
-                    firstCrosslineIndex:
-                      type: integer
-                      description: P6BinGridOriginJ.
-                    crosslineIndexIncrement:
-                      type: integer
-                      description: P6BinNodeIncrementOnJaxis.
-                    inlineBinCount:
-                      type: integer
-                      description: Number of inline (I) bins; lattice nodes = this + 1.
-                    crosslineBinCount:
-                      type: integer
-                      description: Number of crossline (J) bins; lattice nodes = this + 1.
-                    featureUuid:
-                      type: string
-                      description: Reuse an existing SeismicLatticeFeature.
-                    interpretationUuid:
-                      type: string
-                      description: Reuse an existing GenericFeatureInterpretation.
-                    featureTitle:
-                      type: string
-                    interpretationTitle:
-                      type: string
-                  example:
-                    title: Drogon 3D bin grid
-                    crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
-                    version: 2.0.1
-                    domain: depth
-                    featureTitle: Drogon 3D survey lattice
-                    interpretationTitle: Drogon 3D bin grid interpretation
-                    originEasting: 456000
-                    originNorthing: 5930000
-                    originZ: 0
-                    binWidthOnIaxis: 25
-                    binWidthOnJaxis: 12.5
-                    bearingJaxisDeg: 30
-                    firstInlineIndex: 100
-                    inlineIndexIncrement: 1
-                    firstCrosslineIndex: 200
-                    crosslineIndexIncrement: 1
-                    inlineBinCount: 20
-                    crosslineBinCount: 40
-                    originator: RDDMS Seismic API
-                - title: horizons (gridded)
-                  type: object
-                  required:
-                    - title
-                    - hdfUuid
-                    - crsUuid
-                    - ni
-                    - nj
-                    - origin
-                    - iSpacing
-                    - jSpacing
-                    - zValues
-                  properties:
-                    title:
-                      type: string
-                      description: Citation title.
-                    uuid:
-                      type: string
-                      description: Grid2dRepresentation Uuid (generated when omitted).
-                    version:
-                      type: string
-                      enum:
-                        - 2.0.1
-                        - 2.2.0
-                      description: RESQML version (default 2.0.1).
-                    hdfUuid:
-                      type: string
-                      description: >-
-                        HDF proxy the Z array hangs off. Written automatically
-                        when absent from the dataspace.
-                    crsUuid:
-                      type: string
-                      description: CRS the lattice is expressed in.
-                    crsType:
-                      type: string
-                      description: CRS object type (default obj_LocalDepth3dCrs).
-                    domain:
-                      type: string
-                      enum:
-                        - depth
-                        - time
-                      description: Vertical domain of the horizon (default time).
-                    interpretationUuid:
-                      type: string
-                      description: >-
-                        Existing HorizonInterpretation this grid represents
-                        (else feature + interpretation are created).
-                    interpretationType:
-                      type: string
-                    interpretationTitle:
-                      type: string
-                      description: Title for the auto-created HorizonInterpretation.
-                    interpretationSrn:
-                      type: string
-                      description: >-
-                        OSDU SRN of the interpretation. When no
-                        interpretationUuid is given, a deterministic UUID is
-                        derived from it and the feature + interpretation are
-                        created (idempotent, masterdata-linked).
-                    featureUuid:
-                      type: string
-                      description: >-
-                        Existing boundary feature (only used when
-                        interpretationUuid is set).
-                    featureTitle:
-                      type: string
-                      description: Title for the auto-created GeneticBoundaryFeature.
-                    featureSrn:
-                      type: string
-                      description: >-
-                        OSDU SRN of the boundary feature (deterministic UUID
-                        source).
-                    ni:
-                      type: integer
-                      description: Number of nodes along the fastest axis (I).
-                    nj:
-                      type: integer
-                      description: Number of nodes along the slowest axis (J).
-                    origin:
-                      type: object
-                      required:
-                        - x
-                        - 'y'
-                      properties:
-                        x:
-                          type: number
-                        'y':
-                          type: number
-                        z:
-                          type: number
-                          description: Defaults to 0.
-                    iSpacing:
-                      type: number
-                      description: Node spacing along I (fastest).
-                    jSpacing:
-                      type: number
-                      description: Node spacing along J (slowest).
-                    zValues:
-                      type: array
-                      items:
-                        type: number
-                      description: Z values, length ni*nj, row-major (J outer, I inner).
-                    originator:
-                      type: string
-                  example:
-                    title: Top Volantis (gridded)
-                    uuid: 9a7c1e50-3b2d-4f68-8e14-6d0a5c9b2f31
-                    hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                    crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
-                    version: 2.0.1
-                    domain: depth
-                    interpretationTitle: Top Volantis
-                    featureTitle: Top Volantis boundary
-                    ni: 3
-                    nj: 3
-                    origin:
-                      x: 456000
-                      'y': 5930000
-                      z: 0
-                    iSpacing: 50
-                    jSpacing: 50
-                    zValues:
-                      - 1575
-                      - 1578
-                      - 1582
-                      - 1580
-                      - 1584
-                      - 1589
-                      - 1586
-                      - 1591
-                      - 1597
-                - title: horizons (control-points)
-                  type: object
-                  required:
-                    - title
-                    - hdfUuid
-                    - crsUuid
-                    - points
-                  properties:
-                    title:
-                      type: string
-                      description: Citation title.
-                    uuid:
-                      type: string
-                      description: PointSetRepresentation Uuid (generated when omitted).
-                    version:
-                      type: string
-                      enum:
-                        - 2.0.1
-                        - 2.2.0
-                      description: RESQML version (default 2.0.1).
-                    hdfUuid:
-                      type: string
-                      description: >-
-                        HDF proxy the XYZ control-point array hangs off. Written
-                        automatically when absent from the dataspace.
-                    crsUuid:
-                      type: string
-                      description: CRS the points are expressed in.
-                    crsType:
-                      type: string
-                    domain:
-                      type: string
-                      enum:
-                        - depth
-                        - time
-                      description: Vertical domain of the horizon (default time).
-                    originator:
-                      type: string
-                    points:
-                      type: array
-                      items:
-                        type: number
-                      description: 'Flat XYZ triples: [x0,y0,z0, x1,y1,z1, ...].'
-                    interpretationUuid:
-                      type: string
-                      description: >-
-                        Existing HorizonInterpretation to attach to (else one is
-                        created).
-                    interpretationSrn:
-                      type: string
-                      description: >-
-                        OSDU SRN of the interpretation. When no
-                        interpretationUuid is given, a deterministic UUID is
-                        derived from it and the feature + interpretation are
-                        created (idempotent, masterdata-linked).
-                    featureUuid:
-                      type: string
-                      description: >-
-                        Existing boundary feature (only used when
-                        interpretationUuid is set).
-                    featureSrn:
-                      type: string
-                      description: >-
-                        OSDU SRN of the boundary feature (deterministic UUID
-                        source).
-                    interpretationTitle:
-                      type: string
-                    featureTitle:
-                      type: string
-                  example:
-                    title: Top Volantis picks
-                    hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                    crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
-                    version: 2.0.1
-                    domain: depth
-                    interpretationUuid: 1b2c3d4e-5f60-4a71-8b92-a3c4d5e6f708
-                    points:
-                      - 456010
-                      - 5930010
-                      - 1575
-                      - 456060
-                      - 5930010
-                      - 1580
-                      - 456010
-                      - 5930060
-                      - 1584
-                    originator: RDDMS Seismic API
-                - title: faults (sticks)
-                  type: object
-                  required:
-                    - title
-                    - hdfUuid
-                    - crsUuid
-                    - sticks
-                  properties:
-                    title:
-                      type: string
-                      description: Citation title.
-                    uuid:
-                      type: string
-                      description: PolylineSetRepresentation Uuid (generated when omitted).
-                    version:
-                      type: string
-                      enum:
-                        - 2.0.1
-                        - 2.2.0
-                      description: RESQML version (default 2.0.1).
-                    hdfUuid:
-                      type: string
-                      description: >-
-                        HDF proxy the stick point + node-count arrays hang off.
-                        Written automatically when absent from the dataspace.
-                    crsUuid:
-                      type: string
-                      description: CRS the sticks are expressed in.
-                    crsType:
-                      type: string
-                    domain:
-                      type: string
-                      enum:
-                        - depth
-                        - time
-                      description: Vertical domain of the fault (default depth).
-                    originator:
-                      type: string
-                    sticks:
-                      type: array
-                      items:
-                        type: array
-                        items:
-                          type: number
-                      description: >-
-                        One entry per fault stick: flat XYZ triples [x0,y0,z0,
-                        x1,y1,z1, ...].
-                    closed:
-                      type: boolean
-                      description: >-
-                        Emit closed polygons instead of open sticks (default
-                        false).
-                    interpretationUuid:
-                      type: string
-                      description: >-
-                        Existing FaultInterpretation to attach to (else one is
-                        created).
-                    interpretationSrn:
-                      type: string
-                      description: >-
-                        OSDU SRN of the interpretation. When no
-                        interpretationUuid is given, a deterministic UUID is
-                        derived from it and the feature + interpretation are
-                        created (idempotent, masterdata-linked).
-                    featureUuid:
-                      type: string
-                      description: >-
-                        Existing tectonic boundary feature (only used when
-                        interpretationUuid is set).
-                    featureSrn:
-                      type: string
-                      description: >-
-                        OSDU SRN of the tectonic boundary feature (deterministic
-                        UUID source).
-                    interpretationTitle:
-                      type: string
-                    featureTitle:
-                      type: string
-                  example:
-                    title: F1 fault sticks
-                    hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                    crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
-                    version: 2.0.1
-                    domain: depth
-                    interpretationTitle: F1
-                    featureTitle: F1 fault
-                    sticks:
-                      - - 456100
-                        - 5930000
-                        - 1560
-                        - 456120
-                        - 5930000
-                        - 1600
-                        - 456140
-                        - 5930000
-                        - 1645
-                      - - 456100
-                        - 5930100
-                        - 1558
-                        - 456120
-                        - 5930100
-                        - 1598
-                        - 456140
-                        - 5930100
-                        - 1643
-                    originator: RDDMS Seismic API
-                - title: faults (control-points)
-                  type: object
-                  required:
-                    - title
-                    - hdfUuid
-                    - crsUuid
-                    - points
-                  properties:
-                    title:
-                      type: string
-                      description: Citation title.
-                    uuid:
-                      type: string
-                      description: PointSetRepresentation Uuid (generated when omitted).
-                    version:
-                      type: string
-                      enum:
-                        - 2.0.1
-                        - 2.2.0
-                      description: RESQML version (default 2.0.1).
-                    hdfUuid:
-                      type: string
-                      description: >-
-                        HDF proxy the XYZ control-point array hangs off. Written
-                        automatically when absent from the dataspace.
-                    crsUuid:
-                      type: string
-                      description: CRS the points are expressed in.
-                    crsType:
-                      type: string
-                    domain:
-                      type: string
-                      enum:
-                        - depth
-                        - time
-                      description: Vertical domain of the fault (default depth).
-                    originator:
-                      type: string
-                    points:
-                      type: array
-                      items:
-                        type: number
-                      description: 'Flat XYZ triples: [x0,y0,z0, x1,y1,z1, ...].'
-                    interpretationUuid:
-                      type: string
-                      description: >-
-                        Existing FaultInterpretation to attach to (else one is
-                        created).
-                    interpretationSrn:
-                      type: string
-                      description: >-
-                        OSDU SRN of the interpretation. When no
-                        interpretationUuid is given, a deterministic UUID is
-                        derived from it and the feature + interpretation are
-                        created (idempotent, masterdata-linked).
-                    featureUuid:
-                      type: string
-                      description: >-
-                        Existing tectonic boundary feature (only used when
-                        interpretationUuid is set).
-                    featureSrn:
-                      type: string
-                      description: >-
-                        OSDU SRN of the tectonic boundary feature (deterministic
-                        UUID source).
-                    interpretationTitle:
-                      type: string
-                    featureTitle:
-                      type: string
-                  example:
-                    title: F1 fault picks
-                    hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                    crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
-                    version: 2.0.1
-                    domain: depth
-                    interpretationSrn: osdu:work-product-component--FaultInterpretation:F1
-                    featureTitle: F1 fault
-                    points:
-                      - 456100
-                      - 5930000
-                      - 1560
-                      - 456120
-                      - 5930050
-                      - 1580
-                      - 456140
-                      - 5930100
-                      - 1600
-                    originator: RDDMS Seismic API
-                - title: velocity
-                  type: object
-                  required:
-                    - title
-                    - hdfUuid
-                    - supportingRepUuid
-                    - supportingRepType
-                    - velocityKind
-                    - values
-                  properties:
-                    title:
-                      type: string
-                      description: Citation title.
-                    uuid:
-                      type: string
-                      description: ContinuousProperty Uuid (generated when omitted).
-                    version:
-                      type: string
-                      enum:
-                        - 2.0.1
-                        - 2.2.0
-                      description: RESQML version (default 2.0.1).
-                    hdfUuid:
-                      type: string
-                      description: >-
-                        HDF proxy the value array hangs off. Written
-                        automatically when absent from the dataspace.
-                    supportingRepUuid:
-                      type: string
-                      description: >-
-                        Supporting representation (Grid2d for a layer velocity,
-                        IjkGrid for a volume).
-                    supportingRepType:
-                      type: string
-                      example: obj_Grid2dRepresentation
-                      description: Supporting representation object type.
-                    velocityKind:
-                      type: string
-                      enum:
-                        - interval
-                        - average
-                        - rms
-                        - Vp
-                        - Vs
-                        - Vp/Vs
-                      description: Canonical velocity kind.
-                    values:
-                      type: array
-                      items:
-                        type: number
-                      description: >-
-                        Velocity values, aligned to the supporting
-                        representation's indexable element.
-                    uom:
-                      type: string
-                      description: UOM; defaults to m/s (Vp/Vs defaults to euc).
-                    dimensions:
-                      type: array
-                      items:
-                        type: integer
-                      description: Array dimensions (defaults to [values.length]).
-                    indexable:
-                      type: string
-                      description: Indexable element the property is attached to.
-                    originator:
-                      type: string
-                  example:
-                    title: Drogon interval velocity — Top Volantis
-                    hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                    version: 2.0.1
-                    supportingRepUuid: 9a7c1e50-3b2d-4f68-8e14-6d0a5c9b2f31
-                    supportingRepType: obj_Grid2dRepresentation
-                    velocityKind: interval
-                    values:
-                      - 2560
-                      - 2585
-                      - 2610
-                      - 2635
-                      - 2590
-                      - 2615
-                      - 2640
-                      - 2665
-                      - 2620
-                    uom: m/s
-                    originator: RDDMS Seismic API
-                - title: checkshots
-                  type: object
-                  required:
-                    - title
-                    - hdfUuid
-                    - trajectoryUuid
-                    - mds
-                    - times
-                  properties:
-                    title:
-                      type: string
-                      description: Citation title.
-                    uuid:
-                      type: string
-                      description: Representation Uuid (generated when omitted).
-                    version:
-                      type: string
-                      enum:
-                        - 2.0.1
-                        - 2.2.0
-                      description: RESQML version (default 2.0.1).
-                    hdfUuid:
-                      type: string
-                      description: >-
-                        HDF proxy the md/time arrays hang off. Written
-                        automatically when absent from the dataspace.
-                    trajectoryUuid:
-                      type: string
-                      description: Wellbore trajectory the checkshot is tied to.
-                    trajectoryType:
-                      type: string
-                      description: >-
-                        Trajectory object type (default
-                        obj_WellboreTrajectoryRepresentation).
-                    interpretationUuid:
-                      type: string
-                      description: Wellbore interpretation (optional but recommended).
-                    interpretationType:
-                      type: string
-                    mds:
-                      type: array
-                      items:
-                        type: number
-                      description: Measured-depth of each pick.
-                    times:
-                      type: array
-                      items:
-                        type: number
-                      description: Time at each pick (same order/length as mds).
-                    seismicReferenceDatum:
-                      type: number
-                      description: Z where seismic time = 0 (2.2/2.3 only).
-                    weatheringVelocity:
-                      type: number
-                      description: >-
-                        Seismic replacement / weathering velocity (2.2/2.3
-                        only).
-                    timeCrsUuid:
-                      type: string
-                      description: LocalTime3dCrs the time axis is expressed in (2.2/2.3).
-                    timeCrsType:
-                      type: string
-                    timeKind:
-                      type: string
-                      enum:
-                        - two-way time
-                        - one-way time
-                      description: >-
-                        Time convention for the decomposed 2.0.x property
-                        (default two-way time).
-                    timeUom:
-                      type: string
-                      description: Time UOM for the decomposed 2.0.x property (default ms).
-                    originator:
-                      type: string
-                  example:
-                    title: Drogon checkshot — 55/33-1
-                    hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                    version: 2.0.1
-                    trajectoryUuid: 2c3d4e5f-6071-4b82-9ca3-b4d5e6f70819
-                    trajectoryType: obj_WellboreTrajectoryRepresentation
-                    interpretationUuid: 3d4e5f60-7182-4c93-8db4-c5e6f708192a
-                    interpretationType: obj_WellboreInterpretation
-                    mds:
-                      - 0
-                      - 550
-                      - 1100
-                      - 1575
-                      - 1650
-                    times:
-                      - 0
-                      - 372
-                      - 706
-                      - 968
-                      - 1004
-                    seismicReferenceDatum: 0
-                    timeKind: two-way time
-                    timeUom: ms
-                    originator: RDDMS Seismic API
+              type: object
+              required:
+                - title
+                - crsUuid
+                - originEasting
+                - originNorthing
+                - binWidthOnIaxis
+                - binWidthOnJaxis
+                - bearingJaxisDeg
+                - firstInlineIndex
+                - inlineIndexIncrement
+                - firstCrosslineIndex
+                - crosslineIndexIncrement
+                - inlineBinCount
+                - crosslineBinCount
+              properties:
+                title:
+                  type: string
+                  description: Citation title.
+                uuid:
+                  type: string
+                  description: Grid2dRepresentation Uuid (generated when omitted).
+                version:
+                  type: string
+                  enum:
+                    - 2.0.1
+                    - 2.2.0
+                  description: RESQML version (default 2.0.1).
+                crsUuid:
+                  type: string
+                  description: >-
+                    CRS (LocalDepth3dCrs/LocalTime3dCrs) the origin/offsets are
+                    expressed in.
+                crsType:
+                  type: string
+                  description: CRS object type; defaults from domain.
+                domain:
+                  type: string
+                  enum:
+                    - depth
+                    - time
+                  description: Vertical domain (default depth).
+                originator:
+                  type: string
+                originEasting:
+                  type: number
+                  description: P6BinGridOriginEasting.
+                originNorthing:
+                  type: number
+                  description: P6BinGridOriginNorthing.
+                originZ:
+                  type: number
+                  description: Vertical coordinate of the lattice origin (default 0).
+                binWidthOnIaxis:
+                  type: number
+                  description: P6BinWidthOnIaxis (inline bin width).
+                binWidthOnJaxis:
+                  type: number
+                  description: P6BinWidthOnJaxis (crossline bin width).
+                bearingJaxisDeg:
+                  type: number
+                  description: P6MapGridBearingOfBinGridJaxis (degrees).
+                bearingIaxisDeg:
+                  type: number
+                  description: I-axis bearing (deg); defaults to bearingJaxisDeg - 90.
+                firstInlineIndex:
+                  type: integer
+                  description: P6BinGridOriginI.
+                inlineIndexIncrement:
+                  type: integer
+                  description: P6BinNodeIncrementOnIaxis.
+                firstCrosslineIndex:
+                  type: integer
+                  description: P6BinGridOriginJ.
+                crosslineIndexIncrement:
+                  type: integer
+                  description: P6BinNodeIncrementOnJaxis.
+                inlineBinCount:
+                  type: integer
+                  description: Number of inline (I) bins; lattice nodes = this + 1.
+                crosslineBinCount:
+                  type: integer
+                  description: Number of crossline (J) bins; lattice nodes = this + 1.
+                featureUuid:
+                  type: string
+                  description: Reuse an existing SeismicLatticeFeature.
+                interpretationUuid:
+                  type: string
+                  description: Reuse an existing GenericFeatureInterpretation.
+                featureTitle:
+                  type: string
+                interpretationTitle:
+                  type: string
+              example:
+                title: Drogon 3D bin grid
+                crsUuid: 0e2b8d14-6f3a-4a5e-9c21-7f0b3d5e1a90
+                version: 2.0.1
+                domain: depth
+                featureTitle: Drogon 3D survey lattice
+                interpretationTitle: Drogon 3D bin grid interpretation
+                originEasting: 456000
+                originNorthing: 5930000
+                originZ: 0
+                binWidthOnIaxis: 25
+                binWidthOnJaxis: 12.5
+                bearingJaxisDeg: 30
+                firstInlineIndex: 100
+                inlineIndexIncrement: 1
+                firstCrosslineIndex: 200
+                crosslineIndexIncrement: 1
+                inlineBinCount: 20
+                crosslineBinCount: 40
+                originator: RDDMS Seismic API
       responses:
         '200':
           description: ''
@@ -18413,9 +16996,7 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: >-
-        Put a seismic interpretation object (bingrid | horizons | faults |
-        velocity | checkshots)
+      summary: Put a seismic bin grid (OSDU P6/98 SeismicBinGrid -> RESQML lattice)
       tags:
         - Seismic
   /api/reservoir-ddms/v2/seismic/validate:
@@ -18499,10 +17080,22 @@ paths:
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/grids:
     put:
       description: >-
-        Parse an ASCII corner-point deck (COORD/ZCORN/ACTNUM), synthesise split
-        coordinate lines for faults (full split-fault pillar-grid fidelity),
-        create a fresh HDF proxy and write the IjkGridRepresentation + geometry
-        arrays.
+        Parse an ASCII corner-point deck (SPECGRID/COORD/ZCORN/ACTNUM) and write
+        it as a RESQML IjkGridRepresentation with its geometry arrays (points,
+        pillar kinds, split coordinate lines) and an ACTNUM DiscreteProperty, in
+        one transaction. Split pillars are synthesised where ZCORN corners
+        disagree across a pillar so faulted grids keep full split-fault
+        fidelity; `splitTolerance` controls that detection. A fresh
+        EpcExternalPartReference (HDF proxy) is created for the arrays.
+
+
+        Use it to bring simulator or Petrel exported decks into the store
+        without authoring RESQML yourself. The target `crsUuid` must already
+        exist in the dataspace. `version` selects 2.0.1 (default) or 2.2.0.
+        After import, attach cell properties with `PUT
+        /dataspaces/{dataspaceId}/resources/arrays` or the grid property
+        mappings, and read the geometry back with `GET
+        /dataspaces/{dataspaceId}/grids/{uuid}/export`.
       operationId: GridAPI_importGrdecl
       parameters:
         - name: data-partition-id
@@ -18625,15 +17218,16 @@ paths:
         faulted), decode to a neutral corner-point grid and serialise it in the
         requested `format`:
 
-        • **grdecl** — ASCII SPECGRID/COORD/ZCORN/ACTNUM deck (`text/plain`);
+        - **grdecl** - ASCII SPECGRID/COORD/ZCORN/ACTNUM deck (`text/plain`);
         ACTNUM and cell properties on demand via the flags. Consumed by OPM /
         `xtgeo.grid_from_file`.
 
-        • **egrid** — binary EGRID geometry + ACTNUM (big-endian,
-        Fortran-unformatted); ~3–4× smaller than grdecl with no text parse. Read
-        by resdata, OPM, `xtgeo.grid_from_file(fileformat='egrid')`.
+        - **egrid** - binary EGRID geometry + ACTNUM (big-endian,
+        Fortran-unformatted); about 3 to 4 times smaller than grdecl with no
+        text parse. Read by resdata, OPM,
+        `xtgeo.grid_from_file(fileformat='egrid')`.
 
-        • **init** — binary INIT static properties (companion to egrid); each
+        - **init** - binary INIT static properties (companion to egrid); each
         ContinuousProperty becomes an active-cell keyword (`PORV` global). Read
         by resdata (`EclInitFile`) /
         `xtgeo.gridproperty_from_file(fileformat='init')`.
@@ -19143,6 +17737,551 @@ paths:
       summary: Register (or override) canonical grid-property mappings
       tags:
         - Reservoir
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/wells/trajectory:
+    put:
+      description: >-
+        Store a WITSML 2.1 Trajectory and derive its RESQML representation in
+        one transaction: the WellboreTrajectoryRepresentation (parametric line,
+        control points + MDs), on 2.0.1 the MdDatum, and the WellboreFeature +
+        WellboreInterpretation bridge when no interpretation is given. All
+        derived UUIDs are deterministic from the WITSML trajectory UUID, so
+        sending the same trajectory again updates the same objects. The
+        representation references the WITSML trajectory, the wellbore
+        interpretation and the depth CRS.
+
+
+        Use it to publish a directional survey so that marker frames, logs and
+        grids can hang off one trajectory. Prerequisite: the LocalDepth3dCrs
+        exists in the dataspace (POST /dataspaces/{dataspaceId}/crs). Use the
+        generic `PUT /resources` only for a trajectory shape the derivation does
+        not cover.
+      operationId: WellTrajectoryAPI_putTrajectory
+      parameters:
+        - name: data-partition-id
+          in: header
+          description: Data partition id (ex. 'osdu')
+          schema:
+            type: string
+            example: data-partition-id
+            maxLength: 1048
+            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
+        - name: dataspaceId
+          required: true
+          in: path
+          description: Name of dataspace
+          schema:
+            maxLength: 2048
+            pattern: ^[^/]+(\/[^/]+)?$
+            example: demo/drogon
+            type: string
+        - name: transactionId
+          required: false
+          in: query
+          description: >-
+            Identify current transaction. Requires authenticated credentials for
+            the creating principal and data partition.
+          schema:
+            type: string
+            maxLength: 2048
+            pattern: >-
+              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+      requestBody:
+        required: true
+        description: >-
+          A WITSML 2.1 Trajectory (JSON encoding or XML) plus the RESQML
+          derivation context. Stations need Md, Incl and Azi in one MD unit,
+          sorted by increasing MD; when every station also carries Tvd, DispNs
+          and DispEw those positions are used as control points, otherwise they
+          are computed by minimum curvature from `resqml.origin`.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - resqml
+              properties:
+                trajectory:
+                  type: object
+                  description: witsml21.Trajectory in the gateway JSON encoding.
+                trajectoryXml:
+                  type: string
+                  description: witsml21.Trajectory as XML (alternative to `trajectory`).
+                resqml:
+                  type: object
+                  required:
+                    - crsUuid
+                  description: >-
+                    RESQML derivation context: what the representation needs and
+                    the WITSML trajectory does not carry.
+                  properties:
+                    version:
+                      type: string
+                      enum:
+                        - 2.0.1
+                        - 2.2.0
+                      description: RESQML version of the derived objects (default 2.0.1).
+                    crsUuid:
+                      type: string
+                      description: >-
+                        LocalDepth3dCrs the control points are expressed in.
+                        Must already exist in the dataspace.
+                    hdfUuid:
+                      type: string
+                      description: >-
+                        HDF proxy the control-point arrays hang off (default:
+                        derived from the WITSML trajectory Uuid). Written
+                        automatically when absent from the dataspace.
+                    uuid:
+                      type: string
+                      description: >-
+                        WellboreTrajectoryRepresentation Uuid (default: derived
+                        from the WITSML trajectory Uuid).
+                    mdDatumUuid:
+                      type: string
+                      description: >-
+                        Existing MdDatum (2.0.1). Omitted: one is derived at
+                        `origin`.
+                    mdReference:
+                      type: string
+                      enum:
+                        - ground level
+                        - kelly bushing
+                        - mean sea level
+                        - derrick floor
+                        - casing flange
+                        - arbitrary point
+                        - crown valve
+                        - rotary bushing
+                        - rotary table
+                        - sea floor
+                        - lowest astronomical tide
+                        - mean higher high water
+                        - mean high water
+                        - mean lower low water
+                        - mean low water
+                        - mean tide level
+                        - kickoff point
+                      description: >-
+                        MdReference of the derived MdDatum (default kelly
+                        bushing).
+                    interpretationUuid:
+                      type: string
+                      description: >-
+                        Existing WellboreInterpretation. Omitted: derived from
+                        the trajectory's Wellbore reference.
+                    interpretationType:
+                      type: string
+                    origin:
+                      type: object
+                      description: >-
+                        Wellhead position in the local CRS (default 0,0,0); also
+                        the derived MdDatum location.
+                      properties:
+                        x:
+                          type: number
+                        'y':
+                          type: number
+                        z:
+                          type: number
+                    mdDomain:
+                      type: string
+                      enum:
+                        - driller
+                        - logger
+                    originator:
+                      type: string
+              example:
+                trajectory:
+                  $type: witsml21.Trajectory
+                  Uuid: 7a1f3c52-8e0b-4d6a-9c2f-1b5e7d9a3f60
+                  SchemaVersion: '2.1'
+                  Citation:
+                    Title: 55/33-1 definitive survey
+                    Originator: RDDMS Well API
+                    Creation: '2026-01-15T09:30:00Z'
+                    Format: etpclient
+                  Index:
+                    IndexKind: measured depth
+                    Uom: m
+                    Direction: increasing
+                  MdInterval:
+                    MdMin: 0
+                    MdMax: 2500
+                    Uom: m
+                  TrajectoryStation:
+                    - Uid: s0
+                      Md:
+                        MeasuredDepth:
+                          _: 0
+                          uom: m
+                      TypeTrajStation: tie in point
+                      Incl:
+                        _: 0
+                        uom: dega
+                      Azi:
+                        _: 0
+                        uom: dega
+                    - Uid: s1
+                      Md:
+                        MeasuredDepth:
+                          _: 1200
+                          uom: m
+                      TypeTrajStation: MD INCL and AZI
+                      Incl:
+                        _: 12.5
+                        uom: dega
+                      Azi:
+                        _: 45
+                        uom: dega
+                    - Uid: s2
+                      Md:
+                        MeasuredDepth:
+                          _: 2500
+                          uom: m
+                      TypeTrajStation: MD INCL and AZI
+                      Incl:
+                        _: 35
+                        uom: dega
+                      Azi:
+                        _: 48
+                        uom: dega
+                  Wellbore:
+                    $type: eml23.DataObjectReference
+                    Uuid: f8158c5d-1265-429b-89ce-ea60bee1274c
+                    QualifiedType: witsml21.Wellbore
+                    Title: 55/33-1
+                  AziRef: true north
+                resqml:
+                  version: 2.0.1
+                  crsUuid: 1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081
+                  hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
+                  origin:
+                    x: 456000
+                    'y': 6785000
+                    z: 25
+                  originator: RDDMS Well API
+      responses:
+        '200':
+          description: ''
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 403
+                    maximum: 403
+                    example: 403
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 404
+                    maximum: 404
+                    example: 404
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '500':
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+      security:
+        - HTTPBearer: []
+      summary: Put a wellbore trajectory
+      tags:
+        - Well
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/wells/trajectory/import:
+    post:
+      description: >-
+        Copy one OSDU Wellbore DDMS WellboreTrajectory (record + bulk) into the
+        dataspace as a WITSML 2.1 Trajectory with its RESQML
+        WellboreTrajectoryRepresentation. Station columns are matched by
+        TrajectoryStationPropertyType (MD, Inclination, Azimuth required; TVD
+        and north/east offsets used when present); the Trajectory carries the
+        record id as an osdu alias and provenance as ExtensionNameValue;
+        Wellbore/Well anchors carry the master-data ids as osdu aliases.
+
+
+        Use it to bring an OSDU survey into the reservoir dataspace next to
+        logs, markers and grids. Requires a reachable Wellbore DDMS and a token
+        valid for it. For surveys that are not in OSDU, use `PUT
+        /dataspaces/{dataspaceId}/wells/trajectory` with the WITSML trajectory.
+      operationId: WellTrajectoryAPI_importTrajectory
+      parameters:
+        - name: data-partition-id
+          in: header
+          description: Data partition id (ex. 'osdu')
+          schema:
+            type: string
+            example: data-partition-id
+            maxLength: 1048
+            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
+        - name: dataspaceId
+          required: true
+          in: path
+          description: Name of dataspace
+          schema:
+            maxLength: 2048
+            pattern: ^[^/]+(\/[^/]+)?$
+            example: demo/drogon
+            type: string
+        - name: transactionId
+          required: false
+          in: query
+          description: >-
+            Identify current transaction. Requires authenticated credentials for
+            the creating principal and data partition.
+          schema:
+            type: string
+            maxLength: 2048
+            pattern: >-
+              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+      requestBody:
+        required: true
+        description: >-
+          Wellbore DDMS WellboreTrajectory to copy. The record and its bulk are
+          read from `{RDMS_OSDU_URL}{RDMS_WDMS_PATH}` with the caller's bearer
+          and partition, mapped to a WITSML 2.1 Trajectory and then handled
+          exactly like `PUT /wells/trajectory`.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - id
+                - resqml
+              properties:
+                id:
+                  type: string
+                  description: WellboreTrajectory record id.
+                version:
+                  type: number
+                  description: Record version (latest when omitted).
+                wellboreUuid:
+                  type: string
+                  description: >-
+                    Existing witsml21.Wellbore UUID to attach to; otherwise
+                    derived from the WDMS WellboreID (uuidV5 of the master-data
+                    id) and written with an osdu alias.
+                wellUuid:
+                  type: string
+                  description: >-
+                    Existing witsml21.Well UUID (used only when the Wellbore is
+                    created here).
+                originator:
+                  type: string
+                resqml:
+                  type: object
+                  required:
+                    - crsUuid
+                  description: >-
+                    RESQML derivation context: what the representation needs and
+                    the WITSML trajectory does not carry.
+                  properties:
+                    version:
+                      type: string
+                      enum:
+                        - 2.0.1
+                        - 2.2.0
+                      description: RESQML version of the derived objects (default 2.0.1).
+                    crsUuid:
+                      type: string
+                      description: >-
+                        LocalDepth3dCrs the control points are expressed in.
+                        Must already exist in the dataspace.
+                    hdfUuid:
+                      type: string
+                      description: >-
+                        HDF proxy the control-point arrays hang off (default:
+                        derived from the WITSML trajectory Uuid). Written
+                        automatically when absent from the dataspace.
+                    uuid:
+                      type: string
+                      description: >-
+                        WellboreTrajectoryRepresentation Uuid (default: derived
+                        from the WITSML trajectory Uuid).
+                    mdDatumUuid:
+                      type: string
+                      description: >-
+                        Existing MdDatum (2.0.1). Omitted: one is derived at
+                        `origin`.
+                    mdReference:
+                      type: string
+                      enum:
+                        - ground level
+                        - kelly bushing
+                        - mean sea level
+                        - derrick floor
+                        - casing flange
+                        - arbitrary point
+                        - crown valve
+                        - rotary bushing
+                        - rotary table
+                        - sea floor
+                        - lowest astronomical tide
+                        - mean higher high water
+                        - mean high water
+                        - mean lower low water
+                        - mean low water
+                        - mean tide level
+                        - kickoff point
+                      description: >-
+                        MdReference of the derived MdDatum (default kelly
+                        bushing).
+                    interpretationUuid:
+                      type: string
+                      description: >-
+                        Existing WellboreInterpretation. Omitted: derived from
+                        the trajectory's Wellbore reference.
+                    interpretationType:
+                      type: string
+                    origin:
+                      type: object
+                      description: >-
+                        Wellhead position in the local CRS (default 0,0,0); also
+                        the derived MdDatum location.
+                      properties:
+                        x:
+                          type: number
+                        'y':
+                          type: number
+                        z:
+                          type: number
+                    mdDomain:
+                      type: string
+                      enum:
+                        - driller
+                        - logger
+                    originator:
+                      type: string
+              example:
+                id: >-
+                  osdu:work-product-component--WellboreTrajectory:3c9f1b7e-2d4a-4f58-8e61-7a0b9c2d5e13
+                resqml:
+                  crsUuid: 1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081
+                  hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
+                  origin:
+                    x: 456000
+                    'y': 6785000
+                    z: 25
+      responses:
+        '201':
+          description: ''
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 403
+                    maximum: 403
+                    example: 403
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 404
+                    maximum: 404
+                    example: 404
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '500':
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+      security:
+        - HTTPBearer: []
+      summary: Import a Wellbore DDMS trajectory
+      tags:
+        - Well
 info:
   title: Reservoir DMS
   description: REST API for OSDU Reservoir DMS (M28).
@@ -19154,65 +18293,46 @@ info:
 tags:
   - name: Health
     description: >-
-      Service identity and operational probes: `GET /info` (version, build,
-      connected store, capabilities), liveness/readiness, converter and
-      capability registries, and the Prometheus `GET /metrics` scrape endpoint.
+      Service identity, liveness/readiness probes, registries and Prometheus
+      metrics. No authentication.
   - name: Authentication
-    description: Token info and session management.
+    description: Development token endpoint.
   - name: Dataspaces
     description: >-
-      Manage dataspaces: list, create, get info, lock/unlock, validate, clone,
-      and delete. A dataspace is the top-level container; pass its URL-encoded
-      id as the `dataspaceId` path segment for all resource operations.
+      Dataspace lifecycle: list, create, info, lock/unlock, validate, clone,
+      delete. The URL-encoded dataspace id is the `dataspaceId` path segment of
+      every resource route.
   - name: Manifest
-    description: >-
-      OSDU manifest generation from ETP dataspaces (read-only, no transaction
-      required). `GET /health/converters` lists the registered source types and
-      their target OSDU kinds.
+    description: OSDU load-manifest generation from dataspace content (read-only).
   - name: Resources
     description: >-
-      Read-only, path-addressed access to objects, relationships and data arrays
-      of one dataspace, plus EPC export. `dataspaceId` is URL-encoded
-      (`foo%2Fdrogon`). Graph endpoints (`/graph/...`) return edges; flat
-      endpoints (`/resources/...`) return lists. `$skip`/`$top` paginate
-      client-side (ETP has no server-side pagination). No transaction required.
+      Read-only, path-addressed access to objects, relationships and arrays of
+      one dataspace, plus EPC export.
   - name: Query
     description: >-
-      Everything reached by a filter, a query language or a computation rather
-      than a single path: object/graph search and growing-object reads
-      (`/query/*`), the three graph query languages (`/graphql` typed records,
-      `/cypher` traversal, `/sparql` RDF), linked-data metadata
-      (`/rdf/{artifact}`), and server-side array compute with its async jobs
-      (`/arrays/compute`, `/compute/jobs`). Each operation documents its own
-      dialect and limits.
+      Search, graph query languages (GraphQL, openCypher, SPARQL),
+      growing-object reads and server-side array compute.
   - name: Write
     description: >-
-      Transactions and writes. Start a transaction (`POST /transactions`), pass
-      its `transactionId` to put objects, arrays, tables or an EPC+H5 upload,
-      then commit (or rollback). One active transaction per dataspace;
-      auto-rollback after the timeout (default 300 s). Domain writes under Well,
-      Seismic and Reservoir auto-open a transaction when none is supplied.
+      Transactions and generic writes: objects, arrays, column-based tables,
+      EPC+H5 upload. Domain lanes (Well, Seismic, Reservoir) sit on top of these
+      and auto-open a transaction when none is supplied.
   - name: Well
     description: >-
-      Well lifecycle: discover wells, store/read WITSML 2.1 and 1.4.1, import
-      well logs from the OSDU Wellbore DDMS while keeping their master-data
-      identity (`/wells/logs/import`), enrich with marker frames, align log
-      curves, and resolve/validate curve mnemonics with PWLS v4 (`/pwls/*`).
+      Well lane: discovery, WITSML 2.1 store/query, Wellbore DDMS log import,
+      marker frames, curve alignment and PWLS mnemonic resolution.
   - name: Seismic
     description: >-
-      Seismic interpretation writes: one route, `PUT /seismic/{kind}`, for bin
-      grids, horizons, faults, velocity models and checkshots, plus a standalone
-      `POST /seismic/validate` shape check. Horizon and fault writes are
-      FIRP-complete and upsert by SRN-derived UUID.
+      Seismic bin grid: `PUT /seismic/bingrid` writes the RESQML survey lattice
+      from an OSDU P6/98 SeismicBinGrid definition (metadata only), `POST
+      /seismic/validate` checks the P6 round-trip. Horizons, faults and other
+      array-carrying seismic objects go through the generic resource and array
+      routes.
   - name: Reservoir
     description: >-
-      Reservoir layer: grid import/export (`/grids`, `/grids/{uuid}/export`),
-      the two organisation interpretations that are tedious to hand-assemble
-      (`PUT /reservoir/{kind}`: zones, fluid-model) and the OSDU/RESQML/GRDECL
-      keyword registry. Grid-referencing representations (connection sets,
-      blocked wellbores, stratigraphic/fluid-phase units, region properties) go
-      through the generic `PUT /resources` + `PUT /resources/arrays` routes or
-      the SDK builders.
+      Reservoir lane: GRDECL/EGRID/INIT grid import and export, organisation
+      interpretations (`PUT /reservoir/{kind}`) and the grid-property keyword
+      registry.
 components:
   securitySchemes:
     HTTPBearer:
@@ -19267,7 +18387,7 @@ components:
           type: string
           description: >-
             UUID of the container object (ChannelSet/Log) this array belongs to.
-            Optional when the payload stores exactly one object — then that
+            Optional when the payload stores exactly one object - then that
             object's UUID is used.
           example: f8158c5d-1265-429b-89ce-ea60bee1274c
       required:
@@ -19308,90 +18428,12 @@ components:
             resistivity cubes): send a `ChannelSet` whose `<Channel>`/`<Index>`
             carry no inline `<Data>`, plus one `arrays` entry per mnemonic. The
             handler injects the required `ExternalDataArrayPart` references,
-            stores the object, writes the arrays, and commits together — so
+            stores the object, writes the arrays, and commits together - so
             neither 'Orphan array(s)' nor 'Missing array(s)' can occur. Shapes
             are preserved exactly (an N-D `dimensions` round-trips unchanged).
           type: array
           items:
             $ref: '#/components/schemas/WitsmlArrayDto'
-      required:
-        - dataspace
-    WitsmlQueryDto:
-      type: object
-      properties:
-        dataspace:
-          type: string
-          description: >-
-            Target dataspace path (e.g., 'demo/drogon'). Must be an existing
-            dataspace on the ETP server.
-          example: demo/drogon
-        objectType:
-          type: string
-          description: >-
-            Filter by a single ETP object type name (case-insensitive). Common
-            values: Well, Wellbore, WellLog, Trajectory, ChannelSet,
-            WellboreGeology
-          example: Well
-        objectTypes:
-          description: >-
-            Filter by several object type names at once (case-insensitive).
-            Combined with `objectType` if both are given.
-          example:
-            - Well
-            - Wellbore
-          type: array
-          items:
-            type: string
-        titleContains:
-          type: string
-          description: Case-insensitive substring filter on the object title/name.
-          example: 55/33-1
-        uuids:
-          description: Return only objects whose UUID is in this list.
-          type: array
-          items:
-            type: string
-        modifiedSince:
-          type: string
-          description: >-
-            ISO 8601 timestamp - only return objects changed at or after this
-            time (incremental sync).
-          example: '2026-01-01T00:00:00.000Z'
-        relatedTo:
-          type: string
-          description: >-
-            Traverse relationships from a given object instead of listing the
-            whole dataspace. Accepts a bare UUID (resolved within the dataspace)
-            or a full ETP object URI. Use with `scope` to pick direction (e.g.
-            all Wellbores/Logs under a Well).
-          example: 2b8f1c5e-9d34-4a7e-b016-7c3e5f0a9d21
-        scope:
-          type: string
-          description: Relationship direction when `relatedTo` is set.
-          enum:
-            - self
-            - sources
-            - targets
-            - sourcesOrSelf
-            - targetsOrSelf
-          default: targets
-        skip:
-          type: number
-          description: Number of results to skip (pagination).
-          example: 0
-        top:
-          type: number
-          description: Maximum number of results to return (pagination).
-          example: 100
-        format:
-          type: string
-          description: >-
-            Return format for object content: `xml` (raw Energistics XML,
-            default) or `json` (parsed object).
-          enum:
-            - xml
-            - json
-          default: xml
       required:
         - dataspace
     SparqlQueryDto:
@@ -19583,25 +18625,6 @@ components:
         - storeCreated
         - storeLastWrite
         - customData
-    PwlsStatusDto:
-      type: object
-      properties:
-        properties:
-          type: number
-          example: 875
-        mnemonics:
-          type: number
-          example: 30201
-        vendors:
-          example:
-            - Schlumberger
-          type: array
-          items:
-            type: string
-      required:
-        - properties
-        - mnemonics
-        - vendors
     PwlsHierarchyNodeDto:
       type: object
       properties:
@@ -20102,7 +19125,7 @@ components:
             schema-compatibility pass that resolves each record's kind against
             the target OSDU schema service and remaps/normalizes it to a
             registered kind (maximizes ingestibility). Omit or set `false`
-            (default) to SKIP it for a faster M26-style build — every record
+            (default) to SKIP it for a faster M26-style build - every record
             keeps its original kind, which the target OSDU may not have
             registered, so ingestion could reject them. Set `true` to RUN the
             pass; when forced on it is still auto-skipped for very large
@@ -20740,6 +19763,27 @@ components:
           description: >-
             ISO 8601 timestamp - only return resources modified after this time.
             Useful for incremental sync.
+        titleContains:
+          type: string
+          description: >-
+            Case-insensitive substring filter on the resource title (`name`).
+            Applied client-side after discovery.
+        uuids:
+          description: >-
+            Keep only resources whose UUID is in this list (case-insensitive).
+            Applied client-side after discovery.
+          type: array
+          items:
+            type: string
+        skip:
+          type: number
+          description: >-
+            Pagination: number of matched resources to skip. `total` in the
+            response is the match count before paging.
+          default: 0
+        top:
+          type: number
+          description: 'Pagination: maximum number of resources to return (default: all).'
         includeContent:
           type: boolean
           description: >-
@@ -20879,7 +19923,7 @@ components:
             - pathInResource
           additionalProperties: false
           description: >-
-            The shared index axis every curve is co-registered onto — typically
+            The shared index axis every curve is co-registered onto - typically
             the `NodeMd` array of a WellboreFrameRepresentation.
         curves:
           description: The curves to align onto the shared index.
@@ -21146,7 +20190,7 @@ components:
           description: >-
             ETP URI of the dataspace to run the graph query against. The
             dataspace subgraph is fetched once (Discovery protocol) and matched
-            entirely in-memory — no resolver-per-hop fan-out.
+            entirely in-memory - no resolver-per-hop fan-out.
           example: eml:///dataspace('demo/drogon')
         query:
           type: string

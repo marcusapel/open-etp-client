@@ -1668,8 +1668,9 @@ export default class ResourcesReadAPI {
   @ApiOkResponse(resourceResponse)
   @ApiOperation({
     summary: "Get the resources of a given type.",
-    description: `List all resources of a given type inside a dataspace.
-    Output can be paginated and filtered by content, last update time.`,
+    description: `List the resources (metadata only: URI, name, type, last write, link counts) of one data object type inside a dataspace, for example \`resqml20.obj_IjkGridRepresentation\` or \`witsml21.ChannelSet\`.
+
+Use it when you already know which type you need: it is the cheapest listing route because the store filters by type server side. Page with \`$skip\` / \`$top\`, narrow with \`$filter\` (content match) and \`storeLastWriteFilter\` (changed since), and set \`$count\` to get the total. To list every type at once use \`GET /dataspaces/{dataspaceId}/resources\`; to filter on object content or follow links use \`POST /dataspaces/{dataspaceId}/query/resources/find\`.`,
     servers: swaggerServers
   })
   public async ListResourcesByTypes(

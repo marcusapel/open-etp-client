@@ -1,14 +1,13 @@
 // ============================================================================
-// Tests for the reverse seismic builders: OSDU P6/98 SeismicBinGrid → RESQML
-// (`buildSeismicBinGrid`) and horizon control points → RESQML PointSet
-// (`buildHorizonControlPoints`), plus the domain-typed SDK lanes that wire them
-// into transaction-aware puts. I/O-free — object-graph correctness + a
+// Tests for the reverse seismic builder: OSDU P6/98 SeismicBinGrid → RESQML
+// (`buildSeismicBinGrid`), plus the domain-typed SDK lane that wires it into
+// a transaction-aware put. I/O-free — object-graph correctness + a
 // reverse-math round-trip against the forward converter's own formulas.
 // ============================================================================
 
 import "jest";
 
-import { RddmsClient, buildSeismicBinGrid, buildHorizonControlPoints } from "../../sdk";
+import { RddmsClient, buildSeismicBinGrid } from "../../sdk";
 
 /** A Drogon-like right-handed orthogonal bin grid P6 definition. */
 const P6 = {
@@ -281,51 +280,7 @@ describe("official OSDU SeismicBinGrid.1.3.0 contract", () => {
     });
 });
 
-describe("buildHorizonControlPoints", () => {
-    const points = [0, 0, 100, 25, 0, 101, 0, 25, 102];
-
-    it("auto-creates GeneticBoundaryFeature + HorizonInterpretation + PointSet", () => {
-        const built = buildHorizonControlPoints({
-            title: "Top Volantis picks",
-            hdfUuid: "hdf",
-            crsUuid: "crs-1",
-            points,
-        });
-        expect(built.parts).toHaveLength(3);
-        expect((built.parts[0].object as any).$type).toBe("resqml20.obj_GeneticBoundaryFeature");
-        expect((built.parts[1].object as any).$type).toBe("resqml20.obj_HorizonInterpretation");
-        expect((built.parts[2].object as any).$type).toBe("resqml20.obj_PointSetRepresentation");
-        expect(built.featureUuid).toBe((built.parts[0].object as any).Uuid);
-        expect(built.interpretationUuid).toBe((built.parts[1].object as any).Uuid);
-        expect(built.pointSetUuid).toBe((built.parts[2].object as any).Uuid);
-
-        const ps = built.parts[2].object as any;
-        expect(ps.RepresentedInterpretation.UUID).toBe(built.interpretationUuid);
-        expect(ps.RepresentedInterpretation.ContentType).toContain("HorizonInterpretation");
-        expect(ps.NodePatch[0].Count).toBe(points.length / 3);
-        // Default vertical domain for seismic interpretation is time.
-        expect((built.parts[1].object as any).Domain).toBe("time");
-        // The picked XYZ ride on the point set as a bulk Float64 array.
-        expect(built.parts[2].arrays[0].Data).toEqual(points);
-    });
-
-    it("reuses an existing interpretation (PointSet only, no feature)", () => {
-        const built = buildHorizonControlPoints({
-            title: "Top Volantis picks",
-            hdfUuid: "hdf",
-            crsUuid: "crs-1",
-            points,
-            interpretationUuid: "existing-interp",
-        });
-        expect(built.parts).toHaveLength(1);
-        expect((built.parts[0].object as any).$type).toBe("resqml20.obj_PointSetRepresentation");
-        expect(built.featureUuid).toBeUndefined();
-        expect(built.interpretationUuid).toBe("existing-interp");
-        expect((built.parts[0].object as any).RepresentedInterpretation.UUID).toBe("existing-interp");
-    });
-});
-
-describe("seismic SDK lanes — bingrid + horizon control points", () => {
+describe("seismic SDK lane — bingrid", () => {
     const client = new RddmsClient({ baseUrl: "http://localhost/api" });
     const putSpy = jest.spyOn(client.model, "put").mockResolvedValue({ transactionId: "tx-1", success: true });
 
@@ -343,18 +298,4 @@ describe("seismic SDK lanes — bingrid + horizon control points", () => {
         expect(res.featureUuid).toBe((input.parts![0].object as any).Uuid);
     });
 
-    it("seismic.horizons.putControlPoints composes buildHorizonControlPoints and writes it", async () => {
-        const res = await client.seismic.horizons.putControlPoints("ds", {
-            title: "Top Volantis picks",
-            hdfUuid: "hdf",
-            crsUuid: "crs-1",
-            points: [0, 0, 100, 25, 0, 101],
-        });
-        const [, input] = putSpy.mock.calls[0];
-        expect(input.parts).toHaveLength(3);
-        expect(res.pointSetUuid).toBe((input.parts![2].object as any).Uuid);
-        expect(res.uuid).toBe(res.pointSetUuid);
-        expect(res.interpretationUuid).toBeDefined();
-        expect(res.featureUuid).toBeDefined();
-    });
 });

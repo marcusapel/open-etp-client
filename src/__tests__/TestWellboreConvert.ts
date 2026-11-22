@@ -17,7 +17,10 @@ import { lasToWitsml } from "../lib/wellbore/witsmlChannels";
 import { csvToCbt } from "../lib/wellbore/csv";
 import { parseDlis, dlisToChannels } from "../lib/wellbore/dlis";
 import { bridgeWellbore } from "../lib/wellbore/bridge";
-import { minimumCurvature, buildWellboreTrajectory } from "../lib/wellbore/trajectory";
+import { minimumCurvature, buildMdDatum, buildWellboreTrajectory } from "../lib/wellbore/trajectory";
+import { surveyFromWitsml, deriveResqmlTrajectory } from "../lib/wellbore/witsmlTrajectory";
+import { wdmsTrajectoryToWitsml } from "../lib/wellbore/wdms";
+import { derivedUuid } from "../lib/wellbore/bridge";
 import { projectChannelOntoFrame } from "../lib/wellbore/logProject";
 import { WellboreBridge } from "../lib/wellbore/facade";
 import { validateWitsmlObjects } from "../lib/wellbore/validateWitsml";
@@ -160,19 +163,215 @@ describe("minimumCurvature (WITSML survey -> XYZ)", () => {
 });
 
 describe("buildWellboreTrajectory", () => {
-    it("emits a trajectory representation with control-point arrays", () => {
+    const crsUuid = "3d0b3d2e-0000-4000-8000-00000000000c";
+    const hdfUuid = "3d0b3d2e-0000-4000-8000-000000000001";
+    const stations = [
+        { md: 0, inclination: 0, azimuth: 0 },
+        { md: 500, inclination: 30, azimuth: 45 },
+        { md: 1000, inclination: 60, azimuth: 45 },
+    ];
+
+    it("emits a 2.0.1 trajectory with datum, CRS and control-point arrays in XSD order", () => {
+        const datum = buildMdDatum({ title: "KB", crsUuid, location: { x: 1, y: 2, z: 3 } });
+        expect(datum.object.$type).toBe("resqml20.obj_MdDatum");
+        expect(datum.object.MdReference).toBe("kelly bushing");
         const built = buildWellboreTrajectory({
             title: "F-1 traj",
-            hdfUuid: "3d0b3d2e-0000-4000-8000-000000000001",
-            stations: [
-                { md: 0, inclination: 0, azimuth: 0 },
-                { md: 500, inclination: 30, azimuth: 45 },
-                { md: 1000, inclination: 60, azimuth: 45 },
+            hdfUuid,
+            crsUuid,
+            mdDatumUuid: datum.object.Uuid,
+            stations,
+        });
+        const obj: any = built.object;
+        expect(obj.$type).toBe("resqml20.obj_WellboreTrajectoryRepresentation");
+        expect(obj.MdDatum.UUID).toBe(datum.object.Uuid);
+        expect(obj.Geometry.LocalCrs.UUID).toBe(crsUuid);
+        expect(obj.Geometry.KnotCount).toBe(3);
+        const keys = Object.keys(obj);
+        expect(keys.indexOf("StartMd")).toBeLessThan(keys.indexOf("FinishMd"));
+        // 2.0.1 XSD: ..., WitsmlTrajectory, Geometry, MdDatum
+        expect(keys.indexOf("Geometry")).toBeLessThan(keys.indexOf("MdDatum"));
+        expect(built.arrays.map((a) => a.PathInResource)).toEqual([
+            `/RESQML/${built.object.Uuid}/controlPointParameters`,
+            `/RESQML/${built.object.Uuid}/controlPoints`,
+        ]);
+        expect(built.arrays[1].Dimensions).toEqual([3, 3]);
+    });
+
+    it("requires the MdDatum on 2.0.1 and refuses it on 2.2", () => {
+        expect(() => buildWellboreTrajectory({ title: "t", hdfUuid, crsUuid, stations })).toThrow(/mdDatumUuid/);
+        expect(() => buildMdDatum({ title: "t", crsUuid, version: "2.2.0" })).toThrow(/2\.0\.1/);
+        const built = buildWellboreTrajectory({ title: "t", hdfUuid, crsUuid, stations, version: "2.2.0" });
+        expect(built.object.$type).toBe("resqml22.WellboreTrajectoryRepresentation");
+        expect(built.object.MdInterval).toBeDefined();
+        expect(built.object.MdDatum).toBeUndefined();
+    });
+});
+
+describe("WITSML 2.1 Trajectory -> RESQML derivation", () => {
+    const crsUuid = "3d0b3d2e-0000-4000-8000-00000000000c";
+    const hdfUuid = "3d0b3d2e-0000-4000-8000-000000000001";
+    const m = (v: number, uom = "m") => ({ _: v, uom });
+    const witsml = {
+        $type: "witsml21.Trajectory",
+        Uuid: "7a1f3c52-8e0b-4d6a-9c2f-1b5e7d9a3f60",
+        Citation: { Title: "F-1 survey" },
+        TrajectoryStation: [
+            { Uid: "s0", Md: { MeasuredDepth: m(0) }, Incl: m(0, "dega"), Azi: m(0, "dega") },
+            { Uid: "s1", Md: { MeasuredDepth: m(1000) }, Incl: m(90, "dega"), Azi: m(90, "dega") },
+            { Uid: "s2", Md: { MeasuredDepth: m(1100) }, Incl: m(90, "dega"), Azi: m(90, "dega") },
+        ],
+        Wellbore: { Uuid: "f8158c5d-1265-429b-89ce-ea60bee1274c", Title: "F-1", QualifiedType: "witsml21.Wellbore" },
+    };
+
+    it("reads Md/Incl/Azi (any plane-angle uom) and falls back to minimum curvature", () => {
+        const survey = surveyFromWitsml({
+            ...witsml,
+            TrajectoryStation: [
+                { Md: { MeasuredDepth: m(0) }, Incl: m(0, "rad"), Azi: m(0, "rad") },
+                { Md: { MeasuredDepth: { _: 100, Uom: "m" } }, Incl: m(Math.PI / 2, "rad"), Azi: m(Math.PI / 2, "rad") },
             ],
         });
-        expect(built.object.$type).toMatch(/WellboreTrajectoryRepresentation$/);
-        // One array for parameters + one for control points.
-        expect(built.arrays.length).toBeGreaterThanOrEqual(2);
+        expect(survey.mdUom).toBe("m");
+        expect(survey.points).toBeUndefined();
+        expect(survey.stations[1].inclination).toBeCloseTo(90, 9);
+        expect(survey.stations[1].azimuth).toBeCloseTo(90, 9);
+    });
+
+    it("uses survey positions when every station has Tvd, DispNs and DispEw", () => {
+        const positional = {
+            ...witsml,
+            TrajectoryStation: witsml.TrajectoryStation.map((s, i) => ({
+                ...s,
+                Tvd: { VerticalDepth: m(i * 10) },
+                DispNs: m(i * 100),
+                DispEw: m(i * 200),
+            })),
+        };
+        const survey = surveyFromWitsml(positional, { x: 1, y: 2, z: 3 });
+        expect(survey.points).toHaveLength(3);
+        expect(survey.points![2]).toEqual({ md: 1100, x: 401, y: 202, z: 23 });
+    });
+
+    it("rejects mixed MD units, unsorted stations and unknown angle units", () => {
+        const s = witsml.TrajectoryStation;
+        expect(() => surveyFromWitsml({ ...witsml, TrajectoryStation: [s[0], { ...s[1], Md: { MeasuredDepth: m(3000, "ft") } }] })).toThrow(/uom/);
+        expect(() => surveyFromWitsml({ ...witsml, TrajectoryStation: [s[1], s[0]] })).toThrow(/sorted/);
+        expect(() => surveyFromWitsml({ ...witsml, TrajectoryStation: [{ ...s[0], Incl: m(1, "furlong") }] })).toThrow(/unsupported Incl uom/);
+        expect(() => surveyFromWitsml({ ...witsml, TrajectoryStation: [] })).toThrow(/no TrajectoryStation/);
+    });
+
+    it("derives datum, feature, interpretation and representation with deterministic uuids (2.0.1)", () => {
+        const derived = deriveResqmlTrajectory(witsml, { crsUuid, hdfUuid, origin: { x: 10, y: 20, z: 30 } });
+        expect(derived.geometry).toBe("minimum curvature");
+        expect(derived.stationCount).toBe(3);
+        expect(derived.parts.map((p) => p.object.$type)).toEqual([
+            "resqml20.obj_MdDatum",
+            "resqml20.obj_WellboreFeature",
+            "resqml20.obj_WellboreInterpretation",
+            "resqml20.obj_WellboreTrajectoryRepresentation",
+        ]);
+        expect(derived.uuid).toBe(derivedUuid("WellboreTrajectoryRepresentation", witsml.Uuid));
+        expect(derived.mdDatumUuid).toBe(derivedUuid("MdDatum", witsml.Uuid));
+        expect(derived.featureUuid).toBe(derivedUuid("WellboreFeature", witsml.Wellbore.Uuid));
+        expect(derived.interpretationUuid).toBe(derivedUuid("WellboreInterpretation", witsml.Wellbore.Uuid));
+        const rep: any = derived.parts[3].object;
+        expect(rep.WitsmlTrajectory.UUID).toBe(witsml.Uuid);
+        expect(rep.RepresentedInterpretation.UUID).toBe(derived.interpretationUuid);
+        expect(rep.MdDatum.UUID).toBe(derived.mdDatumUuid);
+        expect((derived.parts[0].object as any).Location.Coordinate1).toBe(10);
+        // Same input -> same uuids.
+        const again = deriveResqmlTrajectory(witsml, { crsUuid, hdfUuid });
+        expect(again.uuid).toBe(derived.uuid);
+    });
+
+    it("defaults the HDF proxy to a uuid derived from the trajectory when none is given", () => {
+        const derived = deriveResqmlTrajectory(witsml, { crsUuid });
+        const rep = derived.parts[3];
+        expect(rep.arrays.length).toBeGreaterThan(0);
+        for (const a of rep.arrays) {
+            expect(a.ContainerUuid).toBe(derivedUuid("EpcExternalPartReference", witsml.Uuid));
+        }
+        const explicit = deriveResqmlTrajectory(witsml, { crsUuid, hdfUuid });
+        expect(explicit.parts[3].arrays[0].ContainerUuid).toBe(hdfUuid);
+    });
+
+    it("reuses a given interpretation and emits no datum on 2.2", () => {
+        const derived = deriveResqmlTrajectory(witsml, {
+            crsUuid,
+            hdfUuid,
+            version: "2.2.0",
+            interpretationUuid: "0f0f0f0f-0000-4000-8000-000000000002",
+        });
+        expect(derived.parts.map((p) => p.object.$type)).toEqual(["resqml22.WellboreTrajectoryRepresentation"]);
+        expect(derived.mdDatumUuid).toBeUndefined();
+        expect(derived.featureUuid).toBeUndefined();
+        expect(derived.interpretationUuid).toBe("0f0f0f0f-0000-4000-8000-000000000002");
+    });
+
+    it("needs a Wellbore reference or an interpretation", () => {
+        const { Wellbore: _w, ...noWellbore } = witsml;
+        expect(() => deriveResqmlTrajectory(noWellbore, { crsUuid, hdfUuid })).toThrow(/Wellbore DOR/);
+    });
+});
+
+describe("wdmsTrajectoryToWitsml", () => {
+    const unit = (u: string) => `osdu:reference-data--UnitOfMeasure:${u}:`;
+    const kind = (k: string) => `osdu:reference-data--TrajectoryStationPropertyType:${k}:`;
+    const record = {
+        id: "osdu:work-product-component--WellboreTrajectory:abc",
+        version: 7,
+        kind: "osdu:wks:work-product-component--WellboreTrajectory:1.3.0",
+        data: {
+            Name: "Definitive",
+            WellboreID: "osdu:master-data--Wellbore:wb1:",
+            AzimuthReferenceType: "osdu:reference-data--AzimuthReferenceType:TrueNorth:",
+            AvailableTrajectoryStationProperties: [
+                { TrajectoryStationPropertyTypeID: kind("MD"), StationPropertyUnitID: unit("m"), Name: "MD" },
+                { TrajectoryStationPropertyTypeID: kind("Inclination"), StationPropertyUnitID: unit("dega"), Name: "INCL" },
+                { TrajectoryStationPropertyTypeID: kind("AzimuthTN"), StationPropertyUnitID: unit("dega"), Name: "AZIM" },
+                { TrajectoryStationPropertyTypeID: kind("TVD"), StationPropertyUnitID: unit("m"), Name: "TVD" },
+                { TrajectoryStationPropertyTypeID: kind("DY-TN"), StationPropertyUnitID: unit("m"), Name: "NS" },
+                { TrajectoryStationPropertyTypeID: kind("DX-TN"), StationPropertyUnitID: unit("m"), Name: "EW" },
+            ],
+        },
+    };
+    const bulk = {
+        columns: ["MD", "INCL", "AZIM", "TVD", "NS", "EW"],
+        data: [
+            [0, 0, 0, 0, 0, 0],
+            [500, 5, 90, 499, 0, 43],
+        ],
+    };
+
+    it("maps columns by property type into a schema-ordered witsml21.Trajectory", () => {
+        const traj: any = wdmsTrajectoryToWitsml(record as any, bulk as any, {});
+        expect(traj.$type).toBe("witsml21.Trajectory");
+        expect(Object.keys(traj)).toEqual([
+            "$type", "Uuid", "SchemaVersion", "Aliases", "Citation", "ExtensionNameValue",
+            "Index", "MdInterval", "TrajectoryStation", "Wellbore", "AziRef",
+        ]);
+        expect(traj.Index).toEqual({ IndexKind: "measured depth", Uom: "m", Direction: "increasing" });
+        expect(traj.MdInterval).toEqual({ MdMin: 0, MdMax: 500, Uom: "m" });
+        expect(traj.AziRef).toBe("true north");
+        expect(traj.Aliases[0]).toMatchObject({ Authority: "osdu", Identifier: record.id });
+        expect(traj.Wellbore.QualifiedType).toBe("witsml21.Wellbore");
+        const s1 = traj.TrajectoryStation[1];
+        expect(Object.keys(s1)).toEqual(["Uid", "Md", "TypeTrajStation", "Tvd", "Incl", "Azi", "DispNs", "DispEw"]);
+        expect(s1.TypeTrajStation).toBe("MD INCL and AZI");
+        expect(s1.Md.MeasuredDepth).toEqual({ _: 500, uom: "m" });
+        expect(s1.Tvd.VerticalDepth).toEqual({ _: 499, uom: "m" });
+        expect(s1.DispEw).toEqual({ _: 43, uom: "m" });
+        // The mapped object feeds the derivation unchanged and keeps the survey positions.
+        const survey = surveyFromWitsml(traj);
+        expect(survey.points).toHaveLength(2);
+        expect(survey.points![1]).toEqual({ md: 500, x: 43, y: 0, z: 499 });
+    });
+
+    it("requires MD, inclination and azimuth columns", () => {
+        const noAzi = { ...record, data: { ...record.data, AvailableTrajectoryStationProperties: record.data.AvailableTrajectoryStationProperties.slice(0, 2) } };
+        expect(() => wdmsTrajectoryToWitsml(noAzi as any, bulk as any, {})).toThrow(/no azi column/);
+        expect(() => wdmsTrajectoryToWitsml(record as any, { columns: [], data: [] } as any, {})).toThrow(/no bulk data/);
     });
 });
 
@@ -208,7 +407,8 @@ describe("WellboreBridge facade", () => {
         const traj = bridge.convertTrajectory([
             { md: 0, inclination: 0, azimuth: 0 },
             { md: 1000, inclination: 0, azimuth: 0 },
-        ], { interpretationUuid: link.interpretationUuid });
+        ], { interpretationUuid: link.interpretationUuid, crsUuid: "3d0b3d2e-0000-4000-8000-00000000000c" });
+        expect(traj.mdDatumUuid).toBeDefined();
         bridge.projectCurve({
             trajectoryUuid: traj.trajectoryUuid,
             nodeMd: [1000, 1000.5, 1001],

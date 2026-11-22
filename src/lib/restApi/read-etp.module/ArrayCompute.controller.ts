@@ -63,7 +63,6 @@ import {
   IsBoolean,
   IsIn,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
@@ -88,6 +87,7 @@ import {
   extractToken,
   extractUserInfo,
   httpErrorFromEtpError,
+  IsFiniteNumber,
   partitionPattern,
   patternString,
   swaggerServers,
@@ -191,7 +191,7 @@ export class ArrayComputeRequestDto {
     example: 0.2
   })
   @IsOptional()
-  @IsNumber()
+  @IsFiniteNumber()
   rangeLo?: number;
 
   @ApiPropertyOptional({
@@ -200,7 +200,7 @@ export class ArrayComputeRequestDto {
     example: 1
   })
   @IsOptional()
-  @IsNumber()
+  @IsFiniteNumber()
   rangeHi?: number;
 
   @ApiPropertyOptional({
@@ -210,7 +210,7 @@ export class ArrayComputeRequestDto {
     example: 32
   })
   @IsOptional()
-  @IsNumber()
+  @IsFiniteNumber()
   bins?: number;
 
   @ApiPropertyOptional({
@@ -229,7 +229,7 @@ export class ArrayComputeRequestDto {
     example: 0
   })
   @IsOptional()
-  @IsNumber()
+  @IsFiniteNumber()
   k0?: number;
 
   @ApiPropertyOptional({
@@ -238,7 +238,7 @@ export class ArrayComputeRequestDto {
     example: 10
   })
   @IsOptional()
-  @IsNumber()
+  @IsFiniteNumber()
   k1?: number;
 
   @ApiPropertyOptional({
@@ -247,7 +247,7 @@ export class ArrayComputeRequestDto {
     example: 2.5
   })
   @IsOptional()
-  @IsNumber()
+  @IsFiniteNumber()
   cellDz?: number;
 
   @ApiPropertyOptional({

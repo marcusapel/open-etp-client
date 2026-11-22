@@ -2954,9 +2954,9 @@
           "description": "In-store array compute: `GET .../arrays/{path}/compute`, `POST .../arrays/compute` (sync and async) and the `/compute/jobs` lifecycle.",
           "item": [
             {
-              "name": "Q3 Array Stats (GET compute)",
+              "name": "Q3 Array Stats (POST compute)",
               "request": {
-                "method": "GET",
+                "method": "POST",
                 "header": [
                   {
                     "key": "Authorization",
@@ -2967,41 +2967,32 @@
                     "key": "data-partition-id",
                     "value": "{{data-partition-id}}",
                     "type": "text"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
                   }
                 ],
                 "url": {
-                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/eml20.obj_EpcExternalPartReference/{{ext_guid}}/arrays/{{array_path_encoded}}/compute?op=stats&rangeLo=2&rangeHi=7&bins=4",
+                  "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/arrays/compute",
                   "host": [
                     "{{RDDMS_URL}}"
                   ],
                   "path": [
                     "dataspaces",
                     "{{test_ds_encoded}}",
-                    "resources",
-                    "eml20.obj_EpcExternalPartReference",
-                    "{{ext_guid}}",
                     "arrays",
-                    "{{array_path_encoded}}",
                     "compute"
-                  ],
-                  "query": [
-                    {
-                      "key": "op",
-                      "value": "stats"
-                    },
-                    {
-                      "key": "rangeLo",
-                      "value": "2"
-                    },
-                    {
-                      "key": "rangeHi",
-                      "value": "7"
-                    },
-                    {
-                      "key": "bins",
-                      "value": "4"
-                    }
                   ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"op\": \"stats\",\n  \"target\": {\n    \"dataObjectType\": \"eml20.obj_EpcExternalPartReference\",\n    \"guid\": \"{{ext_guid}}\",\n    \"pathInResource\": \"/RESQML/{{psr_guid}}/points_patch0\"\n  },\n  \"rangeLo\": 2,\n  \"rangeHi\": 7,\n  \"bins\": 4\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
                 }
               },
               "response": [],
@@ -3947,7 +3938,7 @@
       "name": "07 Well",
       "item": [
         {
-          "name": "WM1 WITSML Query",
+          "name": "WM1 Find WITSML Wells",
           "request": {
             "method": "POST",
             "header": [
@@ -3968,13 +3959,14 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/witsml/query",
+              "raw": "{{RDDMS_URL}}/query/resources/find",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
-                "witsml",
-                "query"
+                "query",
+                "resources",
+                "find"
               ]
             },
             "body": {
@@ -3995,71 +3987,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "var ds = pm.collectionVariables.get(\"test_ds\");",
-                  "pm.request.body.raw = JSON.stringify({ dataspace: ds, objectType: \"Well\" });"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "WM2 WITSML Query (JSON format)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/witsml/query",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "witsml",
-                "query"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "var ds = pm.collectionVariables.get(\"test_ds\");",
-                  "pm.request.body.raw = JSON.stringify({ dataspace: ds, objectType: \"Well\", format: \"json\" });"
+                  "pm.request.body.raw = JSON.stringify(Object.assign({ uri: \"eml:///dataspace('\" + ds + \"')\", scope: \"self\", depth: 1 }, {\"dataObjectTypes\": [\"witsml21.Well\"]}));"
                 ]
               }
             },
@@ -4071,16 +3999,89 @@
                   "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
                   "if (pm.response.code === 200) {",
                   "  var body = pm.response.json();",
-                  "  pm.test(\"has pagination envelope\", function () {",
-                  "    pm.expect(body).to.have.property(\"total\");",
-                  "    pm.expect(body).to.have.property(\"count\");",
-                  "    pm.expect(body.objects).to.be.an(\"array\");",
+                  "  pm.test(\"find envelope: total + typed resources\", function () {",
+                  "    pm.expect(body.total).to.be.a(\"number\");",
+                  "    pm.expect(body.resources).to.be.an(\"array\");",
+                  "    pm.expect(body.total).to.be.at.least(body.resources.length);",
+                  "    body.resources.forEach(function (r) { pm.expect(r.dataObjectType).to.be.a(\"string\"); pm.expect(r.uuid).to.be.a(\"string\"); });",
                   "  });",
-                  "  pm.test(\"json format yields content, not xml\", function () {",
-                  "    body.objects.forEach(function (o) {",
-                  "      pm.expect(o).to.have.property(\"content\");",
-                  "      pm.expect(o).to.not.have.property(\"xml\");",
-                  "    });",
+                  "  pm.test(\"only wells\", function () { body.resources.forEach(function (r) { pm.expect(r.dataObjectType).to.equal(\"witsml21.Well\"); }); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "WM2 Find WITSML Wells (JSON content)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "data-partition-id",
+                "value": "{{data-partition-id}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{RDDMS_URL}}/query/resources/find",
+              "host": [
+                "{{RDDMS_URL}}"
+              ],
+              "path": [
+                "query",
+                "resources",
+                "find"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var ds = pm.collectionVariables.get(\"test_ds\");",
+                  "pm.request.body.raw = JSON.stringify(Object.assign({ uri: \"eml:///dataspace('\" + ds + \"')\", scope: \"self\", depth: 1 }, {\"dataObjectTypes\": [\"witsml21.Well\"], \"includeContent\": true, \"format\": \"json\"}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  var body = pm.response.json();",
+                  "  pm.test(\"find envelope: total + typed resources\", function () {",
+                  "    pm.expect(body.total).to.be.a(\"number\");",
+                  "    pm.expect(body.resources).to.be.an(\"array\");",
+                  "    pm.expect(body.total).to.be.at.least(body.resources.length);",
+                  "    body.resources.forEach(function (r) { pm.expect(r.dataObjectType).to.be.a(\"string\"); pm.expect(r.uuid).to.be.a(\"string\"); });",
+                  "  });",
+                  "  pm.test(\"json format yields parsed data\", function () {",
+                  "    body.resources.forEach(function (r) { pm.expect(r.format).to.equal(\"json\"); pm.expect(r.data).to.be.an(\"object\"); });",
                   "  });",
                   "}"
                 ]
@@ -4089,7 +4090,7 @@
           ]
         },
         {
-          "name": "WM3 WITSML Query (filters + pagination)",
+          "name": "WM3 Find WITSML objects (filters + pagination)",
           "request": {
             "method": "POST",
             "header": [
@@ -4110,13 +4111,14 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/witsml/query",
+              "raw": "{{RDDMS_URL}}/query/resources/find",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
-                "witsml",
-                "query"
+                "query",
+                "resources",
+                "find"
               ]
             },
             "body": {
@@ -4137,7 +4139,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "var ds = pm.collectionVariables.get(\"test_ds\");",
-                  "pm.request.body.raw = JSON.stringify({ dataspace: ds, objectTypes: [\"Well\", \"Wellbore\"], titleContains: \"well\", modifiedSince: \"2020-01-01T00:00:00.000Z\", skip: 0, top: 25 });"
+                  "pm.request.body.raw = JSON.stringify(Object.assign({ uri: \"eml:///dataspace('\" + ds + \"')\", scope: \"self\", depth: 1 }, {\"dataObjectTypes\": [\"witsml21.Well\", \"witsml21.Wellbore\"], \"titleContains\": \"well\", \"modifiedSince\": \"2020-01-01T00:00:00.000Z\", \"skip\": 0, \"top\": 25}));"
                 ]
               }
             },
@@ -4149,9 +4151,15 @@
                   "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
                   "if (pm.response.code === 200) {",
                   "  var body = pm.response.json();",
-                  "  pm.test(\"respects top limit\", function () {",
-                  "    pm.expect(body).to.have.property(\"total\");",
-                  "    pm.expect(body.objects.length).to.be.at.most(25);",
+                  "  pm.test(\"find envelope: total + typed resources\", function () {",
+                  "    pm.expect(body.total).to.be.a(\"number\");",
+                  "    pm.expect(body.resources).to.be.an(\"array\");",
+                  "    pm.expect(body.total).to.be.at.least(body.resources.length);",
+                  "    body.resources.forEach(function (r) { pm.expect(r.dataObjectType).to.be.a(\"string\"); pm.expect(r.uuid).to.be.a(\"string\"); });",
+                  "  });",
+                  "  pm.test(\"respects top limit and title filter\", function () {",
+                  "    pm.expect(body.resources.length).to.be.at.most(25);",
+                  "    body.resources.forEach(function (r) { pm.expect(r.name.toLowerCase()).to.include(\"well\"); });",
                   "  });",
                   "}"
                 ]
@@ -4160,7 +4168,7 @@
           ]
         },
         {
-          "name": "WM4 WITSML Query (relationships)",
+          "name": "WM4 Find WITSML objects related to a well",
           "request": {
             "method": "POST",
             "header": [
@@ -4181,13 +4189,14 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/witsml/query",
+              "raw": "{{RDDMS_URL}}/query/resources/find",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
-                "witsml",
-                "query"
+                "query",
+                "resources",
+                "find"
               ]
             },
             "body": {
@@ -4208,8 +4217,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "var ds = pm.collectionVariables.get(\"test_ds\");",
-                  "// relatedTo accepts a bare UUID (resolved in the dataspace) or a full ETP URI.",
-                  "pm.request.body.raw = JSON.stringify({ dataspace: ds, relatedTo: \"00000000-0000-0000-0000-000000000001\", scope: \"targets\", format: \"json\" });"
+                  "// Former /witsml/query relatedTo + scope: the object URI is the find context, scope picks the direction.",
+                  "pm.request.body.raw = JSON.stringify({ uri: \"eml:///dataspace('\" + ds + \"')/witsml21.Well(00000000-0000-0000-0000-000000000001)\", scope: \"targets\", depth: 1, includeContent: true, format: \"json\" });"
                 ]
               }
             },
@@ -4221,9 +4230,11 @@
                   "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
                   "if (pm.response.code === 200) {",
                   "  var body = pm.response.json();",
-                  "  pm.test(\"relationship query returns envelope\", function () {",
-                  "    pm.expect(body).to.have.property(\"total\");",
-                  "    pm.expect(body.objects).to.be.an(\"array\");",
+                  "  pm.test(\"find envelope: total + typed resources\", function () {",
+                  "    pm.expect(body.total).to.be.a(\"number\");",
+                  "    pm.expect(body.resources).to.be.an(\"array\");",
+                  "    pm.expect(body.total).to.be.at.least(body.resources.length);",
+                  "    body.resources.forEach(function (r) { pm.expect(r.dataObjectType).to.be.a(\"string\"); pm.expect(r.uuid).to.be.a(\"string\"); });",
                   "  });",
                   "}"
                 ]
@@ -4372,7 +4383,7 @@
           ]
         },
         {
-          "name": "PW1 PWLS Status",
+          "name": "PW1 PWLS Catalog Status",
           "request": {
             "method": "GET",
             "header": [
@@ -4385,16 +4396,21 @@
                 "key": "data-partition-id",
                 "value": "{{data-partition-id}}",
                 "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/pwls/status",
+              "raw": "{{RDDMS_URL}}/pwls/catalog",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "pwls",
-                "status"
+                "catalog"
               ]
             }
           },
@@ -4405,7 +4421,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });"
+                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"catalog carries the load counts in status\", function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status.properties).to.be.a(\"number\");",
+                  "  pm.expect(body.status.mnemonics).to.be.a(\"number\");",
+                  "  pm.expect(body.status.vendors).to.be.an(\"array\");",
+                  "});"
                 ]
               }
             }
@@ -8580,7 +8602,7 @@
         {
           "name": "DC02 Drogon Array Stats",
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [
               {
                 "key": "Authorization",
@@ -8591,29 +8613,32 @@
                 "key": "data-partition-id",
                 "value": "{{data-partition-id}}",
                 "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{drogon_ds_encoded}}/resources/{{drogon_prop_type}}/{{drogon_stat_guid}}/arrays/{{drogon_stat_array}}/compute?op=stats",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{drogon_ds_encoded}}/arrays/compute",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "dataspaces",
                 "{{drogon_ds_encoded}}",
-                "resources",
-                "{{drogon_prop_type}}",
-                "{{drogon_stat_guid}}",
                 "arrays",
-                "{{drogon_stat_array}}",
                 "compute"
-              ],
-              "query": [
-                {
-                  "key": "op",
-                  "value": "stats"
-                }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"op\": \"stats\",\n  \"target\": {\n    \"dataObjectType\": \"{{drogon_prop_type}}\",\n    \"guid\": \"{{drogon_stat_guid}}\",\n    \"pathInResource\": \"/RESQML/{{drogon_stat_guid}}/values_patch0\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": [],
@@ -8642,7 +8667,7 @@
         {
           "name": "DC03 Drogon Array Stats In Range + Histogram",
           "request": {
-            "method": "GET",
+            "method": "POST",
             "header": [
               {
                 "key": "Authorization",
@@ -8653,41 +8678,32 @@
                 "key": "data-partition-id",
                 "value": "{{data-partition-id}}",
                 "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{drogon_ds_encoded}}/resources/{{drogon_prop_type}}/{{drogon_stat_guid}}/arrays/{{drogon_stat_array}}/compute?op=stats&rangeLo=0.1&rangeHi=0.3&bins=8",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{drogon_ds_encoded}}/arrays/compute",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "dataspaces",
                 "{{drogon_ds_encoded}}",
-                "resources",
-                "{{drogon_prop_type}}",
-                "{{drogon_stat_guid}}",
                 "arrays",
-                "{{drogon_stat_array}}",
                 "compute"
-              ],
-              "query": [
-                {
-                  "key": "op",
-                  "value": "stats"
-                },
-                {
-                  "key": "rangeLo",
-                  "value": "0.1"
-                },
-                {
-                  "key": "rangeHi",
-                  "value": "0.3"
-                },
-                {
-                  "key": "bins",
-                  "value": "8"
-                }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"op\": \"stats\",\n  \"target\": {\n    \"dataObjectType\": \"{{drogon_prop_type}}\",\n    \"guid\": \"{{drogon_stat_guid}}\",\n    \"pathInResource\": \"/RESQML/{{drogon_stat_guid}}/values_patch0\"\n  },\n  \"rangeLo\": 0.1,\n  \"rangeHi\": 0.3,\n  \"bins\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": [],
@@ -9886,24 +9902,19 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/witsml/query?format=json",
+              "raw": "{{RDDMS_URL}}/query/resources/find",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
-                "witsml",
-                "query"
-              ],
-              "query": [
-                {
-                  "key": "format",
-                  "value": "json"
-                }
+                "query",
+                "resources",
+                "find"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"dataspace\": \"{{witsml_ds}}\"}",
+              "raw": "{}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -9915,19 +9926,29 @@
           "response": [],
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var ds = pm.collectionVariables.get('witsml_ds') || 'test/witsml';",
+                  "pm.request.body.raw = JSON.stringify({ uri: \"eml:///dataspace('\" + ds + \"')\", scope: \"self\", depth: 1, includeContent: true, format: \"json\" });"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is 200', function(){ pm.expect(pm.response.code).to.equal(200); });",
                   "var body = {}; try { body = pm.response.json(); } catch(e) {}",
-                  "var objects = (body && Array.isArray(body.objects)) ? body.objects : [];",
-                  "pm.test('objects array with count/total', function(){ pm.expect(body).to.be.an('object'); pm.expect(objects).to.be.an('array'); pm.expect(body).to.have.property('total'); pm.expect(body).to.have.property('count'); });",
+                  "var resources = (body && Array.isArray(body.resources)) ? body.resources : [];",
+                  "pm.test('find envelope with total and typed resources', function(){ pm.expect(body).to.be.an('object'); pm.expect(resources).to.be.an('array'); pm.expect(body.total).to.equal(resources.length); resources.forEach(function(r){ pm.expect(r.dataObjectType).to.be.a('string'); pm.expect(r.uuid).to.be.a('string'); pm.expect(r.format).to.equal('json'); }); });",
                   "var growingTypes = ['Trajectory','WellLog','Log','ChannelSet','MudLog','WellboreGeology'];",
-                  "var growing = objects.find(function(o){ var t=((o&&o.objectType)||'').toLowerCase(); return growingTypes.some(function(g){ return t.indexOf(g.toLowerCase())!==-1; }); });",
-                  "if(!growing && objects.length>0) growing = objects[0];",
+                  "var growing = resources.find(function(o){ var t=((o&&o.dataObjectType)||'').toLowerCase(); return growingTypes.some(function(g){ return t.indexOf(g.toLowerCase())!==-1; }); });",
+                  "if(!growing && resources.length>0) growing = resources[0];",
                   "if(growing && growing.uri) pm.collectionVariables.set('witsml_growing_uri', growing.uri);",
-                  "var well = objects.find(function(o){ var t=((o&&o.objectType)||'').toLowerCase(); return t.indexOf('well')!==-1 && t.indexOf('wellbore')===-1; });",
+                  "var well = resources.find(function(o){ return ((o&&o.dataObjectType)||'') === 'witsml21.Well'; });",
                   "if(well && well.uuid) pm.collectionVariables.set('witsml_well_guid', well.uuid);",
                   "pm.test('captured a growing-object uri', function(){ pm.expect(pm.collectionVariables.get('witsml_growing_uri')).to.be.a('string').and.not.be.empty; });"
                 ]

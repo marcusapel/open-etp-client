@@ -99,7 +99,7 @@ export default class MultiObjectsReadAPI {
   @Post("get-content")
   @ApiOperation({
     summary: "Batch-fetch content of multiple objects.",
-    description: `Retrieve the full content of multiple data objects by URI in a single call. More efficient than individual GET requests when fetching several objects.\n\nReturns results in the same format as single-object GET (\`$format=json\` or \`$format=xml\`). Pass an array of ETP URIs in the request body.`,
+    description: `Retrieve the full content of multiple data objects by URI in a single call (one ETP GetDataObjects round trip). More efficient than individual GET requests when fetching several objects.\n\nReturns results in the same format as single-object GET (\`$format=json\` or \`$format=xml\`). Pass an array of ETP URIs in the request body.\n\nUse it when you already hold the URIs (from a listing or a graph walk). When you need to select the objects by type, content or link first, use \`POST /dataspaces/{dataspaceId}/query/resources/find\` with \`includeContent\`, which does both steps in one call.`,
     servers: swaggerServers
   })
   @ApiBody({

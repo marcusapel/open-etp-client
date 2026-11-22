@@ -211,7 +211,7 @@ export function contentType(type: string, v: ResqmlVersion = DEFAULT_VERSION): s
 /**
  * ETP qualified type for a data object, e.g. "resqml22.Model" — the form the
  * EML 2.3 common `DataObjectReference.QualifiedType` element carries (2.2 / 2.3).
- * Strips any leading `obj_` (a 2.0.x XML-tag artefact absent from the 2.2 tokens).
+ * Strips any leading `obj_` (a 2.0.1 XML-tag artefact absent from the 2.2 tokens).
  */
 export function qualifiedType(type: string, v: ResqmlVersion = DEFAULT_VERSION): string {
     const bare = (type.includes(".") ? type.split(".")[1] : type).replace(/^obj_/, "");
@@ -278,7 +278,7 @@ export function citation(
 
 /**
  * Build the in-object node that references a bulk array, in the correct model
- * for the schema line: `Hdf5Dataset`-wrapped for 2.0.x, `ExternalDataArray`
+ * for the schema line: `Hdf5Dataset`-wrapped for 2.0.1, `ExternalDataArray`
  * (EML 2.3, `PathInExternalFile` + `URI`) for 2.2/2.3.
  */
 export function arrayNode(

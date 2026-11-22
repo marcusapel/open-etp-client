@@ -21,7 +21,7 @@
  * domain (§10.4 / §10.6 #4). It canonicalises free-text seismic property kinds
  * against the SDK vocabulary (`src/lib/builders/vocabulary`, in lockstep with
  * `datadef/interpretation/vocab/seismic-property-kinds.*`) *before* they land as
- * RESQML `ContinuousProperty` / `DiscreteProperty` objects — so non-canonical
+ * RESQML `ContinuousProperty` / `DiscreteProperty` objects - so non-canonical
  * kinds are surfaced (and, with `?strict=true`, rejected) at ingest instead of
  * polluting OSDU.
  *

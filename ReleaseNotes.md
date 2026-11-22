@@ -22,18 +22,18 @@ but two things were still hard:
 - **Finding and drilling into data.** You could fetch an object if you already
   knew its URI, but there was no way to *discover* what was in a dataspace, walk
   its relationships, or read just a slice of a growing log/curve.
-- **Loading real interpretations.** Getting a velocity model, checkshot survey,
-  horizon grid, fault set or well log into RDDMS meant assembling
-  version-correct RESQML object graphs by hand — error-prone and slow.
+- **Loading well data.** Getting a trajectory, well log or marker set into
+  RDDMS meant assembling version-correct RESQML object graphs by hand, even
+  though the data already exists as WITSML 2.1 or Wellbore DDMS records.
 
 ### What's now facilitated
 
 - **Discovery & drill-down** — enumerate resources by context, follow their
   relationships, read channel/curve metadata, and pull just the index range you
   need from a growing object.
-- **Domain-first ingest** — send a plain velocity / checkshot / horizon / fault /
-  well-log spec and let the client build the spec-correct RESQML and stream the
-  bulk arrays for you.
+- **Standards-first ingest** — send a WITSML 2.1 `Trajectory`, a Wellbore DDMS
+  record id (logs, trajectories) or an OSDU P6/98 bin-grid definition and let
+  the client derive the spec-correct RESQML and write the arrays for you.
 - **Round-trip to OSDU** — objects project cleanly to OSDU records
   (`GenericProperty`, `WellLog`) and back, with fidelity stamped honestly so you
   always know what survived the trip.
@@ -51,16 +51,18 @@ but two things were still hard:
 
 Most new capabilities are reachable three ways, pick whichever fits:
 
-1. **SDK** — `rddms.query.*` for discovery/drill-down and `rddms.seismic.*` for
-   domain ingest (see the SDK sections below).
-2. **REST** — the new `/query/*` and `/dataspaces/{ds}/seismic/*` routes.
-3. **Bruno** — ready-to-run requests under `bruno/Query/` and the seismic
-   collections for copy-paste exploration.
+1. **SDK** — `rddms.query.*` for discovery/drill-down and the pure builders
+   (`rddms.build.*`, `rddms.seismic.bingrid`) for client-side RESQML composition.
+2. **REST** — the new `/query/*`, `/dataspaces/{ds}/wells/*` and
+   `/dataspaces/{ds}/seismic/bingrid` routes.
+3. **Bruno** — ready-to-run requests under `bruno/Query/`, `bruno/Wells/` and
+   `bruno/Seismic/` for copy-paste exploration.
 
 A typical discovery flow is
 `POST /query/resources/find` → `POST /query/growing` (metadata, `includeChannels` for curves) → `POST /query/growing` with `startIndex`/`endIndex`.
-A typical ingest flow is: validate the spec (`POST /seismic/validate`), then
-`PUT` it — the client handles the RESQML and arrays.
+A typical ingest flow is: `PUT /dataspaces/{ds}/wells/trajectory` with a WITSML
+2.1 `Trajectory` (or `POST .../wells/trajectory/import` by Wellbore DDMS record
+id) — the client stores the WITSML object and derives the RESQML trajectory.
 
 > The sections below are the **technical / developer** reference for everything
 > summarised above: exact routes, handlers, SDK methods and builder internals.
@@ -90,36 +92,37 @@ Typical drill-down flow:
 ## API consolidation (post-M26 routes)
 
 Routes introduced after the M26 (0.29) release are not frozen, so M28 folds the
-ones that only differed by a parameter into a single route with options. Routes
-that shipped in M26 are untouched, except `GET /health/info`, which is kept but
-marked deprecated in favour of `GET /info`.
+ones that only differed by a parameter into a single route with options, and
+drops post-M26 routes that a sibling route already covers. Routes that shipped
+in M26 are untouched, except `GET /health/info`, which is kept but marked
+deprecated in favour of `GET /info` and removed in the release after M28.
 
 | Area | Before (M27 / early M28) | Now |
 | ---- | ------------------------ | --- |
 | Array compute | `GET …/arrays/{path}/reduce`, `POST …/arrays/where-multi`, `POST …/arrays/arith`, `POST …/compute/batch` | `POST /dataspaces/{ds}/arrays/compute` with `op` = `stats\|reduce\|where\|where-multi\|arith`, optional `async: true` (202 + job) and `batches`. Jobs: `GET /compute/jobs`, `GET\|DELETE /compute/jobs/{id}`. |
-| Array compute (GET shortcut) | `GET …/arrays/{path}/stats`, `GET …/arrays/{path}/where` | `GET …/arrays/{path}/compute?op=stats\|where` (same query parameters: `rangeLo`, `rangeHi`, `bins`, `version`, `transactionId`). |
+| Array compute (GET shortcut) | `GET …/arrays/{path}/stats`, `GET …/arrays/{path}/where`, `GET …/arrays/{path}/compute?op=stats\|where` | Removed. One compute entry point only: `POST /dataspaces/{ds}/arrays/compute` with `{ op: "stats" \| "where", target: { dataObjectType, guid, pathInResource }, rangeLo?, rangeHi?, bins? }`. The GET form was a strict subset of the POST envelope and never shipped in M27. |
 | Query | `/query/objects/find`, `/query/graph/search` | `POST /query/resources/find` with `includeContent` / `includeEdges`. |
 | Growing | `/query/growing/metadata`, `/query/growing/range`, `/query/channels/metadata` | `POST /query/growing` (see table above). |
 | PWLS | `GET /pwls/hierarchy` | `GET /pwls/resolve?mnemonic=&include=hierarchy` (adds `hierarchy[]`, `depth`). |
+| PWLS status | `GET /pwls/status` (added after M26) | Removed; `GET /pwls/catalog` (JSON) returns the same counts in its `status` field next to the property list. SDK `pwls.status()` dropped, `pwls.catalog()` is typed (`PwlsCatalog`). |
+| Discovery vs content | `POST /query/resources/find?includeContent`, `POST /dataspaces/multi-resources/get-content`, `POST /witsml/query` (added after M26) | Two routes with documented boundaries: `find` = discovery by URI/type/depth with optional bodies and edges; `get-content` = batch fetch when the URIs are already known (no discovery pass, plus `$referencedContent` / `$arrayValues` / `$arrayMetadata`). `POST /witsml/query` is **removed**: it was `find` restricted to one dataspace with its own filter vocabulary. Its filters moved onto `find` — `titleContains`, `uuids[]`, `skip`, `top` next to the existing `dataObjectTypes` and `modifiedSince` — and every returned resource now carries `dataObjectType` and `uuid`; the envelope gains `total` (match count before paging) and `links` are restricted to the returned page. Migration: `dataspace` → `uri: eml:///dataspace('…')`, `relatedTo` → `uri: <object uri>` + `scope`, `objectType(s)` → `dataObjectTypes`, `format=json` → `includeContent: true, format: "json"`, `content`/`xml` → `data`, `count`/`X-Total-Count` → `total`. |
 | Linked data | `/rdf/context`, `/rdf/ontology`, `/rdf/alignment` | `GET /rdf/{artifact}` (`?format=`). |
-| Seismic | `/seismic/velocity`, `/seismic/checkshots`, `/seismic/bingrid`, `/seismic/horizons/gridded`, `/seismic/horizons/control-points`, `/seismic/faults/sticks`, `/seismic/faults/control-points` | One route, `PUT /dataspaces/{ds}/seismic/{kind}` with `kind` = `bingrid\|horizons\|faults\|velocity\|checkshots`; `?representation=gridded\|control-points` (horizons) / `sticks\|control-points` (faults), auto-detected from the body when omitted; `?version=` for checkshots/bingrid. The concrete URLs (`/seismic/velocity`, `/seismic/horizons?representation=gridded`, ...) are unchanged. `POST /seismic/validate` stays separate. |
+| Seismic | `/seismic/velocity`, `/seismic/checkshots`, `/seismic/bingrid`, `/seismic/horizons/gridded`, `/seismic/horizons/control-points`, `/seismic/faults/sticks`, `/seismic/faults/control-points` | Only `PUT /dataspaces/{ds}/seismic/bingrid` (`?version=`) remains; the array-carrying kinds are removed (see "Seismic routes"). `POST /seismic/validate` stays separate. |
 | Reservoir | `PUT /grids/connection-set`, `PUT /grids/blocked-wellbore`, `PUT /reservoir/zones`, `PUT /reservoir/regions`, `PUT /reservoir/fluid-model`, `PUT /grids/{gridUuid}/stratigraphic-units`, `PUT /grids/{gridUuid}/fluid-phase-units` | `PUT /dataspaces/{ds}/reservoir/{kind}` with `kind` = `zones\|fluid-model` (body validated against the per-kind DTO). The five grid-referencing writes (connection set, blocked wellbore, region property, interval stratigraphic units, cell fluid-phase units) are removed as REST routes: they were thin wrappers over the SDK builders that duplicated the generic write path (`PUT /resources` + `PUT /resources/arrays`) and repeated the same `transactionId`/`crsUuid`/`hdfProxyUuid`/citation body plumbing. Use the SDK builders (`buildGridConnectionSet`, `buildBlockedWellbore`, `buildRegionSet`, `buildIntervalStratigraphicUnits`, `buildCellFluidPhaseUnits`) and write the result generically. The former route test data is replayed that way in Postman (`09 Reservoir / Grid bindings via generic PUT`) and Bruno (`Grids/Put Grid Bindings` onward): objects through `PUT /resources`, their integer arrays onto the grid's HDF proxy through `PUT /resources/arrays`, and the two grid child elements by fetching, patching and rewriting the grid. |
 | Sections | 17 Swagger tags (Dataspaces, Manifest, Resources, Query, GraphQL, Cypher, SPARQL, Compute, Transactions, Write, Well, PWLS, Seismic, Reservoir, Health, Authentication, Metrics) | 10 sections in M27 order with Health first: **Health** (+ Metrics), **Authentication**, **Dataspaces**, **Manifest**, **Resources**, **Query** (+ GraphQL, Cypher, SPARQL, Compute and jobs, `/rdf`), **Write** (+ Transactions), **Well** (+ PWLS, log-structure), **Seismic**, **Reservoir**. Tag headers are short; the detail lives on each operation. |
 | Dataspaces | `PUT /dataspaces/{id}/copy` | `POST /dataspaces/{id}/clone?intoExisting=true` (body `DataspaceId` = existing target). |
-| WITSML | `POST /witsml/query?$format=` | `?format=` (the M26 `$format` on `/dataspaces/{ds}/resources` is unchanged). |
-| Health | `GET /health/info` | Deprecated (still served); use `GET /info`. |
+| Health | `GET /health/info` | Deprecated (still served); use `GET /info`. `GET /health/converters` stays under Health and now documents what it lists: the registered EnergyML to OSDU type converters that back the `$format=osdu` projections and the `/wells/*` import lanes. |
 | Write | `PUT /dataspaces/{ds}/resources` answered HTTP 200 with body `false` when the store rejected the batch (dangling reference, malformed UUID, unknown dataspace), leaving the caller to guess | The ETP error is mapped like every other write: 400 for invalid URI/object, 412 for store state rejections, with the store message in `description`. A successful put still answers `true`. |
+| Write (array contract) | `PUT /dataspaces/{ds}/resources?validate=true\|strict` checked the XML/JSON object only; a representation whose external arrays were missing or had the wrong shape committed silently and failed at read time | The same `validate` switch now also runs an **array-contract preflight**: every `(Hdf5\|External)Array` the object references is resolved to its container (`findDataArrays`) and compared with the stored `GetDataArrayMetadata` using a per-type rule table (`src/lib/validation/ArrayContracts.ts`: Grid2d `[Slowest, Fastest]`, PointSet/Polyline `[Count(,3)]`, PolylineSet `NodeCountPerPolyline` sum, trajectory `[KnotCount(,3)]`, frames `[NodeCount]`). Results land in the report under category `array_contract`: array absent = warning ("write it with `PUT /resources/arrays` before the transaction commits"), element count or numeric family mismatch = error (400 under `strict`), same count but different shape = warning. Without `validate` the write path is unchanged. |
 
 ## SDK additions (`sdk/RddmsClient.ts`)
 
-New `rddms.query` methods wrapping the routes above:
+`rddms.query` wraps the two consolidated routes above:
 
-- `query.findResources({ uri, scope?, depth? })`
-- `query.growingMetadata({ uri })`
-- `query.growingRange({ uri, startIndex, endIndex, includeOverlapping? })`
-- `query.channelMetadata({ uri })`
+- `query.findResources({ uri, scope?, depth?, dataObjectTypes?, modifiedSince?, titleContains?, uuids?, skip?, top?, includeContent?, format?, includeEdges? })` → `{ total, resources[], links? }`; each resource carries `dataObjectType` and `uuid`.
+- `query.growing({ uri, startIndex?, endIndex?, includeChannels? })`
 
-`query.findObjects` and `query.graphSearch` remain from M27.
+`witsml.query()` and `pwls.status()` are dropped with their routes (see the consolidation table); `pwls.catalog()` is typed (`PwlsCatalog`, status counts in `status`).
 
 ## Graph query surface — three query verbs over one RESQML graph
 
@@ -260,7 +263,7 @@ query {
 
 This is the GraphQL half of the same server-side array compute surfaced over ETP
 (`DataArrayCustomer`), the SDK (`ResqmlClient.getDataArray{Stats,Reduce,Where,
-WhereMulti}`) and REST (`…/arrays/{path}/{stats,where}` and `POST …/arrays/compute`); pick whichever surface fits the caller.
+WhereMulti}`) and REST (`POST …/arrays/compute`); pick whichever surface fits the caller.
 
 ### `POST /cypher` — read-only openCypher traversal
 
@@ -498,31 +501,33 @@ DOR envelopes, HDF paths); the REST wrappers only added a second body schema.
   (`buildRegionSet`). Write those parts generically; the dedicated binding
   routes were removed (see migration table).
 
-## Seismic interpretation routes
+## Seismic routes
 
-Domain builders that emit interpretation-grade RESQML; kept as their own
-**Seismic** section. Writes auto-open a transaction unless `transactionId` is set.
+One write route and one check, kept as their own **Seismic** section. The
+write auto-opens a transaction unless `transactionId` is set.
 
 | Method | Path | Use case |
 | ------ | ---- | -------- |
-| PUT | `/dataspaces/{ds}/seismic/velocity` | Velocity model → `ContinuousProperty` with a canonical velocity kind (interval/average/rms/Vp/Vs). |
-| PUT | `/dataspaces/{ds}/seismic/checkshots?version=` | Checkshot/TZ curve → a `WellboreFrame` + time property on 2.2.0/2.0.1. |
-| PUT | `/dataspaces/{ds}/seismic/horizons?representation=gridded` | Gridded horizon → regular `Grid2dRepresentation` (lattice XY + row-major Z of length `ni*nj`). |
-| POST | `/seismic/validate` | Stateless shape/units check on a spec before writing (no store access). |
+| PUT | `/dataspaces/{ds}/seismic/bingrid?version=` | OSDU P6/98 `SeismicBinGrid` definition -> `SeismicLatticeFeature` + `GenericFeatureInterpretation` + `Grid2dRepresentation` with an analytic lattice (metadata only, no arrays). |
+| POST | `/seismic/validate` | Stateless P6 round-trip and kind/UOM check (no store access). |
 
-- **Motivation** — write velocity/checkshot/horizon interpretations without
-  assembling the version-specific RESQML by hand; `validate` lets a caller
-  pre-flight a payload cheaply.
-- **Example**
-  ```bash
-  curl -X POST "$API/seismic/validate" -H 'content-type: application/json' \
-       -d @horizon.json          # 200 = shape OK, 400 = actionable errors
-  curl -X PUT "$API/dataspaces/demo%2Ffield/seismic/checkshots?version=2.2.0" \
-       -H "Authorization: Bearer $TOK" -H "data-partition-id: osdu" \
-       -H 'content-type: application/json' -d @checkshot.json
-  ```
-- **Performance** — call `POST /seismic/validate` first in bulk-load pipelines to
-  reject bad payloads before opening an ETP session.
+- **Why only the bin grid** - its input is a standard record (the OSDU
+  `SeismicBinGrid` WPC, i.e. a P6 load sheet) and its output is pure metadata
+  that every seismic object in the dataspace is indexed against through
+  `SeismicSupport`. Horizons, faults, picks, velocity models and checkshots are
+  RESQML representations whose content is numerical arrays; the gateway does
+  not take those as JSON. Write them as RESQML objects through `PUT /resources`
+  + `PUT /resources/arrays` (or EPC + HDF5 upload), referencing the lattice.
+  Conversion from interchange formats (ZMAP+, Charisma, SEG-Y picks, GOCAD)
+  belongs to external workers producing RESQML, not to this service.
+- **Removed in M28 (never shipped in M27)** - the `PUT /seismic/{kind}` JSON
+  lanes for `horizons`, `faults`, `velocity` and `checkshots` and the matching
+  builder specs (`GriddedHorizonSpec`, `HorizonControlPointsSpec`,
+  `FaultSticksSpec`, `FaultControlPointsSpec`). They invented request bodies
+  and carried bulk data through TypeScript JSON. The pure geometry and property
+  builders (`buildGrid2d`, `buildPointSet`, `buildPolylineSet`,
+  `buildVelocityModel`, `buildCheckshot`) stay available in the SDK for callers
+  that compose RESQML client-side and write it generically.
 
 ## Well & tabular convenience routes
 
@@ -533,6 +538,8 @@ pattern as the Seismic/Reservoir lanes). Writes auto-open a transaction unless a
 
 | Method | Path | Section | Use case |
 | ------ | ---- | ------- | -------- |
+| PUT | `/dataspaces/{ds}/wells/trajectory` | **Well** | WITSML 2.1 `Trajectory` (JSON or XML) → `WellboreTrajectoryRepresentation` + `MdDatum` + `WellboreInterpretation`/`WellboreFeature`; survey positions when every station carries them, minimum-curvature integration otherwise (returns `geometry`). |
+| POST | `/dataspaces/{ds}/wells/trajectory/import` | **Well** | Same output, input is a Wellbore DDMS `Trajectory` record id (see "Wellbore DDMS import"). |
 | PUT | `/dataspaces/{ds}/wells/markers` | **Well** | Wellbore marker frame → `WellboreMarkerFrameRepresentation` (MD picks along a trajectory + one `WellboreMarker` per pick). |
 | PUT | `/dataspaces/{ds}/resources/tables/column-based` | **Write** | Column-based table → EML 2.3 `ColumnBasedTable` (KrPc / PVT / facies): one `Column` per curve, each bound to a PropertyKind + external value array. |
 
@@ -577,6 +584,7 @@ Wellbore DDMS **into** a dataspace while keeping their master-data identity.
 | Method | Path | Purpose |
 | ------ | ---- | ------- |
 | POST | `/dataspaces/{dataspaceId}/wells/logs/import` | Copy one Wellbore DDMS `WellLog` (record + bulk) into the dataspace as a WITSML 2.1 `ChannelSet` with channel arrays. |
+| POST | `/dataspaces/{dataspaceId}/wells/trajectory/import` | Copy one Wellbore DDMS `Trajectory` record (stations + bulk) into the dataspace through the same WITSML 2.1 `Trajectory` builder as `PUT .../wells/trajectory`, with the Well/Wellbore anchors resolved as for logs. |
 
 Body: `{ "id": "osdu:work-product-component--WellLog:...", "version"?: n,
 "wellboreUuid"?: uuid, "wellUuid"?: uuid, "originator"?: string }`, optional
@@ -632,7 +640,7 @@ primitive in the stack.
 | ----- | ------- | ------- |
 | ETP    | `DataArrayCustomer.stats(dataArrayId, range?, histogramBins?)` | Sends the `STATS` / `STATS\|lo\|hi` / `STATS\|lo\|hi\|bins` correlation-id marker on `GetDataArrayMetadata`; parses `stats.*` (incl. the `stats.histogram` `ArrayOfLong` and `stats.p10/p50/p90`) from `customData`. |
 | Client | `ResqmlClient.getDataArrayStats(uri, pathInResource, range?, histogramBins?)` | Resolves the array id then calls `stats()`; returns `IArrayStatsSummary \| null`. |
-| REST   | `GET /dataspaces/{ds}/resources/{...}/arrays/{pathInResource}/compute?op=stats&rangeLo=&rangeHi=&bins=` | HTTP surface; `501` when the server lacks the extension, `400` on a malformed range or `bins` without a range. |
+| REST   | `POST /dataspaces/{ds}/arrays/compute` with `{ op: "stats", target: { dataObjectType, guid, pathInResource }, rangeLo?, rangeHi?, bins? }` | HTTP surface; `501` when the server lacks the extension, `400` on a malformed range or `bins` without a range. |
 
 - **Return shape** — `IArrayStatsSummary { valid, count, nullCount, minimum?,
   maximum?, mean?, stddev?, sum?, inRangeCount?, rangeLo?, rangeHi?, histogram?,
@@ -651,7 +659,7 @@ primitive in the stack.
   GraphQL targeting / fitness routes need for net-pay & saturation **distributions**
   and the OWC/HCPV **uncertainty** screen (`app/grid_geometry.py`
   `score_target_fitness` + the §9.3 push-compute roadmap): a single
-  `GET …/arrays/{path}/compute?op=stats&rangeLo&rangeHi&bins` answers "what fraction of this
+  `POST …/arrays/compute` (`op=stats` with `rangeLo`/`rangeHi`/`bins`) answers "what fraction of this
   property is pay, and how is it distributed" without ever downloading the 3-D
   array.
 - **RESQML property fast-path** — `GenericProperty` / `GenericProperty22`
@@ -678,7 +686,7 @@ primitive in the stack.
   series), still emitting `SampleCount`.
 - **Domain reach** — the stats capability itself is domain-agnostic (keyed by
   array URI + path), so WITSML / ProdML / EML arrays are summarisable through the
-  generic `GET …/arrays/{path}/compute?op=stats` route today; the typed fast-paths above are
+  generic `POST …/arrays/compute` (`op=stats`) route today; the typed fast-paths above are
   the RESQML/well/ProdML convenience wrappers. (WITSML per-curve stats and a
   seismic-lane accessor remain follow-ups — see `ToDo`.)
 - **Back-compat** — the marker is opaque to servers without the extension, so a
@@ -706,7 +714,7 @@ still without ever downloading the 3-D array. Client half of the server's
 | ----- | ------- | ------- |
 | ETP    | `DataArrayCustomer.reduce(id, op, { kRange?, range?, cellDz? })` · `DataArrayCustomer.where(id, { lo, hi })` · `DataArrayCustomer.whereMulti(predicates)` | Sends the `REDUCE\|<op>\|…` / `WHERE\|lo\|hi` / per-array `WHEREN\|<idx>\|lo\|hi` correlation-id marker on `GetDataArrayMetadata`; parses `reduce.*` (incl. the `reduce.map` `ArrayOfDouble`) / `where.*` (incl. `where.arrays`) from `customData`. |
 | Client | `ResqmlClient.getDataArrayReduce(uri, path, op, opts?)` · `ResqmlClient.getDataArrayWhere(uri, path, range)` · `ResqmlClient.getDataArrayWhereMulti(predicates)` | Resolves the array id(s) then calls `reduce()` / `where()` / `whereMulti()`; returns `IArrayReduceResult \| null` / `IArrayWhereResult \| null` / `IArrayMultiWhereResult \| null`. |
-| REST   | `POST …/arrays/compute` (`op=reduce`, `reducer=`, `k0`/`k1`/`rangeLo`/`rangeHi`/`cellDz`; `op=where-multi` with `predicates`) · `GET …/arrays/{path}/compute?op=where&rangeLo=&rangeHi=` | HTTP surface; `501` when the server lacks the extension, `400` on a bad operator / range / K-zone. |
+| REST   | `POST …/arrays/compute` (`op=reduce`, `reducer=`, `k0`/`k1`/`rangeLo`/`rangeHi`/`cellDz`; `op=where` with `rangeLo`/`rangeHi`; `op=where-multi` with `predicates`) | HTTP surface; `501` when the server lacks the extension, `400` on a bad operator / range / K-zone. |
 
 - **`reduce` — column maps.** Collapses a 3-D property `[Nk, Nj, Ni]` down the K
   axis into a 2-D `[Nj, Ni]` map. `op` ∈ `sum`/`mean`/`min`/`max`/`count` (cells in
@@ -1094,7 +1102,7 @@ and !616), started with `--authN none` on port 9002, `demo/Volve` seeded from
 |---|---|---|
 | `npm run test:integration` (`TestClient.ts`) | store / discovery / arrays / dataspace copy, lock, reidentify / REST round trips | 131 passed, 2 skipped |
 | `TestProtocolsIntegration.ts` (new, live-only: part of `npm run test:integration`, excluded from the unit run because it needs a seeded dataspace and a P13/P6/P21 server) | P13 `FindResources` x 5 scopes x depth 1..3 compared with P3 on the same seed; P6 parts round trip (Md and DTim indexed parts, ranges, metadata, change annotations, upsert, delete); P21 `GetChannelMetadata` on object and dataspace URIs; REST `/query/*` facade | 35 passed |
-| `TestWitsmlQuery.ts` functional | `/witsml/store` and `/witsml/query` against a self-contained `test/witsml-<ts>` dataspace with canonical UUIDs | 23 passed |
+| `TestWitsmlQuery.ts` functional | `/witsml/store` (XML and JSON) and `/query/resources/find` filters, paging, content formats and page-restricted edges against a self-contained `test/witsml-<ts>` dataspace with canonical UUIDs; asserts `/witsml/query` answers 404 | 20 passed |
 
 Bugs found by the live run and fixed in this delta:
 

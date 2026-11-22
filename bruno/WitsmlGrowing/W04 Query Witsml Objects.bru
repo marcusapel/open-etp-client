@@ -5,13 +5,9 @@ meta {
 }
 
 post {
-  url: {{host}}/witsml/query?format=json
+  url: {{host}}/query/resources/find
   body: json
   auth: none
-}
-
-params:query {
-  format: json
 }
 
 headers {
@@ -21,26 +17,29 @@ headers {
 
 body:json {
   {
-    "dataspace": "{{witsmlDataspaceIdRaw}}"
+    "uri": "eml:///dataspace('{{witsmlDataspaceIdRaw}}')",
+    "scope": "self",
+    "depth": 1,
+    "includeContent": true,
+    "format": "json"
   }
 }
 
 script:post-response {
   if (res.getStatus() === 200) {
     const body = res.getBody();
-    const objects = (body && Array.isArray(body.objects)) ? body.objects : [];
+    const resources = (body && Array.isArray(body.resources)) ? body.resources : [];
     // Prefer a genuine growing object for the Protocol-6 reads below; fall back
     // to the first object (the Well) so W05/W06 always have a uri to probe.
     const growingTypes = ["Trajectory", "WellLog", "Log", "ChannelSet", "MudLog", "WellboreGeology"];
-    let growing = objects.find(function (o) {
-      const t = (o && o.objectType) || "";
+    let growing = resources.find(function (o) {
+      const t = (o && o.dataObjectType) || "";
       return growingTypes.some(function (g) { return t.toLowerCase().indexOf(g.toLowerCase()) !== -1; });
     });
-    if (!growing && objects.length > 0) growing = objects[0];
+    if (!growing && resources.length > 0) growing = resources[0];
     if (growing && growing.uri) bru.setVar("witsmlGrowingUri", growing.uri);
-    const well = objects.find(function (o) {
-      return ((o && o.objectType) || "").toLowerCase().indexOf("well") !== -1
-        && ((o && o.objectType) || "").toLowerCase().indexOf("wellbore") === -1;
+    const well = resources.find(function (o) {
+      return ((o && o.dataObjectType) || "") === "witsml21.Well";
     });
     if (well && well.uuid) bru.setVar("witsmlWellGuid", well.uuid);
   }
@@ -48,9 +47,10 @@ script:post-response {
 
 docs {
   WITSML growing-object lifecycle (4/7). Reads the synthetic dataset back with
-  POST /witsml/query (format=json), proving the REST -> ETP -> WITSML round trip.
-  Captures a growing-object uri (Trajectory if present, else the first object) to
-  drive the GrowingObject Protocol-6 read probes in W05/W06.
+  POST /query/resources/find (includeContent, format json), proving the
+  REST -> ETP -> WITSML round trip. Captures a growing-object uri (Trajectory
+  if present, else the first object) to drive the GrowingObject Protocol-6
+  read probes in W05/W06.
 }
 
 tests {
@@ -58,12 +58,17 @@ tests {
     expect(res.getStatus()).to.equal(200);
   });
 
-  test("returns a paged objects array with count/total", function () {
+  test("returns typed resources with total and json content", function () {
     const body = res.getBody();
     expect(body, JSON.stringify(body).slice(0, 200)).to.be.an("object");
-    expect(body.objects).to.be.an("array");
-    expect(body).to.have.property("total");
-    expect(body).to.have.property("count");
+    expect(body.total).to.be.a("number");
+    expect(body.resources).to.be.an("array").with.length.greaterThan(0);
+    expect(body.total).to.equal(body.resources.length);
+    body.resources.forEach(function (o) {
+      expect(o.dataObjectType).to.be.a("string");
+      expect(o.uuid).to.be.a("string");
+      expect(o.format).to.equal("json");
+    });
   });
 
   test("captured a uri for the growing-object probes", function () {

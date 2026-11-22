@@ -82,7 +82,7 @@ class CypherQueryDto {
     description:
       "ETP URI of the dataspace to run the graph query against. The dataspace " +
       "subgraph is fetched once (Discovery protocol) and matched entirely " +
-      "in-memory — no resolver-per-hop fan-out.",
+      "in-memory - no resolver-per-hop fan-out.",
     example: "eml:///dataspace('demo/drogon')"
   })
   @IsNotEmpty()
@@ -169,13 +169,13 @@ export default class CypherController {
 \`\`\`
 MATCH <pattern> [WHERE <expr>] RETURN <items> [ORDER BY …(ignored)] [SKIP n] [LIMIT n]
 \`\`\`
-- Node: \`(var:Label {prop: value})\` — property keys: \`uri\`, \`id\`/\`uuid\`, \`name\`, \`type\`.
+- Node: \`(var:Label {prop: value})\` - property keys: \`uri\`, \`id\`/\`uuid\`, \`name\`, \`type\`.
 - Relationship: \`-[:TYPE|OTHER *min..max]->\`, \`<-[...]-\`, or undirected \`-[...]-\`.
 - Variable-length \`*1..10\` paths (capped at 10 hops).
 - WHERE: \`=, <>, <, <=, >, >=, =~, CONTAINS, STARTS WITH, ENDS WITH, IS NULL\`, combined with \`AND\`/\`OR\`/\`NOT\`.
 - RETURN: node variables, \`var.prop\`, path variables, \`AS\` aliases, \`DISTINCT\`.
 
-**Not supported** (rejected with HTTP 400): writes (\`CREATE/MERGE/SET/DELETE\`), \`WITH\`, \`UNWIND\`, \`CALL\`, \`OPTIONAL MATCH\`, aggregations. Array-cell predicates (e.g. porosity > 0.3) are not expressible in a pattern — use the GraphQL \`stats\`/\`reduce\`/\`where\` fields for those.
+**Not supported** (rejected with HTTP 400): writes (\`CREATE/MERGE/SET/DELETE\`), \`WITH\`, \`UNWIND\`, \`CALL\`, \`OPTIONAL MATCH\`, aggregations. Array-cell predicates (e.g. porosity > 0.3) are not expressible in a pattern - use the GraphQL \`stats\`/\`reduce\`/\`where\` fields for those.
 
 **Examples**
 \`\`\`cypher

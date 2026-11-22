@@ -7,7 +7,7 @@
  * `DataArrayInput`s it references. Feed both to `RddmsClient.atomicWrite`.
  * Geometry is emitted as a lattice (Grid2d, regular) or explicit point arrays
  * (PointSet/PolylineSet). The array-referencing model follows the version:
- * HDF5 datasets for 2.0.x, EML 2.3 ExternalDataArray for 2.2/2.3 (via
+ * HDF5 datasets for 2.0.1, EML 2.3 ExternalDataArray for 2.2/2.3 (via
  * `arrayNode`), so the same call targets any RESQML line.
  */
 

@@ -15,10 +15,20 @@
  */
 
 import type { DataObject } from "../builders/types";
-import { citation, newUuid, rtype, schemaVersion, versionInfo, type ResqmlVersion } from "../builders/core";
+import { citation, newUuid, rtype, schemaVersion, uuidV5, versionInfo, type ResqmlVersion } from "../builders/core";
 
 /** Vertical domain of the wellbore interpretation. */
 export type WellboreDomain = "depth" | "time" | "mixed";
+
+/**
+ * RESQML objects derived from an authoritative WITSML object get a
+ * deterministic UUID (`uuidV5("<kind>:<witsml uuid>")`), so deriving the same
+ * WITSML wellbore or trajectory twice updates the same RESQML objects instead
+ * of creating duplicates. `kind` is the bare RESQML type the derived object has.
+ */
+export function derivedUuid(kind: string, witsmlUuid: string): string {
+    return uuidV5(`${kind}:${witsmlUuid.toLowerCase()}`);
+}
 
 /** Reference to the authoritative WITSML 2.1 wellbore this feature stands for. */
 export interface WitsmlWellboreRef {
@@ -40,9 +50,9 @@ export interface BridgeWellboreSpec {
     witsmlWellbore?: WitsmlWellboreRef;
     /** Feature title (defaults to the WITSML wellbore title). */
     title?: string;
-    /** Explicit WellboreFeature UUID (generated when omitted). */
+    /** Explicit WellboreFeature UUID (default: derived from the WITSML wellbore, else generated). */
     featureUuid?: string;
-    /** Explicit WellboreInterpretation UUID (generated when omitted). */
+    /** Explicit WellboreInterpretation UUID (default: derived from the WITSML wellbore, else generated). */
     interpretationUuid?: string;
     /** Interpretation vertical domain (default `depth`). */
     domain?: WellboreDomain;
@@ -62,7 +72,7 @@ export interface BridgeWellboreResult {
  * (2.2 / 2.3) carry `QualifiedType` + `Uuid`; EML 2.0 lines carry `ContentType`
  * + `UUID`.
  */
-function witsmlDor(target: WitsmlWellboreRef, v?: ResqmlVersion): DataObject {
+export function witsmlDor(target: WitsmlWellboreRef, v?: ResqmlVersion): DataObject {
     const qtype = target.qualifiedType ?? "witsml21.Wellbore";
     const bare = qtype.includes(".") ? qtype.split(".")[1] : qtype;
     const title = target.title && target.title.length > 0 ? target.title : bare;
@@ -109,8 +119,9 @@ function resqmlDor(bareType: string, uuid: string, title: string, v?: ResqmlVers
 export function bridgeWellbore(spec: BridgeWellboreSpec): BridgeWellboreResult {
     const v = spec.version;
     const title = spec.title ?? spec.witsmlWellbore?.title ?? "Wellbore";
-    const featureUuid = spec.featureUuid ?? newUuid();
-    const interpUuid = spec.interpretationUuid ?? newUuid();
+    const source = spec.witsmlWellbore?.uuid;
+    const featureUuid = spec.featureUuid ?? (source ? derivedUuid("WellboreFeature", source) : newUuid());
+    const interpUuid = spec.interpretationUuid ?? (source ? derivedUuid("WellboreInterpretation", source) : newUuid());
     const domain = spec.domain ?? "depth";
 
     const feature = {

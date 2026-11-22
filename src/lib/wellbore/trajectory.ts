@@ -21,8 +21,10 @@ import {
     ref,
     rtype,
     schemaVersion,
+    versionInfo,
     type ResqmlVersion,
 } from "../builders/core";
+import { witsmlDor } from "./bridge";
 
 const DEG2RAD = Math.PI / 180;
 
@@ -93,36 +95,118 @@ export function minimumCurvature(
     return out;
 }
 
+/** RESQML `MdReference` enum (2.0.1 Wells.xsd). */
+export const MD_REFERENCES = [
+    "ground level",
+    "kelly bushing",
+    "mean sea level",
+    "derrick floor",
+    "casing flange",
+    "arbitrary point",
+    "crown valve",
+    "rotary bushing",
+    "rotary table",
+    "sea floor",
+    "lowest astronomical tide",
+    "mean higher high water",
+    "mean high water",
+    "mean lower low water",
+    "mean low water",
+    "mean tide level",
+    "kickoff point",
+] as const;
+export type MdReference = (typeof MD_REFERENCES)[number];
+
+export interface MdDatumSpec {
+    uuid?: string;
+    title: string;
+    version?: ResqmlVersion;
+    /** Local CRS the datum location is expressed in. */
+    crsUuid: string;
+    /** Datum location in that CRS (default 0,0,0). */
+    location?: { x: number; y: number; z: number };
+    /** What the measured depth is referenced to (default "kelly bushing"). */
+    mdReference?: MdReference;
+    originator?: string;
+}
+
+/**
+ * Build a 2.0.1 `MdDatum`: the measured-depth origin a trajectory hangs from.
+ * The 2.2 line has no standalone MdDatum object; callers pass an existing
+ * datum reference instead (see {@link TrajectorySpec.mdDatumUuid}).
+ */
+export function buildMdDatum(spec: MdDatumSpec): BuiltObject {
+    const v = spec.version;
+    if (versionInfo(v).arrays === "external") {
+        throw new Error("MdDatum is a RESQML 2.0.1 object; RESQML 2.2 trajectories reference an existing datum");
+    }
+    const uuid = spec.uuid ?? newUuid();
+    const loc = spec.location ?? { x: 0, y: 0, z: 0 };
+    const object = {
+        $type: rtype("obj_MdDatum", v),
+        Uuid: uuid,
+        SchemaVersion: schemaVersion(v),
+        Citation: citation(spec.title, { originator: spec.originator }),
+        Location: { $type: rtype("Point3d", v), Coordinate1: loc.x, Coordinate2: loc.y, Coordinate3: loc.z },
+        MdReference: spec.mdReference ?? "kelly bushing",
+        LocalCrs: ref("obj_LocalDepth3dCrs", spec.crsUuid, "Local CRS", v),
+    } as unknown as DataObject;
+    return { object, arrays: [] };
+}
+
 export interface TrajectorySpec {
     uuid?: string;
     title: string;
     hdfUuid: string;
     version?: ResqmlVersion;
-    /** Directional survey stations (sorted by MD). */
-    stations: TrajectoryStation[];
-    /** Wellhead / MD-datum origin in local model coordinates. */
+    /** Local CRS the control points are expressed in (`Geometry/LocalCrs`). */
+    crsUuid: string;
+    /** Directional survey stations (sorted by MD); converted with minimum curvature. */
+    stations?: TrajectoryStation[];
+    /** Pre-computed trajectory nodes (sorted by MD). Takes precedence over `stations`. */
+    points?: TrajectoryPoint[];
+    /** Wellhead / MD-datum origin in local model coordinates (used with `stations`). */
     origin?: { x: number; y: number; z: number };
     /** MD unit of measure (default "m"). */
     mdUom?: string;
+    /** Who measured the depths: "driller" or "logger". */
+    mdDomain?: "driller" | "logger";
     /** Wellbore interpretation this trajectory represents. */
     interpretationUuid?: string;
     interpretationType?: string;
-    /** MD-datum object the trajectory hangs from. */
+    /**
+     * MD-datum object the trajectory hangs from. Mandatory on 2.0.1
+     * (`MdDatum` minOccurs=1); on 2.2 it becomes `MdInterval/Datum`.
+     */
     mdDatumUuid?: string;
+    mdDatumType?: string;
+    /** WITSML 2.1 Trajectory this representation was derived from. */
+    witsmlTrajectoryUuid?: string;
     originator?: string;
 }
 
+/** Resolve the XYZ nodes of a trajectory spec (points win over stations). */
+export function trajectoryNodes(spec: Pick<TrajectorySpec, "stations" | "points" | "origin">): TrajectoryPoint[] {
+    if (spec.points && spec.points.length > 0) return spec.points;
+    if (spec.stations && spec.stations.length > 0) return minimumCurvature(spec.stations, spec.origin);
+    throw new Error("trajectory needs at least one survey station or point");
+}
+
 /**
- * Build a `WellboreTrajectoryRepresentation` from WITSML survey stations.
- *
- * NOTE: the geometry field set is a spec-plausible minimum
- * (`ParametricLineGeometry` with control points + MD parameters). Reconcile
- * against the RESQML XSD for the target schema line before production use.
+ * Build a `WellboreTrajectoryRepresentation` with a minimum-curvature
+ * `ParametricLineGeometry` (control points + MD parameters). Element order
+ * follows the XSD sequence of each line: 2.0.1 `StartMd, FinishMd, MdUom,
+ * MdDomain, WitsmlTrajectory, Geometry, MdDatum`; 2.2 `MdInterval, MdDomain,
+ * WitsmlTrajectory, Geometry`.
  */
 export function buildWellboreTrajectory(spec: TrajectorySpec): BuiltObject {
     const uuid = spec.uuid ?? newUuid();
     const v = spec.version;
-    const pts = minimumCurvature(spec.stations, spec.origin);
+    const external = versionInfo(v).arrays === "external";
+    if (!external && !spec.mdDatumUuid) {
+        throw new Error(`trajectory "${spec.title}": RESQML 2.0.1 requires an MdDatum (mdDatumUuid)`);
+    }
+    const pts = trajectoryNodes(spec);
     const n = pts.length;
 
     const mdPath = `/RESQML/${uuid}/controlPointParameters`;
@@ -132,6 +216,22 @@ export function buildWellboreTrajectory(spec: TrajectorySpec): BuiltObject {
     for (const p of pts) {
         xyz.push(p.x, p.y, p.z);
     }
+    const mdUom = spec.mdUom ?? "m";
+    const startMd = mds[0];
+    const finishMd = mds[n - 1];
+
+    const datumRef = spec.mdDatumUuid
+        ? ref(spec.mdDatumType ?? "obj_MdDatum", spec.mdDatumUuid, spec.title, v)
+        : undefined;
+
+    const geometry = {
+        $type: rtype("ParametricLineGeometry", v),
+        LocalCrs: ref("obj_LocalDepth3dCrs", spec.crsUuid, "Local CRS", v),
+        ControlPointParameters: arrayNode("double", { hdfUuid: spec.hdfUuid, path: mdPath, dims: [n], version: v }),
+        ControlPoints: arrayNode("point3d", { hdfUuid: spec.hdfUuid, path: xyzPath, dims: [n, 3], version: v }),
+        KnotCount: n,
+        LineKindIndex: 5, // 5 = minimum-curvature spline (RESQML LineKind enum)
+    };
 
     const object = {
         $type: rtype("obj_WellboreTrajectoryRepresentation", v),
@@ -148,17 +248,28 @@ export function buildWellboreTrajectory(spec: TrajectorySpec): BuiltObject {
                 ),
             }
             : {}),
-        MdUom: spec.mdUom ?? "m",
-        StartMd: n > 0 ? mds[0] : 0,
-        FinishMd: n > 0 ? mds[n - 1] : 0,
-        ...(spec.mdDatumUuid ? { MdDatum: ref("obj_MdDatum", spec.mdDatumUuid, spec.title, v) } : {}),
-        Geometry: {
-            $type: rtype("ParametricLineGeometry", v),
-            KnotCount: n,
-            LineKindIndex: 5, // 5 = minimum-curvature spline (RESQML LineKind enum)
-            ControlPointParameters: arrayNode("double", { hdfUuid: spec.hdfUuid, path: mdPath, dims: [n], version: v }),
-            ControlPoints: arrayNode("point3d", { hdfUuid: spec.hdfUuid, path: xyzPath, dims: [n, 3], version: v }),
-        },
+        ...(external
+            ? {
+                MdInterval: {
+                    $type: etype("MdInterval", v),
+                    MdMin: startMd,
+                    MdMax: finishMd,
+                    Uom: mdUom,
+                    ...(datumRef ? { Datum: datumRef } : {}),
+                },
+            }
+            : { StartMd: startMd, FinishMd: finishMd, MdUom: mdUom }),
+        ...(spec.mdDomain ? { MdDomain: spec.mdDomain } : {}),
+        ...(spec.witsmlTrajectoryUuid
+            ? {
+                WitsmlTrajectory: witsmlDor(
+                    { uuid: spec.witsmlTrajectoryUuid, qualifiedType: "witsml21.Trajectory", title: spec.title },
+                    v,
+                ),
+            }
+            : {}),
+        Geometry: geometry,
+        ...(!external && datumRef ? { MdDatum: datumRef } : {}),
     } as unknown as DataObject;
 
     const arrays: DataArrayInput[] = [

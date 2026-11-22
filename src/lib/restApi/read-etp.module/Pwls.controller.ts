@@ -269,21 +269,6 @@ class VendorCatalogUploadDto {
 @Controller("pwls")
 export default class PwlsController {
   /**
-   * Get PWLS catalog status (loaded properties, mnemonics, vendors).
-   */
-  @Get("status")
-  @ApiOkResponse({ description: "PWLS catalog status", type: PwlsStatusDto })
-  @ApiOperation({
-    summary: "Get PWLS catalog status",
-    description: "Returns the number of loaded PWLS properties, vendor mnemonics, and vendor names.",
-    security: [],
-    servers: swaggerServers
-  })
-  public getStatus(): PwlsStatusDto {
-    return getPwlsStatus();
-  }
-
-  /**
    * Resolve a mnemonic (or a PWLS property name) to its PWLS property,
    * QuantityClass and PropertyType UUID; optionally with the vendor-neutral
    * ancestry chain.
@@ -477,7 +462,7 @@ export default class PwlsController {
   @ApiOperation({
     summary: "Get the PWLS curve-property catalogue",
     description:
-      "Returns the PWLS v4 catalogue. Default JSON lists the standard properties and their QuantityClass. Content-negotiate (Accept or `format`) to receive a SKOS concept scheme in Turtle, JSON-LD or N-Triples.",
+      "Returns the PWLS v4 catalogue. Default JSON lists the standard properties and their QuantityClass plus the load counts in `status` (properties, mnemonics, vendors). Content-negotiate (Accept or `format`) to receive a SKOS concept scheme in Turtle, JSON-LD or N-Triples.",
     security: [],
     servers: swaggerServers
   })
