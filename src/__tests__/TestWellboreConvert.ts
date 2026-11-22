@@ -285,6 +285,17 @@ describe("WITSML 2.1 Trajectory -> RESQML derivation", () => {
         expect(again.uuid).toBe(derived.uuid);
     });
 
+    it("defaults the HDF proxy to a uuid derived from the trajectory when none is given", () => {
+        const derived = deriveResqmlTrajectory(witsml, { crsUuid });
+        const rep = derived.parts[3];
+        expect(rep.arrays.length).toBeGreaterThan(0);
+        for (const a of rep.arrays) {
+            expect(a.ContainerUuid).toBe(derivedUuid("EpcExternalPartReference", witsml.Uuid));
+        }
+        const explicit = deriveResqmlTrajectory(witsml, { crsUuid, hdfUuid });
+        expect(explicit.parts[3].arrays[0].ContainerUuid).toBe(hdfUuid);
+    });
+
     it("reuses a given interpretation and emits no datum on 2.2", () => {
         const derived = deriveResqmlTrajectory(witsml, {
             crsUuid,

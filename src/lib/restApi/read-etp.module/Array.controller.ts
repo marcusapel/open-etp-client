@@ -73,7 +73,6 @@ import {
   IsString,
   IsNotEmpty,
   IsArray,
-  IsNumber,
   IsOptional,
   ValidateNested,
   ArrayMinSize,
@@ -96,6 +95,7 @@ import {
   extractUserInfo,
   getSchemasForType,
   httpErrorFromEtpError,
+  IsFiniteNumber,
   partitionPattern,
   patternString,
   swaggerServers,
@@ -553,11 +553,11 @@ export class MultiWherePredicateDto {
   pathInResource!: string;
 
   @ApiProperty({ name: "rangeLo", type: "number", example: 0.2 })
-  @IsNumber()
+  @IsFiniteNumber()
   rangeLo!: number;
 
   @ApiProperty({ name: "rangeHi", type: "number", example: 1 })
-  @IsNumber()
+  @IsFiniteNumber()
   rangeHi!: number;
 }
 
@@ -750,7 +750,7 @@ export class DataArrayArithRequestDto {
     example: 2
   })
   @IsOptional()
-  @IsNumber()
+  @IsFiniteNumber()
   scalar?: number;
 
   @ApiPropertyOptional({
@@ -760,7 +760,7 @@ export class DataArrayArithRequestDto {
     example: 100
   })
   @IsOptional()
-  @IsNumber()
+  @IsFiniteNumber()
   scalar2?: number;
 }
 

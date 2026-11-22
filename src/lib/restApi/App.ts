@@ -342,7 +342,6 @@ export default async function app(): Promise<NestExpressApplication> {
       "/pwls/resolve": "Well",
       "/pwls/validate": "Well",
       "/pwls/catalog": "Well",
-      "/pwls/status": "Well",
       "/dataspaces/{dataspaceId}/log-structure/align": "Well",
       // Reservoir: grid I/O, framework objects, grid re-authoring, registry.
       "/dataspaces/{dataspaceId}/grids": "Reservoir",
@@ -420,14 +419,12 @@ export default async function app(): Promise<NestExpressApplication> {
       // ── Well (discover → store/read WITSML → import → enrich → helpers → PWLS) ──
       "/wells",                                           // discover wells across dataspaces
       "/witsml/store",                                    // ingest WITSML/EnergyML containers
-      "/witsml/query",                                    // read stored WITSML objects back
       "/dataspaces/{dataspaceId}/wells/logs/import",      // copy a Wellbore DDMS WellLog in as WITSML ChannelSet + Wellbore/Well
       "/dataspaces/{dataspaceId}/wells/markers",          // marker frame enrichment
       "/dataspaces/{dataspaceId}/log-structure/align",    // co-index curves onto one index axis (helper)
       "/pwls/resolve",                                    // mnemonic or property, ?include=hierarchy
       "/pwls/validate",
       "/pwls/catalog",
-      "/pwls/status",
       // ── Seismic (bin grid write → standalone P6 check) ──
       "/dataspaces/{dataspaceId}/seismic/bingrid",
       "/seismic/validate",

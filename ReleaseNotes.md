@@ -92,10 +92,10 @@ Typical drill-down flow:
 ## API consolidation (post-M26 routes)
 
 Routes introduced after the M26 (0.29) release are not frozen, so M28 folds the
-ones that only differed by a parameter into a single route with options. Routes
-that shipped in M26/M27 are untouched, except `GET /health/info` and
-`GET /pwls/status`, which are kept but marked deprecated in favour of `GET /info`
-and `GET /pwls/catalog`; they are removed in the release after M28.
+ones that only differed by a parameter into a single route with options, and
+drops post-M26 routes that a sibling route already covers. Routes that shipped
+in M26 are untouched, except `GET /health/info`, which is kept but marked
+deprecated in favour of `GET /info` and removed in the release after M28.
 
 | Area | Before (M27 / early M28) | Now |
 | ---- | ------------------------ | --- |
@@ -104,28 +104,25 @@ and `GET /pwls/catalog`; they are removed in the release after M28.
 | Query | `/query/objects/find`, `/query/graph/search` | `POST /query/resources/find` with `includeContent` / `includeEdges`. |
 | Growing | `/query/growing/metadata`, `/query/growing/range`, `/query/channels/metadata` | `POST /query/growing` (see table above). |
 | PWLS | `GET /pwls/hierarchy` | `GET /pwls/resolve?mnemonic=&include=hierarchy` (adds `hierarchy[]`, `depth`). |
-| PWLS status | `GET /pwls/status` | Deprecated (still served); `GET /pwls/catalog` already returns the same counts in its `status` field. |
-| Discovery vs content | `POST /query/resources/find?includeContent`, `POST /multi-resources/get-content`, `POST /witsml/query` | Kept as three routes with documented boundaries: `find` = discovery by URI/type/depth with optional bodies and edges; `get-content` = batch fetch when the URIs are already known (no discovery pass); `witsml/query` = WITSML-specific filters (type names, title substring, `modifiedSince`, pagination) with XML or JSON content. All three shipped in M27 and stay. |
+| PWLS status | `GET /pwls/status` (added after M26) | Removed; `GET /pwls/catalog` (JSON) returns the same counts in its `status` field next to the property list. SDK `pwls.status()` dropped, `pwls.catalog()` is typed (`PwlsCatalog`). |
+| Discovery vs content | `POST /query/resources/find?includeContent`, `POST /dataspaces/multi-resources/get-content`, `POST /witsml/query` (added after M26) | Two routes with documented boundaries: `find` = discovery by URI/type/depth with optional bodies and edges; `get-content` = batch fetch when the URIs are already known (no discovery pass, plus `$referencedContent` / `$arrayValues` / `$arrayMetadata`). `POST /witsml/query` is **removed**: it was `find` restricted to one dataspace with its own filter vocabulary. Its filters moved onto `find` — `titleContains`, `uuids[]`, `skip`, `top` next to the existing `dataObjectTypes` and `modifiedSince` — and every returned resource now carries `dataObjectType` and `uuid`; the envelope gains `total` (match count before paging) and `links` are restricted to the returned page. Migration: `dataspace` → `uri: eml:///dataspace('…')`, `relatedTo` → `uri: <object uri>` + `scope`, `objectType(s)` → `dataObjectTypes`, `format=json` → `includeContent: true, format: "json"`, `content`/`xml` → `data`, `count`/`X-Total-Count` → `total`. |
 | Linked data | `/rdf/context`, `/rdf/ontology`, `/rdf/alignment` | `GET /rdf/{artifact}` (`?format=`). |
 | Seismic | `/seismic/velocity`, `/seismic/checkshots`, `/seismic/bingrid`, `/seismic/horizons/gridded`, `/seismic/horizons/control-points`, `/seismic/faults/sticks`, `/seismic/faults/control-points` | Only `PUT /dataspaces/{ds}/seismic/bingrid` (`?version=`) remains; the array-carrying kinds are removed (see "Seismic routes"). `POST /seismic/validate` stays separate. |
 | Reservoir | `PUT /grids/connection-set`, `PUT /grids/blocked-wellbore`, `PUT /reservoir/zones`, `PUT /reservoir/regions`, `PUT /reservoir/fluid-model`, `PUT /grids/{gridUuid}/stratigraphic-units`, `PUT /grids/{gridUuid}/fluid-phase-units` | `PUT /dataspaces/{ds}/reservoir/{kind}` with `kind` = `zones\|fluid-model` (body validated against the per-kind DTO). The five grid-referencing writes (connection set, blocked wellbore, region property, interval stratigraphic units, cell fluid-phase units) are removed as REST routes: they were thin wrappers over the SDK builders that duplicated the generic write path (`PUT /resources` + `PUT /resources/arrays`) and repeated the same `transactionId`/`crsUuid`/`hdfProxyUuid`/citation body plumbing. Use the SDK builders (`buildGridConnectionSet`, `buildBlockedWellbore`, `buildRegionSet`, `buildIntervalStratigraphicUnits`, `buildCellFluidPhaseUnits`) and write the result generically. The former route test data is replayed that way in Postman (`09 Reservoir / Grid bindings via generic PUT`) and Bruno (`Grids/Put Grid Bindings` onward): objects through `PUT /resources`, their integer arrays onto the grid's HDF proxy through `PUT /resources/arrays`, and the two grid child elements by fetching, patching and rewriting the grid. |
 | Sections | 17 Swagger tags (Dataspaces, Manifest, Resources, Query, GraphQL, Cypher, SPARQL, Compute, Transactions, Write, Well, PWLS, Seismic, Reservoir, Health, Authentication, Metrics) | 10 sections in M27 order with Health first: **Health** (+ Metrics), **Authentication**, **Dataspaces**, **Manifest**, **Resources**, **Query** (+ GraphQL, Cypher, SPARQL, Compute and jobs, `/rdf`), **Write** (+ Transactions), **Well** (+ PWLS, log-structure), **Seismic**, **Reservoir**. Tag headers are short; the detail lives on each operation. |
 | Dataspaces | `PUT /dataspaces/{id}/copy` | `POST /dataspaces/{id}/clone?intoExisting=true` (body `DataspaceId` = existing target). |
-| WITSML | `POST /witsml/query?$format=` | `?format=` (the M26 `$format` on `/dataspaces/{ds}/resources` is unchanged). |
 | Health | `GET /health/info` | Deprecated (still served); use `GET /info`. `GET /health/converters` stays under Health and now documents what it lists: the registered EnergyML to OSDU type converters that back the `$format=osdu` projections and the `/wells/*` import lanes. |
 | Write | `PUT /dataspaces/{ds}/resources` answered HTTP 200 with body `false` when the store rejected the batch (dangling reference, malformed UUID, unknown dataspace), leaving the caller to guess | The ETP error is mapped like every other write: 400 for invalid URI/object, 412 for store state rejections, with the store message in `description`. A successful put still answers `true`. |
 | Write (array contract) | `PUT /dataspaces/{ds}/resources?validate=true\|strict` checked the XML/JSON object only; a representation whose external arrays were missing or had the wrong shape committed silently and failed at read time | The same `validate` switch now also runs an **array-contract preflight**: every `(Hdf5\|External)Array` the object references is resolved to its container (`findDataArrays`) and compared with the stored `GetDataArrayMetadata` using a per-type rule table (`src/lib/validation/ArrayContracts.ts`: Grid2d `[Slowest, Fastest]`, PointSet/Polyline `[Count(,3)]`, PolylineSet `NodeCountPerPolyline` sum, trajectory `[KnotCount(,3)]`, frames `[NodeCount]`). Results land in the report under category `array_contract`: array absent = warning ("write it with `PUT /resources/arrays` before the transaction commits"), element count or numeric family mismatch = error (400 under `strict`), same count but different shape = warning. Without `validate` the write path is unchanged. |
 
 ## SDK additions (`sdk/RddmsClient.ts`)
 
-New `rddms.query` methods wrapping the routes above:
+`rddms.query` wraps the two consolidated routes above:
 
-- `query.findResources({ uri, scope?, depth? })`
-- `query.growingMetadata({ uri })`
-- `query.growingRange({ uri, startIndex, endIndex, includeOverlapping? })`
-- `query.channelMetadata({ uri })`
+- `query.findResources({ uri, scope?, depth?, dataObjectTypes?, modifiedSince?, titleContains?, uuids?, skip?, top?, includeContent?, format?, includeEdges? })` → `{ total, resources[], links? }`; each resource carries `dataObjectType` and `uuid`.
+- `query.growing({ uri, startIndex?, endIndex?, includeChannels? })`
 
-`query.findObjects` and `query.graphSearch` remain from M27.
+`witsml.query()` and `pwls.status()` are dropped with their routes (see the consolidation table); `pwls.catalog()` is typed (`PwlsCatalog`, status counts in `status`).
 
 ## Graph query surface — three query verbs over one RESQML graph
 
@@ -1105,7 +1102,7 @@ and !616), started with `--authN none` on port 9002, `demo/Volve` seeded from
 |---|---|---|
 | `npm run test:integration` (`TestClient.ts`) | store / discovery / arrays / dataspace copy, lock, reidentify / REST round trips | 131 passed, 2 skipped |
 | `TestProtocolsIntegration.ts` (new, live-only: part of `npm run test:integration`, excluded from the unit run because it needs a seeded dataspace and a P13/P6/P21 server) | P13 `FindResources` x 5 scopes x depth 1..3 compared with P3 on the same seed; P6 parts round trip (Md and DTim indexed parts, ranges, metadata, change annotations, upsert, delete); P21 `GetChannelMetadata` on object and dataspace URIs; REST `/query/*` facade | 35 passed |
-| `TestWitsmlQuery.ts` functional | `/witsml/store` and `/witsml/query` against a self-contained `test/witsml-<ts>` dataspace with canonical UUIDs | 23 passed |
+| `TestWitsmlQuery.ts` functional | `/witsml/store` (XML and JSON) and `/query/resources/find` filters, paging, content formats and page-restricted edges against a self-contained `test/witsml-<ts>` dataspace with canonical UUIDs; asserts `/witsml/query` answers 404 | 20 passed |
 
 Bugs found by the live run and fixed in this delta:
 

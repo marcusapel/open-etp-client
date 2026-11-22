@@ -163,8 +163,8 @@ export interface ResqmlTrajectoryContext {
     version?: ResqmlVersion;
     /** Local depth CRS (`LocalDepth3dCrs`) the control points are expressed in. Must exist in the dataspace. */
     crsUuid: string;
-    /** HDF proxy the control-point arrays hang off. */
-    hdfUuid: string;
+    /** HDF proxy the control-point arrays hang off. Omitted: derived from the WITSML trajectory UUID like the other parts; the write lane stores the proxy when it is absent. */
+    hdfUuid?: string;
     /** Representation UUID (default: derived from the WITSML trajectory UUID). */
     uuid?: string;
     /** Existing MdDatum. On 2.0.1 one is derived at `origin` when omitted; 2.2 needs none. */
@@ -246,7 +246,7 @@ export function deriveResqmlTrajectory(traj: WitsmlTrajectoryInput, ctx: ResqmlT
     const built = buildWellboreTrajectory({
         uuid: ctx.uuid ?? derivedUuid("WellboreTrajectoryRepresentation", traj.Uuid),
         title,
-        hdfUuid: ctx.hdfUuid,
+        hdfUuid: ctx.hdfUuid ?? derivedUuid("EpcExternalPartReference", traj.Uuid),
         version: v,
         crsUuid: ctx.crsUuid,
         stations: survey.stations,

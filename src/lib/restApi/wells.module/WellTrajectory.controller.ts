@@ -105,12 +105,12 @@ export interface TrajectoryImportDto extends WdmsImportDto {
 
 const resqmlContextSchema = {
     type: "object",
-    required: ["crsUuid", "hdfUuid"],
+    required: ["crsUuid"],
     description: "RESQML derivation context: what the representation needs and the WITSML trajectory does not carry.",
     properties: {
         version: { type: "string", enum: [...RESQML_VERSIONS], description: "RESQML version of the derived objects (default 2.0.1)." },
         crsUuid: { type: "string", description: "LocalDepth3dCrs the control points are expressed in. Must already exist in the dataspace." },
-        hdfUuid: { type: "string", description: "HDF proxy the control-point arrays hang off. Written automatically when absent." },
+        hdfUuid: { type: "string", description: "HDF proxy the control-point arrays hang off (default: derived from the WITSML trajectory Uuid). Written automatically when absent from the dataspace." },
         uuid: { type: "string", description: "WellboreTrajectoryRepresentation Uuid (default: derived from the WITSML trajectory Uuid)." },
         mdDatumUuid: { type: "string", description: "Existing MdDatum (2.0.1). Omitted: one is derived at `origin`." },
         mdReference: { type: "string", enum: [...MD_REFERENCES], description: "MdReference of the derived MdDatum (default kelly bushing)." },
@@ -312,8 +312,8 @@ export default class WellTrajectoryAPI {
     }
 
     private checkContext(ctx: ResqmlTrajectoryContext | undefined): void {
-        if (!ctx?.crsUuid || !ctx?.hdfUuid) {
-            throw new BadRequestException({ description: "Body requires resqml.crsUuid and resqml.hdfUuid" });
+        if (!ctx?.crsUuid) {
+            throw new BadRequestException({ description: "Body requires resqml.crsUuid" });
         }
     }
 

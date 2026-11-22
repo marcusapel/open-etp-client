@@ -31,6 +31,7 @@ import { decode, JwtPayload } from "jsonwebtoken";
 import { OSDUContext } from "../../jsonTypes/OsduContext";
 import { wdmsPath } from "../../common/config";
 import { uuidV5 } from "../../builders/core";
+import { EtpUri } from "../../common/EtpUri";
 import {
     OsduRecord,
     WdmsSplitData,
@@ -204,9 +205,11 @@ export async function withImportTransaction<T>(
     work: (txId: string) => Promise<T>
 ): Promise<T> {
     const own = !transactionId;
+    // createTransaction takes the dataspace URI (as POST /transactions does), not the path id.
+    const dataspaceUri = EtpUri.createDataSpaceUri(dataspaceId).uri;
     const txId =
         transactionId ??
-        (await createTransaction(caller.bearer, dataspaceId, undefined, caller.partition, 300, 6, caller.userInfo).catch(err => {
+        (await createTransaction(caller.bearer, dataspaceUri, undefined, caller.partition, 300, 6, caller.userInfo).catch(err => {
             throw httpErrorFromEtpError(err);
         }));
     try {

@@ -76,7 +76,7 @@ import {
 import { convertBigInts } from "../mlTypes/XmlJsonUtil";
 
 import { ApiProperty, ApiQueryOptions } from "@nestjs/swagger";
-import { IsUUID, Matches, MaxLength } from "class-validator";
+import { IsNumber, IsUUID, Matches, MaxLength } from "class-validator";
 
 import logging from "../common/Logging";
 const logger = logging.getLogger("EtpClient");
@@ -590,6 +590,19 @@ export function sliceArray<T>(
   }
   return count !== undefined ? arr.slice(0, count) : arr;
 }
+
+/**
+ * `@IsNumber()` for numeric request-body fields whose rejection names the
+ * rule. class-validator already refuses NaN/Infinity and non-numbers, but its
+ * default text ("must be a number conforming to the specified constraints")
+ * hides which constraint failed; API clients get `<field> must be a finite
+ * number` instead, the same wording the handlers use for their own bound checks.
+ */
+export const IsFiniteNumber = (): PropertyDecorator =>
+  IsNumber(
+    { allowNaN: false, allowInfinity: false },
+    { message: ({ property }) => `${property} must be a finite number` }
+  );
 
 /**
  * Convert from bigint to Date
