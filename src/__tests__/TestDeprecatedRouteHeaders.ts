@@ -16,14 +16,19 @@
 
 import "jest";
 import type express from "express";
+import request from "supertest";
 
+import restApp from "../lib/restApi/App";
+import { restApiServerPath } from "../lib/common/config";
 import {
     appendLinkHeader,
-    applyDeprecatedGraphRouteHeaders
-} from "../lib/restApi/read-etp.module/Resource.controller";
+    applyDeprecatedRouteHeaders
+} from "../lib/restApi/ControllerUtils";
+import { applyDeprecatedGraphRouteHeaders } from "../lib/restApi/read-etp.module/Resource.controller";
+import HealthAPI from "../lib/restApi/read-etp.module/Health.controller";
 
-// The deprecated top-level /graph/… routes must tell callers on the wire what
-// supersedes them (RFC 9745 `Deprecation`, RFC 8288 `Link rel="successor-version"`),
+// Deprecated routes must tell callers on the wire what supersedes them
+// (RFC 9745 `Deprecation`, RFC 8288 `Link rel="successor-version"`),
 // not only in the Swagger description.
 
 const mockResponse = (): express.Response => {
@@ -74,5 +79,47 @@ describe("deprecated /graph routes advertise their successor", () => {
 
     test("no-op without request/response", () => {
         expect(() => applyDeprecatedGraphRouteHeaders(undefined, undefined)).not.toThrow();
+    });
+});
+
+describe("deprecated GET /health/info advertises GET /info", () => {
+    test("end-to-end: same body as /info, plus Deprecation + successor Link", async () => {
+        const nestApp = await restApp();
+        const server = (await nestApp.init()).getHttpServer();
+        try {
+            const canonical = await request(server).get(`${restApiServerPath}/info`).expect(200);
+            const legacy = await request(server).get(`${restApiServerPath}/health/info`).expect(200);
+            expect(legacy.body).toEqual(canonical.body);
+            expect(legacy.headers["deprecation"]).toMatch(/^@\d+$/);
+            expect(legacy.headers["link"]).toBe(
+                `<${restApiServerPath}/info>; rel="successor-version"`
+            );
+            expect(canonical.headers["deprecation"]).toBeUndefined();
+        } finally {
+            await nestApp.close();
+        }
+    });
+
+    test("successor keeps the service prefix", async () => {
+        const res = mockResponse();
+        const body = await new HealthAPI().Info(
+            mockRequest("/api/reservoir-ddms/v2/health/info"),
+            res
+        );
+        expect(res.getHeader("Deprecation")).toBe(
+            `@${Math.floor(Date.parse("2026-10-22T00:00:00Z") / 1000)}`
+        );
+        expect(res.getHeader("Link")).toBe(
+            '</api/reservoir-ddms/v2/info>; rel="successor-version"'
+        );
+        expect(body).toEqual(expect.objectContaining({ artifactId: expect.any(String) }));
+    });
+
+    test("generic helper: only Deprecation + successor Link, no-op without response", () => {
+        const res = mockResponse();
+        applyDeprecatedRouteHeaders(res, new Date(0), "/x/new");
+        expect(res.getHeader("Deprecation")).toBe("@0");
+        expect(res.getHeader("Link")).toBe('</x/new>; rel="successor-version"');
+        expect(() => applyDeprecatedRouteHeaders(undefined, new Date(0), "/x")).not.toThrow();
     });
 });

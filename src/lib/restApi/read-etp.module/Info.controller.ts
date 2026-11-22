@@ -14,7 +14,7 @@
 // limitations under the License.
 // ============================================================================
 
-import { Controller, Get, InternalServerErrorException } from "@nestjs/common";
+import { Controller, Get } from "@nestjs/common";
 
 import {
   ApiDefaultResponse,
@@ -26,15 +26,15 @@ import {
 
 import { errorMessageSchema, getSchemasForType, swaggerServers } from "../ControllerUtils";
 
-import { ClientInfo, ClientInfoDto, collectClientInfo } from "./Health.controller";
+import { ClientInfo, ClientInfoDto, serviceInfo } from "./Health.controller";
 
 /**
  * Service-root `/info` endpoint.
  *
  * The OSDU platform QA checks expect every DDMS to expose
  * `GET /api/<service>/<version>/info` (no token required) returning build
- * metadata. This mirrors `/health/info` at the service root so the Reservoir
- * DDMS is consistent with the other OSDU services.
+ * metadata. This is the canonical route; `/health/info` is its deprecated
+ * alias and delegates to the same `serviceInfo()`.
  *
  * @export
  * @class InfoAPI
@@ -61,14 +61,6 @@ export default class InfoAPI {
     servers: swaggerServers
   })
   public Info(): Promise<ClientInfo> {
-    return new Promise<ClientInfo>(resolve => {
-      try {
-        resolve(collectClientInfo());
-      } catch (e) {
-        throw new InternalServerErrorException({
-          description: "Unknown Server Error"
-        });
-      }
-    });
+    return serviceInfo();
   }
 }

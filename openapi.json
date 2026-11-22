@@ -863,7 +863,7 @@
     "/Reservoir/v2/health/info": {
       "get": {
         "deprecated": true,
-        "description": "Deprecated since M28: use `GET /info` which returns the same payload. Kept for M26 (0.29) clients. Returns package name, version, git commit hash, commit time, and build time from package.json and git.",
+        "description": "**Deprecated since M28.** Use [`GET /info`](#/Health/InfoAPI_Info) at the service root instead; it returns the same payload and is the path OSDU platform checks expect on every DDMS. Kept for M26 (0.29) clients and removed in the release after M28. Responses carry a `Deprecation` header and a `Link: <…/info>; rel=\"successor-version\"` header pointing at the successor.",
         "operationId": "HealthAPI_Info",
         "parameters": [],
         "responses": {
@@ -1075,7 +1075,7 @@
           }
         },
         "security": [],
-        "summary": "Get server version and build metadata (deprecated, use GET /info).",
+        "summary": "Deprecated → use GET /info (server version and build metadata)",
         "tags": [
           "Health"
         ]

@@ -699,6 +699,45 @@ export interface ContextInput {
   includeSecondarySources?: boolean;
 }
 
+/** Split a request URL into its path and query-string parts. */
+export const splitRequestUrl = (req?: express.Request): [string, string] => {
+  const [path, qs = ""] = (req?.originalUrl ?? req?.url ?? "").split("?");
+  return [path, qs];
+};
+
+/** Append `Link` header values without clobbering ones already set. */
+export const appendLinkHeader = (
+  response: express.Response,
+  values: string[]
+): void => {
+  if (values.length === 0) return;
+  const existing = response.getHeader("Link");
+  const all = [...(existing ? String(existing).split(", ") : []), ...values];
+  response.setHeader("Link", all.join(", "));
+};
+
+/**
+ * Signal on the wire that a deprecated route served the request, so
+ * programmatic clients learn the replacement without reading Swagger:
+ * `Deprecation: @<unix-seconds>` (RFC 9745) and
+ * `Link: <successor>; rel="successor-version"` (RFC 8288).
+ *
+ * Every deprecated route goes through this helper so all of them announce
+ * themselves the same way; the caller only computes the successor URL.
+ */
+export const applyDeprecatedRouteHeaders = (
+  response: express.Response | undefined,
+  deprecatedAt: Date,
+  successor: string
+): void => {
+  if (!response) return;
+  response.setHeader(
+    "Deprecation",
+    `@${Math.floor(deprecatedAt.getTime() / 1000)}`
+  );
+  appendLinkHeader(response, [`<${successor}>; rel="successor-version"`]);
+};
+
 /**
  * Extract JWT token from request
  *
