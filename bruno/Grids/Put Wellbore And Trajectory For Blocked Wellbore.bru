@@ -24,9 +24,9 @@ script:pre-request {
     });
   }
   ["gridsWellFeatureUuid", "gridsWellInterpUuid", "gridsMdDatumUuid", "gridsTrajUuid"].forEach(function (k) { bru.setVar(k, uuid()); });
-  const now = new Date().toISOString();
+  var createdAt = new Date().toISOString();
   function citation(title) {
-    return { "Title": title, "Originator": "RDDMS-CI", "Creation": now, "Format": "rddms-sdk" };
+    return { "Title": title, "Originator": "RDDMS-CI", "Creation": createdAt, "Format": "rddms-sdk" };
   }
   function dor(type, uuid, title) {
     return {

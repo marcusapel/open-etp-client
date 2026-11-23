@@ -4838,9 +4838,31 @@
       "name": "09 Reservoir",
       "item": [
         {
-          "name": "GR1 List Grid Property Mappings",
+          "name": "GR1 Put Seed Grid",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function uuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;var v=c==='x'?r:(r&0x3|0x8);return v.toString(16);}); }",
+                  "[\"grid_uuid\", \"grid_proxy_uuid\"].forEach(function (k) { pm.collectionVariables.set(k, uuid()); });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"store accepted the objects (body is true)\", function () { pm.expect(pm.response.json()).to.equal(true); });"
+                ]
+              }
+            }
+          ],
           "request": {
-            "method": "GET",
+            "method": "PUT",
             "header": [
               {
                 "key": "Authorization",
@@ -4851,38 +4873,57 @@
                 "key": "data-partition-id",
                 "value": "{{data-partition-id}}",
                 "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/grid-property-mappings",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "dataspaces",
-                "grid-property-mappings"
+                "{{test_ds_encoded}}",
+                "resources"
               ]
-            }
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"$type\": \"eml20.obj_EpcExternalPartReference\",\n    \"Uuid\": \"{{grid_proxy_uuid}}\",\n    \"SchemaVersion\": \"2.0.0.20140822\",\n    \"Citation\": {\n      \"Title\": \"Hdf Proxy\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.730Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"MimeType\": \"application/x-hdf5\"\n  },\n  {\n    \"$type\": \"resqml20.obj_IjkGridRepresentation\",\n    \"Uuid\": \"{{grid_uuid}}\",\n    \"SchemaVersion\": \"2.0.0.20140822\",\n    \"Citation\": {\n      \"Title\": \"Bruno IJK grid\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.756Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"Nk\": 1,\n    \"Ni\": 2,\n    \"Nj\": 2,\n    \"Geometry\": {\n      \"$type\": \"resqml20.IjkGridGeometry\",\n      \"LocalCrs\": {\n        \"$type\": \"eml20.DataObjectReference\",\n        \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_LocalDepth3dCrs\",\n        \"Title\": \"obj_LocalDepth3dCrs\",\n        \"UUID\": \"{{crs_guid}}\"\n      },\n      \"KDirection\": \"down\",\n      \"PillarGeometryIsDefined\": {\n        \"$type\": \"resqml20.BooleanConstantArray\",\n        \"Value\": true,\n        \"Count\": 9\n      },\n      \"PillarShape\": \"straight\",\n      \"CellGeometryIsDefined\": {\n        \"$type\": \"resqml20.BooleanConstantArray\",\n        \"Value\": true,\n        \"Count\": 4\n      },\n      \"GridIsRighthanded\": true,\n      \"Points\": {\n        \"$type\": \"resqml20.Point3dHdf5Array\",\n        \"Coordinates\": {\n          \"$type\": \"eml20.Hdf5Dataset\",\n          \"PathInHdfFile\": \"/RESQML/{{grid_uuid}}/points\",\n          \"HdfProxy\": {\n            \"$type\": \"eml20.DataObjectReference\",\n            \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_EpcExternalPartReference\",\n            \"Title\": \"Hdf Proxy\",\n            \"UUID\": \"{{grid_proxy_uuid}}\"\n          }\n        }\n      }\n    }\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Seeds the 2x2x1 IjkGridRepresentation (+ its EpcExternalPartReference array container) through the generic PUT /resources. Body = verbatim SDK `buildHdfProxy` + `buildIjkGrid(parseGrdecl(deck))` output: GRDECL -> RESQML conversion is a sender-side (SDK) concern, the legacy `PUT /grids?format=grdecl` lane was removed in M28. CRS from 02 Dataspaces seed (crs_guid)."
           },
+          "response": []
+        },
+        {
+          "name": "GR2 Put Seed Grid Arrays",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status is documented (200/400/403/404)\", function () {",
-                  "  pm.expect([200, 400, 403, 404]).to.include(pm.response.code);",
+                  "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"every array was accepted\", function () {",
+                  "    var b = pm.response.json(); var list = Array.isArray(b) ? b : [b];",
+                  "    pm.expect(list.length).to.be.above(0);",
+                  "    list.forEach(function (r) { pm.expect(r === true || (r && r.success === true), JSON.stringify(r)).to.equal(true); });",
                   "});"
                 ]
               }
             }
           ],
-          "response": []
-        },
-        {
-          "name": "GR2 Register Grid Property Mappings",
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [
               {
                 "key": "Authorization",
@@ -4901,42 +4942,121 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/grid-property-mappings",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/arrays",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "dataspaces",
-                "grid-property-mappings"
+                "{{test_ds_encoded}}",
+                "resources",
+                "arrays"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"mappings\": []\n}",
+              "raw": "[\n  {\n    \"ContainerType\": \"eml20.obj_EpcExternalPartReference\",\n    \"ContainerUuid\": \"{{grid_proxy_uuid}}\",\n    \"PathInResource\": \"/RESQML/{{grid_uuid}}/points\",\n    \"Dimensions\": [\n      2,\n      9,\n      3\n    ],\n    \"Data\": [\n      0,\n      0,\n      0,\n      100,\n      0,\n      0,\n      200,\n      0,\n      0,\n      0,\n      100,\n      0,\n      100,\n      100,\n      0,\n      200,\n      100,\n      0,\n      0,\n      200,\n      0,\n      100,\n      200,\n      0,\n      200,\n      200,\n      0,\n      0,\n      0,\n      100,\n      100,\n      0,\n      100,\n      200,\n      0,\n      100,\n      0,\n      100,\n      100,\n      100,\n      100,\n      100,\n      200,\n      100,\n      100,\n      0,\n      200,\n      100,\n      100,\n      200,\n      100,\n      200,\n      200,\n      100\n    ],\n    \"ArrayType\": \"Float64Array\"\n  }\n]",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "Writes the seed grid's corner-point `points` array through the generic JSON array route."
           },
+          "response": []
+        },
+        {
+          "name": "GR3 Put Stratigraphic Column",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function uuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;var v=c==='x'?r:(r&0x3|0x8);return v.toString(16);}); }",
+                  "[\"strat_rank_uuid\", \"strat_feature_uuid\", \"strat_column_uuid\", \"strat_unit_int0_uuid\", \"strat_unit_int1_uuid\", \"strat_unit_feat0_uuid\", \"strat_unit_feat1_uuid\"].forEach(function (k) { pm.collectionVariables.set(k, uuid()); });"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status is documented (200/400/403/404)\", function () {",
-                  "  pm.expect([200, 400, 403, 404]).to.include(pm.response.code);",
-                  "});"
+                  "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"store accepted the objects (body is true)\", function () { pm.expect(pm.response.json()).to.equal(true); });"
                 ]
               }
             }
           ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "data-partition-id",
+                "value": "{{data-partition-id}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources",
+              "host": [
+                "{{RDDMS_URL}}"
+              ],
+              "path": [
+                "dataspaces",
+                "{{test_ds_encoded}}",
+                "resources"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"$type\": \"resqml20.obj_OrganizationFeature\",\n    \"Uuid\": \"{{strat_feature_uuid}}\",\n    \"SchemaVersion\": \"2.0.0.20140822\",\n    \"Citation\": {\n      \"Title\": \"Bruno zonation\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.773Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"OrganizationKind\": \"stratigraphic\"\n  },\n  {\n    \"$type\": \"resqml20.obj_StratigraphicUnitFeature\",\n    \"Uuid\": \"{{strat_unit_feat0_uuid}}\",\n    \"SchemaVersion\": \"2.0.0.20140822\",\n    \"Citation\": {\n      \"Title\": \"Upper\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.773Z\",\n      \"Format\": \"rddms-sdk\"\n    }\n  },\n  {\n    \"$type\": \"resqml20.obj_StratigraphicUnitInterpretation\",\n    \"Uuid\": \"{{strat_unit_int0_uuid}}\",\n    \"SchemaVersion\": \"2.0.0.20140822\",\n    \"Citation\": {\n      \"Title\": \"Upper\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.773Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"Domain\": \"depth\",\n    \"InterpretedFeature\": {\n      \"$type\": \"eml20.DataObjectReference\",\n      \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_StratigraphicUnitFeature\",\n      \"Title\": \"Upper\",\n      \"UUID\": \"{{strat_unit_feat0_uuid}}\"\n    }\n  },\n  {\n    \"$type\": \"resqml20.obj_StratigraphicUnitFeature\",\n    \"Uuid\": \"{{strat_unit_feat1_uuid}}\",\n    \"SchemaVersion\": \"2.0.0.20140822\",\n    \"Citation\": {\n      \"Title\": \"Lower\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.773Z\",\n      \"Format\": \"rddms-sdk\"\n    }\n  },\n  {\n    \"$type\": \"resqml20.obj_StratigraphicUnitInterpretation\",\n    \"Uuid\": \"{{strat_unit_int1_uuid}}\",\n    \"SchemaVersion\": \"2.0.0.20140822\",\n    \"Citation\": {\n      \"Title\": \"Lower\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.773Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"Domain\": \"depth\",\n    \"InterpretedFeature\": {\n      \"$type\": \"eml20.DataObjectReference\",\n      \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_StratigraphicUnitFeature\",\n      \"Title\": \"Lower\",\n      \"UUID\": \"{{strat_unit_feat1_uuid}}\"\n    }\n  },\n  {\n    \"$type\": \"resqml20.obj_StratigraphicColumnRankInterpretation\",\n    \"Uuid\": \"{{strat_rank_uuid}}\",\n    \"SchemaVersion\": \"2.0.0.20140822\",\n    \"Citation\": {\n      \"Title\": \"Bruno zonation\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.773Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"Domain\": \"depth\",\n    \"InterpretedFeature\": {\n      \"$type\": \"eml20.DataObjectReference\",\n      \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_OrganizationFeature\",\n      \"Title\": \"Bruno zonation\",\n      \"UUID\": \"{{strat_feature_uuid}}\"\n    },\n    \"OrderingCriteria\": \"age\",\n    \"Index\": 0,\n    \"StratigraphicUnits\": [\n      {\n        \"$type\": \"resqml20.StratigraphicUnitInterpretationIndex\",\n        \"Index\": 0,\n        \"Unit\": {\n          \"$type\": \"eml20.DataObjectReference\",\n          \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_StratigraphicUnitInterpretation\",\n          \"Title\": \"Upper\",\n          \"UUID\": \"{{strat_unit_int0_uuid}}\"\n        }\n      },\n      {\n        \"$type\": \"resqml20.StratigraphicUnitInterpretationIndex\",\n        \"Index\": 1,\n        \"Unit\": {\n          \"$type\": \"eml20.DataObjectReference\",\n          \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_StratigraphicUnitInterpretation\",\n          \"Title\": \"Lower\",\n          \"UUID\": \"{{strat_unit_int1_uuid}}\"\n        }\n      }\n    ]\n  },\n  {\n    \"$type\": \"resqml20.obj_StratigraphicColumn\",\n    \"Uuid\": \"{{strat_column_uuid}}\",\n    \"SchemaVersion\": \"2.0.0.20140822\",\n    \"Citation\": {\n      \"Title\": \"Bruno zonation\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.773Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"Ranks\": [\n      {\n        \"$type\": \"eml20.DataObjectReference\",\n        \"ContentType\": \"application/x-resqml+xml;version=2.0;type=obj_StratigraphicColumnRankInterpretation\",\n        \"Title\": \"Bruno zonation\",\n        \"UUID\": \"{{strat_rank_uuid}}\"\n      }\n    ]\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Verbatim `buildStratigraphicColumn({zones: [Upper, Lower]})` output through PUT /resources; sets strat_rank_uuid for GB5. Replaces the removed `PUT /reservoir/zones` lane."
+          },
           "response": []
         },
         {
-          "name": "GR3 Import GRDECL Grid",
+          "name": "GR4 Put Rock Fluid Model",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function uuid(){ return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;var v=c==='x'?r:(r&0x3|0x8);return v.toString(16);}); }",
+                  "[\"fluid_org_uuid\", \"fluid_org_feature_uuid\", \"fluid_unit_int0_uuid\", \"fluid_unit_int1_uuid\", \"fluid_unit_feat0_uuid\", \"fluid_unit_feat1_uuid\"].forEach(function (k) { pm.collectionVariables.set(k, uuid()); });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "pm.test(\"store accepted the objects (body is true)\", function () { pm.expect(pm.response.json()).to.equal(true); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "header": [
@@ -4957,231 +5077,28 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/grids",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "dataspaces",
                 "{{test_ds_encoded}}",
-                "grids"
+                "resources"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"text\": \"SPECGRID\\n2 2 1 1 F /\\nCOORD\\n0 0 0 0 0 100 100 0 0 100 0 100 200 0 0 200 0 100 0 100 0 0 100 100 100 100 0 100 100 100 200 100 0 200 100 100 0 200 0 0 200 100 100 200 0 100 200 100 200 200 0 200 200 100 /\\nZCORN\\n0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 /\\nACTNUM\\n1 1 1 1 /\\n\",\n  \"title\": \"Postman GRDECL grid\",\n  \"crsUuid\": \"{{crs_guid}}\",\n  \"version\": \"2.0.1\",\n  \"splitTolerance\": 0.001\n}",
+              "raw": "[\n  {\n    \"$type\": \"resqml22.Model\",\n    \"Uuid\": \"{{fluid_org_feature_uuid}}\",\n    \"SchemaVersion\": \"2.2\",\n    \"Citation\": {\n      \"Title\": \"Bruno fluids\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.774Z\",\n      \"Format\": \"rddms-sdk\"\n    }\n  },\n  {\n    \"$type\": \"resqml22.RockVolumeFeature\",\n    \"Uuid\": \"{{fluid_unit_feat0_uuid}}\",\n    \"SchemaVersion\": \"2.2\",\n    \"Citation\": {\n      \"Title\": \"Gas cap\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.774Z\",\n      \"Format\": \"rddms-sdk\"\n    }\n  },\n  {\n    \"$type\": \"resqml22.RockFluidUnitInterpretation\",\n    \"Uuid\": \"{{fluid_unit_int0_uuid}}\",\n    \"SchemaVersion\": \"2.2\",\n    \"Citation\": {\n      \"Title\": \"Gas cap\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.774Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"Domain\": \"depth\",\n    \"InterpretedFeature\": {\n      \"$type\": \"eml23.DataObjectReference\",\n      \"QualifiedType\": \"resqml22.RockVolumeFeature\",\n      \"Title\": \"Gas cap\",\n      \"Uuid\": \"{{fluid_unit_feat0_uuid}}\"\n    },\n    \"Phase\": \"gas cap\"\n  },\n  {\n    \"$type\": \"resqml22.RockVolumeFeature\",\n    \"Uuid\": \"{{fluid_unit_feat1_uuid}}\",\n    \"SchemaVersion\": \"2.2\",\n    \"Citation\": {\n      \"Title\": \"Oil column\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.775Z\",\n      \"Format\": \"rddms-sdk\"\n    }\n  },\n  {\n    \"$type\": \"resqml22.RockFluidUnitInterpretation\",\n    \"Uuid\": \"{{fluid_unit_int1_uuid}}\",\n    \"SchemaVersion\": \"2.2\",\n    \"Citation\": {\n      \"Title\": \"Oil column\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.775Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"Domain\": \"depth\",\n    \"InterpretedFeature\": {\n      \"$type\": \"eml23.DataObjectReference\",\n      \"QualifiedType\": \"resqml22.RockVolumeFeature\",\n      \"Title\": \"Oil column\",\n      \"Uuid\": \"{{fluid_unit_feat1_uuid}}\"\n    },\n    \"Phase\": \"oil column\"\n  },\n  {\n    \"$type\": \"resqml22.RockFluidOrganizationInterpretation\",\n    \"Uuid\": \"{{fluid_org_uuid}}\",\n    \"SchemaVersion\": \"2.2\",\n    \"Citation\": {\n      \"Title\": \"Bruno fluids\",\n      \"Originator\": \"rddms-sdk\",\n      \"Creation\": \"2026-11-23T11:35:35.775Z\",\n      \"Format\": \"rddms-sdk\"\n    },\n    \"Domain\": \"depth\",\n    \"InterpretedFeature\": {\n      \"$type\": \"eml23.DataObjectReference\",\n      \"QualifiedType\": \"resqml22.Model\",\n      \"Title\": \"Bruno fluids\",\n      \"Uuid\": \"{{fluid_org_feature_uuid}}\"\n    },\n    \"RockFluidUnit\": [\n      {\n        \"$type\": \"eml23.DataObjectReference\",\n        \"QualifiedType\": \"resqml22.RockFluidUnitInterpretation\",\n        \"Title\": \"Gas cap\",\n        \"Uuid\": \"{{fluid_unit_int0_uuid}}\"\n      },\n      {\n        \"$type\": \"eml23.DataObjectReference\",\n        \"QualifiedType\": \"resqml22.RockFluidUnitInterpretation\",\n        \"Title\": \"Oil column\",\n        \"Uuid\": \"{{fluid_unit_int1_uuid}}\"\n      }\n    ]\n  }\n]",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                  "pm.test(\"grid written with expected shape\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.uuid).to.be.a(\"string\").with.lengthOf(36);",
-                  "    pm.expect(b.proxyUuid).to.be.a(\"string\").with.lengthOf(36);",
-                  "    pm.expect([b.ni, b.nj, b.nk]).to.eql([2, 2, 1]);",
-                  "    pm.expect(b.objects).to.be.above(1);",
-                  "    pm.expect(b.arrays).to.be.above(0);",
-                  "    pm.collectionVariables.set(\"grid_uuid\", b.uuid);",
-                  "    pm.collectionVariables.set(\"grid_proxy_uuid\", b.proxyUuid);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GR4 Export Grid",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/grids/{{grid_uuid}}/export?format=grdecl",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "dataspaces",
-                "{{test_ds_encoded}}",
-                "grids",
-                "{{grid_uuid}}",
-                "export"
-              ],
-              "query": [
-                {
-                  "key": "format",
-                  "value": "grdecl"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"GRDECL deck with geometry keywords\", function () {",
-                  "    var text = pm.response.text();",
-                  "    pm.expect(text).to.include(\"SPECGRID\");",
-                  "    pm.expect(text).to.include(\"COORD\");",
-                  "    pm.expect(text).to.include(\"ZCORN\");",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GR5 Put Rock Fluid Model",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/reservoir/fluid-model",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "dataspaces",
-                "{{test_ds_encoded}}",
-                "reservoir",
-                "fluid-model"
-              ]
             },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"Postman fluids\",\n  \"units\": [\n    {\n      \"name\": \"Gas cap\",\n      \"phase\": \"gas cap\"\n    },\n    {\n      \"name\": \"Oil column\",\n      \"phase\": \"oil column\"\n    }\n  ],\n  \"version\": \"2.2.0\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "description": "Verbatim `buildRockFluidModel({units: [Gas cap, Oil column], version: 2.2.0})` output (resqml22 objects) through PUT /resources; sets fluid_org_uuid for GB7. Replaces the removed `PUT /reservoir/fluid-model` lane."
           },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                  "pm.test(\"organization and unit interpretations written\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.orgUuid).to.be.a(\"string\").with.lengthOf(36);",
-                  "    pm.expect(b.orgFeatureUuid).to.be.a(\"string\").with.lengthOf(36);",
-                  "    pm.expect(b.unitInterpretationUuids).to.be.an(\"array\").with.lengthOf(2);",
-                  "    pm.expect(b.objects).to.be.above(2);",
-                  "    pm.collectionVariables.set(\"fluid_org_uuid\", b.orgUuid);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "GR6 Put Stratigraphic Column",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "data-partition-id",
-                "value": "{{data-partition-id}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/reservoir/zones",
-              "host": [
-                "{{RDDMS_URL}}"
-              ],
-              "path": [
-                "dataspaces",
-                "{{test_ds_encoded}}",
-                "reservoir",
-                "zones"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"Postman zonation\",\n  \"zones\": [\n    {\n      \"name\": \"Upper\"\n    },\n    {\n      \"name\": \"Lower\"\n    }\n  ],\n  \"rankIndex\": 0,\n  \"version\": \"2.0.1\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"status is 200 or 201\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                  "pm.test(\"column rank and unit interpretations written\", function () {",
-                  "    var b = pm.response.json();",
-                  "    pm.expect(b.rankUuid).to.be.a(\"string\").with.lengthOf(36);",
-                  "    pm.expect(b.featureUuid).to.be.a(\"string\").with.lengthOf(36);",
-                  "    pm.expect(b.unitInterpretationUuids).to.be.an(\"array\").with.lengthOf(2);",
-                  "    pm.expect(b.objects).to.be.above(2);",
-                  "    pm.collectionVariables.set(\"strat_rank_uuid\", b.rankUuid);",
-                  "});"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "Grid bindings via generic PUT (SDK builder output)",
@@ -5782,7 +5699,7 @@
           "description": "The former /grids/connections, /grids/blocked-wellbore, /reservoir/regions, /grids/{uuid}/stratigraphic-units and /grids/{uuid}/fluid-phase-units routes, replayed with the same test data through PUT /resources + PUT /resources/arrays. Bodies are buildGridConnectionSet / buildBlockedWellbore / buildRegionSet / buildIntervalStratigraphicUnits / buildCellFluidPhaseUnits output, arrays land on the grid's HDF proxy (auto-commit)."
         }
       ],
-      "description": "Reservoir tag: grid property mappings, GRDECL import/export, rock fluid organization and stratigraphic column builders (auto-commit), then the grid bindings through the generic write routes."
+      "description": "Reservoir grids via the generic write routes only: seed IjkGrid + arrays, stratigraphic column and rock-fluid organisation (SDK builder output), then the grid bindings. The GRDECL/EGRID/INIT import/export, `PUT /reservoir/{kind}` and grid-property-mapping registry routes were removed in M28 (never shipped in M27); simulator-format conversion is the sender's job (SDK builders)."
     },
     {
       "name": "10 Transactions (rollback / delete)",
