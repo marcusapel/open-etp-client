@@ -261,50 +261,55 @@ describe("Manifest failure diagnostics", () => {
     expect(context.fetchOSDU).not.toHaveBeenCalled();
   });
 
-  it("keeps successful manifest contents and size validation", async () => {
-    const resource: OSDUResourceType = {
-      id: "test:work-product-component--GenericProperty:synthetic",
-      kind: "osdu:wks:work-product-component--GenericProperty:1.2.0",
-      acl: { owners: [], viewers: [] },
-      legal: { legaltags: [], otherRelevantDataCountries: [] },
-      data: { Name: "Synthetic property" }
-    };
-    jest.mocked(client.getResolvedObjects).mockResolvedValue([
-      {
-        ...object,
-        Aliases: [{ Authority: "osdu", Identifier: resource.id ?? "" }]
+  it.each([false, true])(
+    "keeps successful manifest contents and size validation with OSDU alias=%s",
+    async hasAlias => {
+      const resource: OSDUResourceType = {
+        id: "test:work-product-component--GenericProperty:synthetic",
+        kind: "osdu:wks:work-product-component--GenericProperty:1.2.0",
+        acl: { owners: [], viewers: [] },
+        legal: { legaltags: [], otherRelevantDataCountries: [] },
+        data: { Name: "Synthetic property" }
+      };
+      if (hasAlias) {
+        jest.mocked(client.getResolvedObjects).mockResolvedValue([
+          {
+            ...object,
+            Aliases: [{ Authority: "osdu", Identifier: resource.id ?? "" }]
+          }
+        ]);
       }
-    ]);
-    const converter = ResqmlOSDU.get(object.$type ?? "");
-    if (converter === undefined) {
-      throw new Error("ContinuousProperty converter is not registered");
-    }
-    jest.spyOn(converter, "osduKind").mockReturnValue(resource.kind);
-    convert.mockResolvedValue(resource);
+      const converter = ResqmlOSDU.get(object.$type ?? "");
+      if (converter === undefined) {
+        throw new Error("ContinuousProperty converter is not registered");
+      }
+      jest.spyOn(converter, "osduKind").mockReturnValue(resource.kind);
+      convert.mockResolvedValue(resource);
 
-    const manifest = await createManifest(client, [objectUri], context);
+      const manifest = await createManifest(client, [objectUri], context);
 
-    expect(manifest.kind).toBe("osdu:wks:Manifest:1.0.0");
-    expect(manifest.Data?.WorkProductComponents).toEqual([resource]);
-    expect(manifest.Data?.Datasets).toEqual([
-      expect.objectContaining({
-        data: expect.objectContaining({
-          DatasetProperties: { URI: dataspaceUri }
+      expect(manifest.kind).toBe("osdu:wks:Manifest:1.0.0");
+      expect(manifest.Data?.WorkProductComponents).toEqual([resource]);
+      expect(manifest.Data?.Datasets).toEqual([
+        expect.objectContaining({
+          data: expect.objectContaining({
+            DatasetProperties: { URI: dataspaceUri }
+          })
         })
-      })
-    ]);
-    expect(logger.error).not.toHaveBeenCalled();
+      ]);
+      expect(logger.error).not.toHaveBeenCalled();
 
-    const failure = await createManifest(
-      client,
-      [objectUri],
-      context,
-      undefined,
-      0
-    ).catch((error: unknown) => error);
+      const failure = await createManifest(
+        client,
+        [objectUri],
+        context,
+        undefined,
+        0
+      ).catch((error: unknown) => error);
 
-    expect(failure).toBeInstanceOf(EtpError);
-    expect(failure).toHaveProperty("code", ErrorCode.EMAXSIZE_EXCEEDED);
-    expect(httpErrorFromEtpError(failure).getStatus()).toBe(400);
-  });
+      expect(failure).toBeInstanceOf(EtpError);
+      expect(failure).toHaveProperty("code", ErrorCode.EMAXSIZE_EXCEEDED);
+      expect(httpErrorFromEtpError(failure).getStatus()).toBe(400);
+    }
+  );
 });
