@@ -1,7 +1,7 @@
 meta {
-  name: A7 Put Array Binary Int8
+  name: A9 Put Array Binary Int8
   type: http
-  seq: 7
+  seq: 9
 }
 
 put {
@@ -30,7 +30,7 @@ docs {
   Raw binary write: the request body IS the little-endian typed-array bytes,
   `arrayType` + `dimensions` query params describe them. "ABCDEFGH" is eight
   Int8 values 65..72 laid out as 2x4. Int8 arrays travel over ETP as the
-  `_bytes` union branch, which is the regression path for the read-back in A8.
+  `_bytes` union branch, which is the regression path for the read-back.
 }
 
 tests {

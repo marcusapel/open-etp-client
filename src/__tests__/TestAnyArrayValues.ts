@@ -81,3 +81,22 @@ describe("arrayDataToBuffer with _bytes", () => {
     expect(Array.from(out!.buffer)).toEqual([1, 2, 3]);
   });
 });
+
+// The `x-array-dtype` header of `GET .../arrays/{path}?format=binary` is the
+// `arrayType` returned here, so these pin the names a client reshapes with.
+describe("arrayDataToBuffer element type names", () => {
+  it("labels booleans as 0/1 Uint8Array bytes", () => {
+    const out = client.arrayDataToBuffer({
+      item: { __keyName: "_ArrayOfBoolean", _ArrayOfBoolean: { values: [true, false, true] } }
+    } as AnyArray);
+    expect(out?.arrayType).toBe("Uint8Array");
+    expect(Array.from(out!.buffer)).toEqual([1, 0, 1]);
+  });
+
+  it("labels doubles as little-endian Float64Array", () => {
+    const out = client.arrayDataToBuffer(doubleArray([1.5]));
+    expect(out?.arrayType).toBe("Float64Array");
+    expect(out!.buffer.byteLength).toBe(8);
+    expect(out!.buffer.readDoubleLE(0)).toBe(1.5);
+  });
+});

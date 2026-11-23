@@ -1079,6 +1079,48 @@ hand. `npm run build` runs this step automatically.
   The Grid lane already did this. File: `src/lib/restApi/HdfProxyUtils.ts`.
 - **`GET /dataspaces/{id}/arrays/{uri}` honours `Accept: application/octet-stream`** as an
   alternative to `?format=binary`. File: `src/lib/restApi/read-etp.module/Array.controller.ts`.
+- **`format=binary` element type header is derived from the emitted bytes.** The
+  octet-stream branch now packs the buffer with `ResqmlClient.arrayDataToBuffer`
+  (the same routine the base64 path uses) and advertises *its* typed-array name in
+  `x-array-dtype`, instead of a second, hand-maintained table keyed on the ETP
+  transport type. Default deployments see one change: an Int8 array written through
+  the binary `PUT` (`arrayType=Int8Array`, ETP `bytes` branch) now reads back as
+  `x-array-dtype: Int8Array` (was `Uint8Array`), and a boolean array as `Uint8Array`
+  (0/1 bytes; was `Int8Array`). Why: the header must name the layout the wire carries,
+  so the PUT `arrayType` round-trips and the JSON (`Array.from(Int8Array)`), base64 and
+  binary readers agree. One source of truth also removes the drift between the two
+  tables. Bruno `Arrays/A19` asserts the round-trip. Note the M27 line (`release/0.30`)
+  spells the headers `X-Array-Type` / `X-Array-Dimensions`; M28 uses `x-array-dtype` /
+  `x-array-dimensions` (HTTP header names are case-insensitive, the *name* differs).
+- **Array write coverage (Bruno `Arrays` folder).** The two array `PUT` routes are
+  kept separate on purpose: `PUT /resources/arrays` (JSON batch) carries *N* arrays per
+  request with the data inline (JSON numbers or a base64 string in `Data`), the binary
+  `PUT /resources/{type}/{guid}/arrays/{path}` carries *one* array as raw
+  `application/octet-stream` bytes (no JSON envelope, so it cannot be folded into the
+  batch body). Both reach the same ETP `PutDataArrays` / `PutDataSubarrays` /
+  `PutUninitializedDataArrays` calls:
+
+  | Feature | `PUT /resources/arrays` (JSON batch) | `PUT /resources/{type}/{guid}/arrays/{path}` (binary) |
+  |---|---|---|
+  | Full array write | `Data` = JSON number array | body = little-endian bytes, `arrayType` + `dimensions` query |
+  | Compact payload | `Data` = base64 string | body is already raw bytes |
+  | Subarray (hyperslab) | `Starts` + `Counts` per element | repeated `starts` + `counts` query params |
+  | Null / missing values | JSON `null` -> IEEE 754 NaN (float types) | caller encodes NaN bytes |
+  | Pre-allocate (uninitialized) | - | empty body |
+  | Many arrays per request | yes (one boolean per element in the reply) | no (one array per call) |
+  | Int8 / UInt8 (ETP `_bytes` branch) | yes | yes |
+  | Auto-commit (no `transactionId`) | yes (M28 store) | yes (M28 store) |
+
+  Every cell is exercised end to end by the Bruno `Arrays` folder (run by
+  `devops/scripts/run-bruno-suites.sh` with `_Setup`): JSON batch (A6), base64 `Data`
+  (A7), `null` -> NaN (A8), binary Int8 (A9), empty binary (A10), JSON subarray (A16),
+  binary subarray (A17), and the read-backs as JSON, base64 and `format=binary`
+  (A11-A15, A18-A19). The folder declares one RESQML property per test array
+  (`A5 Declare Array Properties`) so the arrays are referenced, which is also what the
+  M27 store insists on (412 `Orphan array(s)` / `Missing array(s)` at commit, and
+  array writes only inside a REST transaction); on M28 the same folder runs
+  auto-commit. The M27 variant of the folder (transactional, `A5 Start Arrays
+  Transaction` ... `A12 Commit`) lives on `release/0.30`.
 - **Collections.** Postman `06 Query` is split into `Find` / `Compute` / `Graph languages` /
   `Linked data` (the RDF artifacts use the `/rdf/:artifact` path variable); lock tests assert
   the `409` states; `SE3` writes the checkshot as RESQML 2.0.1 to match the 2.0.1 trajectory of

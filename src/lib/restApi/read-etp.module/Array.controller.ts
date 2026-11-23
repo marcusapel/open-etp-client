@@ -1054,35 +1054,6 @@ export const formatQueryParam: ApiQueryOptions = {
 const partitionId = process.env.DATA_PARTITION_ID ?? "data-partition-id";
 
 /**
- * Map an ETP transport array type to the little-endian typed-array name the raw
- * `application/octet-stream` bytes are packed as, surfaced via the `x-array-dtype`
- * response header so a client can reshape without a separate metadata call.
- */
-function binaryDtypeName(
-  t?: Energistics.Etp.v12.Datatypes.AnyArrayType
-): string | undefined {
-  const A = Energistics.Etp.v12.Datatypes.AnyArrayType;
-  switch (t) {
-    case A.arrayOfDouble:
-      return "Float64Array";
-    case A.arrayOfFloat:
-      return "Float32Array";
-    case A.arrayOfInt:
-      return "Int32Array";
-    case A.arrayOfLong:
-      return "BigInt64Array";
-    case A.arrayOfBoolean:
-      return "Int8Array";
-    case A.bytes:
-      return "Uint8Array";
-    case A.arrayOfString:
-      return "string";
-    default:
-      return undefined;
-  }
-}
-
-/**
  * API to Discover and Read data arrays
  *
  * @export
@@ -1281,10 +1252,9 @@ export default class DataArrayReadAPI {
       (!format &&
         request?.accepts(["application/json", "application/octet-stream"]) ===
           "application/octet-stream");
-    // For binary transport we build the bytes via the base64 path (identical
-    // typed-array packing) and decode back to raw octets - dropping base64's
-    // 33% inflation on the wire. json/base64 flow through unchanged.
-    const dataFormat: ArrayFormat = binary ? "base64" : (format as ArrayFormat) || "json";
+    // Binary transport is packed by ResqmlClient.arrayDataToBuffer (raw octets,
+    // no base64 inflation); json/base64 flow through formatArrayData unchanged.
+    const dataFormat: ArrayFormat = (format as ArrayFormat) || "json";
     const m = dataObjectTypeRegexp.exec(params.dataObjectType);
     const uri = EtpUri.createObjectUri(
       params.dataspaceId,
@@ -1334,19 +1304,19 @@ export default class DataArrayReadAPI {
           });
         }
         const dims = subArray.data.dimensions.map(Number);
+        if (binary) {
+          const encoded = c.arrayDataToBuffer(subArray.data.data);
+          if (!transactionId) {
+            await c.closeSession();
+          }
+          c = undefined;
+          return this.sendBinaryArray(response, encoded, dims);
+        }
         const payload = c.formatArrayData(subArray.data.data, dataFormat);
         if (!transactionId) {
           await c.closeSession();
         }
         c = undefined;
-        if (binary) {
-          return this.sendBinaryArray(
-            response,
-            payload,
-            dims,
-            metadata.transportArrayType
-          );
-        }
         return {
           uid: subArray.uid,
           data: { data: payload, dimensions: dims }
@@ -1363,19 +1333,19 @@ export default class DataArrayReadAPI {
         });
       }
       const dims = a.data.dimensions.map(Number);
+      if (binary) {
+        const encoded = c.arrayDataToBuffer(a.data.data);
+        if (!transactionId) {
+          await c.closeSession();
+        }
+        c = undefined;
+        return this.sendBinaryArray(response, encoded, dims);
+      }
       const payload = c.formatArrayData(a.data.data, dataFormat);
       if (!transactionId) {
         await c.closeSession();
       }
       c = undefined;
-      if (binary) {
-        return this.sendBinaryArray(
-          response,
-          payload,
-          dims,
-          metadata.transportArrayType
-        );
-      }
       return {
         uid: a.uid,
         data: { data: payload, dimensions: dims }
@@ -1391,27 +1361,27 @@ export default class DataArrayReadAPI {
   /**
    * Stream a data array as raw `application/octet-stream` bytes.
    *
-   * The values are packed by {@link ResqmlClient.formatArrayData} into a base64
-   * string using the natural typed-array layout (Float64/Int32/…); here we decode
-   * that back to the underlying octets so the wire carries no base64 overhead.
-   * The array shape and element type are surfaced via response headers so the
-   * client (resdata/xtgeo/numpy) can reshape without a second metadata call.
+   * The values are packed by {@link ResqmlClient.arrayDataToBuffer} using the
+   * natural little-endian typed-array layout (Float64/Int32/Int8/…), which is
+   * also the single source of truth for the element type advertised in the
+   * `x-array-dtype` header - so what the header names is exactly what the wire
+   * carries (ETP `bytes` => `Int8Array`, matching the JSON path and the binary
+   * PUT route). Shape travels in `x-array-dimensions` so the client
+   * (resdata/xtgeo/numpy) can reshape without a second metadata call.
    */
   private sendBinaryArray(
     response: express.Response,
-    payload: ArrayOutput | undefined,
-    dimensions: number[],
-    transportArrayType?: Energistics.Etp.v12.Datatypes.AnyArrayType
+    encoded: { buffer: Buffer; arrayType: string } | undefined,
+    dimensions: number[]
   ): StreamableFile {
-    const buffer =
-      typeof payload === "string"
-        ? Buffer.from(payload, "base64")
-        : Buffer.alloc(0);
-    response.setHeader("x-array-dimensions", dimensions.join(","));
-    const dtype = binaryDtypeName(transportArrayType);
-    if (dtype) {
-      response.setHeader("x-array-dtype", dtype);
+    if (!encoded) {
+      throw new InternalServerErrorException({
+        description: "Cannot encode array as binary"
+      });
     }
+    const buffer = encoded.buffer;
+    response.setHeader("x-array-dimensions", dimensions.join(","));
+    response.setHeader("x-array-dtype", encoded.arrayType);
     return new StreamableFile(buffer, {
       type: "application/octet-stream",
       length: buffer.byteLength
