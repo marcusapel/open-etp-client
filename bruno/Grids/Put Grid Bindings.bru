@@ -264,7 +264,7 @@ body:json {
 docs {
   Replaces the former PUT /grids/connections, PUT /grids/blocked-wellbore and
   PUT /reservoir/regions routes. Same test data (cellIndexPairs [0,1,1,2] on the
-  GRDECL grid, 4-node blocked wellbore, SATNUM region set with a two-entry legend),
+  seed grid, 4-node blocked wellbore, SATNUM region set with a two-entry legend),
   now as buildGridConnectionSet / buildBlockedWellbore / buildRegionSet output
   written through the generic PUT /resources route (auto-commit), plus a
   2-cell SubRepresentation (cell subset) so every grid-bound representation

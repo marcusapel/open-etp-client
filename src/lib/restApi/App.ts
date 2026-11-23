@@ -184,7 +184,9 @@ export default async function app(): Promise<NestExpressApplication> {
     )
     .addTag("Write",
       "Transactions and generic writes: objects, arrays, column-based tables, EPC+H5 upload. " +
-      "Domain lanes (Well, Seismic, Reservoir) sit on top of these and auto-open a transaction when none is supplied."
+      "Domain lanes (Well, Seismic) sit on top of these and auto-open a transaction when none is supplied. " +
+      "Reservoir grids, properties and framework interpretations are written through these generic routes (RESQML JSON + arrays); " +
+      "simulator-format conversion (GRDECL/EGRID/INIT) is a sender-side concern served by the SDK builders, not a gateway route."
     )
     .addTag("Well",
       "Well lane: discovery, WITSML 2.1 store/query, Wellbore DDMS log import, marker frames, curve alignment and PWLS mnemonic resolution."
@@ -192,9 +194,6 @@ export default async function app(): Promise<NestExpressApplication> {
     .addTag("Seismic",
       "Seismic bin grid: `PUT /seismic/bingrid` writes the RESQML survey lattice from an OSDU P6/98 SeismicBinGrid definition (metadata only), " +
       "`POST /seismic/validate` checks the P6 round-trip. Horizons, faults and other array-carrying seismic objects go through the generic resource and array routes."
-    )
-    .addTag("Reservoir",
-      "Reservoir lane: GRDECL/EGRID/INIT grid import and export, organisation interpretations (`PUT /reservoir/{kind}`) and the grid-property keyword registry."
     )
     .build();
 
@@ -210,7 +209,7 @@ export default async function app(): Promise<NestExpressApplication> {
   // Then order operations to follow the request lifecycle: manage dataspaces,
   // the no-transaction read lanes (drill down into resources: list -> object
   // -> references/arrays -> array content; manifest; query; linked data),
-  // write, then the domain sections (Well, Seismic, Reservoir); Health and
+  // write, then the domain sections (Well, Seismic); Health and
   // Authentication lead, as in the M27 base. Same section design as
   // release/0.30. This drives both the generated JSON/YAML and (with
   // operationsSorter off) the Swagger UI order.
@@ -315,9 +314,9 @@ export default async function app(): Promise<NestExpressApplication> {
 
     // 1b) Normalise section membership. NestJS merges class-level and
     // method-level @ApiTags, so an operation could end up double-tagged and
-    // Assign each operation exactly one of the eleven canonical
+    // Assign each operation exactly one of the ten canonical
     // sections here (Health, Authentication, Dataspaces, Resources, Manifest,
-    // Query, Linked Data, Write, Well, Seismic, Reservoir). This map is the
+    // Query, Linked Data, Write, Well, Seismic). This map is the
     // single source of truth and overrides whatever the decorators produced.
     const sectionByPath: Record<string, string> = {
       // Health: identity, probes, registries, metrics.
@@ -349,12 +348,7 @@ export default async function app(): Promise<NestExpressApplication> {
       "/pwls/resolve": "Well",
       "/pwls/validate": "Well",
       "/pwls/catalog": "Well",
-      "/dataspaces/{dataspaceId}/log-structure/align": "Well",
-      // Reservoir: grid I/O, framework objects, grid re-authoring, registry.
-      "/dataspaces/{dataspaceId}/grids": "Reservoir",
-      "/dataspaces/{dataspaceId}/grids/{uuid}/export": "Reservoir",
-      "/dataspaces/{dataspaceId}/reservoir/{kind}": "Reservoir",
-      "/dataspaces/grid-property-mappings": "Reservoir"
+      "/dataspaces/{dataspaceId}/log-structure/align": "Well"
     };
     for (const [p, tag] of Object.entries(sectionByPath)) {
       const item = paths[absolute(p)];
@@ -435,12 +429,7 @@ export default async function app(): Promise<NestExpressApplication> {
       "/pwls/catalog",
       // ── Seismic (bin grid write → standalone P6 check) ──
       "/dataspaces/{dataspaceId}/seismic/bingrid",
-      "/seismic/validate",
-      // ── Reservoir (grid I/O → framework interpretations → registry) ──
-      "/dataspaces/{dataspaceId}/grids",                                          // import grid (GRDECL)
-      "/dataspaces/{dataspaceId}/grids/{uuid}/export",                            // export grid (grdecl|egrid|init)
-      "/dataspaces/{dataspaceId}/reservoir/{kind}",                               // zones | fluid-model
-      "/dataspaces/grid-property-mappings"                                        // keyword registry
+      "/seismic/validate"
     ];
     const orderIndex = (p: string): number => {
       const i = workflowOrder.indexOf(relative(p));

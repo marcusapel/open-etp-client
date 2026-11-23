@@ -96,8 +96,8 @@ export const openApiPort =
 
 /**
  * Maximum accepted request body size for the REST API (Express body-parser
- * `limit`). Large corner-point grids serialise to hundreds of MB of GRDECL
- * text, so the default is generous; override with `RDMS_REST_BODY_LIMIT`
+ * `limit`). Large corner-point grids and JSON-encoded arrays serialise to
+ * hundreds of MB, so the default is generous; override with `RDMS_REST_BODY_LIMIT`
  * (any bytes/`kb`/`mb` string, e.g. "512mb").
  */
 export const restApiBodyLimit =

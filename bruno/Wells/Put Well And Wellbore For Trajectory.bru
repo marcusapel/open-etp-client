@@ -24,9 +24,9 @@ script:pre-request {
     });
   }
   ["wellsWellUuid", "wellsWellboreUuid", "wellsTrajectoryUuid"].forEach(function (k) { bru.setVar(k, uuid()); });
-  const now = new Date().toISOString();
+  var createdAt = new Date().toISOString();
   function citation(title) {
-    return { "$type": "eml23.Citation", "Title": title, "Originator": "RDDMS-CI", "Creation": now, "Format": "rddms-sdk" };
+    return { "$type": "eml23.Citation", "Title": title, "Originator": "RDDMS-CI", "Creation": createdAt, "Format": "rddms-sdk" };
   }
   req.setBody({
     "dataspace": bru.getEnvVar("testDataspaceIdRaw"),
