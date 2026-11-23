@@ -16,8 +16,8 @@ headers {
 }
 
 script:post-response {
-  // Resolve the LocalDepth3dCrs seeded by _Setup/S5 so the GRDECL import
-  // references an object that exists (the store rejects dangling references
+  // Resolve the LocalDepth3dCrs seeded by _Setup/S5 so the well objects
+  // reference an object that exists (the store rejects dangling references
   // on auto-commit with 412).
   const body = res.getBody();
   const items = Array.isArray(body) ? body : (body && body.resources) || [];

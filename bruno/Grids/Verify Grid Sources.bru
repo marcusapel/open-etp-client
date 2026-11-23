@@ -16,7 +16,7 @@ headers {
 }
 
 docs {
-  Discovery (ETP P3 getSources) on the GRDECL grid after the bindings were
+  Discovery (ETP P3 getSources) on the seed grid after the bindings were
   written: every grid-bound representation kind must show up as a source, with
   its RESQML type, and nothing else may point at the grid yet (the strat column
   / fluid-phase bindings come later and are targets of the grid, not sources).
@@ -46,12 +46,12 @@ tests {
     });
   });
 
-  test("the GRDECL import's ACTNUM is the only property besides SATNUM", function () {
+  test("SATNUM is the only property bound to the grid", function () {
     const b = res.getBody();
     const list = Array.isArray(b) ? b : b.resources;
     const props = list.filter(function (r) { return /obj_(Discrete|Categorical|Continuous)Property\(/.test(r.uri); })
       .map(function (r) { return r.name; }).sort();
-    expect(props, "properties bound to the grid").to.deep.equal(["ACTNUM", "SATNUM"]);
+    expect(props, "properties bound to the grid").to.deep.equal(["SATNUM"]);
   });
 
   test("no unexpected sources (auto-import Activity aside)", function () {
@@ -60,7 +60,7 @@ tests {
     const known = ["gridsGcsUuid", "gridsBwUuid", "gridsRegionUuid", "gridsSubRepUuid"].map(function (k) { return bru.getVar(k); });
     const extra = list.filter(function (r) {
       const uuid = r.uri.replace(/^.*\(([0-9a-f-]{36})\)$/, "$1");
-      return known.indexOf(uuid) < 0 && r.uri.indexOf("obj_Activity(") < 0 && r.name !== "ACTNUM";
+      return known.indexOf(uuid) < 0 && r.uri.indexOf("obj_Activity(") < 0;
     }).map(function (r) { return r.uri; });
     expect(extra, "unexpected sources").to.deep.equal([]);
   });

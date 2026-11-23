@@ -108,8 +108,8 @@ deprecated in favour of `GET /info` and removed in the release after M28.
 | Discovery vs content | `POST /query/resources/find?includeContent`, `POST /dataspaces/multi-resources/get-content`, `POST /witsml/query` (added after M26) | Two routes with documented boundaries: `find` = discovery by URI/type/depth with optional bodies and edges; `get-content` = batch fetch when the URIs are already known (no discovery pass, plus `$referencedContent` / `$arrayValues` / `$arrayMetadata`). `POST /witsml/query` is **removed**: it was `find` restricted to one dataspace with its own filter vocabulary. Its filters moved onto `find` — `titleContains`, `uuids[]`, `skip`, `top` next to the existing `dataObjectTypes` and `modifiedSince` — and every returned resource now carries `dataObjectType` and `uuid`; the envelope gains `total` (match count before paging) and `links` are restricted to the returned page. Migration: `dataspace` → `uri: eml:///dataspace('…')`, `relatedTo` → `uri: <object uri>` + `scope`, `objectType(s)` → `dataObjectTypes`, `format=json` → `includeContent: true, format: "json"`, `content`/`xml` → `data`, `count`/`X-Total-Count` → `total`. |
 | Linked data | `/rdf/context`, `/rdf/ontology`, `/rdf/alignment` | `GET /rdf/{artifact}` (`?format=`). |
 | Seismic | `/seismic/velocity`, `/seismic/checkshots`, `/seismic/bingrid`, `/seismic/horizons/gridded`, `/seismic/horizons/control-points`, `/seismic/faults/sticks`, `/seismic/faults/control-points` | Only `PUT /dataspaces/{ds}/seismic/bingrid` (`?version=`) remains; the array-carrying kinds are removed (see "Seismic routes"). `POST /seismic/validate` stays separate. |
-| Reservoir | `PUT /grids/connection-set`, `PUT /grids/blocked-wellbore`, `PUT /reservoir/zones`, `PUT /reservoir/regions`, `PUT /reservoir/fluid-model`, `PUT /grids/{gridUuid}/stratigraphic-units`, `PUT /grids/{gridUuid}/fluid-phase-units` | `PUT /dataspaces/{ds}/reservoir/{kind}` with `kind` = `zones\|fluid-model` (body validated against the per-kind DTO). The five grid-referencing writes (connection set, blocked wellbore, region property, interval stratigraphic units, cell fluid-phase units) are removed as REST routes: they were thin wrappers over the SDK builders that duplicated the generic write path (`PUT /resources` + `PUT /resources/arrays`) and repeated the same `transactionId`/`crsUuid`/`hdfProxyUuid`/citation body plumbing. Use the SDK builders (`buildGridConnectionSet`, `buildBlockedWellbore`, `buildRegionSet`, `buildIntervalStratigraphicUnits`, `buildCellFluidPhaseUnits`) and write the result generically. The former route test data is replayed that way in Postman (`09 Reservoir / Grid bindings via generic PUT`) and Bruno (`Grids/Put Grid Bindings` onward): objects through `PUT /resources`, their integer arrays onto the grid's HDF proxy through `PUT /resources/arrays`, and the two grid child elements by fetching, patching and rewriting the grid. |
-| Sections | 17 Swagger tags (Dataspaces, Manifest, Resources, Query, GraphQL, Cypher, SPARQL, Compute, Transactions, Write, Well, PWLS, Seismic, Reservoir, Health, Authentication, Metrics) | 11 sections in request-lifecycle order: **Health** (+ Metrics), **Authentication**, **Dataspaces**, then the no-transaction read lanes **Resources**, **Manifest**, **Query** (+ GraphQL, Cypher, SPARQL, Compute and jobs), **Linked Data** (`GET /rdf/{artifact}`), then **Write** (+ Transactions), **Well** (+ PWLS, log-structure), **Seismic**, **Reservoir**. Same design as release/0.30. Tag headers are short; the detail lives on each operation. |
+| Reservoir | `PUT /grids?format=grdecl`, `GET /grids/{uuid}/export?format=`, `GET\|POST /dataspaces/grid-property-mappings`, `PUT /reservoir/{zones\|fluid-model}`, `PUT /grids/connection-set`, `PUT /grids/blocked-wellbore`, `PUT /reservoir/regions`, `PUT /grids/{gridUuid}/stratigraphic-units`, `PUT /grids/{gridUuid}/fluid-phase-units` | All removed; no Reservoir section remains. Grids, properties and framework interpretations are RESQML objects + arrays and go through `PUT /resources` + `PUT /resources/arrays` (or EPC/H5 upload). The routes were either simulator-format converters (GRDECL/EGRID/INIT) that belong to the sender, or thin wrappers over the SDK builders with invented bodies. Use the SDK builders (`parseGrdecl`, `buildIjkGrid`, `buildStratigraphicColumn`, `buildRockFluidModel`, `buildGridConnectionSet`, `buildBlockedWellbore`, `buildRegionSet`, `buildIntervalStratigraphicUnits`, `buildCellFluidPhaseUnits`) and write the result generically; Postman (`09 Reservoir`) and Bruno (`Grids`) replay the former test data that way. See "Reservoir grids — generic routes only". |
+| Sections | 17 Swagger tags (Dataspaces, Manifest, Resources, Query, GraphQL, Cypher, SPARQL, Compute, Transactions, Write, Well, PWLS, Seismic, Reservoir, Health, Authentication, Metrics) | 10 sections in request-lifecycle order: **Health** (+ Metrics), **Authentication**, **Dataspaces**, then the no-transaction read lanes **Resources**, **Manifest**, **Query** (+ GraphQL, Cypher, SPARQL, Compute and jobs), **Linked Data** (`GET /rdf/{artifact}`), then **Write** (+ Transactions), **Well** (+ PWLS, log-structure), **Seismic**, **Reservoir**. Same design as release/0.30. Tag headers are short; the detail lives on each operation. |
 | Dataspaces | `PUT /dataspaces/{id}/copy` | `POST /dataspaces/{id}/clone?intoExisting=true` (body `DataspaceId` = existing target). |
 | Health | `GET /health/info` | Deprecated (still served); use `GET /info`. Responses carry `Deprecation: @<unix-seconds>` and `Link: <…/info>; rel="successor-version"` so programmatic clients learn the successor on the wire, as the `/graph/…` routes do; both routes share one implementation and the SDK's `health.info()` calls `/info`. `GET /health/converters` stays under Health and now documents what it lists: the registered EnergyML to OSDU type converters that back the `$format=osdu` projections and the `/wells/*` import lanes. |
 | Graph (deprecated, M26 routes) | `GET …/graph/all`, `…/graph/{type}/{guid}/targets`, `…/graph/{type}/{guid}/sources` flagged deprecated in Swagger only; responses carried no hint of the replacement | Still served unchanged. Swagger summary names the successor (`Deprecated → use GET …/resources/all?edges=true`, …) and every response adds `Deprecation: @<unix-seconds>` (RFC 9745) plus `Link: <same request on /resources/… with edges=true>; rel="successor-version"` (RFC 8288), so clients can follow the header to the canonical route. |
@@ -425,82 +425,47 @@ New SDK method (`sdk/RddmsClient.ts`):
 
 `epc.upload` remains from M27.
 
-## Reservoir grid & model routes
+## Reservoir grids — generic routes only
 
-The **Reservoir** section is the domain lane that bridges simulator/interpretation
-tooling (OPM, resdata, xtgeo, resqpy, fesapi) and RESQML. All writes auto-open a
-transaction unless a `transactionId` is supplied — **pass one to batch several
-writes into a single commit** (avoids a round-trip per call).
+There is no **Reservoir** write lane in M28. Grids, their properties and the
+framework interpretations they bind to are RESQML objects plus arrays, and the
+gateway takes exactly those: `PUT /dataspaces/{ds}/resources` (JSON/XML objects)
+and `PUT /dataspaces/{ds}/resources/arrays` (JSON) or the binary per-array route
+for bulk data, or an EPC + HDF5 upload. The SDK builders remain the client-side
+authoring layer for anyone composing RESQML from simulator or interpretation
+tooling.
 
-### Grid geometry I/O — `format`-flagged import/export
-
-Two routes cover all deck formats via a `format` flag, instead of one path per
-format:
-
-| Method | Path | Use case |
-| ------ | ---- | -------- |
-| PUT | `/dataspaces/{ds}/grids?format=grdecl` | Import an ASCII GRDECL corner-point deck as a RESQML `IjkGridRepresentation` (split-fault pillars synthesised, HDF proxy created). |
-| GET | `/dataspaces/{ds}/grids/{uuid}/export?format=grdecl\|egrid\|init` | Export a RESQML grid back to a simulator deck. |
-
-- **Motivation** — get a grid built in Petrel/RMS/OPM into the store (and back
-  out) without hand-authoring RESQML geometry. The heavy corner-point ⇄ pillar
-  math and keyword↔property-kind mapping live server-side; a generic
-  `PUT /resources` cannot do this.
-- **Example**
-  ```bash
-  # import
-  curl -X PUT "$API/dataspaces/demo%2Ffield/grids?format=grdecl" \
-       -H "Authorization: Bearer $TOK" -H "data-partition-id: osdu" \
-       -H 'content-type: application/json' \
-       -d '{"text":"SPECGRID\n...","title":"Geogrid","crsUuid":"<crs>"}'
-  # export geometry as compact binary
-  curl "$API/dataspaces/demo%2Ffield/grids/<uuid>/export?format=egrid" -o grid.EGRID
-  # export static properties, filtered
-  curl "$API/dataspaces/demo%2Ffield/grids/<uuid>/export?format=init&properties=PORO,PERMX" -o grid.INIT
+- **Removed in M28 (never shipped in M27)** —
+  `PUT /dataspaces/{ds}/grids?format=grdecl` (GRDECL deck import),
+  `GET /dataspaces/{ds}/grids/{uuid}/export?format=grdecl|egrid|init`,
+  `GET|POST /dataspaces/grid-property-mappings` (keyword registry) and
+  `PUT /dataspaces/{ds}/reservoir/{zones|fluid-model}`. They converted one
+  vendor deck format inside the gateway, carried the whole corner-point
+  geometry as JSON text or re-serialised it on read, and accepted invented
+  request bodies for what is already a well-defined RESQML graph. Converting
+  Eclipse/OPM/Petrel/RMS formats to RESQML is the sender's job (an external
+  worker or the SDK), as it is for seismic interchange formats; the service
+  stores and serves RESQML.
+- **What stays** — the SDK builders `parseGrdecl`/`serializeGrdecl`,
+  `buildIjkGrid`, `buildHdfProxy`, `buildGridConnectionSet`,
+  `buildBlockedWellbore`, `buildRegionSet`, `buildIntervalStratigraphicUnits`,
+  `buildCellFluidPhaseUnits`, `buildStratigraphicColumn`, `buildRockFluidModel`
+  and the EGRID/INIT serialisers, plus `RddmsClient.grid.put` /
+  `grid.putGrdecl` / `grid.toGrdecl`, which run the conversion in the client
+  and talk to the store only through the generic routes.
+- **How to write a grid** — build the objects client-side and write them
+  generically, in one batch so the array container (`EpcExternalPartReference`)
+  lands with the grid:
+  ```ts
+  const proxy = builders.buildHdfProxy({ version: "2.0.1" });
+  const grid  = builders.buildIjkGrid({ title, hdfUuid: proxy.uuid, crsUuid,
+                                        grid: builders.parseGrdecl(deck) });
+  await rddms.model.put(ds, { objects: [proxy.object], parts: [grid] });
   ```
-- **Performance** — prefer `egrid`/`init` (binary, Fortran-unformatted) over
-  `grdecl` for large grids: ~3–4× smaller and no ASCII parse/format step. For
-  `init`, pass `properties=` to stream only the keywords you need. `grdecl`
-  supports `geometry=false` with `actnum`/`properties` for a properties-only
-  deck. Each call logs a `[grid-bench]` line (decode vs serialize ms, byte size).
-
-### Grid-attached features
-
-Connection sets and blocked wellbores are no longer separate REST routes. Build
-them with the SDK (`buildGridConnectionSet`, `buildBlockedWellbore`,
-`buildFaultTransmissibilityMultiplier`) and write the parts with the generic
-`PUT /dataspaces/{ds}/resources` + `PUT …/resources/arrays` routes (or
-`RddmsClient.atomicWrite(dataspace, objects, arrays)`). The builders carry the RESQML correctness (XSD order,
-DOR envelopes, HDF paths); the REST wrappers only added a second body schema.
-
-### Property-keyword registry
-
-| Method | Path | Use case |
-| ------ | ---- | -------- |
-| GET | `/dataspaces/grid-property-mappings` | Read the canonical OSDU↔RESQML↔GRDECL keyword registry (drives import kind/UOM and export mnemonics). |
-| POST | `/dataspaces/grid-property-mappings` | Register/override mappings at runtime (e.g. a vendor keyword → RESQML kind). |
-
-- **Motivation** — make round-trips stable and idempotent: `PORO`→`porosity`,
-  `Water saturation`→`SWAT`, etc., without editing code.
-- **Performance** — in-memory, read-only GET; no ETP session.
-
-### Reservoir model organisation
-
-| Method | Path | Use case |
-| ------ | ---- | -------- |
-| PUT | `/dataspaces/{ds}/reservoir/zones` | Stratigraphic zonation → `StratigraphicColumnRankInterpretation` (+ features, optional `StratigraphicColumn`). Returns `rankUuid`. |
-| PUT | `/dataspaces/{ds}/reservoir/fluid-model` | Multi-region `RockFluidOrganizationInterpretation` (RESQML 2.2) with phase-tagged units + optional GOC/WOC/FWL contacts. Returns `orgUuid`. |
-
-- **Motivation**: these two kinds encapsulate a *cluster* of interrelated
-  RESQML objects (one feature + one interpretation per unit or boundary + the
-  organisation that lists them) with the correct XSD ordering and cross-version
-  DOR envelopes. Authoring that via generic `PUT /resources` means hand-writing
-  the whole graph.
-- **Binding to a grid**: `rankUuid` / `orgUuid` feed the SDK builders
-  `buildIntervalStratigraphicUnits` and `buildCellFluidPhaseUnits`; region codes
-  (SATNUM/PVTNUM/...) are plain `DiscreteProperty`/`CategoricalProperty` writes
-  (`buildRegionSet`). Write those parts generically; the dedicated binding
-  routes were removed (see migration table).
+  Postman `09 Reservoir` and Bruno `Grids` seed exactly this (SDK builder output
+  pasted as request bodies) and then exercise the grid bindings
+  (`buildGridConnectionSet`, `buildBlockedWellbore`, `buildRegionSet`, the two
+  grid child elements) through the same two routes.
 
 ## Seismic routes
 
@@ -534,7 +499,7 @@ write auto-opens a transaction unless `transactionId` is set.
 
 Two more dedicated builder lanes (same "domain spec in → spec-correct RESQML
 object graph + bulk arrays out, written through the shared ETP session path"
-pattern as the Seismic/Reservoir lanes). Writes auto-open a transaction unless a
+pattern as the Seismic bin-grid lane). Writes auto-open a transaction unless a
 `transactionId` is supplied.
 
 | Method | Path | Section | Use case |
