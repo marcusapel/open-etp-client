@@ -15,6 +15,7 @@
 
 import type { ChannelSetSpec, ChannelSpec, AliasSpec } from "../builders/channelSet";
 import { uuidV5 } from "../builders/core";
+import { OSDUContext } from "../jsonTypes/OsduContext";
 
 /** Minimal OSDU storage record shape (only the members this module reads). */
 export interface OsduRecord<TData = Record<string, unknown>> {
@@ -192,6 +193,31 @@ export function osduAlias(id: string): AliasSpec {
     return { authority: "osdu", identifier: id };
 }
 
+/** The stored `witsml21.Wellbore` an import is asked to attach to. */
+export interface StoredWellboreIdentity {
+    uuid: string;
+    /** `Aliases[Authority="osdu"].Identifier`, undefined when the Wellbore has no OSDU identity. */
+    osduId: string | undefined;
+}
+
+/**
+ * Identity rule: a stored Wellbore that carries an `osdu` alias *is* that
+ * master-data record. A WPC whose `WellboreID` names another record must not
+ * be attached to it (that would silently re-parent the log/survey); a Wellbore
+ * without alias has no OSDU identity yet, so nothing can contradict it.
+ * `wpcWellboreId` may be a relationship reference (`id:` / `id:<version>`);
+ * the comparison is on record ids. Throws with both ids when they disagree.
+ */
+export function checkWellboreIdentity(stored: StoredWellboreIdentity, wpcWellboreId: string | undefined, label: string): void {
+    const wpcRecordId = wpcWellboreId && OSDUContext.recordIdOfReference(wpcWellboreId);
+    if (stored.osduId && wpcRecordId && stored.osduId !== wpcRecordId) {
+        throw new Error(
+            `${label} belongs to ${wpcRecordId} but Wellbore ${stored.uuid} is ${stored.osduId}; ` +
+            `omit wellboreUuid to use the record's wellbore or pass the matching one`
+        );
+    }
+}
+
 function citation(title: string, originator: string, creation: string) {
     return {
         $type: "eml23.Citation",
@@ -270,25 +296,37 @@ export interface WdmsStationProperty {
 
 /**
  * WITSML station member <- OSDU `TrajectoryStationPropertyType` reference
- * codes (osdu/data/data-definitions `TrajectoryStationPropertyType.1.json`),
- * matched case-insensitively on the reference id's code segment, then on the
- * column name. `X`/`Y` (Easting/Northing) are absolute coordinates, not
- * offsets, so they are deliberately not mapped to `DispEw`/`DispNs`.
+ * values (osdu/data/data-definitions `TrajectoryStationPropertyType.1.json`):
+ * each entry lists the official `Code` and `Name`. Matching is on the
+ * {@link normalisedToken} of the reference id's code segment, then of the
+ * bulk column name, so `MD`, `Measured Depth` and the `MeasuredDepth` /
+ * `AzimuthTrueNorth` spellings seen in real partitions all resolve without
+ * per-dataset patches. `X`/`Y` (Easting/Northing) are absolute coordinates,
+ * not offsets, so they are deliberately not mapped to `DispEw`/`DispNs`.
  */
 const STATION_PROPERTY_KINDS = {
-    md: ["md"],
-    incl: ["inclination"],
-    azi: ["azimuthtn", "azimuthgn", "azimuthmagn"],
-    tvd: ["tvd"],
-    dispNs: ["dy-gn", "dy-tn"],
-    dispEw: ["dx-gn", "dx-tn"],
+    md: ["MD", "Measured Depth"],
+    incl: ["Inclination"],
+    azi: ["AzimuthTN", "Azimuth True North", "AzimuthGN", "Azimuth Grid North", "AzimuthMagN", "Azimuth Magnetic North"],
+    tvd: ["TVD", "True Vertical Depth"],
+    dispNs: ["DY-GN", "Displacement North-South", "DY-TN", "True Displacement North-South"],
+    dispEw: ["DX-GN", "Displacement East-West", "DX-TN", "True Displacement East-West"]
 } as const;
 type StationKind = keyof typeof STATION_PROPERTY_KINDS;
 
+/** Case-, space- and punctuation-insensitive token: `Azimuth True North` == `AzimuthTrueNorth`, `DY-GN` == `dygn`. */
+const normalisedToken = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+const STATION_KIND_BY_TOKEN: ReadonlyMap<string, StationKind> = new Map(
+    (Object.entries(STATION_PROPERTY_KINDS) as [StationKind, readonly string[]][]).flatMap(([kind, names]) =>
+        names.map(n => [normalisedToken(n), kind] as [string, StationKind])
+    )
+);
+
 function stationKind(p: WdmsStationProperty): StationKind | undefined {
-    const candidates = [unitSymbol(p.TrajectoryStationPropertyTypeID), p.Name ?? ""].map(s => s.toLowerCase());
-    for (const [kind, names] of Object.entries(STATION_PROPERTY_KINDS) as [StationKind, readonly string[]][]) {
-        if (candidates.some(c => names.includes(c))) {return kind;}
+    for (const candidate of [unitSymbol(p.TrajectoryStationPropertyTypeID), p.Name ?? ""]) {
+        const kind = STATION_KIND_BY_TOKEN.get(normalisedToken(candidate));
+        if (kind) {return kind;}
     }
     return undefined;
 }
@@ -366,14 +404,14 @@ export function wdmsTrajectoryToWitsml(
             : {})
     }));
 
-    const wellboreId = record.data.WellboreID;
+    const wellboreId = record.data.WellboreID && OSDUContext.recordIdOfReference(record.data.WellboreID);
     const wellbore = opts.wellbore ?? (wellboreId ? { uuid: uuidV5(wellboreId), title: wellboreId } : undefined);
     if (!wellbore) {throw new Error(`WellboreTrajectory ${record.id} has no WellboreID; pass the wellbore to attach it to`);}
 
     const extra: { Name: string; Value: { _: string | number } }[] = [{ Name: "osdu:sourceId", Value: { _: record.id } }];
     if (record.version !== undefined) {extra.push({ Name: "osdu:sourceVersion", Value: { _: record.version } });}
     if (record.kind) {extra.push({ Name: "osdu:sourceKind", Value: { _: record.kind } });}
-    if (wellboreId) {extra.push({ Name: "osdu:wellboreId", Value: { _: wellboreId } });}
+    if (record.data.WellboreID) {extra.push({ Name: "osdu:wellboreId", Value: { _: record.data.WellboreID } });}
     const aziRef = NORTH_REFERENCES[unitSymbol(record.data.AzimuthReferenceType).toLowerCase()];
 
     // Trajectory sequence: AbstractObject (Aliases, Citation, ExtensionNameValue),

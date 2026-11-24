@@ -8161,10 +8161,7 @@ paths:
         Gather the requested objects (whole dataspace, or the `uuids` subset)
         plus every DOR-referenced child (CRS, HDF proxy, interpretations, …),
         pull their HDF5 arrays and return a self-contained `.epc` (OPC zip with
-        an embedded HDF5 file) — the inverse of the EPC uploader. Use
-        `?format=epcj`/`epca` for the JSON / Avro packaging peers (HDF5
-        sidecar), or `?format=epcz` for the fully cloud-native JSON + Zarr v3
-        peer.
+        an embedded HDF5 file) - the inverse of the EPC uploader.
       operationId: EpcDownloadController_downloadEpc
       parameters:
         - name: dataspaceId
@@ -8187,30 +8184,6 @@ paths:
             Follow DOR references and include all referenced children (default
             true).
           schema:
-            type: string
-        - name: format
-          required: false
-          in: query
-          description: >-
-            Packaging format. The first three keep the bulk arrays in an HDF5
-            sidecar; `epcz` is the fully cloud-native peer (JSON parts + Zarr):
-
-            - `epc` (default): OPC/zip of `<Class>_<uuid>.xml` parts + `.h5`.
-
-            - `epcj`: OPC/zip of `<Class>_<uuid>.json` parts + `.h5`.
-
-            - `epca`: OPC/zip with one Avro object-container `parts.avro` +
-            `.h5`.
-
-            - `epcz`: OPC/zip of `<Class>_<uuid>.json` parts + a Zarr v3
-            `.zarr.zip` array sidecar (arrays keyed by their original dataset
-            path, so storage is neutral between HDF5 and Zarr).
-          schema:
-            enum:
-              - epc
-              - epcj
-              - epca
-              - epcz
             type: string
       responses:
         '200':
@@ -15349,10 +15322,19 @@ paths:
   /api/reservoir-ddms/v2/wells:
     get:
       description: >-
-        Searches for wells (WITSML 2.1 Well or RESQML WellboreFeature) matching
-        a name pattern across all accessible dataspaces (or a single specified
-        dataspace). For each matching well, resolves child objects (wellbores,
-        logs, trajectories, channelSets) via ETP relationship graph traversal.
+        **Well workflow step 1 (discover).** Searches for wells matching a name
+        pattern across all accessible dataspaces (or a single specified
+        dataspace) and, for each hit, resolves its child objects (wellbores,
+        logs, trajectories, channelSets) by ETP relationship traversal. Use it
+        to find the `wellboreUuid` to anchor a trajectory, log or marker import
+        on, or to check what a dataspace already holds before writing.
+
+
+        **Two well models.** A dataspace is searched for WITSML 2.1 `Well`
+        objects first (the identity spine written by `PUT /witsml/store` and the
+        import routes); only when a dataspace has none does it fall back to
+        RESQML `WellboreFeature` (EPC uploads that carry geology but no WITSML).
+        The `typeName` of each result tells you which one you got.
 
 
         **Name pattern**: Use `*` as wildcard (e.g., `DROGON*` matches all wells
@@ -15518,10 +15500,24 @@ paths:
   /api/reservoir-ddms/v2/witsml/store:
     put:
       description: >-
-        Store WITSML 2.1 (or 1.4.1 container) objects as ETP data objects.
-        Provide the payload as `xml` or as a `json` array of Energistics objects
-        (each with `$type` and `Uuid`). If no transactionId is provided,
-        automatically wraps the write in a transaction (start → put → commit).
+        **Well workflow step 2 (anchors).** Store WITSML 2.1 (or 1.4.1
+        container) objects as ETP data objects. This is where a well starts in
+        the dataspace: write the `Well` and the `Wellbore` (referencing its
+        Well) here, then hang trajectories, logs and markers off the Wellbore
+        UUID. Provide the payload as `xml` or as a `json` array of Energistics
+        objects (each with `$type` and `Uuid`). If no transactionId is provided,
+        the write is wrapped in a transaction (start → put → commit).
+
+
+        **Identity.** WITSML is the identity spine of the Well lane. Objects
+        that mirror OSDU records should carry the record id as
+        `Aliases[{Authority:"osdu", Identifier:<record id>}]` and use
+        `uuidV5(<record id>)` as `Uuid`; the Wellbore DDMS import routes do
+        exactly that, so a Well/Wellbore written here with the same convention
+        is reused instead of duplicated. The RESQML side
+        (WellboreFeature/Interpretation, WellboreTrajectoryRepresentation) is
+        not written here; `PUT /dataspaces/{dataspaceId}/wells/trajectory`
+        derives it.
 
 
         **Key features**:
@@ -15537,7 +15533,8 @@ paths:
         rows (1.4.1) or ChannelSet data (2.1) as separate ETP data arrays
 
         - **Trajectory support**: Extracts MD/Inclination/Azimuth from
-        `<trajectoryStation>` elements as arrays
+        `<trajectoryStation>` elements as arrays (stations only; for the RESQML
+        representation use the trajectory route)
 
         - **Auto-transaction**: If no `transactionId` is provided, the write is
         wrapped in an internal transaction. If provided, the caller manages
@@ -15781,23 +15778,608 @@ paths:
       summary: Store WITSML 2.1 objects (XML or JSON)
       tags:
         - Well
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/wells/trajectory:
+    put:
+      description: >-
+        **Well workflow step 3 (survey).** Store a WITSML 2.1 Trajectory and
+        derive its RESQML representation in one transaction: the
+        WellboreTrajectoryRepresentation (parametric line, control points +
+        MDs), on 2.0.1 the MdDatum, and the WellboreFeature +
+        WellboreInterpretation bridge when no interpretation is given. The
+        representation references the WITSML trajectory, the wellbore
+        interpretation and the depth CRS.
+
+
+        **Why both standards.** WITSML holds the survey as the industry
+        exchanges it (stations, uom, azimuth reference); RESQML holds the
+        geometry geology needs (control points in a LocalDepth3dCrs) so marker
+        frames, blocked wells and grids can reference it. The gateway keeps the
+        WITSML object unchanged and owns the derivation.
+
+
+        **Identity.** All derived UUIDs are deterministic from the WITSML
+        trajectory UUID (override with `resqml.uuid`, `resqml.hdfUuid`,
+        `resqml.mdDatumUuid`, `resqml.interpretationUuid`), so sending the same
+        trajectory again updates the same objects. The trajectory's `Wellbore`
+        reference must point at a stored `witsml21.Wellbore` (step 2).
+
+
+        **Prerequisites.** The LocalDepth3dCrs (`resqml.crsUuid`) exists in the
+        dataspace (write it with `PUT /dataspaces/{dataspaceId}/resources` or an
+        EPC upload); the Wellbore exists (`PUT /witsml/store`). Next: `PUT
+        …/wells/markers` picks tops along the returned `uuid`. Use the generic
+        `PUT /resources` only for a trajectory shape the derivation does not
+        cover.
+      operationId: WellTrajectoryAPI_putTrajectory
+      parameters:
+        - name: data-partition-id
+          in: header
+          description: Data partition id (ex. 'osdu')
+          schema:
+            type: string
+            example: data-partition-id
+            maxLength: 1048
+            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
+        - name: dataspaceId
+          required: true
+          in: path
+          description: Name of dataspace
+          schema:
+            maxLength: 2048
+            pattern: ^[^/]+(\/[^/]+)?$
+            example: demo/drogon
+            type: string
+        - name: transactionId
+          required: false
+          in: query
+          description: >-
+            Identify current transaction. Requires authenticated credentials for
+            the creating principal and data partition.
+          schema:
+            type: string
+            maxLength: 2048
+            pattern: >-
+              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+      requestBody:
+        required: true
+        description: >-
+          A WITSML 2.1 Trajectory (JSON encoding or XML) plus the RESQML
+          derivation context. Stations need Md, Incl and Azi in one MD unit,
+          sorted by increasing MD; when every station also carries Tvd, DispNs
+          and DispEw those positions are used as control points, otherwise they
+          are computed by minimum curvature from `resqml.origin`.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - resqml
+              properties:
+                trajectory:
+                  type: object
+                  description: witsml21.Trajectory in the gateway JSON encoding.
+                trajectoryXml:
+                  type: string
+                  description: witsml21.Trajectory as XML (alternative to `trajectory`).
+                resqml:
+                  type: object
+                  required:
+                    - crsUuid
+                  description: >-
+                    RESQML derivation context: what the representation needs and
+                    the WITSML trajectory does not carry.
+                  properties:
+                    version:
+                      type: string
+                      enum:
+                        - 2.0.1
+                        - 2.2.0
+                      description: RESQML version of the derived objects (default 2.0.1).
+                    crsUuid:
+                      type: string
+                      description: >-
+                        LocalDepth3dCrs the control points are expressed in.
+                        Must already exist in the dataspace.
+                    hdfUuid:
+                      type: string
+                      description: >-
+                        HDF proxy the control-point arrays hang off (default:
+                        derived from the WITSML trajectory Uuid). Written
+                        automatically when absent from the dataspace.
+                    uuid:
+                      type: string
+                      description: >-
+                        WellboreTrajectoryRepresentation Uuid (default: derived
+                        from the WITSML trajectory Uuid).
+                    mdDatumUuid:
+                      type: string
+                      description: >-
+                        Existing MdDatum (2.0.1). Omitted: one is derived at
+                        `origin`.
+                    mdReference:
+                      type: string
+                      enum:
+                        - ground level
+                        - kelly bushing
+                        - mean sea level
+                        - derrick floor
+                        - casing flange
+                        - arbitrary point
+                        - crown valve
+                        - rotary bushing
+                        - rotary table
+                        - sea floor
+                        - lowest astronomical tide
+                        - mean higher high water
+                        - mean high water
+                        - mean lower low water
+                        - mean low water
+                        - mean tide level
+                        - kickoff point
+                      description: >-
+                        MdReference of the derived MdDatum (default kelly
+                        bushing).
+                    interpretationUuid:
+                      type: string
+                      description: >-
+                        Existing WellboreInterpretation. Omitted: derived from
+                        the trajectory's Wellbore reference.
+                    interpretationType:
+                      type: string
+                    origin:
+                      type: object
+                      description: >-
+                        Wellhead position in the local CRS (default 0,0,0); also
+                        the derived MdDatum location.
+                      properties:
+                        x:
+                          type: number
+                        'y':
+                          type: number
+                        z:
+                          type: number
+                    mdDomain:
+                      type: string
+                      enum:
+                        - driller
+                        - logger
+                    originator:
+                      type: string
+              example:
+                trajectory:
+                  $type: witsml21.Trajectory
+                  Uuid: 7a1f3c52-8e0b-4d6a-9c2f-1b5e7d9a3f60
+                  SchemaVersion: '2.1'
+                  Citation:
+                    Title: 55/33-1 definitive survey
+                    Originator: RDDMS Well API
+                    Creation: '2026-01-15T09:30:00Z'
+                    Format: etpclient
+                  Index:
+                    IndexKind: measured depth
+                    Uom: m
+                    Direction: increasing
+                  MdInterval:
+                    MdMin: 0
+                    MdMax: 2500
+                    Uom: m
+                  TrajectoryStation:
+                    - Uid: s0
+                      Md:
+                        MeasuredDepth:
+                          _: 0
+                          uom: m
+                      TypeTrajStation: tie in point
+                      Incl:
+                        _: 0
+                        uom: dega
+                      Azi:
+                        _: 0
+                        uom: dega
+                    - Uid: s1
+                      Md:
+                        MeasuredDepth:
+                          _: 1200
+                          uom: m
+                      TypeTrajStation: MD INCL and AZI
+                      Incl:
+                        _: 12.5
+                        uom: dega
+                      Azi:
+                        _: 45
+                        uom: dega
+                    - Uid: s2
+                      Md:
+                        MeasuredDepth:
+                          _: 2500
+                          uom: m
+                      TypeTrajStation: MD INCL and AZI
+                      Incl:
+                        _: 35
+                        uom: dega
+                      Azi:
+                        _: 48
+                        uom: dega
+                  Wellbore:
+                    $type: eml23.DataObjectReference
+                    Uuid: f8158c5d-1265-429b-89ce-ea60bee1274c
+                    QualifiedType: witsml21.Wellbore
+                    Title: 55/33-1
+                  AziRef: true north
+                resqml:
+                  version: 2.0.1
+                  crsUuid: 1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081
+                  hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
+                  origin:
+                    x: 456000
+                    'y': 6785000
+                    z: 25
+                  originator: RDDMS Well API
+      responses:
+        '200':
+          description: ''
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 403
+                    maximum: 403
+                    example: 403
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 404
+                    maximum: 404
+                    example: 404
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '500':
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+      security:
+        - HTTPBearer: []
+      summary: Put a wellbore trajectory
+      tags:
+        - Well
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/wells/trajectory/import:
+    post:
+      description: >-
+        **Well workflow step 3, OSDU-sourced.** Copy one OSDU Wellbore DDMS
+        WellboreTrajectory (record + bulk) into the dataspace as a WITSML 2.1
+        Trajectory with its RESQML WellboreTrajectoryRepresentation, exactly as
+        `PUT …/wells/trajectory` would. Station columns are matched by
+        TrajectoryStationPropertyType (MD, Inclination, Azimuth required; TVD
+        and north/east offsets used when present).
+
+
+        **Identity and provenance.** `Trajectory.Uuid = uuidV5(record id)` with
+        `Aliases[osdu]=record id` and the record's id/version/kind/legal/ACL as
+        ExtensionNameValue. The anchors are resolved from the record's
+        `WellboreID`: pass `wellboreUuid` to attach to a stored Wellbore,
+        otherwise the master-data Wellbore (and its Well) named by `WellboreID`
+        (`id:` or `id:<version>`, identity = record id) are read from the
+        Storage API and written as `witsml21.Wellbore`/`Well` with `Uuid =
+        uuidV5(master-data id)` and `Aliases[osdu]`. Re-importing is idempotent.
+
+
+        **Direction.** One-way copy: the OSDU record is only read (bearer +
+        `data-partition-id` of the caller), it is not modified and no second
+        dataset is registered on it. Requires `RDMS_OSDU_URL`/`RDMS_WDMS_PATH`
+        and a `resqml.crsUuid` that exists in the dataspace. For surveys that
+        are not in OSDU, use `PUT /dataspaces/{dataspaceId}/wells/trajectory`
+        with the WITSML trajectory.
+      operationId: WellTrajectoryAPI_importTrajectory
+      parameters:
+        - name: data-partition-id
+          in: header
+          description: Data partition id (ex. 'osdu')
+          schema:
+            type: string
+            example: data-partition-id
+            maxLength: 1048
+            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
+        - name: dataspaceId
+          required: true
+          in: path
+          description: Name of dataspace
+          schema:
+            maxLength: 2048
+            pattern: ^[^/]+(\/[^/]+)?$
+            example: demo/drogon
+            type: string
+        - name: transactionId
+          required: false
+          in: query
+          description: >-
+            Identify current transaction. Requires authenticated credentials for
+            the creating principal and data partition.
+          schema:
+            type: string
+            maxLength: 2048
+            pattern: >-
+              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+      requestBody:
+        required: true
+        description: >-
+          Wellbore DDMS WellboreTrajectory to copy. The record and its bulk are
+          read from `{RDMS_OSDU_URL}{RDMS_WDMS_PATH}` with the caller's bearer
+          and partition, mapped to a WITSML 2.1 Trajectory and then handled
+          exactly like `PUT /wells/trajectory`.
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - id
+                - resqml
+              properties:
+                id:
+                  type: string
+                  description: WellboreTrajectory record id.
+                version:
+                  type: number
+                  description: Record version (latest when omitted).
+                wellboreUuid:
+                  type: string
+                  description: >-
+                    Existing witsml21.Wellbore UUID to attach to; otherwise
+                    derived from the WDMS WellboreID (uuidV5 of the master-data
+                    id) and written with an osdu alias. A stored Wellbore whose
+                    osdu alias is a different master-data id than the record's
+                    WellboreID is rejected (400).
+                wellUuid:
+                  type: string
+                  description: >-
+                    Existing witsml21.Well UUID (used only when the Wellbore is
+                    created here).
+                originator:
+                  type: string
+                resqml:
+                  type: object
+                  required:
+                    - crsUuid
+                  description: >-
+                    RESQML derivation context: what the representation needs and
+                    the WITSML trajectory does not carry.
+                  properties:
+                    version:
+                      type: string
+                      enum:
+                        - 2.0.1
+                        - 2.2.0
+                      description: RESQML version of the derived objects (default 2.0.1).
+                    crsUuid:
+                      type: string
+                      description: >-
+                        LocalDepth3dCrs the control points are expressed in.
+                        Must already exist in the dataspace.
+                    hdfUuid:
+                      type: string
+                      description: >-
+                        HDF proxy the control-point arrays hang off (default:
+                        derived from the WITSML trajectory Uuid). Written
+                        automatically when absent from the dataspace.
+                    uuid:
+                      type: string
+                      description: >-
+                        WellboreTrajectoryRepresentation Uuid (default: derived
+                        from the WITSML trajectory Uuid).
+                    mdDatumUuid:
+                      type: string
+                      description: >-
+                        Existing MdDatum (2.0.1). Omitted: one is derived at
+                        `origin`.
+                    mdReference:
+                      type: string
+                      enum:
+                        - ground level
+                        - kelly bushing
+                        - mean sea level
+                        - derrick floor
+                        - casing flange
+                        - arbitrary point
+                        - crown valve
+                        - rotary bushing
+                        - rotary table
+                        - sea floor
+                        - lowest astronomical tide
+                        - mean higher high water
+                        - mean high water
+                        - mean lower low water
+                        - mean low water
+                        - mean tide level
+                        - kickoff point
+                      description: >-
+                        MdReference of the derived MdDatum (default kelly
+                        bushing).
+                    interpretationUuid:
+                      type: string
+                      description: >-
+                        Existing WellboreInterpretation. Omitted: derived from
+                        the trajectory's Wellbore reference.
+                    interpretationType:
+                      type: string
+                    origin:
+                      type: object
+                      description: >-
+                        Wellhead position in the local CRS (default 0,0,0); also
+                        the derived MdDatum location.
+                      properties:
+                        x:
+                          type: number
+                        'y':
+                          type: number
+                        z:
+                          type: number
+                    mdDomain:
+                      type: string
+                      enum:
+                        - driller
+                        - logger
+                    originator:
+                      type: string
+              example:
+                id: >-
+                  osdu:work-product-component--WellboreTrajectory:3c9f1b7e-2d4a-4f58-8e61-7a0b9c2d5e13
+                resqml:
+                  crsUuid: 1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081
+                  hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
+                  origin:
+                    x: 456000
+                    'y': 6785000
+                    z: 25
+      responses:
+        '201':
+          description: ''
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 403
+                    maximum: 403
+                    example: 403
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 404
+                    maximum: 404
+                    example: 404
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '500':
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+      security:
+        - HTTPBearer: []
+      summary: Import a Wellbore DDMS trajectory
+      tags:
+        - Well
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/wells/logs/import:
     post:
       description: >-
-        Copy one OSDU Wellbore DDMS WellLog (record + bulk) into the dataspace
-        as a WITSML 2.1 ChannelSet with channel arrays. The ChannelSet carries
-        the WellLog id as an osdu alias and source provenance (id, version,
-        legal tags, ACL) as ExtraMetadata; Wellbore/Well anchors carry the
-        master-data ids as osdu aliases, so the catalog identity stays the
-        master-data record.
+        **Well workflow step 4 (logs).** Copy one OSDU Wellbore DDMS WellLog
+        (record + bulk) into the dataspace as a WITSML 2.1 ChannelSet with one
+        data array per curve (the reference curve becomes the `Index` and is
+        stored as the first channel). Logs stay WITSML: no RESQML WellboreFrame
+        is derived; to co-index curves onto a RESQML frame use `POST
+        …/log-structure/align`.
 
 
-        Use it to bring an existing OSDU WellLog into the reservoir dataspace
-        next to trajectories, markers and grids, instead of re-uploading the
-        curves. Requires the gateway to be configured with a reachable Wellbore
-        DDMS and a token valid for it. For logs that are not in OSDU, write the
-        ChannelSet with `PUT /dataspaces/{dataspaceId}/resources` or the WITSML
-        store route.
+        **Identity and provenance.** `ChannelSet.Uuid = uuidV5(record id)` with
+        `Aliases[osdu]=record id`; the record's id/version/kind/legal tags/ACL
+        and `WellboreID` are kept as `ExtensionNameValue` entries
+        (`osdu:sourceId`, `osdu:sourceVersion`, ...). Anchors follow the same
+        rule as the trajectory import: pass `wellboreUuid` to attach to a stored
+        Wellbore, otherwise the master-data Wellbore (and Well) named by
+        `WellboreID` (`id:` or `id:<version>`, identity = record id) are read
+        from the Storage API and written as `witsml21.Wellbore`/`Well` with
+        `Uuid = uuidV5(master-data id)` and `Aliases[osdu]`, so the catalog
+        identity stays the master-data record and re-imports update rather than
+        duplicate.
+
+
+        **Direction.** One-way copy: the OSDU record is only read (bearer +
+        `data-partition-id` of the caller), it is not modified and no second
+        dataset is registered on it. Requires `RDMS_OSDU_URL`/`RDMS_WDMS_PATH`.
+        For logs that are not in OSDU, write the ChannelSet with `PUT
+        /dataspaces/{dataspaceId}/resources` or `PUT /witsml/store` (1.4.1
+        `<logs>` and 2.1 ChannelSet data are extracted as arrays).
       operationId: WellLogImportAPI_importWellLog
       parameters:
         - name: data-partition-id
@@ -15852,7 +16434,9 @@ paths:
                   description: >-
                     Existing witsml21.Wellbore UUID to attach to; otherwise
                     derived from the WDMS WellboreID (uuidV5 of the master-data
-                    id) and written with an osdu alias.
+                    id) and written with an osdu alias. A stored Wellbore whose
+                    osdu alias is a different master-data id than the record's
+                    WellboreID is rejected (400).
                 wellUuid:
                   type: string
                   description: >-
@@ -15941,17 +16525,19 @@ paths:
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/wells/markers:
     put:
       description: >-
-        Build and write a WellboreMarkerFrameRepresentation (markers + measured
-        depths) on an existing WellboreTrajectoryRepresentation. Each marker can
-        be linked to a horizon or fault interpretation in three ways: reuse an
-        existing interpretation UUID, resolve an OSDU master-data SRN to a
-        deterministic UUID, or let the gateway create the feature +
-        interpretation pair. The frame, its MD array and any auto-created
-        objects are written in one transaction. Returns the representation UUID
-        and the referenced interpretation UUIDs.
+        **Well workflow step 5 (tops).** Build and write a RESQML
+        WellboreMarkerFrameRepresentation (markers + measured depths) on an
+        existing WellboreTrajectoryRepresentation (the `uuid` returned by step
+        3). Each marker can be linked to a horizon or fault interpretation in
+        three ways: reuse an existing interpretation UUID, resolve an OSDU
+        master-data SRN to a deterministic UUID, or let the gateway create the
+        feature + interpretation pair. The frame, its MD array and any
+        auto-created objects are written in one transaction. Returns the
+        representation UUID and the referenced interpretation UUIDs.
 
 
-        Use it to publish well tops / formation picks so that they join the
+        **RESQML only.** Marker frames have no WITSML counterpart; they live on
+        the RESQML side of the well so that well tops / formation picks join the
         stratigraphic column and the seismic horizons in the knowledge graph.
         Use the generic `PUT /resources` only when you need a marker frame shape
         the builder does not cover.
@@ -16015,8 +16601,7 @@ paths:
                   enum:
                     - 2.0.1
                     - 2.2.0
-                    - 3.0.0
-                  description: RESQML version (default 2.0.1; 2.0.1, 2.2.0 or 3.0.0).
+                  description: RESQML version (default 2.0.1).
                 hdfUuid:
                   type: string
                   description: >-
@@ -16093,23 +16678,6 @@ paths:
                       featureTitle:
                         type: string
                         description: Title for the auto-created feature.
-                      sealState:
-                        type: string
-                        enum:
-                          - sealed
-                          - leaking
-                          - partially_sealed
-                          - open
-                          - unknown
-                        description: >-
-                          Fault seal state (auto-created FaultInterpretation,
-                          3.0.0 only).
-                      transmissibilityMultiplier:
-                        type: number
-                        description: Fault transmissibility multiplier.
-                      sealMechanism:
-                        type: string
-                        description: Fault seal mechanism.
                 originator:
                   type: string
               example:
@@ -16209,11 +16777,14 @@ paths:
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/log-structure/align:
     post:
       description: >-
-        Reads the shared index array (typically a WellboreFrame `NodeMd`) and
-        each curve, then joins them into one sample matrix. Curves on the same
-        frame are aligned without resampling (node-for-node column-bind); curves
-        on a different frame are linearly interpolated onto the shared index and
-        marked `resampled`. The `:dataspaceId` is the only route anchor; all
+        **Well helper (read + optional write).** Reads the shared index array
+        (typically a WellboreFrame `NodeMd`) and each curve, then joins them
+        into one sample matrix. Curves on the same frame are aligned without
+        resampling (node-for-node column-bind); curves on a different frame are
+        linearly interpolated onto the shared index and marked `resampled`. This
+        is the bridge between WITSML logs (ChannelSet arrays from `POST
+        …/wells/logs/import` or `PUT /witsml/store`) and the RESQML frame they
+        are evaluated on. The `:dataspaceId` is the only route anchor; all
         object references live in the body.
       operationId: LogStructureAPI_Align
       parameters:
@@ -16287,11 +16858,14 @@ paths:
   /api/reservoir-ddms/v2/pwls/resolve:
     get:
       description: >-
-        Resolves a vendor curve mnemonic (or a PWLS property name) to its PWLS
-        standard property, QuantityClass and OSDU PropertyType UUID. Provide
-        either 'mnemonic' or 'property'. With `include=hierarchy` the response
-        also carries the vendor-neutral ancestry chain; its depth is variable
-        because PWLS v4 is a recursive tree, not a fixed 3-tier taxonomy.
+        **Well helper (stateless, no dataspace, no auth).** Resolves a vendor
+        curve mnemonic (or a PWLS property name) to its PWLS standard property,
+        QuantityClass and OSDU PropertyType UUID. Provide either 'mnemonic' or
+        'property'. With `include=hierarchy` the response also carries the
+        vendor-neutral ancestry chain; its depth is variable because PWLS v4 is
+        a recursive tree, not a fixed 3-tier taxonomy. Use it to classify the
+        mnemonics returned by `POST …/wells/logs/import` before building
+        properties on them.
       operationId: PwlsController_resolve
       parameters:
         - name: mnemonic
@@ -16420,9 +16994,11 @@ paths:
   /api/reservoir-ddms/v2/pwls/validate:
     post:
       description: >-
-        Checks each curve mnemonic against the PWLS catalog. Returns whether
-        each mnemonic is recognized, its standard property, QuantityClass, and
-        any UOM warnings.
+        **Well helper (stateless, no dataspace, no auth).** Checks each curve
+        mnemonic against the PWLS catalog. Returns whether each mnemonic is
+        recognized, its standard property, QuantityClass, and any UOM warnings.
+        Run it on a ChannelSet's mnemonics/uoms before or after import to spot
+        unknown or mis-united curves.
       operationId: PwlsController_validate
       parameters: []
       requestBody:
@@ -16533,10 +17109,11 @@ paths:
   /api/reservoir-ddms/v2/pwls/catalog:
     get:
       description: >-
-        Returns the PWLS v4 catalogue. Default JSON lists the standard
-        properties and their QuantityClass plus the load counts in `status`
-        (properties, mnemonics, vendors). Content-negotiate (Accept or `format`)
-        to receive a SKOS concept scheme in Turtle, JSON-LD or N-Triples.
+        **Well helper (stateless, no dataspace, no auth).** Returns the PWLS v4
+        catalogue. Default JSON lists the standard properties and their
+        QuantityClass plus the load counts in `status` (properties, mnemonics,
+        vendors). Content-negotiate (Accept or `format`) to receive a SKOS
+        concept scheme in Turtle, JSON-LD or N-Triples.
       operationId: PwlsController_getCatalog
       parameters:
         - name: format
@@ -16654,9 +17231,10 @@ paths:
         - Well
     post:
       description: >-
-        Loads an additional PWLS v4 vendor curve catalog JSON. Mnemonics
-        accumulate; first-loaded entry wins on collision. The Schlumberger
-        catalog is auto-loaded at startup.
+        **Well helper (process-wide, no dataspace, no auth).** Loads an
+        additional PWLS v4 vendor curve catalog JSON. Mnemonics accumulate;
+        first-loaded entry wins on collision. The Schlumberger catalog is
+        auto-loaded at startup.
       operationId: PwlsController_loadCatalog
       parameters: []
       requestBody:
@@ -16851,7 +17429,6 @@ paths:
             enum:
               - 2.0.1
               - 2.2.0
-              - 3.0.0
             type: string
       requestBody:
         required: true
@@ -16890,7 +17467,6 @@ paths:
                   enum:
                     - 2.0.1
                     - 2.2.0
-                    - 3.0.0
                   description: RESQML version (default 2.0.1).
                 crsUuid:
                   type: string
@@ -17129,553 +17705,6 @@ paths:
       summary: Validate seismic property kinds
       tags:
         - Seismic
-  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/wells/trajectory:
-    put:
-      description: >-
-        Store a WITSML 2.1 Trajectory and derive its RESQML representation in
-        one transaction: the WellboreTrajectoryRepresentation (parametric line,
-        control points + MDs), on 2.0.1 the MdDatum, and the WellboreFeature +
-        WellboreInterpretation bridge when no interpretation is given. All
-        derived UUIDs are deterministic from the WITSML trajectory UUID, so
-        sending the same trajectory again updates the same objects. The
-        representation references the WITSML trajectory, the wellbore
-        interpretation and the depth CRS.
-
-
-        Use it to publish a directional survey so that marker frames, logs and
-        grids can hang off one trajectory. Prerequisite: the LocalDepth3dCrs
-        exists in the dataspace (POST /dataspaces/{dataspaceId}/crs). Use the
-        generic `PUT /resources` only for a trajectory shape the derivation does
-        not cover.
-      operationId: WellTrajectoryAPI_putTrajectory
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: dataspaceId
-          required: true
-          in: path
-          description: Name of dataspace
-          schema:
-            maxLength: 2048
-            pattern: ^[^/]+(\/[^/]+)?$
-            example: demo/drogon
-            type: string
-        - name: transactionId
-          required: false
-          in: query
-          description: >-
-            Identify current transaction. Requires authenticated credentials for
-            the creating principal and data partition.
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      requestBody:
-        required: true
-        description: >-
-          A WITSML 2.1 Trajectory (JSON encoding or XML) plus the RESQML
-          derivation context. Stations need Md, Incl and Azi in one MD unit,
-          sorted by increasing MD; when every station also carries Tvd, DispNs
-          and DispEw those positions are used as control points, otherwise they
-          are computed by minimum curvature from `resqml.origin`.
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - resqml
-              properties:
-                trajectory:
-                  type: object
-                  description: witsml21.Trajectory in the gateway JSON encoding.
-                trajectoryXml:
-                  type: string
-                  description: witsml21.Trajectory as XML (alternative to `trajectory`).
-                resqml:
-                  type: object
-                  required:
-                    - crsUuid
-                  description: >-
-                    RESQML derivation context: what the representation needs and
-                    the WITSML trajectory does not carry.
-                  properties:
-                    version:
-                      type: string
-                      enum:
-                        - 2.0.1
-                        - 2.2.0
-                        - 3.0.0
-                      description: RESQML version of the derived objects (default 2.0.1).
-                    crsUuid:
-                      type: string
-                      description: >-
-                        LocalDepth3dCrs the control points are expressed in.
-                        Must already exist in the dataspace.
-                    hdfUuid:
-                      type: string
-                      description: >-
-                        HDF proxy the control-point arrays hang off (default:
-                        derived from the WITSML trajectory Uuid). Written
-                        automatically when absent from the dataspace.
-                    uuid:
-                      type: string
-                      description: >-
-                        WellboreTrajectoryRepresentation Uuid (default: derived
-                        from the WITSML trajectory Uuid).
-                    mdDatumUuid:
-                      type: string
-                      description: >-
-                        Existing MdDatum (2.0.1). Omitted: one is derived at
-                        `origin`.
-                    mdReference:
-                      type: string
-                      enum:
-                        - ground level
-                        - kelly bushing
-                        - mean sea level
-                        - derrick floor
-                        - casing flange
-                        - arbitrary point
-                        - crown valve
-                        - rotary bushing
-                        - rotary table
-                        - sea floor
-                        - lowest astronomical tide
-                        - mean higher high water
-                        - mean high water
-                        - mean lower low water
-                        - mean low water
-                        - mean tide level
-                        - kickoff point
-                      description: >-
-                        MdReference of the derived MdDatum (default kelly
-                        bushing).
-                    interpretationUuid:
-                      type: string
-                      description: >-
-                        Existing WellboreInterpretation. Omitted: derived from
-                        the trajectory's Wellbore reference.
-                    interpretationType:
-                      type: string
-                    origin:
-                      type: object
-                      description: >-
-                        Wellhead position in the local CRS (default 0,0,0); also
-                        the derived MdDatum location.
-                      properties:
-                        x:
-                          type: number
-                        'y':
-                          type: number
-                        z:
-                          type: number
-                    mdDomain:
-                      type: string
-                      enum:
-                        - driller
-                        - logger
-                    originator:
-                      type: string
-              example:
-                trajectory:
-                  $type: witsml21.Trajectory
-                  Uuid: 7a1f3c52-8e0b-4d6a-9c2f-1b5e7d9a3f60
-                  SchemaVersion: '2.1'
-                  Citation:
-                    Title: 55/33-1 definitive survey
-                    Originator: RDDMS Well API
-                    Creation: '2026-01-15T09:30:00Z'
-                    Format: etpclient
-                  Index:
-                    IndexKind: measured depth
-                    Uom: m
-                    Direction: increasing
-                  MdInterval:
-                    MdMin: 0
-                    MdMax: 2500
-                    Uom: m
-                  TrajectoryStation:
-                    - Uid: s0
-                      Md:
-                        MeasuredDepth:
-                          _: 0
-                          uom: m
-                      TypeTrajStation: tie in point
-                      Incl:
-                        _: 0
-                        uom: dega
-                      Azi:
-                        _: 0
-                        uom: dega
-                    - Uid: s1
-                      Md:
-                        MeasuredDepth:
-                          _: 1200
-                          uom: m
-                      TypeTrajStation: MD INCL and AZI
-                      Incl:
-                        _: 12.5
-                        uom: dega
-                      Azi:
-                        _: 45
-                        uom: dega
-                    - Uid: s2
-                      Md:
-                        MeasuredDepth:
-                          _: 2500
-                          uom: m
-                      TypeTrajStation: MD INCL and AZI
-                      Incl:
-                        _: 35
-                        uom: dega
-                      Azi:
-                        _: 48
-                        uom: dega
-                  Wellbore:
-                    $type: eml23.DataObjectReference
-                    Uuid: f8158c5d-1265-429b-89ce-ea60bee1274c
-                    QualifiedType: witsml21.Wellbore
-                    Title: 55/33-1
-                  AziRef: true north
-                resqml:
-                  version: 2.0.1
-                  crsUuid: 1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081
-                  hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                  origin:
-                    x: 456000
-                    'y': 6785000
-                    z: 25
-                  originator: RDDMS Well API
-      responses:
-        '200':
-          description: ''
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Put a wellbore trajectory
-      tags:
-        - Well
-  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/wells/trajectory/import:
-    post:
-      description: >-
-        Copy one OSDU Wellbore DDMS WellboreTrajectory (record + bulk) into the
-        dataspace as a WITSML 2.1 Trajectory with its RESQML
-        WellboreTrajectoryRepresentation. Station columns are matched by
-        TrajectoryStationPropertyType (MD, Inclination, Azimuth required; TVD
-        and north/east offsets used when present); the Trajectory carries the
-        record id as an osdu alias and provenance as ExtensionNameValue;
-        Wellbore/Well anchors carry the master-data ids as osdu aliases.
-
-
-        Use it to bring an OSDU survey into the reservoir dataspace next to
-        logs, markers and grids. Requires a reachable Wellbore DDMS and a token
-        valid for it. For surveys that are not in OSDU, use `PUT
-        /dataspaces/{dataspaceId}/wells/trajectory` with the WITSML trajectory.
-      operationId: WellTrajectoryAPI_importTrajectory
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: dataspaceId
-          required: true
-          in: path
-          description: Name of dataspace
-          schema:
-            maxLength: 2048
-            pattern: ^[^/]+(\/[^/]+)?$
-            example: demo/drogon
-            type: string
-        - name: transactionId
-          required: false
-          in: query
-          description: >-
-            Identify current transaction. Requires authenticated credentials for
-            the creating principal and data partition.
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      requestBody:
-        required: true
-        description: >-
-          Wellbore DDMS WellboreTrajectory to copy. The record and its bulk are
-          read from `{RDMS_OSDU_URL}{RDMS_WDMS_PATH}` with the caller's bearer
-          and partition, mapped to a WITSML 2.1 Trajectory and then handled
-          exactly like `PUT /wells/trajectory`.
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - id
-                - resqml
-              properties:
-                id:
-                  type: string
-                  description: WellboreTrajectory record id.
-                version:
-                  type: number
-                  description: Record version (latest when omitted).
-                wellboreUuid:
-                  type: string
-                  description: >-
-                    Existing witsml21.Wellbore UUID to attach to; otherwise
-                    derived from the WDMS WellboreID (uuidV5 of the master-data
-                    id) and written with an osdu alias.
-                wellUuid:
-                  type: string
-                  description: >-
-                    Existing witsml21.Well UUID (used only when the Wellbore is
-                    created here).
-                originator:
-                  type: string
-                resqml:
-                  type: object
-                  required:
-                    - crsUuid
-                  description: >-
-                    RESQML derivation context: what the representation needs and
-                    the WITSML trajectory does not carry.
-                  properties:
-                    version:
-                      type: string
-                      enum:
-                        - 2.0.1
-                        - 2.2.0
-                        - 3.0.0
-                      description: RESQML version of the derived objects (default 2.0.1).
-                    crsUuid:
-                      type: string
-                      description: >-
-                        LocalDepth3dCrs the control points are expressed in.
-                        Must already exist in the dataspace.
-                    hdfUuid:
-                      type: string
-                      description: >-
-                        HDF proxy the control-point arrays hang off (default:
-                        derived from the WITSML trajectory Uuid). Written
-                        automatically when absent from the dataspace.
-                    uuid:
-                      type: string
-                      description: >-
-                        WellboreTrajectoryRepresentation Uuid (default: derived
-                        from the WITSML trajectory Uuid).
-                    mdDatumUuid:
-                      type: string
-                      description: >-
-                        Existing MdDatum (2.0.1). Omitted: one is derived at
-                        `origin`.
-                    mdReference:
-                      type: string
-                      enum:
-                        - ground level
-                        - kelly bushing
-                        - mean sea level
-                        - derrick floor
-                        - casing flange
-                        - arbitrary point
-                        - crown valve
-                        - rotary bushing
-                        - rotary table
-                        - sea floor
-                        - lowest astronomical tide
-                        - mean higher high water
-                        - mean high water
-                        - mean lower low water
-                        - mean low water
-                        - mean tide level
-                        - kickoff point
-                      description: >-
-                        MdReference of the derived MdDatum (default kelly
-                        bushing).
-                    interpretationUuid:
-                      type: string
-                      description: >-
-                        Existing WellboreInterpretation. Omitted: derived from
-                        the trajectory's Wellbore reference.
-                    interpretationType:
-                      type: string
-                    origin:
-                      type: object
-                      description: >-
-                        Wellhead position in the local CRS (default 0,0,0); also
-                        the derived MdDatum location.
-                      properties:
-                        x:
-                          type: number
-                        'y':
-                          type: number
-                        z:
-                          type: number
-                    mdDomain:
-                      type: string
-                      enum:
-                        - driller
-                        - logger
-                    originator:
-                      type: string
-              example:
-                id: >-
-                  osdu:work-product-component--WellboreTrajectory:3c9f1b7e-2d4a-4f58-8e61-7a0b9c2d5e13
-                resqml:
-                  crsUuid: 1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081
-                  hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                  origin:
-                    x: 456000
-                    'y': 6785000
-                    z: 25
-      responses:
-        '201':
-          description: ''
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Import a Wellbore DDMS trajectory
-      tags:
-        - Well
 info:
   title: Reservoir DMS
   description: REST API for OSDU Reservoir DMS (M28).
@@ -17722,8 +17751,19 @@ tags:
       a sender-side concern served by the SDK builders, not a gateway route.
   - name: Well
     description: >-
-      Well lane: discovery, WITSML 2.1 store/query, Wellbore DDMS log import,
-      marker frames, curve alignment and PWLS mnemonic resolution.
+      Well lane, in workflow order. WITSML 2.1 is the identity spine (Well →
+      Wellbore → Trajectory / ChannelSet, `Aliases[authority=osdu]` carry the
+      OSDU record ids); RESQML (WellboreFeature/Interpretation,
+      WellboreTrajectoryRepresentation, marker frames) is derived from it with
+      deterministic UUIDs so geology can hang off the well. 1. `GET /wells`
+      discover what exists. 2. `PUT /witsml/store` create the Well + Wellbore
+      anchors (or any WITSML object). 3. `PUT …/wells/trajectory` or `POST
+      …/wells/trajectory/import` publish the survey. 4. `POST
+      …/wells/logs/import` bring in curves as a ChannelSet. 5. `PUT
+      …/wells/markers` add tops on the trajectory. Then helpers:
+      `…/log-structure/align` co-indexes curves; `/pwls/*` resolves mnemonics
+      (stateless, no dataspace). Imports read the Wellbore DDMS and never write
+      back to OSDU.
   - name: Seismic
     description: >-
       Seismic bin grid: `PUT /seismic/bingrid` writes the RESQML survey lattice

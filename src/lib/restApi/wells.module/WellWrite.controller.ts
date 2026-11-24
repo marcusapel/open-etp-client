@@ -169,14 +169,14 @@ export default class WellWriteAPI {
     @ApiOperation({
         summary: "Put a wellbore marker frame",
         description:
-            "Build and write a WellboreMarkerFrameRepresentation (markers + measured depths) on an existing " +
-            "WellboreTrajectoryRepresentation. Each marker can be linked to a horizon or fault interpretation " +
+            "**Well workflow step 5 (tops).** Build and write a RESQML WellboreMarkerFrameRepresentation (markers + measured depths) on an existing " +
+            "WellboreTrajectoryRepresentation (the `uuid` returned by step 3). Each marker can be linked to a horizon or fault interpretation " +
             "in three ways: reuse an existing interpretation UUID, resolve an OSDU master-data SRN to a " +
             "deterministic UUID, or let the gateway create the feature + interpretation pair. The frame, " +
             "its MD array and any auto-created objects are written in one transaction. Returns the " +
             "representation UUID and the referenced interpretation UUIDs.\n\n" +
-            "Use it to publish well tops / formation picks so that they join the stratigraphic column and " +
-            "the seismic horizons in the knowledge graph. Use the generic `PUT /resources` only when you need " +
+            "**RESQML only.** Marker frames have no WITSML counterpart; they live on the RESQML side of the well so that well tops / formation " +
+            "picks join the stratigraphic column and the seismic horizons in the knowledge graph. Use the generic `PUT /resources` only when you need " +
             "a marker frame shape the builder does not cover.",
         servers: swaggerServers
     })

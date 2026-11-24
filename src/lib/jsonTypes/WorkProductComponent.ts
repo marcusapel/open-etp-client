@@ -1208,8 +1208,12 @@ export class ResqmlResource<RES_TYPE extends IResqmlDataObject> {
       .split(".")
       .slice(1)
       .join(".")}`;
-    const id = OSDUContext.osduId(xml.Uuid, xml);
-    this.id = `${this.__context.partition}:${resourceType}--${kind}:${id}`;
+    this.id = OSDUContext.osduRecordId(
+      this.__context.partition,
+      `${resourceType}--${kind}`,
+      xml.Uuid,
+      xml
+    );
     this.version = 1;
 
     // Init OSDUIntegration from CustomData if available
