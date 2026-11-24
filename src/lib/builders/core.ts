@@ -35,6 +35,7 @@ import { createHash } from "crypto";
 
 import type { DataObject, DataArrayInput } from "./types";
 import { canonicalType } from "../model/resqml3/lineage";
+import { ArrayRoleRow, arrayRole } from "../model/resqml3/arrayRoles";
 
 /** RESQML interpretation/coordinate domain. Drives CRS type + WPC classification. */
 export type Domain = "depth" | "time";
@@ -364,4 +365,85 @@ export function arrayNode(
         CountPerValue: 1,
         Values: external,
     } as unknown as DataObject;
+}
+
+/** Product of a shape (1 for the empty shape). */
+export function shapeCount(dims: number[]): number {
+    return dims.reduce((a, b) => a * b, 1);
+}
+
+/** Options shared by the 3.0.0 `DataArrayPart` helpers. */
+export interface ArrayPartOpts {
+    /** `ArrayElementType` (`double`, `int64`, `complex128`, ...). */
+    elementType: string;
+    /** Full array shape (`Dimensions`). */
+    dims: number[];
+}
+
+/**
+ * 3.0.0 `DataArrayPart` with `Encoding: external` — the bulk lives in the
+ * store under `path` inside the container `hdfUuid` (the `ExternalDataset`).
+ * `Count` is the materialised element count (product of `dims`), the value the
+ * profile checker and the ETP sub-array reads expect.
+ */
+export function externalArrayPart(
+    opts: ArrayPartOpts & { path: string; hdfUuid: string; chunk?: number[]; storageFormat?: string },
+    v: ResqmlVersion = "3.0.0",
+): Record<string, unknown> {
+    return {
+        Encoding: "external",
+        ElementType: opts.elementType,
+        Dimensions: opts.dims,
+        Count: shapeCount(opts.dims),
+        PathInResource: opts.path,
+        StorageFormat: opts.storageFormat ?? "hdf5",
+        ExternalDataset: ref("ExternalDataset", opts.hdfUuid, "External dataset", v),
+        ...(opts.chunk ? { ChunkDimensions: opts.chunk } : {}),
+    };
+}
+
+/**
+ * 3.0.0 `DataArrayPart` with `Encoding: lattice` — a 1-D arithmetic
+ * progression (`StartValue` + `step` × index) that needs no bulk at all
+ * (regularly sampled MD index, time axis, ...).
+ */
+export function latticeArrayPart(
+    opts: ArrayPartOpts & { startValue: number; step: number },
+): Record<string, unknown> {
+    const count = shapeCount(opts.dims);
+    return {
+        Encoding: "lattice",
+        ElementType: opts.elementType,
+        Dimensions: opts.dims,
+        Count: count,
+        StartValue: opts.startValue,
+        Offsets: [{ Value: opts.step, Count: count - 1 }],
+    };
+}
+
+/** Profile row + the carrier header it dictates. */
+export interface RoleCarrier {
+    row: ArrayRoleRow;
+    /** `$type`, `IndexableElement`, `ArrayRole`, `IsPrimaryGeometry` of the carrier property. */
+    header: Record<string, unknown>;
+}
+
+/**
+ * The 3.0.0 carrier property header for `role` of `object`, read from the
+ * array profile (`array_roles` of the vendored registry): carrier class,
+ * `IndexableElement`, `ArrayRole` stamp and `IsPrimaryGeometry`. Writers spread
+ * `header` into the property and take `ElementType` from `row.element_type`, so
+ * the native writer and the 2.x→3.0.0 bridge agree by construction.
+ */
+export function roleCarrier(object: string, role: string, v: ResqmlVersion = "3.0.0"): RoleCarrier {
+    const row = arrayRole(object, role);
+    return {
+        row,
+        header: {
+            $type: rtype(row.carrier, v),
+            IndexableElement: row.indexable,
+            ArrayRole: role,
+            ...(row.primary_geometry ? { IsPrimaryGeometry: true } : {}),
+        },
+    };
 }

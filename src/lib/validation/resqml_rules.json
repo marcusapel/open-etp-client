@@ -1,6 +1,27 @@
 {
   "version": "1.0.0",
-  "description": "Declarative catalog of RESQML validation rules beyond XSD structural checks, versioned independently of the RESQML XSDs. Applies to RESQML 2.0.1, 2.2 and 3.0.0.",
+  "description": "Declarative catalog of RESQML validation rules beyond XSD structural checks, versioned independently of the RESQML XSDs. Applies to RESQML 2.0.1 - 2.3.0.",
+  "rule_sets": {
+    "topology": {
+      "title": "F-O-R-P topology (Feature - Organization - Representation - Property)",
+      "description": "The rules that prove the 3.0.0 interpretation topology over a whole corpus: every reading names its feature (IC01), representations / properties / frames resolve their readings through Context + Feature and no owner realises a feature twice (IC04-IC07), Organizations are internally coherent for their Kind (IC08-IC11, S15), and wellbore marker picks agree with the readings and interval sets they feed (S23-S25). Gate: tools/check_topology.py over every example family + the Drogon 3.0.0 fixture. Property tensor-shape rules (S20-S22) are OUT of this set: they are the array-profile scope (WP-12 D-31), not topology.",
+      "rules": [
+        "IC01",
+        "IC04",
+        "IC05",
+        "IC06",
+        "IC07",
+        "IC08",
+        "IC09",
+        "IC10",
+        "IC11",
+        "S15",
+        "S23",
+        "S24",
+        "S25"
+      ]
+    }
+  },
   "rules": [
     {
       "id": "S01",
@@ -221,43 +242,50 @@
     },
     {
       "id": "IC01",
-      "title": "InterpretationScenario must reference its master Feature (child->master)",
+      "title": "Every Organization reading must name the Feature it reads",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "Tech Ref / OSDU (master-data direction)",
+      "source": "Tech Ref / OSDU (master-data direction, FIRP review 2026-11-23)",
       "applies_to": {
         "type_contains": [
-          "InterpretationScenario"
+          "Organization"
         ]
       },
-      "check": {
-        "field": "InterpretedFeature",
-        "op": "present"
-      },
-      "message": "InterpretationScenario must carry an InterpretedFeature DOR to its master Feature (OSDU FeatureID / child->master)"
-    },
-    {
-      "id": "IC03",
-      "title": "PropertyFacet.ScenarioId must name a scenario of the supporting representation",
-      "category": "cross_object",
-      "severity": "error",
-      "source": "Formal review 2026-11-11 (R-01) / docs/ISSUES.md WP-1",
-      "applies_to": {
-        "type_contains": [
-          "Property"
-        ],
-        "type_excludes": [
-          "PropertyKind",
-          "PropertySet",
-          "PropertyType"
-        ]
-      },
-      "handler": "facet_scenario_agreement",
-      "message": "PropertyFacet.ScenarioId '{value}' does not match any InterpretationScenario.ScenarioId in the supporting representation's Context"
+      "checks": [
+        {
+          "for_each": "Fault",
+          "satisfy": {
+            "field": "Feature",
+            "op": "present"
+          }
+        },
+        {
+          "for_each": "Boundary",
+          "satisfy": {
+            "field": "Feature",
+            "op": "present"
+          }
+        },
+        {
+          "for_each": "Unit",
+          "satisfy": {
+            "field": "Feature",
+            "op": "present"
+          }
+        },
+        {
+          "for_each": "Member",
+          "satisfy": {
+            "field": "Feature",
+            "op": "present"
+          }
+        }
+      ],
+      "message": "Organization reading row must carry a Feature DOR to the Feature it reads (OSDU FeatureID / child->master)"
     },
     {
       "id": "IC04",
-      "title": "Representation CRS vertical axis should agree with its scenario Domain",
+      "title": "Representation CRS vertical axis should agree with its Context Organization Domain",
       "category": "cross_object",
       "severity": "warning",
       "source": "Seismic companion profile 2026-11-11 / docs/ISSUES.md A-09",
@@ -270,11 +298,11 @@
         ]
       },
       "handler": "scenario_domain_crs_agreement",
-      "message": "CRS VerticalUom '{value}' is a {field}-axis unit but the Context scenario Domain is not {field}"
+      "message": "CRS VerticalUom '{value}' is a {field}-axis unit but the Context Organization Domain is not {field}"
     },
     {
       "id": "IC05",
-      "title": "Context scenario must interpret the representation's own Feature",
+      "title": "Context Organization must read the representation's own Feature",
       "category": "cross_object",
       "severity": "error",
       "source": "Seismic companion profile 2026-11-11 (fault/horizon cardinality)",
@@ -287,24 +315,231 @@
         ]
       },
       "handler": "scenario_feature_agreement",
-      "message": "Context InterpretationScenario '{value}' interprets a different Feature than Representation.Feature"
+      "params": {
+        "edges": {
+          "AbstractRepresentation": {
+            "context": [
+              "Context"
+            ],
+            "feature": [
+              "Feature"
+            ]
+          }
+        }
+      },
+      "message": "Context Organization '{value}' holds no reading of Representation.Feature"
     },
     {
-      "id": "AT01",
-      "title": "ActivityTemplate must declare at least one parameter slot",
-      "category": "resqml_business_rule",
+      "id": "IC06",
+      "title": "Every feature edge of a situated owner must be read by its Context",
+      "category": "cross_object",
       "severity": "error",
-      "source": "Tech Ref / OSDU (RESQML 2.0.1 Activity/ActivityTemplate pair)",
+      "source": "FIR cardinality review 2026-11-19 / FIRP review 2026-11-23 (markers / connection sets / regions / intervals)",
       "applies_to": {
         "type_contains": [
-          "ActivityTemplate"
+          "WellboreMarkerFrame",
+          "GridConnectionSet",
+          "SealedVolumeFramework",
+          "WellboreIntervalSet",
+          "WellboreFrame",
+          "Grid3d",
+          "BlockedWellbore",
+          "Organization",
+          "AbstractProperty"
         ]
       },
-      "check": {
-        "field": "Parameter",
-        "op": "nonempty"
+      "handler": "scenario_feature_agreement",
+      "params": {
+        "edges": {
+          "WellboreMarker": {
+            "context": [],
+            "feature": [
+              "BoundaryFeature",
+              "GeologicUnit"
+            ]
+          },
+          "MarkerBoundary": {
+            "context": [],
+            "feature": [
+              "BoundaryFeature"
+            ]
+          },
+          "GridConnectionSet": {
+            "context": [],
+            "feature": [
+              "ConnectionFeature"
+            ]
+          },
+          "VolumeRegion": {
+            "context": [],
+            "feature": [
+              "Represents"
+            ]
+          },
+          "WellboreIntervalSet": {
+            "context": [
+              "StratigraphicOrganization"
+            ],
+            "feature": []
+          },
+          "WellboreInterval": {
+            "context": [],
+            "feature": [
+              "GeologicUnit"
+            ]
+          },
+          "WellboreFrame": {
+            "context": [
+              "StratigraphicOrganization",
+              "RockFluidOrganization"
+            ],
+            "feature": []
+          },
+          "Grid3d": {
+            "context": [
+              "StratigraphicOrganization",
+              "RockFluidOrganization"
+            ],
+            "feature": []
+          },
+          "BlockedWellbore": {
+            "context": [
+              "StratigraphicOrganization",
+              "RockFluidOrganization"
+            ],
+            "feature": []
+          },
+          "Organization": {
+            "context": [
+              "SubOrganization"
+            ],
+            "feature": []
+          },
+          "UnitReading": {
+            "context": [],
+            "feature": [
+              "TopBoundary",
+              "BaseBoundary"
+            ]
+          },
+          "AbstractProperty": {
+            "context": [
+              "Context"
+            ],
+            "feature": []
+          }
+        }
       },
-      "message": "ActivityTemplate must declare at least one Parameter slot (the typed contract an Activity instantiates)"
+      "message": "{field} Feature '{value}' has no reading in the owner's Context Organization(s)"
+    },
+    {
+      "id": "IC07",
+      "title": "An owner realises at most one reading per Feature",
+      "category": "cross_object",
+      "severity": "error",
+      "source": "FIR cardinality review 2026-11-19 (one feature -> N readings -> N representations)",
+      "applies_to": {
+        "type_contains": [
+          "AbstractRepresentation",
+          "Organization",
+          "AbstractProperty"
+        ]
+      },
+      "handler": "scenario_per_feature_unique",
+      "message": "situated in more than one reading of Feature '{value}'"
+    },
+    {
+      "id": "IC08",
+      "title": "Stratigraphic unit stacking must be consistent",
+      "category": "cross_object",
+      "severity": "error",
+      "source": "FIRP review 2026-11-23 (PV: horizon age / contacts belong in the column) / OSDU StratigraphicUnitInterpretation ColumnStratigraphicHorizonTop/BaseID",
+      "applies_to": {
+        "type_contains": [
+          "Organization"
+        ]
+      },
+      "handler": "strat_unit_stacking",
+      "message": "Stratigraphic unit stacking is inconsistent: {value}"
+    },
+    {
+      "id": "IC11",
+      "title": "Boundary ages derive from the units they bound",
+      "category": "cross_object",
+      "severity": "warning",
+      "source": "FIRP review 2026-11-23 (PV: constant-per-feature age is a Reading fact, varying age is a Property; never on the representation)",
+      "applies_to": {
+        "type_contains": [
+          "Organization"
+        ]
+      },
+      "handler": "strat_boundary_age_consistency",
+      "message": "Stratigraphic boundary / unit ages disagree: {value}"
+    },
+    {
+      "id": "IC09",
+      "title": "Organization attributes must be applicable to its Kind",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "FIRP review 2026-11-23 (one Organization class, Kind-disambiguated)",
+      "applies_to": {
+        "type_contains": [
+          "Organization"
+        ]
+      },
+      "handler": "organization_kind_attributes",
+      "params": {
+        "always": [
+          "Kind",
+          "Feature",
+          "Domain",
+          "OrderingCriteria",
+          "Member",
+          "Contact",
+          "SubOrganization"
+        ],
+        "kinds": {
+          "structural": [
+            "Fault",
+            "Boundary",
+            "Unit",
+            "TectonicSetting",
+            "TopFrontier",
+            "BottomFrontier",
+            "SideFrontier"
+          ],
+          "stratigraphic": [
+            "Rank",
+            "Unit",
+            "Boundary"
+          ],
+          "stratigraphic-occurrence": [
+            "OccurrenceOf",
+            "Unit",
+            "Boundary"
+          ],
+          "rock-fluid": [
+            "Unit",
+            "Boundary"
+          ],
+          "earth-model": []
+        }
+      },
+      "message": "Organization Kind '{field}' does not use attribute {value}"
+    },
+    {
+      "id": "IC10",
+      "title": "Unit stratigraphic roles must be a subset of their rank's roles",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "OSDU StratigraphicColumnRankInterpretation.StratigraphicRoleTypeID / StratigraphicUnitInterpretation.StratigraphicRoleTypeID",
+      "applies_to": {
+        "type_contains": [
+          "Organization"
+        ]
+      },
+      "handler": "strat_rank_role_subset",
+      "message": "Unit StratigraphicRole {value} is not within its Rank's StratigraphicRole"
     },
     {
       "id": "S16",
@@ -333,17 +568,17 @@
     },
     {
       "id": "S15",
-      "title": "Stratigraphic org ranks should be ordered (lower->upper)",
+      "title": "Stratigraphic Organization ranks and units should be ordered (lower->upper)",
       "category": "resqml_business_rule",
       "severity": "warning",
       "source": "XSD BUSINESS RULE",
       "applies_to": {
         "type_contains": [
-          "StratigraphicColumn"
+          "Organization"
         ]
       },
       "handler": "strat_rank_ordering",
-      "message": "Stratigraphic organization ranks must be ordered (lower to upper)"
+      "message": "Stratigraphic Organization ranks / units must be ordered (lower to upper)"
     },
     {
       "id": "S17",
@@ -400,6 +635,48 @@
       },
       "handler": "axis_definition_order",
       "message": "AxisDefinition.Order values must be exactly 1..N (N = number of axes), unique and contiguous, got {value}"
+    },
+    {
+      "id": "S23",
+      "title": "Marker uncertainty Mode equals the pick depth of its domain",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml WellboreMarker.PositionUncertainty doc",
+      "applies_to": {
+        "type_contains": [
+          "WellboreMarkerFrame"
+        ]
+      },
+      "handler": "marker_uncertainty_mode",
+      "message": "WellboreMarker PositionUncertainty Mode must equal the pick depth of its Domain (same UoM): {value}"
+    },
+    {
+      "id": "S24",
+      "title": "Marker uncertainty bounds are ordered around the Mode",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml Distribution LowerBound/UpperBound doc",
+      "applies_to": {
+        "type_contains": [
+          "WellboreMarkerFrame"
+        ]
+      },
+      "handler": "marker_uncertainty_bounds",
+      "message": "WellboreMarker PositionUncertainty bounds must satisfy LowerBound <= Mode <= UpperBound: {value}"
+    },
+    {
+      "id": "S25",
+      "title": "Pick copies on a WellboreIntervalSet row agree with the referenced WellboreMarker",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml MarkerBoundary doc (\"when both are present they MUST agree\"); WellboreInterval StartMd / StopMd doc",
+      "applies_to": {
+        "type_contains": [
+          "WellboreIntervalSet"
+        ]
+      },
+      "handler": "marker_boundary_agreement",
+      "message": "WellboreIntervalSet row copy must agree with the referenced WellboreMarker (MarkerBoundary descriptors / BoundaryFeature vs Marker; Interval StartMd / StopMd vs StartMarker / StopMarker MeasuredDepth): {value}"
     },
     {
       "id": "D01",
@@ -610,34 +887,37 @@
     },
     {
       "id": "RD01",
-      "title": "FaultInterpretation.SealState must be a valid SealStateKind",
-      "category": "resqml_300_reference_data",
+      "title": "FaultReading.SealState must be a valid SealStateKind",
+      "category": "resqml_230_reference_data",
       "severity": "error",
-      "source": "RESQML 3.0.0 reference data",
+      "source": "RESQML 2.3.0 draft2",
       "applies_to": {
         "type_contains": [
-          "TectonicBoundaryFeature"
+          "Organization"
         ]
       },
       "check": {
-        "field": "SealState",
-        "op": "in",
-        "value": [
-          "sealed",
-          "leaking",
-          "partially sealed",
-          "open",
-          "unknown"
-        ]
+        "for_each": "Fault",
+        "satisfy": {
+          "field": "SealState",
+          "op": "in",
+          "value": [
+            "sealed",
+            "leaking",
+            "partially sealed",
+            "open",
+            "unknown"
+          ]
+        }
       },
-      "message": "FaultInterpretation.SealState '{value}' is not a valid SealStateKind"
+      "message": "FaultReading.SealState '{value}' is not a valid SealStateKind"
     },
     {
       "id": "RD02",
       "title": "SaturationFunction.FunctionKind must be a valid SaturationFunctionKind",
-      "category": "resqml_300_reference_data",
+      "category": "resqml_230_reference_data",
       "severity": "error",
-      "source": "RESQML 3.0.0 reference data",
+      "source": "RESQML 2.3.0 draft2",
       "applies_to": {
         "type_contains": [
           "SaturationFunctionSet"
@@ -659,9 +939,9 @@
     {
       "id": "RD03",
       "title": "SaturationFunction fluid phases must be a valid FluidPhase",
-      "category": "resqml_300_reference_data",
+      "category": "resqml_230_reference_data",
       "severity": "error",
-      "source": "RESQML 3.0.0 reference data",
+      "source": "RESQML 2.3.0 draft2",
       "applies_to": {
         "type_contains": [
           "SaturationFunctionSet"
@@ -695,35 +975,11 @@
       "message": "SaturationFunction fluid phase '{value}' is not a valid FluidPhase"
     },
     {
-      "id": "RD04",
-      "title": "SimulationRunMetadata.Status must be a valid SimulationRunStatus",
-      "category": "resqml_300_reference_data",
-      "severity": "error",
-      "source": "RESQML 3.0.0 reference data",
-      "applies_to": {
-        "type_contains": [
-          "SimulationRunMetadata"
-        ]
-      },
-      "check": {
-        "field": "Status",
-        "op": "in",
-        "value": [
-          "cancelled",
-          "completed",
-          "failed",
-          "queued",
-          "running"
-        ]
-      },
-      "message": "SimulationRunMetadata.Status '{value}' is not a valid SimulationRunStatus"
-    },
-    {
       "id": "RD05",
       "title": "SeismicLatticeFeature.AcquisitionMethod must be valid",
-      "category": "resqml_300_reference_data",
+      "category": "resqml_230_reference_data",
       "severity": "error",
-      "source": "RESQML 3.0.0 reference data",
+      "source": "RESQML 2.3.0 draft2",
       "applies_to": {
         "type_contains": [
           "SeismicLatticeFeature"
@@ -747,9 +1003,9 @@
     {
       "id": "RD06",
       "title": "PropertySet.TimeSetKind must be a valid TimeSetKind",
-      "category": "resqml_300_reference_data",
+      "category": "resqml_230_reference_data",
       "severity": "error",
-      "source": "RESQML 3.0.0 reference data",
+      "source": "RESQML 2.3.0 draft2",
       "applies_to": {
         "type_contains": [
           "PropertySet"
@@ -771,36 +1027,72 @@
   "lineage": {
     "types": {
       "BlockedWellboreRepresentation": "BlockedWellbore",
+      "BooleanProperty": "DiscreteProperty",
+      "BoundaryFeatureInterpretation": "Organization",
+      "CategoricalPropertySeries": "CategoricalProperty",
+      "CmpLineFeature": "SeismicLineFeature",
+      "ColorMapDictionary": "DataobjectCollection",
+      "ColumnBasedTable": "Table",
+      "CommentPropertySeries": "CommentProperty",
+      "ContinuousColorMap": "ColorMap",
+      "ContinuousPropertySeries": "ContinuousProperty",
       "DeviationSurveyRepresentation": "DeviationSurvey",
+      "DiscreteColorMap": "ColorMap",
+      "DiscretePropertySeries": "DiscreteProperty",
       "DoubleTableLookup": "Table",
-      "GpGridRepresentation": "Grid3d",
+      "EarthModelInterpretation": "Organization",
+      "FaultInterpretation": "Organization",
+      "FluidBoundaryInterpretation": "Organization",
+      "FrontierFeature": "BoundaryFeature",
+      "GeobodyBoundaryInterpretation": "Organization",
+      "GeobodyInterpretation": "Organization",
+      "GeologicUnitInterpretation": "Organization",
+      "GeologicUnitOccurrenceInterpretation": "Organization",
+      "GpGridRepresentation": "RepresentationSet",
+      "GraphicalInformationSet": "DisplayInformationSet",
       "Grid2dRepresentation": "Grid2d",
+      "Grid2dSetRepresentation": "RepresentationSet",
       "GridConnectionSetRepresentation": "GridConnectionSet",
+      "HorizonInterpretation": "Organization",
       "IjkGridRepresentation": "Grid3d",
-      "LocalDepth3dCrs": "CoordinateReferenceSystem",
-      "LocalEngineering2dCrs": "CoordinateReferenceSystem",
-      "LocalEngineering3dCrs": "CoordinateReferenceSystem",
-      "LocalEngineeringCompoundCrs": "CoordinateReferenceSystem",
-      "LocalTime3DCrs": "CoordinateReferenceSystem",
-      "LocalTime3dCrs": "CoordinateReferenceSystem",
+      "LocalDepth3dCrs": "LocalEngineeringCompoundCrs",
+      "LocalGridSet": "RepresentationSet",
+      "LocalTime3DCrs": "LocalEngineeringCompoundCrs",
+      "LocalTime3dCrs": "LocalEngineeringCompoundCrs",
       "NonSealedSurfaceFrameworkRepresentation": "NonSealedSurfaceFramework",
+      "OrganizationFeature": "Organization",
       "PointSetRepresentation": "PointSet",
       "PolylineRepresentation": "Polyline",
       "PolylineSetRepresentation": "PolylineSet",
+      "PropertyKindDictionary": "DataobjectCollection",
+      "RedefinedGeometryRepresentation": "PointGeometryProperty",
       "RepresentationSetRepresentation": "RepresentationSet",
+      "RockFluidOrganizationInterpretation": "Organization",
+      "RockFluidUnitInterpretation": "Organization",
       "SealedSurfaceFrameworkRepresentation": "SealedSurfaceFramework",
       "SealedVolumeFrameworkRepresentation": "SealedVolumeFramework",
-      "StratigraphicColumnRankInterpretation": "StratigraphicColumn",
-      "StratigraphicOccurrenceInterpretation": "StratigraphicColumn",
-      "StratigraphicOrganizationInterpretation": "StratigraphicColumn",
+      "Seismic2dPostStackRepresentation": "Grid2d",
+      "Seismic3dPostStackRepresentation": "Grid3d",
+      "SeismicLatticeSetFeature": "SeismicLatticeFeature",
+      "SeismicLineSetFeature": "SeismicLineFeature",
+      "SeismicWellboreFrameRepresentation": "WellboreFrame",
+      "ShotPointLineFeature": "SeismicLineFeature",
+      "StratigraphicColumn": "Organization",
+      "StratigraphicColumnRankInterpretation": "Organization",
+      "StratigraphicOccurrenceInterpretation": "Organization",
+      "StratigraphicOrganizationInterpretation": "Organization",
+      "StratigraphicUnitInterpretation": "Organization",
+      "StreamlinesFeature": "Model",
+      "StreamlinesRepresentation": "PolylineSet",
       "StringTableLookup": "Table",
+      "StructuralOrganizationInterpretation": "Organization",
       "TriangulatedSetRepresentation": "TriangulatedSet",
       "TruncatedIjkGridRepresentation": "Grid3d",
+      "TruncatedUnstructuredColumnLayerGridRepresentation": "Grid3d",
       "UnstructuredColumnLayerGridRepresentation": "Grid3d",
       "UnstructuredGridRepresentation": "Grid3d",
-      "VerticalCrs": "CoordinateReferenceSystem",
-      "WellboreFeature": "Wellbore",
       "WellboreFrameRepresentation": "WellboreFrame",
+      "WellboreInterpretation": "Organization",
       "WellboreMarkerFrameRepresentation": "WellboreMarkerFrame",
       "WellboreTrajectoryRepresentation": "WellboreTrajectory"
     },
@@ -834,6 +1126,12 @@
         ]
       },
       {
+        "v300": "Context",
+        "v2x": [
+          "RepresentedInterpretation"
+        ]
+      },
+      {
         "owner": "TriangulatedSet",
         "v300": "PatchCount",
         "count_of": "TrianglePatch"
@@ -856,7 +1154,2669 @@
         "v2x": [
           "SlowestAxisCount"
         ]
+      },
+      {
+        "v300": "Tags",
+        "v2x": [
+          "DescriptiveKeywords"
+        ]
+      },
+      {
+        "v300": "StoreLastWrite",
+        "v2x": [
+          "LastUpdate"
+        ]
+      },
+      {
+        "v300": "ChangeReason",
+        "v2x": [
+          "ObjectVersionReason"
+        ]
+      },
+      {
+        "v300": "GeologicTime",
+        "v2x": [
+          "Time.DateTime"
+        ]
+      },
+      {
+        "v300": "GeologicYearOffset",
+        "v2x": [
+          "Time.YearOffset",
+          "Time.AgeOffsetAttribute"
+        ]
+      },
+      {
+        "v300": "LocalCrs",
+        "v2x": [
+          "LocalCrs"
+        ]
+      },
+      {
+        "owner": "AbstractRepresentation",
+        "v300": "Crs",
+        "v2x": [
+          "Geometry.LocalCrs",
+          "LocalCrs",
+          "Grid2dPatch.Geometry.LocalCrs",
+          "LinePatch[0].Geometry.LocalCrs",
+          "TrianglePatch[0].Geometry.LocalCrs",
+          "NodePatchGeometry.LocalCrs",
+          "NodePatchGeometry[0].LocalCrs",
+          "NodePatch.Geometry.LocalCrs",
+          "NodePatch[0].Geometry.LocalCrs",
+          "Geometry.Geometry.LocalCrs"
+        ]
+      },
+      {
+        "owner": "AbstractRepresentation",
+        "v300": "SeismicSupport",
+        "v2x": [
+          "SeismicLatticeRepresentation",
+          "SeismicLineRepresentation"
+        ]
+      },
+      {
+        "owner": "PropertySet",
+        "v300": "Property",
+        "v2x": [
+          "Properties"
+        ]
+      },
+      {
+        "owner": "PropertySet",
+        "v300": "ParentSet",
+        "v2x": [
+          "ParentSet"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.IsRightHanded",
+        "v2x": [
+          "Geometry.GridIsRighthanded",
+          "GridIsRighthanded"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.IsRadial",
+        "v2x": [
+          "RadialGridIsComplete"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.KGapCount",
+        "v2x": [
+          "KGaps.Count"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.SplitPillarCount",
+        "v2x": [
+          "Geometry.IjGaps.SplitPillarCount"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.SplitCoordinateLineCount",
+        "v2x": [
+          "Geometry.ColumnLayerSplitCoordinateLines.Count",
+          "Geometry.SplitCoordinateLines.Count"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.SplitNodeCount",
+        "v2x": [
+          "Geometry.SplitNodePatch.Count"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.ColumnCount",
+        "v2x": [
+          "ColumnCount"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.PillarCount",
+        "v2x": [
+          "Geometry.PillarCount",
+          "PillarCount"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.ColumnShape",
+        "v2x": [
+          "Geometry.ColumnShape"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.PillarShape",
+        "v2x": [
+          "Geometry.PillarShape"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "Ijk.KDirection",
+        "v2x": [
+          "Geometry.KDirection"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "NodeCount",
+        "v2x": [
+          "Geometry.NodeCount"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "FaceCount",
+        "v2x": [
+          "Geometry.FaceCount"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "CellShape",
+        "v2x": [
+          "Geometry.CellShape"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "TruncationCellCount",
+        "v2x": [
+          "TruncationCellPatch.TruncationCellCount",
+          "TruncationCells.TruncationCellCount"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "TruncationFaceCount",
+        "v2x": [
+          "TruncationCellPatch.TruncationFaceCount",
+          "TruncationCells.TruncationFaceCount"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "TruncationNodeCount",
+        "v2x": [
+          "TruncationCellPatch.TruncationNodeCount",
+          "TruncationCells.TruncationNodeCount"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "ParentGrid",
+        "v2x": [
+          "ParentWindow.ParentGrid",
+          "ParentWindow.ParentGridRepresentation",
+          "ParentWindow.ParentIjkGridRepresentation",
+          "ParentWindow.ParentColumnLayerGridRepresentation"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "StratigraphicOrganization",
+        "v2x": [
+          "IntervalStratigraphicUnits.StratigraphicOrganization",
+          "IntervalStratigraphicUnits.StratigraphicOrganizationInterpretation"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "RockFluidOrganization",
+        "v2x": [
+          "CellFluidPhaseUnits.PhaseUnits.RockFluidOrganization",
+          "CellFluidPhaseUnits.PhaseUnits.RockFluidOrganizationInterpretation",
+          "CellFluidPhaseUnits.FluidOrganization"
+        ]
+      },
+      {
+        "owner": "Grid3d",
+        "v300": "OriginalGrid",
+        "v2x": [
+          "OriginalCellIndex.OriginalGrids"
+        ]
+      },
+      {
+        "owner": "WellboreIndexed",
+        "v300": "StratigraphicOrganization",
+        "v2x": [
+          "IntervalStratigraphicUnits.StratigraphicOrganization"
+        ]
+      },
+      {
+        "owner": "WellboreIndexed",
+        "v300": "RockFluidOrganization",
+        "v2x": [
+          "CellFluidPhaseUnits.FluidOrganization"
+        ]
+      },
+      {
+        "owner": "WellboreIndexed",
+        "v300": "Trajectory",
+        "v2x": [
+          "Trajectory"
+        ]
+      },
+      {
+        "owner": "GridConnectionSet",
+        "v300": "ConnectionFeature",
+        "v2x": [
+          "ConnectionInterpretations.FeatureInterpretation"
+        ]
+      },
+      {
+        "owner": "PolylineSet",
+        "v300": "LineCount",
+        "v2x": [
+          "LineCount"
+        ]
+      },
+      {
+        "owner": "PolylineSet",
+        "v300": "StreamlineTimeStep",
+        "v2x": [
+          "TimeIndex"
+        ]
+      },
+      {
+        "owner": "PolylineSet",
+        "v300": "StreamlineWellbore",
+        "v2x": [
+          "StreamlineWellbores.WellboreTrajectory",
+          "StreamlineWellbores.WellboreTrajectoryRepresentation"
+        ]
+      },
+      {
+        "owner": "PolylineSet",
+        "v300": "Grid",
+        "v2x": [
+          "IntervalGridCells.Grid"
+        ]
+      },
+      {
+        "owner": "SubRepresentation",
+        "v300": "IndexableElement",
+        "v2x": [
+          "SubRepresentationPatch[].ElementIndices.IndexableElement"
+        ]
+      },
+      {
+        "owner": "GridConnectionSet",
+        "v300": "ConnectionCount",
+        "v2x": [
+          "Count"
+        ]
+      },
+      {
+        "owner": "WellboreFrame",
+        "v300": "SeismicReferenceDatum",
+        "v2x": [
+          "SeismicReferenceDatum"
+        ]
+      },
+      {
+        "owner": "WellboreFrame",
+        "v300": "WeatheringVelocity",
+        "v2x": [
+          "WeatheringVelocity"
+        ]
+      },
+      {
+        "owner": "WellboreFrame",
+        "v300": "TimeCrs",
+        "v2x": [
+          "LocalTime3dCrs"
+        ]
+      },
+      {
+        "owner": "WellboreIndexed",
+        "v300": "TvdDatum",
+        "v2x": [
+          "TvdInformation.TvdDatum"
+        ]
+      },
+      {
+        "owner": "WellboreIndexed",
+        "v300": "TvdReference",
+        "v2x": [
+          "TvdInformation.TvdReference"
+        ]
+      },
+      {
+        "owner": "WellboreIndexed",
+        "v300": "TvdCrs",
+        "v2x": [
+          "TvdInformation.LocalDepth3dCrs"
+        ]
+      },
+      {
+        "owner": "WellboreFrame",
+        "v300": "CorrectionAverageVelocity",
+        "v2x": [
+          "CorrectionInformation.CorrectionAverageVelocity"
+        ]
+      },
+      {
+        "owner": "WellboreFrame",
+        "v300": "CorrectionTimeShift",
+        "v2x": [
+          "CorrectionInformation.CorrectionTimeShift"
+        ]
+      },
+      {
+        "owner": "WellboreTrajectory",
+        "v300": "MdIntervalComment",
+        "v2x": [
+          "MdInterval.Comment"
+        ]
+      },
+      {
+        "owner": "AbstractProperty",
+        "v300": "Count",
+        "v2x": [
+          "ValueCountPerIndexableElement[0]"
+        ]
+      },
+      {
+        "owner": "AbstractProperty",
+        "v300": "PatchIndex",
+        "v2x": [
+          "PatchOfValues.RepresentationPatchIndex"
+        ]
+      },
+      {
+        "owner": "BlockedWellbore",
+        "v300": "IntervalCount",
+        "v2x": [
+          "IntervalGridCells.IntervalCount"
+        ]
+      },
+      {
+        "owner": "WellboreTrajectory",
+        "v300": "KnotCount",
+        "v2x": [
+          "Geometry.KnotCount"
+        ]
+      },
+      {
+        "owner": "WellboreTrajectory",
+        "v300": "LineKindIndex",
+        "v2x": [
+          "Geometry.LineKindIndices"
+        ]
+      },
+      {
+        "owner": "WellboreTrajectory",
+        "v300": "ParentTrajectory",
+        "v2x": [
+          "ParentIntersectionMd.ParentTrajectory"
+        ]
+      },
+      {
+        "owner": "WellboreTrajectory",
+        "v300": "MdDatum",
+        "v2x": [
+          "MdDatum",
+          "MdInterval.Datum"
+        ]
+      },
+      {
+        "owner": "WellboreTrajectory",
+        "v300": "DeviationSurvey",
+        "v2x": [
+          "DeviationSurvey"
+        ]
+      },
+      {
+        "owner": "WellboreTrajectory",
+        "v300": "SupportingRepresentation",
+        "v2x": [
+          "Geometry.SupportingRepresentation"
+        ]
+      },
+      {
+        "owner": "DeviationSurvey",
+        "v300": "TimeStep",
+        "v2x": [
+          "TimeIndex"
+        ]
+      },
+      {
+        "owner": "DeviationSurvey",
+        "v300": "WitsmlDeviationSurvey",
+        "v2x": [
+          "WitsmlDeviationSurvey"
+        ]
+      },
+      {
+        "owner": "WellboreIntervalSet",
+        "v300": "Boundary",
+        "v2x": [
+          "IntervalBoundaries"
+        ]
+      },
+      {
+        "owner": "WellboreIntervalSet",
+        "v300": "Interval",
+        "v2x": [
+          "MarkerInterval"
+        ]
+      },
+      {
+        "owner": "CulturalFeature",
+        "v300": "CulturalFeatureKind",
+        "v2x": [
+          "CulturalFeatureKind"
+        ]
+      },
+      {
+        "owner": "SeismicLatticeFeature",
+        "v300": "InlineLabels",
+        "v2x": [
+          "InlineLabels"
+        ]
+      },
+      {
+        "owner": "SeismicLatticeFeature",
+        "v300": "CrosslineLabels",
+        "v2x": [
+          "CrosslineLabels"
+        ]
+      },
+      {
+        "owner": "SeismicLatticeFeature",
+        "v300": "IsPartOf",
+        "v2x": [
+          "IsPartOf"
+        ]
+      },
+      {
+        "owner": "SeismicLineFeature",
+        "v300": "IsPartOf",
+        "v2x": [
+          "IsPartOf"
+        ]
+      },
+      {
+        "owner": "SeismicLineFeature",
+        "v300": "ShotPointLine",
+        "v2x": [
+          "ShotPointLineFeature"
+        ]
+      },
+      {
+        "owner": "RepresentationSet",
+        "v300": "Representation",
+        "v2x": [
+          "ChildGrid"
+        ]
+      },
+      {
+        "owner": "RepresentationSet",
+        "v300": "Activation.ToggleIndex",
+        "v2x": [
+          "Activation.ActivationToggleIndices"
+        ]
+      },
+      {
+        "owner": "DiscreteProperty",
+        "v300": "Lookup",
+        "v2x": [
+          "CategoryLookup"
+        ]
+      },
+      {
+        "owner": "CommentProperty",
+        "v300": "Language",
+        "v2x": [
+          "Language"
+        ]
       }
     ]
+  },
+  "array_roles": {
+    "AbstractProperty": {
+      "realization_indices": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "representation",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "inline",
+          "lattice"
+        ],
+        "required": false
+      },
+      "value_count_per_element": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "representation",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "inline",
+          "constant"
+        ],
+        "required": false
+      },
+      "values": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "cells",
+        "dims": [
+          "Count"
+        ],
+        "encodings": [
+          "external",
+          "constant",
+          "lattice",
+          "jagged",
+          "inline"
+        ],
+        "required": true
+      }
+    },
+    "BlockedWellbore": {
+      "fluid_phase_unit": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "RockFluidOrganization"
+      },
+      "interval_cell_index": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "intervals",
+        "dims": [
+          "IntervalCount"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": true
+      },
+      "interval_grid_index": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "intervals",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "interval_local_face_pair": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "intervals",
+        "dims": [
+          "N",
+          2
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "md": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "NodeCount"
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "required": true
+      },
+      "stratigraphic_unit": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "intervals",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "StratigraphicOrganization"
+      },
+      "tvd": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "NodeCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false,
+        "present_iff": "TvdCrs"
+      }
+    },
+    "DeviationSurvey": {
+      "station_azimuth": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "StationCount"
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "required": true
+      },
+      "station_inclination": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "StationCount"
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "required": true
+      },
+      "station_md": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "StationCount"
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "required": true
+      }
+    },
+    "Grid2d": {
+      "node_geometry": {
+        "carrier": "PointGeometryProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "SlowAxisCount",
+          "FastAxisCount"
+        ],
+        "encodings": [
+          "lattice",
+          "external"
+        ],
+        "required": true,
+        "primary_geometry": true,
+        "required_unless": [
+          "z_values",
+          "WellboreAlignment"
+        ]
+      },
+      "seismic_crossline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_inline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_lattice_subsampling": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "nodes",
+        "dims": [
+          "N",
+          2
+        ],
+        "encodings": [
+          "lattice",
+          "external"
+        ],
+        "required": false
+      },
+      "seismic_line_abscissa": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_line_subsampling": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "lattice",
+          "external"
+        ],
+        "required": false
+      },
+      "seismic_trace_sampling": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "lattice",
+          "external"
+        ],
+        "required": false
+      },
+      "seismic_vertical": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "z_values": {
+        "carrier": "PointGeometryProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "SlowAxisCount",
+          "FastAxisCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      }
+    },
+    "Grid3d": {
+      "active_cells": {
+        "carrier": "DiscreteProperty",
+        "element_type": "bool",
+        "indexable": "cells",
+        "dims": [
+          "CellCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "additional_grid_points": {
+        "carrier": "PointsProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N",
+          3
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "cell_defined": {
+        "carrier": "DiscreteProperty",
+        "element_type": "bool",
+        "indexable": "cells",
+        "dims": [
+          "CellCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "cell_face_right_handed": {
+        "carrier": "DiscreteProperty",
+        "element_type": "bool",
+        "indexable": "faces per cell",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "cell_faces": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": true,
+        "required_unless": [
+          "pillar_geometry",
+          "pillar_lines"
+        ]
+      },
+      "cell_overlap_pairs": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "N",
+          2
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "ParentWindow"
+      },
+      "cell_overlap_volume": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "cells",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "ParentWindow"
+      },
+      "column_edge_pillars": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "column edges",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false
+      },
+      "column_right_handed": {
+        "carrier": "DiscreteProperty",
+        "element_type": "bool",
+        "indexable": "columns",
+        "dims": [
+          "ColumnCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "edge_nodes": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "edges",
+        "dims": [
+          "N",
+          2
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "face_nodes": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "faces",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": true,
+        "required_unless": [
+          "pillar_geometry",
+          "pillar_lines"
+        ]
+      },
+      "face_right_cell": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "faces",
+        "dims": [
+          "FaceCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "fluid_phase_unit": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "RockFluidOrganization"
+      },
+      "hinge_node_faces": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "faces",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "ijk_index": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int32",
+        "indexable": "cells",
+        "dims": [
+          "CellCount",
+          3
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "k_gaps": {
+        "carrier": "DiscreteProperty",
+        "element_type": "bool",
+        "indexable": "layers",
+        "dims": [
+          "Nk-1"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "node_colocated_k": {
+        "carrier": "DiscreteProperty",
+        "element_type": "bool",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "node_colocated_k_edge": {
+        "carrier": "DiscreteProperty",
+        "element_type": "bool",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "node_geometry": {
+        "carrier": "PointGeometryProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "NodeCount",
+          3
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "required": true,
+        "primary_geometry": true,
+        "required_unless": [
+          "pillar_geometry",
+          "pillar_lines",
+          "WellboreAlignment"
+        ]
+      },
+      "omit_parent_cells": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "ParentWindow"
+      },
+      "original_cell_index": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "CellCount"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "original_grid_index": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "CellCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "parent_cell_index": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "CellCount"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "ParentWindow"
+      },
+      "parent_column_index": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "columns",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "ParentWindow"
+      },
+      "pillar_control_point_parameters": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "pillars",
+        "dims": [
+          "KnotCount",
+          "PillarCount+SplitCoordinateLineCount"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "pillar_defined": {
+        "carrier": "DiscreteProperty",
+        "element_type": "bool",
+        "indexable": "pillars",
+        "dims": [
+          "PillarCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "pillar_geometry": {
+        "carrier": "PointGeometryProperty",
+        "element_type": "double",
+        "indexable": "pillars",
+        "dims": [
+          "Nk+1+KGapCount",
+          "PillarCount+SplitCoordinateLineCount",
+          3
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "pillar_line_indices": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "pillar_line_kind": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "pillars",
+        "dims": [
+          "PillarCount+SplitCoordinateLineCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "pillar_lines": {
+        "carrier": "PointsProperty",
+        "element_type": "double",
+        "indexable": "pillars",
+        "dims": [
+          "KnotCount",
+          "PillarCount+SplitCoordinateLineCount",
+          3
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "pillar_parameters": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "Nk+1+KGapCount",
+          "PillarCount+SplitCoordinateLineCount"
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "pillar_tangent_vectors": {
+        "carrier": "PointsProperty",
+        "element_type": "double",
+        "indexable": "pillars",
+        "dims": [
+          "KnotCount",
+          "PillarCount+SplitCoordinateLineCount",
+          3
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "pillar_truncated_line_indices": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "pillars_per_column": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "columns",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "seismic_crossline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_inline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_lattice_subsampling": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "nodes",
+        "dims": [
+          "N",
+          2
+        ],
+        "encodings": [
+          "lattice",
+          "external"
+        ],
+        "required": false
+      },
+      "seismic_line_abscissa": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_line_subsampling": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "lattice",
+          "external"
+        ],
+        "required": false
+      },
+      "seismic_trace_sampling": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "lattice",
+          "external"
+        ],
+        "required": false
+      },
+      "seismic_vertical": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "split_column_edge_column": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "column edges",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "split_column_edge_parent": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "column edges",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "split_column_edge_pillars": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "column edges",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false
+      },
+      "split_edge_faces": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "edges",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false
+      },
+      "split_edge_parent": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "edges",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "split_face_cell": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "faces",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "split_face_parent": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "faces",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "split_line_columns": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "coordinate lines",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "split_line_pillar": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "coordinate lines",
+        "dims": [
+          "SplitCoordinateLineCount"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "split_node_cells": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "nodes",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false
+      },
+      "split_node_parent": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "split_pillar_columns": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "coordinate lines",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "split_pillar_parent": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "coordinate lines",
+        "dims": [
+          "SplitPillarCount"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "Ijk"
+      },
+      "stratigraphic_unit": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "intervals",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "StratigraphicOrganization"
+      },
+      "subnode_count_per_object": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "subnodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "subnode_count_per_selected_object": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "subnodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "subnode_nodes_per_cell": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false
+      },
+      "subnode_object_indices": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "subnodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "subnode_weights": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "subnodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "truncation_face_nodes": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "nodes per face",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "TruncationCellCount"
+      },
+      "truncation_face_right_handed": {
+        "carrier": "DiscreteProperty",
+        "element_type": "bool",
+        "indexable": "faces",
+        "dims": [
+          "TruncationFaceCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false,
+        "present_iff": "TruncationCellCount"
+      },
+      "truncation_faces_per_cell": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "faces per cell",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "TruncationCellCount"
+      },
+      "truncation_local_faces": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "faces per cell",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "TruncationCellCount"
+      },
+      "truncation_parent_cell": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "TruncationCellCount"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "TruncationCellCount"
+      }
+    },
+    "GridConnectionSet": {
+      "cell_index_pair": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int32",
+        "indexable": "cells",
+        "dims": [
+          "ConnectionCount",
+          2
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": true
+      },
+      "connection_feature_index": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int32",
+        "indexable": "faces",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "ConnectionFeature"
+      },
+      "face_index_pair": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int32",
+        "indexable": "faces",
+        "dims": [
+          "ConnectionCount",
+          2
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "fault_index": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int32",
+        "indexable": "faces",
+        "dims": [
+          "ConnectionCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "grid_index_pair": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int32",
+        "indexable": "cells",
+        "dims": [
+          "ConnectionCount",
+          2
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "local_face_pair": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int32",
+        "indexable": "faces",
+        "dims": [
+          "ConnectionCount",
+          2
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "transmissibility": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "faces",
+        "dims": [
+          "ConnectionCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      }
+    },
+    "PointSet": {
+      "node_geometry": {
+        "carrier": "PointGeometryProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "NodeCount",
+          3
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": true,
+        "primary_geometry": true
+      },
+      "seismic_crossline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_inline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_line_abscissa": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_vertical": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      }
+    },
+    "Polyline": {
+      "node_geometry": {
+        "carrier": "PointGeometryProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "NodeCount",
+          3
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": true,
+        "primary_geometry": true
+      },
+      "seismic_crossline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_inline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_line_abscissa": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_vertical": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      }
+    },
+    "PolylineSet": {
+      "closed_flags": {
+        "carrier": "DiscreteProperty",
+        "element_type": "bool",
+        "indexable": "lines",
+        "dims": [
+          "LineCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "interval_cell_index": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "intervals",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "interval_grid_index": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "intervals",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "interval_local_face_pair": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "intervals",
+        "dims": [
+          "N",
+          2
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "node_count_index": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "lines",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": true
+      },
+      "node_geometry": {
+        "carrier": "PointGeometryProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N",
+          3
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": true,
+        "primary_geometry": true
+      },
+      "seismic_crossline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_inline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_line_abscissa": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_vertical": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "streamline_injector": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "lines",
+        "dims": [
+          "LineCount"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "StreamlineFlux"
+      },
+      "streamline_producer": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "lines",
+        "dims": [
+          "LineCount"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "StreamlineFlux"
+      }
+    },
+    "SubRepresentation": {
+      "column_edge_pillars": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "column edges",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false
+      },
+      "edge_nodes": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "edges",
+        "dims": [
+          "N",
+          2
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "element_indices": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "ElementCount"
+        ],
+        "encodings": [
+          "external",
+          "jagged"
+        ],
+        "required": true
+      },
+      "patch_supporting_index": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "patches",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "split_column_edge_column": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "column edges",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "split_column_edge_parent": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "column edges",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "split_column_edge_pillars": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "column edges",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false
+      },
+      "split_edge_faces": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "edges",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false
+      },
+      "split_edge_parent": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "edges",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "split_face_cell": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "faces",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "split_face_parent": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "faces",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "split_node_cells": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "nodes",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false
+      },
+      "split_node_parent": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "subnode_count_per_object": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "subnodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "subnode_count_per_selected_object": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "subnodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      },
+      "subnode_nodes_per_cell": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false
+      },
+      "subnode_object_indices": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "subnodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "subnode_weights": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "subnodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false
+      }
+    },
+    "Table": {
+      "key_column": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "rows",
+        "dims": [
+          "RowCount"
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "required": true
+      },
+      "value_column": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "rows",
+        "dims": [
+          "RowCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": true
+      }
+    },
+    "TriangulatedSet": {
+      "node_geometry": {
+        "carrier": "PointGeometryProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N",
+          3
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": true,
+        "primary_geometry": true
+      },
+      "seismic_crossline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_inline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_line_abscissa": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_vertical": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "split_edges": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "edges",
+        "dims": [
+          "N",
+          2
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "triangles": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "triangles",
+        "dims": [
+          "jagged",
+          3
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": true
+      }
+    },
+    "WellboreFrame": {
+      "fluid_phase_unit": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "RockFluidOrganization"
+      },
+      "md": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "NodeCount"
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "required": true
+      },
+      "stratigraphic_unit": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "intervals",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "StratigraphicOrganization"
+      },
+      "time": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "NodeCount"
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "present_iff": "TimeCrs"
+      },
+      "tvd": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "NodeCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false,
+        "present_iff": "TvdCrs"
+      }
+    },
+    "WellboreMarkerFrame": {
+      "fluid_phase_unit": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "RockFluidOrganization"
+      },
+      "md": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "NodeCount"
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "required": true
+      },
+      "stratigraphic_unit": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "intervals",
+        "dims": [
+          "jagged"
+        ],
+        "encodings": [
+          "jagged",
+          "external"
+        ],
+        "required": false,
+        "present_iff": "StratigraphicOrganization"
+      },
+      "tvd": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "NodeCount"
+        ],
+        "encodings": [
+          "external",
+          "constant"
+        ],
+        "required": false,
+        "present_iff": "TvdCrs"
+      }
+    },
+    "WellboreTrajectory": {
+      "station_geometry": {
+        "carrier": "PointGeometryProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N",
+          3
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": true,
+        "primary_geometry": true
+      },
+      "station_md": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice"
+        ],
+        "required": false
+      },
+      "tangent_vectors": {
+        "carrier": "PointGeometryProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N",
+          3
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false,
+        "present_iff": "KnotCount"
+      }
+    }
   }
 }

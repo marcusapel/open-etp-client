@@ -25,7 +25,19 @@
  */
 
 import type { DataObject, DataArrayInput } from "./types";
-import { BuiltObject, ResqmlVersion, citation, etype, newUuid, ref, rtype, schemaVersion, versionInfo } from "./core";
+import {
+    BuiltObject,
+    ResqmlVersion,
+    citation,
+    etype,
+    externalArrayPart,
+    newUuid,
+    ref,
+    rtype,
+    schemaVersion,
+    shapeCount,
+    versionInfo,
+} from "./core";
 import { IndexableElement, buildContinuousProperty } from "./property";
 import type { AxisRole, ArrayElementType } from "../model/resqml3/model";
 
@@ -82,7 +94,7 @@ export interface NdPropertySpec {
     originator?: string;
 }
 
-const product = (xs: number[]): number => xs.reduce((a, b) => a * b, 1);
+const product = shapeCount;
 
 /** Shape rules S20/S21/S22 + payload length, as construction-time errors. */
 export function validateNdSpec(spec: NdPropertySpec): string[] {
@@ -243,16 +255,10 @@ export function buildNdContinuousProperty(spec: NdPropertySpec): BuiltObject {
         ...(spec.nullValue !== undefined ? { LogMetadata: { NullValue: spec.nullValue } } : {}),
         ...(min !== undefined ? { Statistics: { MinimumValue: min, MaximumValue: max } } : {}),
         ArrayParts: [
-            {
-                Encoding: "external",
-                ElementType: spec.elementType ?? "double",
-                Dimensions: dims,
-                Count: total,
-                PathInResource: path,
-                StorageFormat: "hdf5",
-                ExternalDataset: ref("ExternalDataset", spec.hdfUuid, "External dataset", v),
-                ChunkDimensions: chunk,
-            },
+            externalArrayPart(
+                { elementType: spec.elementType ?? "double", dims, path, hdfUuid: spec.hdfUuid, chunk },
+                v,
+            ),
         ],
         ...(spec.axes.length
             ? { AxisDefinition: spec.axes.map((ax, i) => axisDefinition(ax, i + 1, dims[i + 1], v)) }
