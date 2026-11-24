@@ -17,7 +17,7 @@ headers {
 
 body:json {
   {
-    "uris": ["eml:///dataspace('{{testDataspaceIdRaw}}')"],
+    "uris": ["eml:///dataspace('{{wellsDataspaceIdRaw}}')"],
     "typePatterns": ["witsml21.Well", "witsml21.Wellbore", "witsml21.ChannelSet"],
     "createMissingReferences": true
   }
@@ -52,7 +52,7 @@ tests {
     expect(mintedWb.data.WellID).to.equal("osdu:master-data--Well:" + bru.getVar("wellsWellUuid") + ":");
     for (const r of md) {
       expect(r.data.DDMSDatasets, r.id + " DDMSDatasets").to.have.lengthOf(1);
-      expect(r.data.DDMSDatasets[0]).to.include("/dataspace('" + bru.getEnvVar("testDataspaceIdRaw") + "')/witsml21.");
+      expect(r.data.DDMSDatasets[0]).to.include("/dataspace('" + bru.getEnvVar("wellsDataspaceIdRaw") + "')/witsml21.");
     }
     bru.setVar("wdmsMintedIds", JSON.stringify(ids));
   });

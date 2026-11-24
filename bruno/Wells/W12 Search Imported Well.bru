@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{host}}/wells?name=SYNTH-1&dataspace={{testDataspaceIdRaw}}
+  url: {{host}}/wells?name=SYNTH-1&dataspace={{wellsDataspaceIdRaw}}
   body: none
   auth: none
 }
@@ -30,6 +30,6 @@ tests {
     const hit = wells.find(w => w.uuid === "d28bbf79-bd17-596a-a7ad-cf42e176435f");
     expect(hit, "well d28bbf79-bd17-596a-a7ad-cf42e176435f").to.not.equal(undefined);
     expect(hit.name).to.equal("SYNTH-1");
-    expect(hit.dataspace).to.equal(bru.getEnvVar("testDataspaceIdRaw"));
+    expect(hit.dataspace).to.equal(bru.getEnvVar("wellsDataspaceIdRaw"));
   });
 }

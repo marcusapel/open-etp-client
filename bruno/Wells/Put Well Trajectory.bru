@@ -5,7 +5,7 @@ meta {
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/wells/trajectory
+  url: {{host}}/dataspaces/{{wellsDataspaceId}}/wells/trajectory
   body: json
   auth: none
 }
@@ -69,7 +69,7 @@ docs {
   WellboreTrajectoryRepresentation, MdDatum and WellboreFeature/Interpretation
   bridge in one transaction. Stations carry only MD/Incl/Azi here, so the
   control points are computed by minimum curvature from `resqml.origin`.
-  Requires Discover Seed CRS (seedCrsUuid) and Put Well And Wellbore.
+  Requires W01 Seed CRS (seedCrsUuid) and Put Well And Wellbore.
 }
 
 tests {
