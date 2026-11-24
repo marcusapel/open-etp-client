@@ -42,8 +42,12 @@ unset _rddms_port_base
 # Canned OSDU back-end for the Bruno Wells folder (devops/scripts/wdms-stub.js):
 # start it with the stack and point the REST API at it. No Bruno folder uses
 # autoIngest=true, so the catalog-ingestion path never reaches the stub.
+# The tests reach the stub's admin API through the same host that reaches the
+# REST container's published port (RDMS_REST_MAIN_URL, the runner host's
+# docker0 address in CI): the job runs in a container on the host's daemon, so
+# published ports are not on the job's own localhost.
 export COMPOSE_PROFILES="${COMPOSE_PROFILES:+${COMPOSE_PROFILES},}wdms-stub"
 export RDMS_OSDU_URL="http://etp-client-wdms-stub:8090"
-export RDMS_WDMS_STUB_URL="http://localhost:${RDMS_WDMS_STUB_HOST_PORT}"
+export RDMS_WDMS_STUB_URL="${RDMS_REST_MAIN_URL:-http://localhost}:${RDMS_WDMS_STUB_HOST_PORT}"
 
 echo "CI stack: project ${COMPOSE_PROJECT_NAME}, REST :${RDMS_REST_PORT}, ETP :${RDMS_ETP_PORT}, PostgreSQL :${RDMS_POSTGRES_HOST_PORT}, WDMS stub :${RDMS_WDMS_STUB_HOST_PORT}, image ${RDMS_REST_RUNTIME_IMAGE}"
