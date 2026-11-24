@@ -6,14 +6,20 @@
  * external arrays), this emits:
  *   - a metadata-only `<ChannelSet>` XML (Channels before Index, unprefixed
  *     uuid, matching the proven ingest format), with each channel carrying its
- *     resolved PWLS property / QuantityClass / PropertyType UUID as EML
- *     `ExtraMetadata`, and
+ *     resolved PWLS property / QuantityClass / PropertyType UUID as EML 2.3
+ *     `ExtensionNameValue` entries, and
  *   - an `arrays[]` payload (one entry per channel) ready for `PUT /witsml/store`
  *     so the whole log lands in one call.
  *
  * Optional `acquisitionMetadata` (tool strings, parameters, zones, …) is written
- * as ChannelSet-level `ExtraMetadata`, giving DLIS acquisition context a home on
- * the object without a separate EML entity (§6.4.2 sidecar).
+ * as ChannelSet-level `ExtensionNameValue`, giving DLIS acquisition context a
+ * home on the object without a separate EML entity (§6.4.2 sidecar).
+ *
+ * Name/value metadata element rule: EML 2.3 (`AbstractObject`, used by WITSML
+ * 2.1 / PRODML 2.2) has `ExtensionNameValue`; `ExtraMetadata` exists only on
+ * EML 2.0 / RESQML 2.0.1 objects. Emitting the latter here would be silently
+ * dropped by the schema-driven XML→JSON parser and the OSDU projection
+ * (`WitsmlWellLog` reads `ExtensionNameValue`).
  */
 
 import { newUuid } from "./core";
@@ -56,9 +62,9 @@ export interface ChannelSetSpec {
     index: IndexSpec;
     channels: ChannelSpec[];
     originator?: string;
-    /** DLIS/acquisition context → ChannelSet-level ExtraMetadata (§6.4.2). */
+    /** DLIS/acquisition context → ChannelSet-level ExtensionNameValue, prefixed `acq:` (§6.4.2). */
     acquisitionMetadata?: Record<string, string | number>;
-    /** Free ChannelSet-level ExtraMetadata written as-is (name → value). */
+    /** Free ChannelSet-level ExtensionNameValue entries written as-is (name → value). */
     extraMetadata?: Record<string, string | number>;
     /** Object aliases (external identities) written before the Citation. */
     aliases?: AliasSpec[];
@@ -106,12 +112,13 @@ function xmlEscape(s: string): string {
         .replace(/"/g, "&quot;");
 }
 
-function extraMetadata(name: string, value: string | number): string {
+/** One EML 2.3 `ExtensionNameValue` (Name + StringMeasure Value without uom). */
+function extensionNameValue(name: string, value: string | number): string {
     return (
-        `<eml:ExtraMetadata>` +
+        `<eml:ExtensionNameValue>` +
         `<eml:Name>${xmlEscape(name)}</eml:Name>` +
         `<eml:Value>${xmlEscape(String(value))}</eml:Value>` +
-        `</eml:ExtraMetadata>`
+        `</eml:ExtensionNameValue>`
     );
 }
 
@@ -141,7 +148,7 @@ function aliases(list: AliasSpec[] | undefined): string {
 
 function metadataEntries(map: Record<string, string | number> | undefined, prefix = ""): string {
     return Object.entries(map ?? {})
-        .map(([k, v]) => extraMetadata(`${prefix}${k}`, v))
+        .map(([k, v]) => extensionNameValue(`${prefix}${k}`, v))
         .join("");
 }
 
@@ -196,19 +203,21 @@ export function buildChannelSet(spec: ChannelSetSpec): BuiltChannelSet {
         arrays.push({ mnemonic: ch.mnemonic, dimensions: dims, data: ch.values });
 
         const meta =
-            (property ? extraMetadata("pwls:property", property) : "") +
-            (quantityClass ? extraMetadata("pwls:quantityClass", quantityClass) : "") +
-            (propertyTypeId ? extraMetadata("pwls:propertyTypeId", propertyTypeId) : "") +
-            extraMetadata("pwls:matchedVia", match.matchedVia) +
-            (match.alias ? extraMetadata("pwls:alias", match.alias) : "");
+            (property ? extensionNameValue("pwls:property", property) : "") +
+            (quantityClass ? extensionNameValue("pwls:quantityClass", quantityClass) : "") +
+            (propertyTypeId ? extensionNameValue("pwls:propertyTypeId", propertyTypeId) : "") +
+            extensionNameValue("pwls:matchedVia", match.matchedVia) +
+            (match.alias ? extensionNameValue("pwls:alias", match.alias) : "");
 
+        // Channel is an AbstractObject too: header (Citation, ExtensionNameValue)
+        // precedes the Channel-specific sequence.
         channelsXml +=
             `<Channel>` +
             citation(ch.mnemonic, originator, now) +
+            meta +
             `<Mnemonic>${xmlEscape(ch.mnemonic)}</Mnemonic>` +
             `<DataType>double</DataType>` +
             `<Uom>${xmlEscape(ch.uom)}</Uom>` +
-            meta +
             `</Channel>`;
     }
 

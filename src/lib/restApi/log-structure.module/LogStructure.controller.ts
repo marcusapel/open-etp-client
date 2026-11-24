@@ -378,12 +378,13 @@ export default class LogStructureAPI {
   @ApiOperation({
     summary: "Co-index curves onto a shared index axis",
     description:
-      "Reads the shared index array (typically a WellboreFrame `NodeMd`) and " +
+      "**Well helper (read + optional write).** Reads the shared index array (typically a WellboreFrame `NodeMd`) and " +
       "each curve, then joins them into one sample matrix. Curves on the same " +
       "frame are aligned without resampling (node-for-node column-bind); " +
       "curves on a different frame are linearly interpolated onto the shared " +
-      "index and marked `resampled`. The `:dataspaceId` is the only route " +
-      "anchor; all object references live in the body.",
+      "index and marked `resampled`. This is the bridge between WITSML logs (ChannelSet arrays from " +
+      "`POST …/wells/logs/import` or `PUT /witsml/store`) and the RESQML frame they are evaluated on. " +
+      "The `:dataspaceId` is the only route anchor; all object references live in the body.",
     servers: swaggerServers
   })
   @ApiQuery(transactionIdQueryParam)

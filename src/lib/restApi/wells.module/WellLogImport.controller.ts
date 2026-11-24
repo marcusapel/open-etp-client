@@ -127,14 +127,17 @@ export default class WellLogImportAPI {
     @ApiOperation({
         summary: "Import a Wellbore DDMS well log",
         description:
-            "Copy one OSDU Wellbore DDMS WellLog (record + bulk) into the dataspace as a WITSML 2.1 " +
-            "ChannelSet with channel arrays. The ChannelSet carries the WellLog id as an osdu alias and " +
-            "source provenance (id, version, legal tags, ACL) as ExtraMetadata; Wellbore/Well anchors carry " +
-            "the master-data ids as osdu aliases, so the catalog identity stays the master-data record.\n\n" +
-            "Use it to bring an existing OSDU WellLog into the reservoir dataspace next to trajectories, " +
-            "markers and grids, instead of re-uploading the curves. Requires the gateway to be configured " +
-            "with a reachable Wellbore DDMS and a token valid for it. For logs that are not in OSDU, write " +
-            "the ChannelSet with `PUT /dataspaces/{dataspaceId}/resources` or the WITSML store route.",
+            "**Well workflow step 4 (logs).** Copy one OSDU Wellbore DDMS WellLog (record + bulk) into the dataspace as a WITSML 2.1 " +
+            "ChannelSet with one data array per curve (the reference curve becomes the `Index` and is stored as the first channel). " +
+            "Logs stay WITSML: no RESQML WellboreFrame is derived; to co-index curves onto a RESQML frame use `POST …/log-structure/align`.\n\n" +
+            "**Identity and provenance.** `ChannelSet.Uuid = uuidV5(record id)` with `Aliases[osdu]=record id`; the record's " +
+            "id/version/kind/legal tags/ACL and `WellboreID` are kept as `ExtensionNameValue` entries (`osdu:sourceId`, `osdu:sourceVersion`, ...). Anchors follow the same rule as the trajectory import: " +
+            "pass `wellboreUuid` to attach to a stored Wellbore, otherwise the master-data Wellbore (and Well) named by `WellboreID` (`id:` or `id:<version>`, identity = record id) are read from the Storage API and written " +
+            "as `witsml21.Wellbore`/`Well` with `Uuid = uuidV5(master-data id)` and `Aliases[osdu]`, so the catalog identity stays the master-data record " +
+            "and re-imports update rather than duplicate.\n\n" +
+            "**Direction.** One-way copy: the OSDU record is only read (bearer + `data-partition-id` of the caller), it is not modified and no " +
+            "second dataset is registered on it. Requires `RDMS_OSDU_URL`/`RDMS_WDMS_PATH`. For logs that are not in OSDU, write " +
+            "the ChannelSet with `PUT /dataspaces/{dataspaceId}/resources` or `PUT /witsml/store` (1.4.1 `<logs>` and 2.1 ChannelSet data are extracted as arrays).",
         servers: swaggerServers
     })
     public async importWellLog(
@@ -146,12 +149,11 @@ export default class WellLogImportAPI {
         const caller = importCaller(request, body.originator);
 
         // 1. WellLog record + bulk
-        const { record, bulk } = await fetchWdmsRecord<WdmsWellLogData>(caller, "welllogs", body, "WellLog");
+        const { record, bulk } = await fetchWdmsRecord<WdmsWellLogData>(caller, "WellLog", body);
 
         // 2. Master-data anchors
-        const wellboreId = record.data.WellboreID;
-        const anchors = await resolveWdmsAnchors(caller, body, wellboreId, "log");
-        const { wellboreUuid, wellUuid, wellId } = anchors;
+        const anchors = await resolveWdmsAnchors(caller, body, record.data.WellboreID, "WellLog", { dataspaceId: params.dataspaceId, transactionId });
+        const { wellboreUuid, wellUuid, wellboreId, wellId } = anchors;
 
         // 3. ChannelSet
         let spec;

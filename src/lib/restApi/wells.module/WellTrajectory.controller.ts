@@ -200,14 +200,18 @@ export default class WellTrajectoryAPI {
     @ApiOperation({
         summary: "Put a wellbore trajectory",
         description:
-            "Store a WITSML 2.1 Trajectory and derive its RESQML representation in one transaction: the " +
+            "**Well workflow step 3 (survey).** Store a WITSML 2.1 Trajectory and derive its RESQML representation in one transaction: the " +
             "WellboreTrajectoryRepresentation (parametric line, control points + MDs), on 2.0.1 the MdDatum, " +
-            "and the WellboreFeature + WellboreInterpretation bridge when no interpretation is given. All " +
-            "derived UUIDs are deterministic from the WITSML trajectory UUID, so sending the same trajectory " +
-            "again updates the same objects. The representation references the WITSML trajectory, the " +
-            "wellbore interpretation and the depth CRS.\n\n" +
-            "Use it to publish a directional survey so that marker frames, logs and grids can hang off one " +
-            "trajectory. Prerequisite: the LocalDepth3dCrs exists in the dataspace (POST /dataspaces/{dataspaceId}/crs). " +
+            "and the WellboreFeature + WellboreInterpretation bridge when no interpretation is given. The representation " +
+            "references the WITSML trajectory, the wellbore interpretation and the depth CRS.\n\n" +
+            "**Why both standards.** WITSML holds the survey as the industry exchanges it (stations, uom, azimuth reference); " +
+            "RESQML holds the geometry geology needs (control points in a LocalDepth3dCrs) so marker frames, blocked wells and " +
+            "grids can reference it. The gateway keeps the WITSML object unchanged and owns the derivation.\n\n" +
+            "**Identity.** All derived UUIDs are deterministic from the WITSML trajectory UUID (override with `resqml.uuid`, " +
+            "`resqml.hdfUuid`, `resqml.mdDatumUuid`, `resqml.interpretationUuid`), so sending the same trajectory again " +
+            "updates the same objects. The trajectory's `Wellbore` reference must point at a stored `witsml21.Wellbore` (step 2).\n\n" +
+            "**Prerequisites.** The LocalDepth3dCrs (`resqml.crsUuid`) exists in the dataspace (write it with `PUT /dataspaces/{dataspaceId}/resources` or an EPC upload); " +
+            "the Wellbore exists (`PUT /witsml/store`). Next: `PUT …/wells/markers` picks tops along the returned `uuid`. " +
             "Use the generic `PUT /resources` only for a trajectory shape the derivation does not cover.",
         servers: swaggerServers
     })
@@ -253,14 +257,16 @@ export default class WellTrajectoryAPI {
     @ApiOperation({
         summary: "Import a Wellbore DDMS trajectory",
         description:
-            "Copy one OSDU Wellbore DDMS WellboreTrajectory (record + bulk) into the dataspace as a WITSML 2.1 " +
-            "Trajectory with its RESQML WellboreTrajectoryRepresentation. Station columns are matched by " +
-            "TrajectoryStationPropertyType (MD, Inclination, Azimuth required; TVD and north/east offsets used " +
-            "when present); the Trajectory carries the record id as an osdu alias and provenance as " +
-            "ExtensionNameValue; Wellbore/Well anchors carry the master-data ids as osdu aliases.\n\n" +
-            "Use it to bring an OSDU survey into the reservoir dataspace next to logs, markers and grids. " +
-            "Requires a reachable Wellbore DDMS and a token valid for it. For surveys that are not in OSDU, " +
-            "use `PUT /dataspaces/{dataspaceId}/wells/trajectory` with the WITSML trajectory.",
+            "**Well workflow step 3, OSDU-sourced.** Copy one OSDU Wellbore DDMS WellboreTrajectory (record + bulk) into the dataspace as a WITSML 2.1 " +
+            "Trajectory with its RESQML WellboreTrajectoryRepresentation, exactly as `PUT …/wells/trajectory` would. Station columns are matched by " +
+            "TrajectoryStationPropertyType (MD, Inclination, Azimuth required; TVD and north/east offsets used when present).\n\n" +
+            "**Identity and provenance.** `Trajectory.Uuid = uuidV5(record id)` with `Aliases[osdu]=record id` and the record's " +
+            "id/version/kind/legal/ACL as ExtensionNameValue. The anchors are resolved from the record's `WellboreID`: pass `wellboreUuid` to " +
+            "attach to a stored Wellbore, otherwise the master-data Wellbore (and its Well) named by `WellboreID` (`id:` or `id:<version>`, identity = record id) are read from the Storage API and written as " +
+            "`witsml21.Wellbore`/`Well` with `Uuid = uuidV5(master-data id)` and `Aliases[osdu]`. Re-importing is idempotent.\n\n" +
+            "**Direction.** One-way copy: the OSDU record is only read (bearer + `data-partition-id` of the caller), it is not modified and no " +
+            "second dataset is registered on it. Requires `RDMS_OSDU_URL`/`RDMS_WDMS_PATH` and a `resqml.crsUuid` that exists in the dataspace. " +
+            "For surveys that are not in OSDU, use `PUT /dataspaces/{dataspaceId}/wells/trajectory` with the WITSML trajectory.",
         servers: swaggerServers
     })
     public async importTrajectory(
@@ -271,9 +277,11 @@ export default class WellTrajectoryAPI {
     ): Promise<Record<string, unknown>> {
         this.checkContext(body?.resqml);
         const caller = importCaller(request, body.originator);
-        const { record, bulk } = await fetchWdmsRecord<WdmsTrajectoryData>(caller, "trajectories", body, "WellboreTrajectory");
-        const wellboreId = record.data.WellboreID;
-        const anchors = await resolveWdmsAnchors(caller, body, wellboreId, "trajectory");
+        const { record, bulk } = await fetchWdmsRecord<WdmsTrajectoryData>(caller, "WellboreTrajectory", body);
+        const anchors = await resolveWdmsAnchors(caller, body, record.data.WellboreID, "WellboreTrajectory", {
+            dataspaceId: params.dataspaceId,
+            transactionId
+        });
 
         let traj: WitsmlTrajectoryInput;
         try {
@@ -292,7 +300,7 @@ export default class WellTrajectoryAPI {
             ...result,
             wellboreUuid: anchors.wellboreUuid,
             wellUuid: anchors.wellUuid,
-            source: { id: record.id, version: record.version, kind: record.kind, wellboreId, wellId: anchors.wellId }
+            source: { id: record.id, version: record.version, kind: record.kind, wellboreId: anchors.wellboreId, wellId: anchors.wellId }
         };
     }
 
