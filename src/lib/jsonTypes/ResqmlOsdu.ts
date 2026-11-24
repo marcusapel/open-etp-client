@@ -625,6 +625,13 @@ ResqmlOSDU.add(
   () => getKindOrFallback("WellLog"),
   WitsmlWellLogManifest
 );
+// A stand-alone ChannelSet (what the Wellbore DDMS import writes) is the same
+// WellLog record: same converter, same kind.
+ResqmlOSDU.add(
+  "witsml21.ChannelSet",
+  () => getKindOrFallback("WellLog"),
+  WitsmlWellLogManifest
+);
 ResqmlOSDU.add(
   "witsml21.Trajectory",
   () => getKindOrFallback("WellboreTrajectory"),

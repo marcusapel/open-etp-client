@@ -189,7 +189,14 @@ export default async function app(): Promise<NestExpressApplication> {
       "simulator-format conversion (GRDECL/EGRID/INIT) is a sender-side concern served by the SDK builders, not a gateway route."
     )
     .addTag("Well",
-      "Well lane: discovery, WITSML 2.1 store/query, Wellbore DDMS log import, marker frames, curve alignment and PWLS mnemonic resolution."
+      "Well lane, in workflow order. WITSML 2.1 is the identity spine (Well → Wellbore → Trajectory / ChannelSet, " +
+      "`Aliases[authority=osdu]` carry the OSDU record ids); RESQML (WellboreFeature/Interpretation, " +
+      "WellboreTrajectoryRepresentation, marker frames) is derived from it with deterministic UUIDs so geology can hang off the well. " +
+      "1. `GET /wells` discover what exists. 2. `PUT /witsml/store` create the Well + Wellbore anchors (or any WITSML object). " +
+      "3. `PUT …/wells/trajectory` or `POST …/wells/trajectory/import` publish the survey. " +
+      "4. `POST …/wells/logs/import` bring in curves as a ChannelSet. 5. `PUT …/wells/markers` add tops on the trajectory. " +
+      "Then helpers: `…/log-structure/align` co-indexes curves; `/pwls/*` resolves mnemonics (stateless, no dataspace). " +
+      "Imports read the Wellbore DDMS and never write back to OSDU."
     )
     .addTag("Seismic",
       "Seismic bin grid: `PUT /seismic/bingrid` writes the RESQML survey lattice from an OSDU P6/98 SeismicBinGrid definition (metadata only), " +
@@ -418,13 +425,15 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/resources/arrays",
       "/dataspaces/{dataspaceId}/resources/tables/column-based",
       "/dataspaces/{dataspaceId}/epc/upload",
-      // ── Well (discover → store/read WITSML → import → enrich → helpers → PWLS) ──
-      "/wells",                                           // discover wells across dataspaces
-      "/witsml/store",                                    // ingest WITSML/EnergyML containers
-      "/dataspaces/{dataspaceId}/wells/logs/import",      // copy a Wellbore DDMS WellLog in as WITSML ChannelSet + Wellbore/Well
-      "/dataspaces/{dataspaceId}/wells/markers",          // marker frame enrichment
-      "/dataspaces/{dataspaceId}/log-structure/align",    // co-index curves onto one index axis (helper)
-      "/pwls/resolve",                                    // mnemonic or property, ?include=hierarchy
+      // ── Well (discover → anchors → trajectory → logs → markers → helpers → PWLS) ──
+      "/wells",                                              // 1. discover wells across dataspaces
+      "/witsml/store",                                       // 2. Well + Wellbore anchors (any WITSML/EnergyML object)
+      "/dataspaces/{dataspaceId}/wells/trajectory",          // 3. WITSML Trajectory + derived RESQML representation
+      "/dataspaces/{dataspaceId}/wells/trajectory/import",   // 3b. same, sourced from the Wellbore DDMS
+      "/dataspaces/{dataspaceId}/wells/logs/import",         // 4. Wellbore DDMS WellLog -> WITSML ChannelSet
+      "/dataspaces/{dataspaceId}/wells/markers",             // 5. RESQML marker frame on the trajectory
+      "/dataspaces/{dataspaceId}/log-structure/align",       // helper: co-index curves onto one index axis
+      "/pwls/resolve",                                       // helper: mnemonic or property, ?include=hierarchy
       "/pwls/validate",
       "/pwls/catalog",
       // ── Seismic (bin grid write → standalone P6 check) ──

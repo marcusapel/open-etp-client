@@ -589,17 +589,31 @@ describe("authenticated transaction ownership", () => {
     "forwards caller credentials through well-log import finalization (write failure: %s)",
     async failWrite => {
       const logId = "osdu:work-product-component--WellLog:test";
+      const wellboreUuid = "00000000-0000-4000-8000-000000000001";
+      // The import reads the catalog status-aware (fetchOSDUResponse) and
+      // checks the stored Wellbore the caller attaches to (getObjects).
       jest
-        .spyOn(OSDUContext.prototype, "fetchOSDU")
+        .spyOn(OSDUContext.prototype, "fetchOSDUResponse")
         .mockResolvedValueOnce({
-          id: logId,
-          data: {
-            Name: "Test log",
-            ReferenceCurveID: "MD",
-            Curves: [{ CurveID: "MD", Mnemonic: "DEPTH" }]
+          status: 200,
+          body: {
+            id: logId,
+            data: {
+              Name: "Test log",
+              ReferenceCurveID: "MD",
+              Curves: [{ CurveID: "MD", Mnemonic: "DEPTH" }]
+            }
           }
         })
-        .mockResolvedValueOnce({ columns: ["MD"], data: [[1000], [1001]] });
+        .mockResolvedValueOnce({
+          status: 200,
+          body: { columns: ["MD"], data: [[1000], [1001]] }
+        });
+      jest
+        .spyOn(ResqmlClient.prototype, "getObjects")
+        .mockResolvedValue([
+          { $type: "witsml21.Wellbore", Uuid: wellboreUuid } as never
+        ]);
       const write = jest
         .spyOn(WitsmlController.prototype, "putWitsmlObjects")
         .mockResolvedValue({ success: true, stored: [], arraysStored: 1 });
@@ -609,7 +623,7 @@ describe("authenticated transaction ownership", () => {
       }
 
       const pending = new WellLogImportAPI().importWellLog(
-        { id: logId, wellboreUuid: "00000000-0000-4000-8000-000000000001" },
+        { id: logId, wellboreUuid },
         { dataspaceId: "private" } as FindInDataSpaceParams,
         undefined,
         request(`Bearer ${ownerToken}`)
@@ -626,7 +640,13 @@ describe("authenticated transaction ownership", () => {
           1
         );
       }
-      expect(ResqmlClient.prototype.openSession).toHaveBeenCalledTimes(2);
+      // Stored-wellbore read, transaction creation and finalization each open
+      // a session; every one of them must carry the caller's credential.
+      expect(ResqmlClient.prototype.openSession).toHaveBeenCalledTimes(3);
+      for (const call of jest.mocked(ResqmlClient.prototype.openSession).mock
+        .calls) {
+        expect(call.slice(1, 3)).toEqual([ownerToken, partition]);
+      }
       expect(ResqmlClient.prototype.openSession).toHaveBeenLastCalledWith(
         expect.any(String),
         ownerToken,

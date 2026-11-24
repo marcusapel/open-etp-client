@@ -78,10 +78,15 @@ export default class WellsController {
   @ApiOperation({
     summary: "Search wells across dataspaces with hierarchy resolution",
     description:
-      "Searches for wells (WITSML 2.1 Well or RESQML WellboreFeature) matching a name pattern " +
-      "across all accessible dataspaces (or a single specified dataspace). " +
-      "For each matching well, resolves child objects (wellbores, logs, trajectories, channelSets) " +
-      "via ETP relationship graph traversal.\n\n" +
+      "**Well workflow step 1 (discover).** Searches for wells matching a name pattern " +
+      "across all accessible dataspaces (or a single specified dataspace) and, for each hit, resolves its " +
+      "child objects (wellbores, logs, trajectories, channelSets) by ETP relationship traversal. " +
+      "Use it to find the `wellboreUuid` to anchor a trajectory, log or marker import on, or to check " +
+      "what a dataspace already holds before writing.\n\n" +
+      "**Two well models.** A dataspace is searched for WITSML 2.1 `Well` objects first (the identity " +
+      "spine written by `PUT /witsml/store` and the import routes); only when a dataspace has none does " +
+      "it fall back to RESQML `WellboreFeature` (EPC uploads that carry geology but no WITSML). The " +
+      "`typeName` of each result tells you which one you got.\n\n" +
       "**Name pattern**: Use `*` as wildcard (e.g., `DROGON*` matches all wells starting with DROGON). " +
       "Pattern matching is case-insensitive.\n\n" +
       "**Performance note**: Searching all dataspaces iterates each one sequentially. " +

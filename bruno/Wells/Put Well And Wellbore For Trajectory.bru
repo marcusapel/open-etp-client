@@ -29,7 +29,7 @@ script:pre-request {
     return { "$type": "eml23.Citation", "Title": title, "Originator": "RDDMS-CI", "Creation": createdAt, "Format": "rddms-sdk" };
   }
   req.setBody({
-    "dataspace": bru.getEnvVar("testDataspaceIdRaw"),
+    "dataspace": bru.getEnvVar("wellsDataspaceIdRaw"),
     "json": [
       {
         "$type": "witsml21.Well",

@@ -292,7 +292,7 @@ export default class PwlsController {
   @ApiOperation({
     summary: "Resolve a curve mnemonic or property (optionally with its ancestry)",
     description:
-      "Resolves a vendor curve mnemonic (or a PWLS property name) to its PWLS standard property, QuantityClass and OSDU PropertyType UUID. Provide either 'mnemonic' or 'property'. With `include=hierarchy` the response also carries the vendor-neutral ancestry chain; its depth is variable because PWLS v4 is a recursive tree, not a fixed 3-tier taxonomy.",
+      "**Well helper (stateless, no dataspace, no auth).** Resolves a vendor curve mnemonic (or a PWLS property name) to its PWLS standard property, QuantityClass and OSDU PropertyType UUID. Provide either 'mnemonic' or 'property'. With `include=hierarchy` the response also carries the vendor-neutral ancestry chain; its depth is variable because PWLS v4 is a recursive tree, not a fixed 3-tier taxonomy. Use it to classify the mnemonics returned by `POST …/wells/logs/import` before building properties on them.",
     security: [],
     servers: swaggerServers
   })
@@ -355,7 +355,7 @@ export default class PwlsController {
   @ApiBody({ type: CurveValidationRequestDto })
   @ApiOperation({
     summary: "Validate curves against PWLS",
-    description: "Checks each curve mnemonic against the PWLS catalog. Returns whether each mnemonic is recognized, its standard property, QuantityClass, and any UOM warnings.",
+    description: "**Well helper (stateless, no dataspace, no auth).** Checks each curve mnemonic against the PWLS catalog. Returns whether each mnemonic is recognized, its standard property, QuantityClass, and any UOM warnings. Run it on a ChannelSet's mnemonics/uoms before or after import to spot unknown or mis-united curves.",
     security: [],
     servers: swaggerServers
   })
@@ -462,7 +462,7 @@ export default class PwlsController {
   @ApiOperation({
     summary: "Get the PWLS curve-property catalogue",
     description:
-      "Returns the PWLS v4 catalogue. Default JSON lists the standard properties and their QuantityClass plus the load counts in `status` (properties, mnemonics, vendors). Content-negotiate (Accept or `format`) to receive a SKOS concept scheme in Turtle, JSON-LD or N-Triples.",
+      "**Well helper (stateless, no dataspace, no auth).** Returns the PWLS v4 catalogue. Default JSON lists the standard properties and their QuantityClass plus the load counts in `status` (properties, mnemonics, vendors). Content-negotiate (Accept or `format`) to receive a SKOS concept scheme in Turtle, JSON-LD or N-Triples.",
     security: [],
     servers: swaggerServers
   })
@@ -511,7 +511,7 @@ export default class PwlsController {
   @ApiBody({ type: VendorCatalogUploadDto })
   @ApiOperation({
     summary: "Load a vendor curve catalog",
-    description: "Loads an additional PWLS v4 vendor curve catalog JSON. Mnemonics accumulate; first-loaded entry wins on collision. The Schlumberger catalog is auto-loaded at startup.",
+    description: "**Well helper (process-wide, no dataspace, no auth).** Loads an additional PWLS v4 vendor curve catalog JSON. Mnemonics accumulate; first-loaded entry wins on collision. The Schlumberger catalog is auto-loaded at startup.",
     security: [],
     servers: swaggerServers
   })

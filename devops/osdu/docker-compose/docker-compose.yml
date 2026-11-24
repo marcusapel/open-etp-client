@@ -116,6 +116,10 @@ services:
       - RDMS_AUTHENTICATION_KEY_BASE=${RDMS_AUTHENTICATION_KEY_BASE?}
       - RDMS_ETP_PROTOCOL=${RDMS_ETP_PROTOCOL}
       - RDMS_REST_MAIN_URL=${RDMS_REST_MAIN_URL}
+      # OSDU base URL. Empty = standalone (catalog ingestion reports "skipped",
+      # WDMS imports fail with 502). CI points it at the wdms-stub service below
+      # (devops/scripts/ci-stack-env.sh) so the Bruno Wells folder can exercise
+      # the Wellbore DDMS import routes against canned records.
       - RDMS_OSDU_URL=${RDMS_OSDU_URL}
       - RDMS_REST_ROOT_PATH=${RDMS_REST_ROOT_PATH}
       - RDMS_REST_SERVER_PATH=${RDMS_REST_SERVER_PATH}
@@ -167,6 +171,33 @@ services:
       - etp12
     extra_hosts:
       host.docker.internal: host-gateway
+
+  # Canned OSDU back-end (Wellbore DDMS records + Storage dedup) for the Bruno
+  # `Wells` folder: devops/scripts/wdms-stub.js, plain Node, no image build.
+  # Only under the `wdms-stub` profile (COMPOSE_PROFILES=wdms-stub); the REST
+  # API must also be pointed at it: RDMS_OSDU_URL=http://etp-client-wdms-stub:8090.
+  # Tests reach its admin API on the host at RDMS_WDMS_STUB_HOST_PORT.
+  etp-client-wdms-stub:
+    profiles:
+      - wdms-stub
+    container_name: etp-client-wdms-stub${RDMS_STACK_SUFFIX:-}
+    image: node:20-alpine
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - target: 8090
+        published: ${RDMS_WDMS_STUB_HOST_PORT:-8090}
+    volumes:
+      - ${SOURCE_HOST_DIR:-../../..}/devops/scripts/wdms-stub.js:/stub/wdms-stub.js:ro
+    environment:
+      - PORT=8090
+    command: node /stub/wdms-stub.js
+    labels:
+      OpenETPServer.service: runtime
+    logging:
+      driver: json-file
+    networks:
+      - etp12
 
 networks:
   etp12:
