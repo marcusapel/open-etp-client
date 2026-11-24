@@ -24,6 +24,7 @@ import { derivedUuid } from "../lib/wellbore/bridge";
 import { projectChannelOntoFrame } from "../lib/wellbore/logProject";
 import { WellboreBridge } from "../lib/wellbore/facade";
 import { validateWitsmlObjects } from "../lib/wellbore/validateWitsml";
+import { arrayRole } from "../lib/model/resqml3/arrayRoles";
 
 const SAMPLE_LAS = [
     "~Version Information",
@@ -111,9 +112,21 @@ describe("bridgeWellbore (WITSML -> RESQML FIRP)", () => {
         const target = (dor?.QualifiedType ?? dor?.ContentType) as string;
         expect(target).toMatch(/witsml/i);
 
-        expect(interpretation.$type).toMatch(/WellboreInterpretation$/);
+        expect(interpretation!.$type).toMatch(/WellboreInterpretation$/);
         expect((interpretation as { InterpretedFeature?: unknown }).InterpretedFeature).toBeDefined();
         expect((interpretation as { Domain?: string }).Domain).toBe("depth");
+    });
+
+    it("emits the WellboreFeature alone on 3.0.0 (no interpretation layer)", () => {
+        const witsml = { uuid: "1f86e6c8-9de9-47fb-a4b0-cd74c74fc96d", title: "F-1" };
+        const { feature, interpretation } = bridgeWellbore({ witsmlWellbore: witsml, title: "F-1", version: "3.0.0" });
+        expect(feature.$type).toBe("resqml30.WellboreFeature");
+        expect(feature.SchemaVersion).toBe("3.0");
+        expect(interpretation).toBeUndefined();
+        // Same deterministic feature identity as the 2.x bridge.
+        expect(feature.Uuid).toBe(derivedUuid("WellboreFeature", witsml.uuid));
+        const dor = (feature as { WitsmlWellbore?: Record<string, unknown> }).WitsmlWellbore;
+        expect(dor?.QualifiedType).toBe("witsml21.Wellbore");
     });
 
     it("authors a native (design-first) wellbore with no WITSML backing", () => {
@@ -129,7 +142,7 @@ describe("bridgeWellbore (WITSML -> RESQML FIRP)", () => {
         expect((feature as { WitsmlWellbore?: unknown }).WitsmlWellbore).toBeUndefined();
         expect((feature as { Citation?: { Title?: string } }).Citation?.Title).toBe("Planned-A1");
 
-        expect(interpretation.$type).toMatch(/WellboreInterpretation$/);
+        expect(interpretation!.$type).toMatch(/WellboreInterpretation$/);
         const interpreted = (interpretation as { InterpretedFeature?: Record<string, unknown> }).InterpretedFeature;
         expect(interpreted).toBeDefined();
         // Interpretation still points back at the native feature.
@@ -205,6 +218,67 @@ describe("buildWellboreTrajectory", () => {
         expect(built.object.$type).toBe("resqml22.WellboreTrajectoryRepresentation");
         expect(built.object.MdInterval).toBeDefined();
         expect(built.object.MdDatum).toBeUndefined();
+        expect(built.parts).toEqual([{ object: built.object, arrays: built.arrays }]);
+    });
+
+    it("emits a 3.0.0 WellboreTrajectory with profile-driven station carriers", () => {
+        const wellboreUuid = "3d0b3d2e-0000-4000-8000-0000000000aa";
+        const built = buildWellboreTrajectory({
+            title: "F-1 traj",
+            hdfUuid,
+            crsUuid,
+            stations,
+            version: "3.0.0",
+            wellboreUuid,
+            mdReference: "rotary table",
+            mdReferenceElevation: 25,
+            witsmlTrajectoryUuid: "1f86e6c8-9de9-47fb-a4b0-cd74c74fc96d",
+        });
+        const obj: any = built.object;
+        expect(obj.$type).toBe("resqml30.WellboreTrajectory");
+        expect(obj.Feature.QualifiedType).toBe("resqml30.WellboreFeature");
+        expect(obj.Feature.Uuid).toBe(wellboreUuid);
+        expect(obj.Crs.Uuid).toBe(crsUuid);
+        expect(obj.WitsmlTrajectory.QualifiedType).toBe("witsml21.Trajectory");
+        expect(obj.StartMd).toEqual({ value: 0, uom: "m" });
+        expect(obj.FinishMd).toEqual({ value: 1000, uom: "m" });
+        expect(obj.VerticalReference).toEqual({ Measurement: 25, Uom: "m", VerticalReference: "rotary table", Path: "measured depth" });
+        expect(obj.KnotCount).toBe(3);
+        expect(obj.LineKindIndex).toBe(5);
+        // No 2.x datum object / inline geometry on this line.
+        expect(obj.MdDatum).toBeUndefined();
+        expect(obj.Geometry).toBeUndefined();
+        expect(built.arrays).toEqual([]);
+
+        // Carriers follow the array profile (WellboreTrajectory.station_geometry / station_md).
+        expect(built.parts).toHaveLength(3);
+        const geometry: any = built.parts[1].object;
+        const md: any = built.parts[2].object;
+        const geometryRole = arrayRole("WellboreTrajectory", "station_geometry");
+        const mdRole = arrayRole("WellboreTrajectory", "station_md");
+        expect(geometry.$type).toBe(`resqml30.${geometryRole.carrier}`);
+        expect(geometry.ArrayRole).toBe("station_geometry");
+        expect(geometry.IsPrimaryGeometry).toBe(true);
+        expect(geometry.IndexableElement).toBe(geometryRole.indexable);
+        expect(geometry.Dimension).toBe(3);
+        expect(geometry.Count).toBe(3);
+        expect(geometry.SupportingRepresentation.Uuid).toBe(obj.Uuid);
+        expect(geometry.ArrayParts[0]).toMatchObject({
+            Encoding: "external",
+            ElementType: geometryRole.element_type,
+            Dimensions: [3, 3],
+            Count: 9,
+            StorageFormat: "hdf5",
+        });
+        expect(geometry.ArrayParts[0].ExternalDataset.Uuid).toBe(hdfUuid);
+        expect(built.parts[1].arrays[0]).toMatchObject({ Dimensions: [3, 3], PathInResource: geometry.ArrayParts[0].PathInResource });
+
+        expect(md.$type).toBe(`resqml30.${mdRole.carrier}`);
+        expect(md.ArrayRole).toBe("station_md");
+        expect(md.IsPrimaryGeometry).toBeUndefined();
+        expect(md.Uom).toBe("m");
+        expect(md.ArrayParts[0]).toMatchObject({ Encoding: "external", Dimensions: [3], Count: 3 });
+        expect(built.parts[2].arrays[0].Data).toEqual([0, 500, 1000]);
     });
 });
 
@@ -312,6 +386,25 @@ describe("WITSML 2.1 Trajectory -> RESQML derivation", () => {
     it("needs a Wellbore reference or an interpretation", () => {
         const { Wellbore: _w, ...noWellbore } = witsml;
         expect(() => deriveResqmlTrajectory(noWellbore, { crsUuid, hdfUuid })).toThrow(/Wellbore DOR/);
+    });
+
+    it("derives feature + trajectory + station carriers on 3.0.0 (no datum, no interpretation)", () => {
+        const derived = deriveResqmlTrajectory(witsml, { crsUuid, hdfUuid, version: "3.0.0", mdReference: "kelly bushing" });
+        expect(derived.parts.map((p) => p.object.$type)).toEqual([
+            "resqml30.WellboreFeature",
+            "resqml30.WellboreTrajectory",
+            "resqml30.PointGeometryProperty",
+            "resqml30.ContinuousProperty",
+        ]);
+        expect(derived.mdDatumUuid).toBeUndefined();
+        expect(derived.interpretationUuid).toBeUndefined();
+        expect(derived.featureUuid).toBe(derivedUuid("WellboreFeature", witsml.Wellbore.Uuid));
+        const traj: any = derived.parts[1].object;
+        expect(traj.Uuid).toBe(derived.uuid);
+        expect(traj.Feature.Uuid).toBe(derived.featureUuid);
+        expect(traj.RepresentedInterpretation).toBeUndefined();
+        expect(traj.WitsmlTrajectory.Uuid).toBe(witsml.Uuid);
+        expect((derived.parts[2].object as any).SupportingRepresentation.Uuid).toBe(derived.uuid);
     });
 });
 

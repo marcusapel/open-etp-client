@@ -36,6 +36,10 @@ import {
 } from "../ControllerUtils";
 
 import logging from "../../common/Logging";
+import { RESQML_VERSIONS, rtype } from "../../builders";
+
+/** `WellboreFeature` qualified type on every supported RESQML line (3.0.0: `resqml30.WellboreFeature`). */
+const WELLBORE_FEATURE_TYPES = RESQML_VERSIONS.map((v) => rtype("obj_WellboreFeature", v));
 const logger = logging.getLogger("EtpClient");
 
 interface WellResult {
@@ -172,11 +176,11 @@ export default class WellsController {
           // dataspace may not have wells
         }
 
-        // Also try RESQML WellboreFeature if no WITSML wells
+        // Also try RESQML WellboreFeature (any supported line) if no WITSML wells
         if (wellResources.length === 0) {
           try {
             wellResources = await findResources(c,
-              { uri: dsUri, depth: 1, dataObjectTypes: ["resqml20.obj_WellboreFeature"], navigableEdges: "Both" },
+              { uri: dsUri, depth: 1, dataObjectTypes: WELLBORE_FEATURE_TYPES, navigableEdges: "Both" },
               {}
             );
           } catch {

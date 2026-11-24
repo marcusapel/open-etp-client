@@ -15,7 +15,7 @@
  */
 
 import type { DataObject } from "../builders/types";
-import { citation, newUuid, rtype, schemaVersion, uuidV5, versionInfo, type ResqmlVersion } from "../builders/core";
+import { citation, newUuid, ref, rtype, schemaVersion, uuidV5, versionInfo, type ResqmlVersion } from "../builders/core";
 
 /** Vertical domain of the wellbore interpretation. */
 export type WellboreDomain = "depth" | "time" | "mixed";
@@ -61,7 +61,12 @@ export interface BridgeWellboreSpec {
 
 export interface BridgeWellboreResult {
     feature: DataObject;
-    interpretation: DataObject;
+    /**
+     * The `WellboreInterpretation` (2.x lines only). RESQML 3.0.0 removes the
+     * interpretation layer — representations link the `WellboreFeature`
+     * directly — so the bridge emits the feature alone there.
+     */
+    interpretation?: DataObject;
 }
 
 /**
@@ -93,25 +98,6 @@ export function witsmlDor(target: WitsmlWellboreRef, v?: ResqmlVersion): DataObj
     } as unknown as DataObject;
 }
 
-/** RESQML DOR to another RESQML object (feature ← interpretation link). */
-function resqmlDor(bareType: string, uuid: string, title: string, v?: ResqmlVersion): DataObject {
-    const info = versionInfo(v);
-    if (info.arrays === "external") {
-        return {
-            $type: `${info.eml}.DataObjectReference`,
-            QualifiedType: `${info.resqml}.${bareType.replace(/^obj_/, "")}`,
-            Title: title,
-            Uuid: uuid,
-        } as unknown as DataObject;
-    }
-    return {
-        $type: `${info.eml}.DataObjectReference`,
-        ContentType: `application/x-resqml+xml;version=${info.ct};type=${bareType}`,
-        Title: title,
-        UUID: uuid,
-    } as unknown as DataObject;
-}
-
 /**
  * Create the `WellboreFeature` + `WellboreInterpretation` that bridge a WITSML
  * wellbore into the RESQML geomodelling graph.
@@ -134,13 +120,17 @@ export function bridgeWellbore(spec: BridgeWellboreSpec): BridgeWellboreResult {
         ...(spec.witsmlWellbore ? { WitsmlWellbore: witsmlDor(spec.witsmlWellbore, v) } : {}),
     } as unknown as DataObject;
 
+    if (v === "3.0.0") {
+        return { feature };
+    }
+
     const interpretation = {
         $type: rtype("obj_WellboreInterpretation", v),
         Uuid: interpUuid,
         SchemaVersion: schemaVersion(v),
         Citation: citation(title, { originator: spec.originator }),
         Domain: domain,
-        InterpretedFeature: resqmlDor("obj_WellboreFeature", featureUuid, title, v),
+        InterpretedFeature: ref("obj_WellboreFeature", featureUuid, title, v),
     } as unknown as DataObject;
 
     return { feature, interpretation };

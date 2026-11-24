@@ -112,9 +112,9 @@ const resqmlContextSchema = {
         crsUuid: { type: "string", description: "LocalDepth3dCrs the control points are expressed in. Must already exist in the dataspace." },
         hdfUuid: { type: "string", description: "HDF proxy the control-point arrays hang off (default: derived from the WITSML trajectory Uuid). Written automatically when absent from the dataspace." },
         uuid: { type: "string", description: "WellboreTrajectoryRepresentation Uuid (default: derived from the WITSML trajectory Uuid)." },
-        mdDatumUuid: { type: "string", description: "Existing MdDatum (2.0.1). Omitted: one is derived at `origin`." },
-        mdReference: { type: "string", enum: [...MD_REFERENCES], description: "MdReference of the derived MdDatum (default kelly bushing)." },
-        interpretationUuid: { type: "string", description: "Existing WellboreInterpretation. Omitted: derived from the trajectory's Wellbore reference." },
+        mdDatumUuid: { type: "string", description: "Existing MdDatum (2.0.1). Omitted: one is derived at `origin`. Ignored on 3.0.0 (datum is the inlined VerticalReference)." },
+        mdReference: { type: "string", enum: [...MD_REFERENCES], description: "MdReference of the derived MdDatum / 3.0.0 VerticalReference (default kelly bushing)." },
+        interpretationUuid: { type: "string", description: "Existing WellboreInterpretation. Omitted: derived from the trajectory's Wellbore reference. 3.0.0 has no interpretation layer: the WellboreFeature is linked directly." },
         interpretationType: { type: "string" },
         origin: {
             type: "object",

@@ -20,9 +20,25 @@
  */
 
 import type { DataObject, DataArrayInput } from "./types";
-import { BuiltObject, Domain, ResqmlVersion, arrayNode, citation, etype, newUuid, ref, resolveIdentity, rtype, schemaVersion, versionInfo } from "./core";
+import {
+    BuiltObject,
+    Domain,
+    ResqmlVersion,
+    arrayNode,
+    citation,
+    etype,
+    externalArrayPart,
+    latticeArrayPart,
+    newUuid,
+    ref,
+    resolveIdentity,
+    roleCarrier,
+    rtype,
+    schemaVersion,
+    versionInfo,
+} from "./core";
 import { buildContinuousProperty } from "./property";
-import { BoundaryKind, InterpretedFeatureRef, SealState, resolveInterpretedFeature } from "./interpretation";
+import { BoundaryKind, FEATURE_TYPE, InterpretedFeatureRef, SealState, resolveInterpretedFeature } from "./interpretation";
 
 export interface WellboreFrameSpec {
     uuid?: string;
@@ -36,7 +52,7 @@ export interface WellboreFrameSpec {
     interpretationUuid?: string;
     interpretationType?: string;
     /**
-     * 3.0.0: the `Wellbore` feature the frame represents (`Feature` DOR; the
+     * 3.0.0: the `WellboreFeature` the frame represents (`Feature` DOR; the
      * interpretation layer is removed on that line). Falls back to
      * `interpretationUuid` when omitted.
      */
@@ -118,11 +134,12 @@ export function buildWellboreFrame(spec: WellboreFrameSpec): WellboreFrameBuild 
 
 /**
  * 3.0.0 `WellboreFrame`: depth summary (`NodeCount`, `MinMd`, `MaxMd`,
- * `SamplingInterval`, `IndexKind`) + a `ReferenceChannel` `ContinuousProperty`
- * carrying the node MDs — as a zero-bulk `lattice` part when the sampling is
- * regular, else an external array. The trajectory link of 2.x is replaced by
- * the direct `Feature` (Wellbore) link; `WitsmlLog` reaches the acquisition
- * context that stays in WITSML.
+ * `SamplingInterval`, `IndexKind`) + a `ReferenceChannel` carrying the node
+ * MDs — the profile role `WellboreFrame.md` — as a zero-bulk `lattice` part
+ * when the sampling is regular, else an external array. The frame links the
+ * `WellboreFeature` directly (`Feature`; no interpretation layer on this line)
+ * and keeps the `Trajectory` it is sampled along; `WitsmlLog` reaches the
+ * acquisition context that stays in WITSML.
  */
 function buildWellboreFrame300(spec: WellboreFrameSpec, uuid: string): WellboreFrameBuild {
     const v: ResqmlVersion = "3.0.0";
@@ -132,13 +149,15 @@ function buildWellboreFrame300(spec: WellboreFrameSpec, uuid: string): WellboreF
     const channelUuid = spec.referenceChannelUuid ?? newUuid();
     const step = regularStep(md);
     const featureUuid = spec.wellboreUuid ?? spec.interpretationUuid;
+    const mdRole = roleCarrier("WellboreFrame", "md", v);
 
     const frame = {
         $type: rtype("WellboreFrame", v),
         Uuid: uuid,
         SchemaVersion: schemaVersion(v),
         Citation: citation(spec.title, { originator: spec.originator }),
-        ...(featureUuid ? { Feature: ref("Wellbore", featureUuid, spec.title, v) } : {}),
+        ...(featureUuid ? { Feature: ref("obj_WellboreFeature", featureUuid, spec.title, v) } : {}),
+        Trajectory: ref(spec.trajectoryType ?? "obj_WellboreTrajectoryRepresentation", spec.trajectoryUuid, spec.title, v),
         NodeCount: count,
         ...(count
             ? {
@@ -148,7 +167,7 @@ function buildWellboreFrame300(spec: WellboreFrameSpec, uuid: string): WellboreF
             : {}),
         ...(step !== undefined ? { SamplingInterval: { value: step, uom } } : {}),
         IndexKind: "measured depth",
-        ReferenceChannel: ref("ContinuousProperty", channelUuid, `MD channel - ${spec.title}`, v),
+        ReferenceChannel: ref(mdRole.row.carrier, channelUuid, `MD channel - ${spec.title}`, v),
         ...(spec.growing !== undefined
             ? {
                 GrowingObject: {
@@ -174,33 +193,17 @@ function buildWellboreFrame300(spec: WellboreFrameSpec, uuid: string): WellboreF
 
     const mdPath = `/RESQML/${channelUuid}/values`;
     const channel = {
-        $type: rtype("ContinuousProperty", v),
+        ...mdRole.header,
         Uuid: channelUuid,
         SchemaVersion: schemaVersion(v),
         Citation: citation(`MD channel - ${spec.title}`, { originator: spec.originator }),
         Count: count,
-        IndexableElement: "nodes",
         SupportingRepresentation: ref("WellboreFrame", uuid, spec.title, v),
         Mnemonic: "MD",
         ArrayParts: [
             step !== undefined
-                ? {
-                    Encoding: "lattice",
-                    ElementType: "double",
-                    Dimensions: [count],
-                    Count: count,
-                    StartValue: md[0],
-                    Offsets: [{ Value: step, Count: count - 1 }],
-                }
-                : {
-                    Encoding: "external",
-                    ElementType: "double",
-                    Dimensions: [count],
-                    Count: count,
-                    PathInResource: mdPath,
-                    StorageFormat: "hdf5",
-                    ExternalDataset: ref("ExternalDataset", spec.hdfUuid, "External dataset", v),
-                },
+                ? latticeArrayPart({ elementType: mdRole.row.element_type, dims: [count], startValue: md[0], step })
+                : externalArrayPart({ elementType: mdRole.row.element_type, dims: [count], path: mdPath, hdfUuid: spec.hdfUuid }, v),
         ],
         Uom: uom,
     } as unknown as DataObject;
@@ -266,6 +269,13 @@ export interface WellboreMarkerFrameSpec {
     interpretationType?: string;
     /** OSDU SRN of the WellboreInterpretation (deterministic UUID when no uuid). */
     interpretationSrn?: string;
+    /**
+     * 3.0.0: the `WellboreFeature` the picks belong to (`Feature` DOR; no
+     * interpretation layer on that line). Falls back to `interpretationUuid`.
+     */
+    wellboreUuid?: string;
+    /** MD unit of the picks (3.0.0 `MarkerEntry.MeasuredDepth`; default "m"). */
+    mdUom?: string;
     /** The marker picks, one frame node per marker (ordered by MD). */
     markers: WellboreMarkerSpec[];
     originator?: string;
@@ -277,8 +287,13 @@ export interface WellboreMarkerFrameBuild {
     parts: BuiltObject[];
     /** The WellboreMarkerFrameRepresentation Uuid. */
     representationUuid: string;
-    /** Boundary interpretation UUIDs referenced/created by the markers (deduped). */
+    /**
+     * Boundary interpretation UUIDs referenced/created by the markers (deduped).
+     * Empty on 3.0.0, where a pick names its boundary *feature* (`featureUuids`).
+     */
     interpretationUuids: string[];
+    /** 3.0.0: boundary feature UUIDs the picks name (deduped). */
+    featureUuids: string[];
 }
 
 /**
@@ -296,6 +311,9 @@ export function buildWellboreMarkerFrame(spec: WellboreMarkerFrameSpec): Wellbor
     }
     const v = spec.version;
     const uuid = spec.uuid ?? newUuid();
+    if (v === "3.0.0") {
+        return buildWellboreMarkerFrame300(spec, uuid);
+    }
 
     const parts: BuiltObject[] = [];
     const seen = new Set<string>();
@@ -308,11 +326,7 @@ export function buildWellboreMarkerFrame(spec: WellboreMarkerFrameSpec): Wellbor
             : undefined;
 
     const markerElements = spec.markers.map((m) => {
-        const hasLinkage =
-            m.interpretationUuid !== undefined ||
-            m.interpretationSrn !== undefined ||
-            m.featureSrn !== undefined ||
-            m.interpretationTitle !== undefined;
+        const hasLinkage = hasMarkerLinkage(m);
 
         let interpretationDor: DataObject | undefined;
         if (hasLinkage) {
@@ -387,7 +401,91 @@ export function buildWellboreMarkerFrame(spec: WellboreMarkerFrameSpec): Wellbor
     ];
 
     parts.push({ object, arrays });
-    return { parts, representationUuid: uuid, interpretationUuids };
+    return { parts, representationUuid: uuid, interpretationUuids, featureUuids: [] };
+}
+
+/** Whether a marker spec asks to be linked to the stratigraphy/FIRP model at all. */
+function hasMarkerLinkage(m: WellboreMarkerSpec): boolean {
+    return (
+        m.interpretationUuid !== undefined ||
+        m.interpretationSrn !== undefined ||
+        m.featureSrn !== undefined ||
+        m.interpretationTitle !== undefined
+    );
+}
+
+/**
+ * 3.0.0 `WellboreMarkerFrame`: the picks are structured `MarkerEntry` rows
+ * (`Uuid`, `Name`, `MeasuredDepth`, `GeologicBoundaryKind`, `BoundaryFeature`)
+ * — no `NodeMd` bulk array (profile: `WellboreMarkerFrame` has no native
+ * array role). A pick names the boundary **feature** it observes
+ * (`BoundaryFeature`); the interpretive reading lives in the `Organization`
+ * and is not written by this builder. The FIRP resolver still mints/reuses the
+ * feature identity (SRN-deterministic), but only the feature objects are
+ * emitted as parts: a 2.x interpretation object has no standalone 3.0.0
+ * counterpart. A marker that reuses an existing interpretation without
+ * naming its feature cannot be expressed on this line and is rejected.
+ */
+function buildWellboreMarkerFrame300(spec: WellboreMarkerFrameSpec, uuid: string): WellboreMarkerFrameBuild {
+    const v: ResqmlVersion = "3.0.0";
+    const uom = spec.mdUom ?? "m";
+    const featureUuid = spec.wellboreUuid ?? spec.interpretationUuid;
+
+    const parts: BuiltObject[] = [];
+    const seen = new Set<string>();
+    const featureUuids: string[] = [];
+
+    const markerEntry = spec.markers.map((m) => {
+        let boundaryFeature: DataObject | undefined;
+        if (hasMarkerLinkage(m)) {
+            const kind: BoundaryKind = m.boundaryKind ?? "horizon";
+            const resolved = resolveInterpretedFeature(m, {
+                kind,
+                domain: m.domain ?? "depth",
+                title: m.interpretationTitle ?? m.title,
+                version: v,
+                originator: spec.originator,
+            });
+            if (!resolved.featureUuid) {
+                throw new Error(
+                    `marker "${m.title}": 3.0.0 picks name a boundary feature — pass featureUuid/featureSrn ` +
+                    `(interpretation ${resolved.interpretationUuid} alone has no 3.0.0 counterpart)`,
+                );
+            }
+            for (const obj of resolved.objects) {
+                const oid = obj.Uuid as string | undefined;
+                if (oid && oid !== resolved.interpretationUuid && !seen.has(oid)) {
+                    seen.add(oid);
+                    parts.push({ object: obj, arrays: [] });
+                }
+            }
+            if (!featureUuids.includes(resolved.featureUuid)) {
+                featureUuids.push(resolved.featureUuid);
+            }
+            boundaryFeature = ref(FEATURE_TYPE[kind], resolved.featureUuid, m.featureTitle ?? m.interpretationTitle ?? m.title, v);
+        }
+        return {
+            Uuid: m.uuid ?? newUuid(),
+            Name: m.title,
+            MeasuredDepth: { value: m.md, uom },
+            ...(m.boundaryKind ? { GeologicBoundaryKind: m.boundaryKind } : {}),
+            ...(boundaryFeature ? { BoundaryFeature: boundaryFeature } : {}),
+        };
+    });
+
+    const object = {
+        $type: rtype("WellboreMarkerFrame", v),
+        Uuid: uuid,
+        SchemaVersion: schemaVersion(v),
+        Citation: citation(spec.title, { originator: spec.originator }),
+        ...(featureUuid ? { Feature: ref("obj_WellboreFeature", featureUuid, spec.title, v) } : {}),
+        Trajectory: ref(spec.trajectoryType ?? "obj_WellboreTrajectoryRepresentation", spec.trajectoryUuid, spec.title, v),
+        NodeCount: spec.markers.length,
+        MarkerEntry: markerEntry,
+    } as unknown as DataObject;
+
+    parts.push({ object, arrays: [] });
+    return { parts, representationUuid: uuid, interpretationUuids: [], featureUuids };
 }
 
 export interface BlockedWellboreSpec {

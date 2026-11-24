@@ -125,6 +125,8 @@ export default class WellWriteAPI {
                 interpretationUuid: { type: "string", description: "WellboreInterpretation this frame represents (optional)." },
                 interpretationType: { type: "string" },
                 interpretationSrn: { type: "string", description: "OSDU SRN of the WellboreInterpretation (deterministic UUID when no uuid)." },
+                wellboreUuid: { type: "string", description: "3.0.0: WellboreFeature the picks belong to (`Feature` DOR; falls back to interpretationUuid)." },
+                mdUom: { type: "string", description: "3.0.0: MD unit of the picks (`MarkerEntry.MeasuredDepth`, default m)." },
                 markers: {
                     type: "array",
                     description: "Marker picks (ordered by MD).",
@@ -138,7 +140,7 @@ export default class WellWriteAPI {
                             domain: { type: "string", enum: ["depth", "time"], description: "Vertical domain of the auto-created interpretation (default depth)." },
                             uuid: { type: "string", description: "Marker element Uuid (generated when omitted)." },
                             interpretationUuid: { type: "string", description: "Existing boundary interpretation to attach to." },
-                            featureUuid: { type: "string", description: "Existing feature (only with interpretationUuid)." },
+                            featureUuid: { type: "string", description: "Existing feature (with interpretationUuid; required by 3.0.0 picks, which name the boundary feature)." },
                             interpretationSrn: { type: "string", description: "OSDU SRN of the boundary interpretation (deterministic UUID)." },
                             featureSrn: { type: "string", description: "OSDU SRN of the boundary feature (deterministic UUID)." },
                             interpretationTitle: { type: "string", description: "Title for the auto-created interpretation." },
@@ -191,6 +193,7 @@ export default class WellWriteAPI {
         return {
             uuid: built.representationUuid,
             interpretationUuids: built.interpretationUuids,
+            featureUuids: built.featureUuids,
             ...written
         };
     }

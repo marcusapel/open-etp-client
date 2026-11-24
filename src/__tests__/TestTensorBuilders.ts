@@ -218,6 +218,7 @@ describe("WellboreFrame builder (3.0.0)", () => {
         expect(frame.referenceChannel).toBeDefined();
         expect(obj.ReferenceChannel.Uuid).toBe(frame.referenceChannel!.object.Uuid);
         expect(obj.Feature.Uuid).toBe(WELLBORE);
+        expect(obj.Feature.QualifiedType).toBe("resqml30.WellboreFeature");
         expect(obj.NodeCount).toBe(NODES);
         expect(obj.MinMd).toEqual({ value: md[0], uom: "m" });
         expect(obj.MaxMd).toEqual({ value: md[NODES - 1], uom: "m" });
@@ -225,13 +226,18 @@ describe("WellboreFrame builder (3.0.0)", () => {
         expect(obj.IndexKind).toBe("measured depth");
         expect(obj.GrowingObject).toMatchObject({ IsActive: true });
         expect(obj.WitsmlLog).toMatchObject({ Standard: "witsml", QualifiedType: "witsml21.Log", Fidelity: "referenced" });
-        expect(obj.Trajectory).toBeUndefined();
+        // 3.0.0 keeps the trajectory the frame is sampled along (folded 2.x type).
+        expect(obj.Trajectory).toMatchObject({ Uuid: TRAJ, QualifiedType: "resqml30.WellboreTrajectory" });
     });
 
     it("stores a regular MD as a lattice part (no bulk array)", () => {
         const mdObj = frame.referenceChannel!.object as Record<string, any>;
         expect(mdObj.$type).toBe("resqml30.ContinuousProperty");
         expect(mdObj.Mnemonic).toBe("MD");
+        // Carrier facts come from the array profile role WellboreFrame.md.
+        expect(mdObj.ArrayRole).toBe("md");
+        expect(mdObj.IndexableElement).toBe("nodes");
+        expect(mdObj.IsPrimaryGeometry).toBeUndefined();
         expect(mdObj.ArrayParts[0]).toMatchObject({ Encoding: "lattice", StartValue: md[0], Count: NODES });
         expect(frame.referenceChannel!.arrays).toHaveLength(0);
     });

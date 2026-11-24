@@ -238,9 +238,13 @@ export function deriveResqmlTrajectory(traj: WitsmlTrajectoryInput, ctx: ResqmlT
                 qualifiedType: traj.Wellbore.QualifiedType,
             },
         });
-        parts.push({ object: bridged.feature, arrays: [] }, { object: bridged.interpretation, arrays: [] });
+        parts.push({ object: bridged.feature, arrays: [] });
         featureUuid = bridged.feature.Uuid;
-        interpretationUuid = bridged.interpretation.Uuid;
+        // 3.0.0 has no interpretation layer: representations link the feature.
+        if (bridged.interpretation) {
+            parts.push({ object: bridged.interpretation, arrays: [] });
+            interpretationUuid = bridged.interpretation.Uuid;
+        }
     }
 
     const built = buildWellboreTrajectory({
@@ -256,11 +260,13 @@ export function deriveResqmlTrajectory(traj: WitsmlTrajectoryInput, ctx: ResqmlT
         mdDomain: ctx.mdDomain,
         interpretationUuid,
         interpretationType: ctx.interpretationType,
+        wellboreUuid: featureUuid,
         mdDatumUuid,
+        mdReference: ctx.mdReference,
         witsmlTrajectoryUuid: traj.Uuid,
         originator: ctx.originator,
     });
-    parts.push(built);
+    parts.push(...built.parts);
 
     return {
         parts,

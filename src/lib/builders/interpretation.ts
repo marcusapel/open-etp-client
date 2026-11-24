@@ -33,7 +33,8 @@ import { Domain, ResqmlVersion, citation, newUuid, ref, resolveIdentity, rtype, 
 export type BoundaryKind = "horizon" | "fault" | "geobody" | "fluid" | "generic";
 
 /** Bare RESQML type names per boundary kind (namespace applied per version). */
-const FEATURE_TYPE: Record<BoundaryKind, string> = {
+/** RESQML boundary-feature class picked by each `BoundaryKind` (what a 3.0.0 marker `BoundaryFeature` names). */
+export const FEATURE_TYPE: Record<BoundaryKind, string> = {
     horizon: "obj_GeneticBoundaryFeature",
     fault: "obj_TectonicBoundaryFeature",
     geobody: "obj_BoundaryFeature",

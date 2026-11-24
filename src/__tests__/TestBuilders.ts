@@ -1698,6 +1698,74 @@ describe("wellbore marker frame (WellboreMarkerFrameRepresentation)", () => {
     it("rejects an empty marker list", () => {
         expect(() => buildWellboreMarkerFrame({ ...base, markers: [] })).toThrow(/at least one marker/);
     });
+
+    describe("3.0.0 WellboreMarkerFrame (structured MarkerEntry, no bulk)", () => {
+        const base300 = { ...base, version: "3.0.0" as const, wellboreUuid: "wb-feature", mdUom: "ft" };
+
+        it("emits MarkerEntry rows with MeasuredDepth instead of a NodeMd array", () => {
+            const { parts, representationUuid, interpretationUuids, featureUuids } = buildWellboreMarkerFrame({
+                ...base300,
+                markers: [
+                    { md: 1585, title: "Top Volantis" },
+                    { md: 1622.5, title: "Top Therys", boundaryKind: "horizon" },
+                ],
+            });
+            expect(parts).toHaveLength(1);
+            expect(parts[0].arrays).toEqual([]);
+            const o = parts[0].object as any;
+            expect(o.$type).toBe("resqml30.WellboreMarkerFrame");
+            expect(o.Uuid).toBe(representationUuid);
+            expect(o.Feature).toMatchObject({ Uuid: "wb-feature", QualifiedType: "resqml30.WellboreFeature" });
+            expect(o.Trajectory).toMatchObject({ Uuid: "traj", QualifiedType: "resqml30.WellboreTrajectory" });
+            expect(o.RepresentedInterpretation).toBeUndefined();
+            expect(o.NodeMd).toBeUndefined();
+            expect(o.WellboreMarker).toBeUndefined();
+            expect(o.NodeCount).toBe(2);
+            expect(o.MarkerEntry).toHaveLength(2);
+            expect(o.MarkerEntry[0]).toMatchObject({ Name: "Top Volantis", MeasuredDepth: { value: 1585, uom: "ft" } });
+            expect(o.MarkerEntry[0].Uuid).toBeDefined();
+            expect(o.MarkerEntry[0].GeologicBoundaryKind).toBeUndefined();
+            expect(o.MarkerEntry[0].BoundaryFeature).toBeUndefined();
+            expect(o.MarkerEntry[1].GeologicBoundaryKind).toBe("horizon");
+            expect(interpretationUuids).toEqual([]);
+            expect(featureUuids).toEqual([]);
+        });
+
+        it("a pick names its boundary feature; only feature objects are written ahead of the frame", () => {
+            const { parts, featureUuids } = buildWellboreMarkerFrame({
+                ...base300,
+                markers: [
+                    { md: 1585, title: "Top Volantis", boundaryKind: "horizon", interpretationTitle: "Top Volantis" },
+                    { md: 1700, title: "F1 cut", boundaryKind: "fault", featureSrn: "osdu:master-data--Fault:F1:" },
+                    { md: 1750, title: "F1 cut again", boundaryKind: "fault", featureSrn: "osdu:master-data--Fault:F1:" },
+                ],
+            });
+            expect(featureUuids).toHaveLength(2);
+            // Dedup by feature identity: one GeneticBoundaryFeature + one TectonicBoundaryFeature, then the frame.
+            expect(parts.map((p) => p.object.$type)).toEqual([
+                "resqml30.GeneticBoundaryFeature",
+                "resqml30.TectonicBoundaryFeature",
+                "resqml30.WellboreMarkerFrame",
+            ]);
+            const frame = parts[2].object as any;
+            expect(frame.MarkerEntry[0].BoundaryFeature).toMatchObject({ Uuid: featureUuids[0], QualifiedType: "resqml30.GeneticBoundaryFeature" });
+            expect(frame.MarkerEntry[1].BoundaryFeature).toMatchObject({ Uuid: featureUuids[1], QualifiedType: "resqml30.TectonicBoundaryFeature" });
+            expect(frame.MarkerEntry[2].BoundaryFeature.Uuid).toBe(featureUuids[1]);
+            expect(frame.MarkerEntry[1].Interpretation).toBeUndefined();
+        });
+
+        it("rejects a pick that reuses an interpretation without naming its feature", () => {
+            expect(() =>
+                buildWellboreMarkerFrame({ ...base300, markers: [{ md: 1, title: "x", interpretationUuid: "existing-interp" }] }),
+            ).toThrow(/featureUuid\/featureSrn/);
+            const ok = buildWellboreMarkerFrame({
+                ...base300,
+                markers: [{ md: 1, title: "x", interpretationUuid: "existing-interp", featureUuid: "existing-feature" }],
+            });
+            expect(ok.parts).toHaveLength(1);
+            expect((ok.parts[0].object as any).MarkerEntry[0].BoundaryFeature.Uuid).toBe("existing-feature");
+        });
+    });
 });
 
 // ── Column-based table (ColumnBasedTable, EML 2.3 / 2.2+) ────────────────────

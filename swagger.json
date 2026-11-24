@@ -10145,7 +10145,7 @@
     },
     "/Reservoir/v2/dataspaces/{dataspaceId}/epc": {
       "get": {
-        "description": "Gather the requested objects (whole dataspace, or the `uuids` subset) plus every DOR-referenced child (CRS, HDF proxy, interpretations, …), pull their HDF5 arrays and return a self-contained `.epc` (OPC zip with an embedded HDF5 file) - the inverse of the EPC uploader.",
+        "description": "Gather the requested objects (whole dataspace, or the `uuids` subset) plus every DOR-referenced child (CRS, HDF proxy, interpretations, …), pull their HDF5 arrays and return a self-contained `.epc` (OPC zip with an embedded HDF5 file) — the inverse of the EPC uploader. Use `?format=epcj`/`epca` for the JSON / Avro packaging peers (HDF5 sidecar), or `?format=epcz` for the fully cloud-native JSON + Zarr v3 peer.",
         "operationId": "EpcDownloadController_downloadEpc",
         "parameters": [
           {
@@ -10171,6 +10171,21 @@
             "in": "query",
             "description": "Follow DOR references and include all referenced children (default true).",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "description": "Packaging format. The first three keep the bulk arrays in an HDF5 sidecar; `epcz` is the fully cloud-native peer (JSON parts + Zarr):\n- `epc` (default): OPC/zip of `<Class>_<uuid>.xml` parts + `.h5`.\n- `epcj`: OPC/zip of `<Class>_<uuid>.json` parts + `.h5`.\n- `epca`: OPC/zip with one Avro object-container `parts.avro` + `.h5`.\n- `epcz`: OPC/zip of `<Class>_<uuid>.json` parts + a Zarr v3 `.zarr.zip` array sidecar (arrays keyed by their original dataset path, so storage is neutral between HDF5 and Zarr).",
+            "schema": {
+              "enum": [
+                "epc",
+                "epcj",
+                "epca",
+                "epcz"
+              ],
               "type": "string"
             }
           }
@@ -19177,7 +19192,8 @@
                         "type": "string",
                         "enum": [
                           "2.0.1",
-                          "2.2.0"
+                          "2.2.0",
+                          "3.0.0"
                         ],
                         "description": "RESQML version of the derived objects (default 2.0.1)."
                       },
@@ -19195,7 +19211,7 @@
                       },
                       "mdDatumUuid": {
                         "type": "string",
-                        "description": "Existing MdDatum (2.0.1). Omitted: one is derived at `origin`."
+                        "description": "Existing MdDatum (2.0.1). Omitted: one is derived at `origin`. Ignored on 3.0.0 (datum is the inlined VerticalReference)."
                       },
                       "mdReference": {
                         "type": "string",
@@ -19218,11 +19234,11 @@
                           "mean tide level",
                           "kickoff point"
                         ],
-                        "description": "MdReference of the derived MdDatum (default kelly bushing)."
+                        "description": "MdReference of the derived MdDatum / 3.0.0 VerticalReference (default kelly bushing)."
                       },
                       "interpretationUuid": {
                         "type": "string",
-                        "description": "Existing WellboreInterpretation. Omitted: derived from the trajectory's Wellbore reference."
+                        "description": "Existing WellboreInterpretation. Omitted: derived from the trajectory's Wellbore reference. 3.0.0 has no interpretation layer: the WellboreFeature is linked directly."
                       },
                       "interpretationType": {
                         "type": "string"
@@ -19544,7 +19560,8 @@
                         "type": "string",
                         "enum": [
                           "2.0.1",
-                          "2.2.0"
+                          "2.2.0",
+                          "3.0.0"
                         ],
                         "description": "RESQML version of the derived objects (default 2.0.1)."
                       },
@@ -19562,7 +19579,7 @@
                       },
                       "mdDatumUuid": {
                         "type": "string",
-                        "description": "Existing MdDatum (2.0.1). Omitted: one is derived at `origin`."
+                        "description": "Existing MdDatum (2.0.1). Omitted: one is derived at `origin`. Ignored on 3.0.0 (datum is the inlined VerticalReference)."
                       },
                       "mdReference": {
                         "type": "string",
@@ -19585,11 +19602,11 @@
                           "mean tide level",
                           "kickoff point"
                         ],
-                        "description": "MdReference of the derived MdDatum (default kelly bushing)."
+                        "description": "MdReference of the derived MdDatum / 3.0.0 VerticalReference (default kelly bushing)."
                       },
                       "interpretationUuid": {
                         "type": "string",
-                        "description": "Existing WellboreInterpretation. Omitted: derived from the trajectory's Wellbore reference."
+                        "description": "Existing WellboreInterpretation. Omitted: derived from the trajectory's Wellbore reference. 3.0.0 has no interpretation layer: the WellboreFeature is linked directly."
                       },
                       "interpretationType": {
                         "type": "string"
@@ -19995,9 +20012,10 @@
                     "type": "string",
                     "enum": [
                       "2.0.1",
-                      "2.2.0"
+                      "2.2.0",
+                      "3.0.0"
                     ],
-                    "description": "RESQML version (default 2.0.1)."
+                    "description": "RESQML version (default 2.0.1; 2.0.1, 2.2.0 or 3.0.0)."
                   },
                   "hdfUuid": {
                     "type": "string",
@@ -20021,6 +20039,14 @@
                   "interpretationSrn": {
                     "type": "string",
                     "description": "OSDU SRN of the WellboreInterpretation (deterministic UUID when no uuid)."
+                  },
+                  "wellboreUuid": {
+                    "type": "string",
+                    "description": "3.0.0: WellboreFeature the picks belong to (`Feature` DOR; falls back to interpretationUuid)."
+                  },
+                  "mdUom": {
+                    "type": "string",
+                    "description": "3.0.0: MD unit of the picks (`MarkerEntry.MeasuredDepth`, default m)."
                   },
                   "markers": {
                     "type": "array",
@@ -20067,7 +20093,7 @@
                         },
                         "featureUuid": {
                           "type": "string",
-                          "description": "Existing feature (only with interpretationUuid)."
+                          "description": "Existing feature (with interpretationUuid; required by 3.0.0 picks, which name the boundary feature)."
                         },
                         "interpretationSrn": {
                           "type": "string",
@@ -20084,6 +20110,25 @@
                         "featureTitle": {
                           "type": "string",
                           "description": "Title for the auto-created feature."
+                        },
+                        "sealState": {
+                          "type": "string",
+                          "enum": [
+                            "sealed",
+                            "leaking",
+                            "partially_sealed",
+                            "open",
+                            "unknown"
+                          ],
+                          "description": "Fault seal state (auto-created FaultInterpretation, 3.0.0 only)."
+                        },
+                        "transmissibilityMultiplier": {
+                          "type": "number",
+                          "description": "Fault transmissibility multiplier."
+                        },
+                        "sealMechanism": {
+                          "type": "string",
+                          "description": "Fault seal mechanism."
                         }
                       }
                     }
@@ -21036,7 +21081,8 @@
             "schema": {
               "enum": [
                 "2.0.1",
-                "2.2.0"
+                "2.2.0",
+                "3.0.0"
               ],
               "type": "string"
             }
@@ -21077,7 +21123,8 @@
                     "type": "string",
                     "enum": [
                       "2.0.1",
-                      "2.2.0"
+                      "2.2.0",
+                      "3.0.0"
                     ],
                     "description": "RESQML version (default 2.0.1)."
                   },

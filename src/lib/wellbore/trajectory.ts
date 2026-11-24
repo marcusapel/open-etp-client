@@ -17,8 +17,10 @@ import {
     arrayNode,
     citation,
     etype,
+    externalArrayPart,
     newUuid,
     ref,
+    roleCarrier,
     rtype,
     schemaVersion,
     versionInfo,
@@ -171,18 +173,41 @@ export interface TrajectorySpec {
     mdUom?: string;
     /** Who measured the depths: "driller" or "logger". */
     mdDomain?: "driller" | "logger";
-    /** Wellbore interpretation this trajectory represents. */
+    /** Wellbore interpretation this trajectory represents (2.x `RepresentedInterpretation`). */
     interpretationUuid?: string;
     interpretationType?: string;
     /**
+     * 3.0.0: the `WellboreFeature` the trajectory belongs to (`Feature` DOR;
+     * no interpretation layer on that line). Falls back to `interpretationUuid`.
+     */
+    wellboreUuid?: string;
+    /**
      * MD-datum object the trajectory hangs from. Mandatory on 2.0.1
-     * (`MdDatum` minOccurs=1); on 2.2 it becomes `MdInterval/Datum`.
+     * (`MdDatum` minOccurs=1); on 2.2 it becomes `MdInterval/Datum`. 3.0.0 has
+     * no datum object: the reference is inlined as `VerticalReference`
+     * (see `mdReference` / `mdReferenceElevation`).
      */
     mdDatumUuid?: string;
     mdDatumType?: string;
+    /** 3.0.0 `VerticalReference.VerticalReference` (default "kelly bushing"). */
+    mdReference?: MdReference;
+    /** 3.0.0 `VerticalReference.Measurement`: elevation of the MD reference (default 0). */
+    mdReferenceElevation?: number;
+    /** 3.0.0 `AzimuthReference` of the survey (default "grid north"). */
+    azimuthReference?: string;
     /** WITSML 2.1 Trajectory this representation was derived from. */
     witsmlTrajectoryUuid?: string;
     originator?: string;
+}
+
+/**
+ * A trajectory build. On 2.x `parts` is just the representation; on 3.0.0 the
+ * geometry lives in companion carrier properties (`station_geometry`,
+ * `station_md`) that follow the `WellboreTrajectory` object in `parts`.
+ */
+export interface TrajectoryBuild extends BuiltObject {
+    /** Every object to write, in dependency order (`object` first). */
+    parts: BuiltObject[];
 }
 
 /** Resolve the XYZ nodes of a trajectory spec (points win over stations). */
@@ -192,16 +217,26 @@ export function trajectoryNodes(spec: Pick<TrajectorySpec, "stations" | "points"
     throw new Error("trajectory needs at least one survey station or point");
 }
 
+/** Flatten trajectory nodes into the (MD[], XYZ[]) column pair every line stores. */
+function trajectoryColumns(pts: TrajectoryPoint[]): { mds: number[]; xyz: number[] } {
+    const xyz: number[] = [];
+    for (const p of pts) {
+        xyz.push(p.x, p.y, p.z);
+    }
+    return { mds: pts.map((p) => p.md), xyz };
+}
+
 /**
  * Build a `WellboreTrajectoryRepresentation` with a minimum-curvature
  * `ParametricLineGeometry` (control points + MD parameters). Element order
  * follows the XSD sequence of each line: 2.0.1 `StartMd, FinishMd, MdUom,
  * MdDomain, WitsmlTrajectory, Geometry, MdDatum`; 2.2 `MdInterval, MdDomain,
- * WitsmlTrajectory, Geometry`.
+ * WitsmlTrajectory, Geometry`. On 3.0.0 see {@link buildWellboreTrajectory300}.
  */
-export function buildWellboreTrajectory(spec: TrajectorySpec): BuiltObject {
+export function buildWellboreTrajectory(spec: TrajectorySpec): TrajectoryBuild {
     const uuid = spec.uuid ?? newUuid();
     const v = spec.version;
+    if (v === "3.0.0") return buildWellboreTrajectory300(spec, uuid);
     const external = versionInfo(v).arrays === "external";
     if (!external && !spec.mdDatumUuid) {
         throw new Error(`trajectory "${spec.title}": RESQML 2.0.1 requires an MdDatum (mdDatumUuid)`);
@@ -211,11 +246,7 @@ export function buildWellboreTrajectory(spec: TrajectorySpec): BuiltObject {
 
     const mdPath = `/RESQML/${uuid}/controlPointParameters`;
     const xyzPath = `/RESQML/${uuid}/controlPoints`;
-    const mds = pts.map((p) => p.md);
-    const xyz: number[] = [];
-    for (const p of pts) {
-        xyz.push(p.x, p.y, p.z);
-    }
+    const { mds, xyz } = trajectoryColumns(pts);
     const mdUom = spec.mdUom ?? "m";
     const startMd = mds[0];
     const finishMd = mds[n - 1];
@@ -291,5 +322,107 @@ export function buildWellboreTrajectory(spec: TrajectorySpec): BuiltObject {
         },
     ];
 
-    return { object, arrays };
+    const built = { object, arrays };
+    return { ...built, parts: [built] };
+}
+
+/**
+ * 3.0.0 `WellboreTrajectory`: the survey summary object (`Feature`, `Crs`,
+ * `MdDomain`, `AzimuthReference`, `StartMd`/`FinishMd`, inlined
+ * `VerticalReference`, `KnotCount`/`LineKindIndex` of the minimum-curvature
+ * line) plus two carrier properties taken from the array profile:
+ * `station_geometry` (`PointGeometryProperty`, `[N,3]`, the primary geometry)
+ * and `station_md` (`ContinuousProperty`, `[N]`, the MD parameter of each
+ * node). The 2.x `MdDatum` object has no 3.0.0 class — the datum becomes the
+ * inlined `VerticalReference` and `mdDatumUuid` is ignored on this line.
+ */
+function buildWellboreTrajectory300(spec: TrajectorySpec, uuid: string): TrajectoryBuild {
+    const v: ResqmlVersion = "3.0.0";
+    const pts = trajectoryNodes(spec);
+    const n = pts.length;
+    const { mds, xyz } = trajectoryColumns(pts);
+    const mdUom = spec.mdUom ?? "m";
+    const featureUuid = spec.wellboreUuid ?? spec.interpretationUuid;
+    const geometryRole = roleCarrier("WellboreTrajectory", "station_geometry", v);
+    const mdRole = roleCarrier("WellboreTrajectory", "station_md", v);
+    const geometryUuid = newUuid();
+    const mdPropUuid = newUuid();
+    const xyzPath = `/RESQML/${geometryUuid}/values`;
+    const mdPath = `/RESQML/${mdPropUuid}/values`;
+    const self = ref("WellboreTrajectory", uuid, spec.title, v);
+
+    const object = {
+        $type: rtype("WellboreTrajectory", v),
+        Uuid: uuid,
+        SchemaVersion: schemaVersion(v),
+        Citation: citation(spec.title, { originator: spec.originator }),
+        ...(featureUuid ? { Feature: ref("obj_WellboreFeature", featureUuid, spec.title, v) } : {}),
+        Crs: ref("obj_LocalDepth3dCrs", spec.crsUuid, "Local CRS", v),
+        ...(spec.witsmlTrajectoryUuid
+            ? {
+                WitsmlTrajectory: witsmlDor(
+                    { uuid: spec.witsmlTrajectoryUuid, qualifiedType: "witsml21.Trajectory", title: spec.title },
+                    v,
+                ),
+            }
+            : {}),
+        ...(spec.mdDomain ? { MdDomain: spec.mdDomain } : {}),
+        AzimuthReference: spec.azimuthReference ?? "grid north",
+        StartMd: { value: mds[0], uom: mdUom },
+        FinishMd: { value: mds[n - 1], uom: mdUom },
+        VerticalReference: {
+            Measurement: spec.mdReferenceElevation ?? 0,
+            Uom: mdUom,
+            VerticalReference: spec.mdReference ?? "kelly bushing",
+            Path: "measured depth",
+        },
+        KnotCount: n,
+        LineKindIndex: 5, // 5 = minimum-curvature spline (RESQML LineKind enum)
+    } as unknown as DataObject;
+
+    const geometry = {
+        ...geometryRole.header,
+        Uuid: geometryUuid,
+        SchemaVersion: schemaVersion(v),
+        Citation: citation(`Station geometry - ${spec.title}`, { originator: spec.originator }),
+        Count: n,
+        SupportingRepresentation: self,
+        Dimension: 3,
+        LocalCrs: ref("obj_LocalDepth3dCrs", spec.crsUuid, "Local CRS", v),
+        ArrayParts: [
+            externalArrayPart({ elementType: geometryRole.row.element_type, dims: [n, 3], path: xyzPath, hdfUuid: spec.hdfUuid }, v),
+        ],
+    } as unknown as DataObject;
+
+    const mdProperty = {
+        ...mdRole.header,
+        Uuid: mdPropUuid,
+        SchemaVersion: schemaVersion(v),
+        Citation: citation(`Station MD - ${spec.title}`, { originator: spec.originator }),
+        Count: n,
+        SupportingRepresentation: self,
+        Mnemonic: "MD",
+        ArrayParts: [
+            externalArrayPart({ elementType: mdRole.row.element_type, dims: [n], path: mdPath, hdfUuid: spec.hdfUuid }, v),
+        ],
+        Uom: mdUom,
+    } as unknown as DataObject;
+
+    const container = etype("obj_EpcExternalPartReference", v);
+    const parts: BuiltObject[] = [
+        { object, arrays: [] },
+        {
+            object: geometry,
+            arrays: [
+                { ContainerType: container, ContainerUuid: spec.hdfUuid, PathInResource: xyzPath, Dimensions: [n, 3], Data: xyz, ArrayType: "Float64Array" },
+            ],
+        },
+        {
+            object: mdProperty,
+            arrays: [
+                { ContainerType: container, ContainerUuid: spec.hdfUuid, PathInResource: mdPath, Dimensions: [n], Data: mds, ArrayType: "Float64Array" },
+            ],
+        },
+    ];
+    return { ...parts[0], parts };
 }

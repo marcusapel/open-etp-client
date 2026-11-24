@@ -84,7 +84,7 @@ export class WellboreBridge {
     linkWitsmlWellbore(
         witsmlWellbore: WitsmlWellboreRef,
         opts: { title?: string; domain?: WellboreDomain } = {},
-    ): { featureUuid: string; interpretationUuid: string } {
+    ): { featureUuid: string; interpretationUuid?: string } {
         const { feature, interpretation } = bridgeWellbore({
             version: this.opts.version,
             originator: this.opts.originator,
@@ -92,10 +92,12 @@ export class WellboreBridge {
             title: opts.title,
             domain: opts.domain,
         });
-        this.resqmlObjects.push(feature, interpretation);
+        this.resqmlObjects.push(feature);
+        if (interpretation) this.resqmlObjects.push(interpretation);
         return {
             featureUuid: feature.Uuid,
-            interpretationUuid: interpretation.Uuid,
+            // undefined on 3.0.0 (no interpretation layer; link the feature).
+            interpretationUuid: interpretation?.Uuid,
         };
     }
 
@@ -112,6 +114,8 @@ export class WellboreBridge {
             mdDatumUuid?: string;
             title?: string;
             interpretationUuid?: string;
+            /** 3.0.0: the `WellboreFeature` the trajectory belongs to. */
+            wellboreUuid?: string;
             origin?: { x: number; y: number; z: number };
             mdUom?: string;
         },
@@ -139,10 +143,13 @@ export class WellboreBridge {
             origin: opts.origin,
             mdUom: opts.mdUom,
             interpretationUuid: opts.interpretationUuid,
+            wellboreUuid: opts.wellboreUuid,
             mdDatumUuid,
         });
-        this.resqmlObjects.push(built.object);
-        this.resqmlArrays.push(...built.arrays);
+        for (const part of built.parts) {
+            this.resqmlObjects.push(part.object);
+            this.resqmlArrays.push(...part.arrays);
+        }
         return { trajectoryUuid: built.object.Uuid, mdDatumUuid };
     }
 
