@@ -6,7 +6,7 @@
 
 import "jest";
 import {
-    buildPointGeometryProperty,
+    buildGeometryProperty,
     validatePositionUncertainty,
     type PositionUncertainty,
 } from "../../sdk";
@@ -105,15 +105,15 @@ describe("RESQML 3.0.0 PositionUncertainty (Pozo facet)", () => {
         expect(validatePositionUncertainty(bad).some((e) => /Probability must be/.test(e))).toBe(true);
     });
 
-    it("builds a 3.0.0 PointGeometryProperty carrying the facet", () => {
-        const { object } = buildPointGeometryProperty({
+    it("builds a 3.0.0 GeometryProperty carrying the facet", () => {
+        const { object } = buildGeometryProperty({
             title: "Top Reservoir pick — node geometry with directional position uncertainty",
             supportingRepUuid: "2a1b0c9d-8e7f-4a6b-9c5d-223344556677",
             supportingRepType: "resqml30.Grid2d",
             count: 1,
             positionUncertainty: canonical,
         });
-        expect(object.$type).toBe("resqml30.PointGeometryProperty");
+        expect(object.$type).toBe("resqml30.GeometryProperty");
         expect(object.SchemaVersion).toBe("3.0");
         expect(object.IndexableElement).toBe("nodes");
         expect(object.Dimension).toBe(3);
@@ -127,7 +127,7 @@ describe("RESQML 3.0.0 PositionUncertainty (Pozo facet)", () => {
 
     it("throws when building with an invalid facet", () => {
         expect(() =>
-            buildPointGeometryProperty({
+            buildGeometryProperty({
                 title: "bad",
                 supportingRepUuid: "x",
                 supportingRepType: "resqml30.Grid2d",

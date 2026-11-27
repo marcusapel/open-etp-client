@@ -120,7 +120,7 @@ describe("bridgeWellbore (WITSML -> RESQML FIRP)", () => {
     it("emits the WellboreFeature alone on 3.0.0 (no interpretation layer)", () => {
         const witsml = { uuid: "1f86e6c8-9de9-47fb-a4b0-cd74c74fc96d", title: "F-1" };
         const { feature, interpretation } = bridgeWellbore({ witsmlWellbore: witsml, title: "F-1", version: "3.0.0" });
-        expect(feature.$type).toBe("resqml30.WellboreFeature");
+        expect(feature.$type).toBe("resqml30.Wellbore");
         expect(feature.SchemaVersion).toBe("3.0");
         expect(interpretation).toBeUndefined();
         // Same deterministic feature identity as the 2.x bridge.
@@ -236,7 +236,7 @@ describe("buildWellboreTrajectory", () => {
         });
         const obj: any = built.object;
         expect(obj.$type).toBe("resqml30.WellboreTrajectory");
-        expect(obj.Feature.QualifiedType).toBe("resqml30.WellboreFeature");
+        expect(obj.Feature.QualifiedType).toBe("resqml30.Wellbore");
         expect(obj.Feature.Uuid).toBe(wellboreUuid);
         expect(obj.Crs.Uuid).toBe(crsUuid);
         expect(obj.WitsmlTrajectory.QualifiedType).toBe("witsml21.Trajectory");
@@ -391,9 +391,9 @@ describe("WITSML 2.1 Trajectory -> RESQML derivation", () => {
     it("derives feature + trajectory + station carriers on 3.0.0 (no datum, no interpretation)", () => {
         const derived = deriveResqmlTrajectory(witsml, { crsUuid, hdfUuid, version: "3.0.0", mdReference: "kelly bushing" });
         expect(derived.parts.map((p) => p.object.$type)).toEqual([
-            "resqml30.WellboreFeature",
+            "resqml30.Wellbore",
             "resqml30.WellboreTrajectory",
-            "resqml30.PointGeometryProperty",
+            "resqml30.GeometryProperty",
             "resqml30.ContinuousProperty",
         ]);
         expect(derived.mdDatumUuid).toBeUndefined();

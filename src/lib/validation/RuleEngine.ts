@@ -30,6 +30,7 @@ import {
 
 import registryJson from "./resqml_rules.json";
 import { EMPTY_LINEAGE, FieldAlias, Lineage, canonicalType } from "../model/resqml3/lineage";
+import { ResqmlVersion, lineOfSchemaVersion } from "../builders/core";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -41,7 +42,7 @@ interface Rule {
     category: string;
     severity: string;
     source?: string;
-    applies_to?: { type_contains?: string[]; type_excludes?: string[] };
+    applies_to?: { type_contains?: string[]; type_excludes?: string[]; lines?: string[] };
     check?: Predicate;
     checks?: Predicate[];
     handler?: string;
@@ -145,6 +146,12 @@ export interface ObjectView {
     readonly objectType: string;
     /** 3.0.0 class the registry selectors are matched against. */
     readonly canonicalType: string;
+    /**
+     * RESQML line of the serialized object (`applies_to.lines` selector). A rule
+     * over a structure with no 2.x lineage (3.0.0 reading rows) names the native
+     * line only, so a 2.x view is not read through the lineage for it.
+     */
+    readonly line: ResqmlVersion | undefined;
     /** Scalar text of a field (null when absent). */
     fieldText(path: string): string | null;
     /** Every scalar occurrence of a repeated field, as integers (non-numeric dropped). */
@@ -166,14 +173,17 @@ function toInt(t: string | null): number | null {
 /** RESQML 2.x XML part (or a nested element block), read through the lineage. */
 export class XmlView implements ObjectView {
     readonly canonicalType: string;
+    readonly line: ResqmlVersion | undefined;
 
     constructor(
         public readonly xml: string,
         public readonly uuid: string,
         public readonly objectType: string,
-        private readonly lineage: Lineage = EMPTY_LINEAGE
+        private readonly lineage: Lineage = EMPTY_LINEAGE,
+        line?: ResqmlVersion
     ) {
         this.canonicalType = canonicalType(objectType, lineage);
+        this.line = line ?? lineOfSchemaVersion(xmlRootAttr(xml, "schemaVersion"));
     }
 
     private seg(path: string): string {
@@ -231,7 +241,7 @@ export class XmlView implements ObjectView {
 
     blocks(typeName: string): ObjectView[] {
         return xmlBlocks(this.xml, typeName).map(
-            b => new XmlView(b, this.uuid, this.objectType, this.lineage)
+            b => new XmlView(b, this.uuid, this.objectType, this.lineage, this.line)
         );
     }
 
@@ -249,6 +259,8 @@ export class JsonView implements ObjectView {
     readonly uuid: string;
     readonly objectType: string;
     readonly canonicalType: string;
+    /** A `$type` JSON body is the native 3.0.0 line. */
+    readonly line: ResqmlVersion = "3.0.0";
 
     constructor(public readonly node: Record<string, any>, owner?: { uuid: string; objectType: string }) {
         this.uuid = owner?.uuid ?? String(node.Uuid ?? "");
@@ -500,13 +512,17 @@ export class RuleEngine {
             .map(r => r.handler as string);
     }
 
-    private applies(rule: Rule, canonical: string): boolean {
+    private applies(rule: Rule, view: ObjectView): boolean {
         const sel = rule.applies_to;
         if (!sel) return true;
+        const canonical = view.canonicalType;
         if (sel.type_contains && !sel.type_contains.some(t => canonical.includes(t))) {
             return false;
         }
         if (sel.type_excludes && sel.type_excludes.some(t => canonical.includes(t))) {
+            return false;
+        }
+        if (sel.lines && (view.line === undefined || !sel.lines.includes(view.line))) {
             return false;
         }
         return true;
@@ -535,7 +551,7 @@ export class RuleEngine {
 
         for (const view of views) {
             for (const rule of this.executable) {
-                if (!this.applies(rule, view.canonicalType)) continue;
+                if (!this.applies(rule, view)) continue;
                 if (rule.handler !== undefined) {
                     for (const f of this.handlers[rule.handler](view)) {
                         errors.push(this.finding(rule, view, f.value));

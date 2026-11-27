@@ -98,6 +98,20 @@ export function schemaVersion(v: ResqmlVersion = DEFAULT_VERSION): string {
 }
 
 /**
+ * The RESQML line a serialized object belongs to, from its `SchemaVersion`
+ * stamp (2.0.1: `2.0.0.20140822` or any `2.0*`, 2.2.0: `2.2*`, 3.0.0: `3.0*`).
+ * Resolved against the same {@link VERSIONS} table the builders stamp from, so
+ * a new line needs one table row. `undefined` when the stamp names no line.
+ */
+export function lineOfSchemaVersion(stamp: string | null | undefined): ResqmlVersion | undefined {
+    if (!stamp) return undefined;
+    return RESQML_VERSIONS.find((v) => {
+        const d = VERSIONS[v];
+        return stamp === d.schema || stamp.startsWith(d.ct);
+    });
+}
+
+/**
  * The `SchemaVersion` stamp for EML/common-rooted objects of a given line.
  * The ETP store derives the qualified type from namespace + SchemaVersion, so an
  * eml23 object stamped "2.2" resolves to an unknown type (".ColumnBasedTable")

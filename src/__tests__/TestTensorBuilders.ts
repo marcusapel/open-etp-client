@@ -218,7 +218,7 @@ describe("WellboreFrame builder (3.0.0)", () => {
         expect(frame.referenceChannel).toBeDefined();
         expect(obj.ReferenceChannel.Uuid).toBe(frame.referenceChannel!.object.Uuid);
         expect(obj.Feature.Uuid).toBe(WELLBORE);
-        expect(obj.Feature.QualifiedType).toBe("resqml30.WellboreFeature");
+        expect(obj.Feature.QualifiedType).toBe("resqml30.Wellbore");
         expect(obj.NodeCount).toBe(NODES);
         expect(obj.MinMd).toEqual({ value: md[0], uom: "m" });
         expect(obj.MaxMd).toEqual({ value: md[NODES - 1], uom: "m" });

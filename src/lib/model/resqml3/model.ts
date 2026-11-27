@@ -18,7 +18,7 @@ export type IdentityKind = "collocation" | "previous collocation" | "equivalence
 export type ContactVerb = "stops" | "splits" | "crosses";
 export type ContactSide = "footwall" | "hanging wall" | "north" | "south" | "east" | "west" | "younger" | "older" | "both";
 export type ContactMode = "conformable" | "extended" | "unconformable";
-export type CulturalFeatureKind = "fieldblock" | "licenses" | "pipeline" | "project boundaries" | "model frontier";
+export type CulturalKind = "fieldblock" | "licenses" | "pipeline" | "project boundaries" | "model frontier";
 export type StreamlineFlux = "oil" | "gas" | "water" | "total" | "other";
 export type DataMaturity = "raw" | "edited" | "corrected" | "interpreted" | "derived";
 export type ArrayElementType = "double" | "float" | "int64" | "int32" | "int16" | "int8" | "uint8" | "boolean" | "complex128" | "complex64" | "string";
@@ -34,12 +34,12 @@ export type SensitivityRole = "base case" | "low case" | "high case" | "one-at-a
 export type DistributionFamily = "uniform" | "loguniform" | "triangular" | "normal" | "lognormal" | "truncated normal" | "discrete" | "beta" | "constant";
 export type UncertaintyDomain = "measured depth" | "true vertical depth" | "easting" | "northing" | "elevation" | "radial";
 export type CorrelationMethod = "pearson linear" | "spearman rank" | "copula";
-export type StratigraphicColumnType = "Chronostratigraphic" | "Lithostratigraphic" | "Biostratigraphic" | "Chemostratigraphic" | "Magnetostratigraphic" | "Seismicstratigraphic" | "Sequencestratigraphic";
+export type StratigraphicRole = "Chronostratigraphic" | "Lithostratigraphic" | "Biostratigraphic" | "Chemostratigraphic" | "Magnetostratigraphic" | "Seismicstratigraphic" | "Sequencestratigraphic";
 export type StratigraphicRankKind = "Chronostratigraphic.Eonothem" | "Chronostratigraphic.Erathem" | "Chronostratigraphic.System" | "Chronostratigraphic.Series" | "Chronostratigraphic.Stage" | "Chronostratigraphic.Chronozone" | "Lithostratigraphic.Group" | "Lithostratigraphic.Formation" | "Lithostratigraphic.Member" | "Biostratigraphic.Biozone" | "Biostratigraphic.Biosubzone" | "Chemostratigraphic.Chemozone" | "Magnetostratigraphic.Magnetochron" | "Sequencestratigraphic.SuperSequence" | "Sequencestratigraphic.CompositeSequenceSet" | "Sequencestratigraphic.CompositeSequence" | "Sequencestratigraphic.SequenceSet" | "Sequencestratigraphic.Sequence" | "Sequencestratigraphic.LowstandSystemsTract" | "Sequencestratigraphic.TransgressiveSystemsTract" | "Sequencestratigraphic.HighstandSystemsTract" | "Sequencestratigraphic.Parasequence" | "Sequencestratigraphic.ComplexSet" | "Sequencestratigraphic.Complex" | "Sequencestratigraphic.Channel" | "Sequencestratigraphic.StoreySet" | "Sequencestratigraphic.Storey" | "Sequencestratigraphic.Bedset" | "Sequencestratigraphic.Bed" | "Sequencestratigraphic.LaminaeSet" | "Sequencestratigraphic.Laminae";
 export type PropertyFacetKindExtension = "geology" | "region";
 export type PropertyFacetKind = "conditions" | "side" | "direction" | "netgross" | "qualifier" | "statistics" | "what" | "geology" | "region";
 export type ThrowKind = "reverse" | "strike-slip" | "normal" | "thrust" | "scissor" | "variable";
-export type SequenceStratigraphySurfaceKind = "flooding" | "maximum flooding" | "regressive" | "maximum regressive" | "transgressive" | "maximum transgressive" | "abandonment" | "correlative conformity" | "ravinement" | "sequence boundary";
+export type SequenceSurfaceKind = "flooding" | "maximum flooding" | "regressive" | "maximum regressive" | "transgressive" | "maximum transgressive" | "abandonment" | "correlative conformity" | "ravinement" | "sequence boundary";
 export type BiostratigraphicEvent = "FDO" | "TOP" | "BASE" | "LDO" | "FCO" | "LCO" | "FAO" | "LAO" | "LSAO";
 export type DepositionMode = "proportional between top and bottom" | "parallel to bottom" | "parallel to top" | "parallel to another boundary" | "natural" | "relative geologic time";
 export type DepositionalEnvironment = "Alluvial" | "Erg" | "Lacustrine" | "GlacigenicUndiff" | "Delta" | "Estuary" | "TideDominatedCoast" | "BarrierIsland" | "Shoreface" | "Shelf" | "UpperSlope" | "LowerSlope" | "BasinFloor" | "CarbonatePlatformUndifferentiated" | "RampUndifferentiated" | "Basinal" | "EvaporiteUndifferentiated";
@@ -56,6 +56,7 @@ export type LineRole = "fault center line" | "pick" | "inner ring" | "outer ring
 export type SurfaceRole = "map" | "pick";
 export type CellShape = "tetrahedral" | "pyramidal" | "prism" | "hexahedral" | "polyhedral";
 export type MdDomain = "driller" | "logger";
+export type VerticalMeasurementPath = "elevation" | "measured depth" | "true vertical depth" | "true vertical height";
 export type FluidMarker = "gas down to" | "gas up to" | "oil down to" | "oil up to" | "water down to" | "water up to";
 export type MarkerKind = "Lithostratigraphy" | "Chronostratigraphy" | "Biostratigraphy" | "SequenceStratigraphy" | "FluidStratigraphy" | "Magnetostratigraphy" | "Unspecified";
 export type SurveyToolKind = "MWD+SRGM_A001Mc" | "MWD+HRGM_B001Mc" | "MWD+IFR1_A005Mc" | "MWD+IFR1+SAG+MS_A010Mc" | "EMS+SRGM_A014Mc" | "GYRO-MWD_A019Gb" | "GYRO-NS_A020Gb" | "GYRO-NS-CT_A021Gc" | "DIPMETER_A018Mb" | "INC-ONLY_A027Ub" | "BLIND_A026Ua" | "UNKNOWN_A029Ub" | "ZERO-ERROR_A030Ua";
@@ -71,7 +72,7 @@ export type LoggingMethod = "LWD" | "MWD" | "wireline" | "slickline" | "coiled t
 export type AxisRole = "tvd offset" | "normal offset" | "lateral offset" | "along-hole offset" | "tvdss" | "radial distance" | "toolface azimuth" | "azimuth" | "transmitter spacing" | "frequency" | "layer index" | "component" | "realization" | "time";
 export type WellboreTrajectoryType = "Vertical" | "Inclined" | "Directional" | "Horizontal" | "Inclined.DeepInclined" | "Inclined.SType" | "Inclined.SlantHole" | "Horizontal.Level" | "Horizontal.ToeDown" | "Horizontal.ToeUp" | "Horizontal.Undulating";
 export type WellActivityPhase = "Location/Site Prep" | "Conductor" | "Surface" | "Intermediate" | "Production" | "Completion" | "Lower Completion" | "Upper Completion" | "Well Test" | "Intervention/Workover" | "Tieback" | "Subsea" | "Wellhead/Tree" | "Clean/Displace" | "Suspend" | "Resume" | "Temporary Abandonment" | "Permanent Abandonment" | "Rig Move" | "Mobilisation" | "Demobilise" | "Prepare" | "Non-Well";
-export type GeologicOrganizationKind = "structural" | "stratigraphic" | "stratigraphic-occurrence" | "rock-fluid" | "earth-model";
+export type ModelKind = "structural" | "stratigraphic" | "stratigraphic-occurrence" | "rock-fluid" | "earth-model";
 export type OrderingCriteria = "age" | "apparent depth" | "measured depth";
 export type ColorMapKind = "continuous" | "discrete";
 export type ColorInterpolationDomain = "rgb" | "hsv";
@@ -149,6 +150,15 @@ export interface GrowingObject {
   startDateTime?: string;
   endDateTime?: string;
 }
+export interface LatticeAxis {
+  direction: Point3d;
+  spacing: DataArrayPart;
+}
+export interface PointLattice {
+  origin: Point3d;
+  axis?: LatticeAxis[];
+  allAxesOrthogonal?: boolean;
+}
 export interface Point3d {
   coordinate1: number;
   coordinate2: number;
@@ -214,13 +224,13 @@ export interface Distribution {
   upperBound?: number;
   uom?: string;
 }
-export interface PositionUncertaintyComponent {
+export interface UncertaintyComponent {
   domain: UncertaintyDomain;
   distribution: Distribution;
   confidenceInterval?: number;
 }
 export interface PositionUncertainty {
-  component?: PositionUncertaintyComponent[];
+  component?: UncertaintyComponent[];
 }
 export interface ParameterCorrelation {
   firstParameter: string;
@@ -228,18 +238,18 @@ export interface ParameterCorrelation {
   correlationCoefficient: number;
   method?: CorrelationMethod;
 }
-export interface StratigraphicColumnRank {
+export interface StratigraphicRank {
   uuid: string;
   rankIndex: number;
   name?: string;
   rankKind?: StratigraphicRankKind;
-  stratigraphicRole?: StratigraphicColumnType[];
+  stratigraphicRole?: StratigraphicRole[];
 }
 export interface VerticalMeasurement {
   measurement?: number;
   uom?: string;
   verticalReference?: unknown;
-  path?: string;
+  path?: VerticalMeasurementPath;
   source?: string;
   crs?: DataObjectReference;
 }
@@ -270,6 +280,9 @@ export interface AbstractResqmlObject {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -301,6 +314,9 @@ export interface AbstractFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -334,6 +350,9 @@ export interface BoundaryFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -353,7 +372,7 @@ export interface BoundaryFeature {
   masterFeature?: DataObjectReference;
   isWellKnown?: boolean;
 }
-export interface WellboreFeature {
+export interface Wellbore {
   aliases?: ObjectAlias[];
   citation: Citation;
   existence?: unknown;
@@ -367,6 +386,9 @@ export interface WellboreFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -410,6 +432,9 @@ export interface SeismicLatticeFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -442,7 +467,7 @@ export interface SeismicLatticeFeature {
   surveyReference?: DataObjectReference;
   acquisitionDate?: string;
 }
-export interface Organization {
+export interface ModelInterpretation {
   aliases?: ObjectAlias[];
   citation: Citation;
   existence?: unknown;
@@ -456,6 +481,9 @@ export interface Organization {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -472,7 +500,12 @@ export interface Organization {
   wasDerivedFrom?: DataObjectReference[];
   wasGeneratedBy?: DataObjectReference;
   iri?: string;
-  kind: GeologicOrganizationKind;
+  olderPossibleAge?: Measure;
+  youngerPossibleAge?: Measure;
+  meanPossibleAge?: Measure;
+  chronoTop?: DataObjectReference;
+  chronoBottom?: DataObjectReference;
+  kind: ModelKind;
   feature?: DataObjectReference;
   domain?: InterpretationDomain;
   orderingCriteria?: OrderingCriteria;
@@ -480,13 +513,13 @@ export interface Organization {
   fault?: FaultReading[];
   boundary?: BoundaryReading[];
   unit?: UnitReading[];
-  rank?: StratigraphicColumnRank[];
+  rank?: StratigraphicRank[];
   member?: FeatureReading[];
   contact?: BinaryContact[];
   topFrontier?: DataObjectReference[];
   bottomFrontier?: DataObjectReference[];
   sideFrontier?: DataObjectReference[];
-  subOrganization?: DataObjectReference[];
+  subInterpretation?: DataObjectReference[];
   occurrenceOf?: DataObjectReference;
 }
 export interface FaultReading {
@@ -503,8 +536,8 @@ export interface FaultReading {
   transmissibilityMultiplier?: number;
   sealMechanism?: string;
   throwKind?: ThrowKind[];
-  maximumFaultThrowValue?: Measure;
-  maximumFaultStrikeSlip?: Measure;
+  maximumThrow?: Measure;
+  maximumStrikeSlip?: Measure;
   faultLength?: Measure;
   surfaceArea?: Measure;
   representativeDipAngle?: Measure;
@@ -519,12 +552,12 @@ export interface BoundaryReading {
   chronoBottom?: DataObjectReference;
   uuid: string;
   feature: DataObjectReference;
-  stratigraphicRank?: number;
+  rankIndex?: number;
   boundaryRelation?: BoundaryRelation[];
-  sequenceStratigraphySurface?: SequenceStratigraphySurfaceKind;
+  sequenceSurface?: SequenceSurfaceKind;
   isConformableAbove?: boolean;
   isConformableBelow?: boolean;
-  stratigraphicRole?: StratigraphicColumnType[];
+  stratigraphicRole?: StratigraphicRole[];
   surfaceArea?: Measure;
 }
 export interface UnitReading {
@@ -547,7 +580,7 @@ export interface UnitReading {
   depositionalFacies?: string;
   materialEmplacement?: MaterialEmplacement;
   lithology?: LithologyDescription;
-  stratigraphicRole?: StratigraphicColumnType[];
+  stratigraphicRole?: StratigraphicRole[];
   topBoundary?: DataObjectReference;
   baseBoundary?: DataObjectReference;
 }
@@ -586,6 +619,9 @@ export interface AbstractRepresentation {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -607,7 +643,6 @@ export interface AbstractRepresentation {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
 }
 export interface TriangulatedSet {
   aliases?: ObjectAlias[];
@@ -623,6 +658,9 @@ export interface TriangulatedSet {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -644,7 +682,6 @@ export interface TriangulatedSet {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   surfaceRole?: SurfaceRole;
   patchCount: number;
   boundaries?: PatchBoundary[];
@@ -663,6 +700,9 @@ export interface WellboreFrame {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -684,11 +724,10 @@ export interface WellboreFrame {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   verticalReference?: VerticalMeasurement;
   trajectory?: DataObjectReference;
-  stratigraphicOrganization?: DataObjectReference;
-  rockFluidOrganization?: DataObjectReference;
+  stratigraphicInterpretation?: DataObjectReference;
+  rockFluidInterpretation?: DataObjectReference;
   witsmlLog?: DataObjectReference;
   tvdDatum?: number;
   tvdReference?: DataObjectReference;
@@ -721,6 +760,9 @@ export interface WellboreTrajectory {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -742,7 +784,6 @@ export interface WellboreTrajectory {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   verticalReference?: VerticalMeasurement;
   witsmlTrajectory?: DataObjectReference;
   mdDatum?: DataObjectReference;
@@ -751,8 +792,6 @@ export interface WellboreTrajectory {
   surveyType?: string;
   trajectoryType?: WellboreTrajectoryType;
   knotCount?: number;
-  lineIndexOnSupportingRepresentation?: number;
-  supportingRepresentation?: DataObjectReference;
   deviationSurvey?: DataObjectReference;
   mdIntervalComment?: string;
   lineKindIndex?: number;
@@ -776,6 +815,9 @@ export interface AbstractProperty {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -810,6 +852,7 @@ export interface AbstractProperty {
   arrayParts?: DataArrayPart[];
   patchIndex?: number;
   referencedElement?: IndexableElement;
+  referencedRepresentation?: DataObjectReference;
   arrayRole?: string;
   axisDefinition?: AxisDefinition[];
 }
@@ -827,6 +870,9 @@ export interface ContinuousProperty {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -861,6 +907,7 @@ export interface ContinuousProperty {
   arrayParts?: DataArrayPart[];
   patchIndex?: number;
   referencedElement?: IndexableElement;
+  referencedRepresentation?: DataObjectReference;
   arrayRole?: string;
   axisDefinition?: AxisDefinition[];
   uom: string;
@@ -887,6 +934,9 @@ export interface SaturationFunctionSet {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -951,6 +1001,9 @@ export interface GeneticBoundaryFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -985,6 +1038,9 @@ export interface TectonicBoundaryFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1019,6 +1075,9 @@ export interface FluidBoundaryFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1053,6 +1112,9 @@ export interface GeobodyFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1087,6 +1149,9 @@ export interface GeologicUnitFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1120,6 +1185,9 @@ export interface StratigraphicUnitFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1153,6 +1221,9 @@ export interface RockFluidUnitFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1187,6 +1258,9 @@ export interface SeismicLineFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1226,6 +1300,9 @@ export interface Grid3d {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1247,7 +1324,6 @@ export interface Grid3d {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   cellCount?: number;
   nodeCount: number;
   faceCount: number;
@@ -1255,8 +1331,8 @@ export interface Grid3d {
   cellShape?: CellShape;
   parentGrid?: DataObjectReference;
   parentWindow?: ParentWindow;
-  stratigraphicOrganization?: DataObjectReference;
-  rockFluidOrganization?: DataObjectReference;
+  stratigraphicInterpretation?: DataObjectReference;
+  rockFluidInterpretation?: DataObjectReference;
   originalGrid?: DataObjectReference[];
   truncationCellCount?: number;
   truncationFaceCount?: number;
@@ -1291,6 +1367,9 @@ export interface AbstractSurface {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1312,7 +1391,6 @@ export interface AbstractSurface {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   surfaceRole?: SurfaceRole;
 }
 export interface PatchBoundary {
@@ -1334,6 +1412,9 @@ export interface Grid2d {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1355,7 +1436,6 @@ export interface Grid2d {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   surfaceRole?: SurfaceRole;
   fastAxisCount: number;
   slowAxisCount: number;
@@ -1376,6 +1456,9 @@ export interface PointSet {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1397,7 +1480,6 @@ export interface PointSet {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   nodeCount: number;
 }
 export interface PolylineSet {
@@ -1414,6 +1496,9 @@ export interface PolylineSet {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1435,7 +1520,6 @@ export interface PolylineSet {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   patchCount: number;
   closedPolylines?: boolean;
   lineRole?: LineRole;
@@ -1459,6 +1543,9 @@ export interface Polyline {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1480,7 +1567,6 @@ export interface Polyline {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   nodeCount: number;
   isClosed?: boolean;
   lineRole?: LineRole;
@@ -1499,6 +1585,9 @@ export interface SubRepresentation {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1520,7 +1609,6 @@ export interface SubRepresentation {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   elementCount: number;
   supportingRepresentation: DataObjectReference;
   indexableElement?: IndexableElement;
@@ -1539,6 +1627,9 @@ export interface GridConnectionSet {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1560,7 +1651,6 @@ export interface GridConnectionSet {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   connectionCount: number;
   grid?: DataObjectReference[];
   connectionFeature?: DataObjectReference[];
@@ -1579,6 +1669,9 @@ export interface RepresentationSet {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1600,7 +1693,6 @@ export interface RepresentationSet {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   representation?: DataObjectReference[];
   isHomogeneous?: boolean;
   activation?: Activation;
@@ -1619,6 +1711,9 @@ export interface WellboreMarkerFrame {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1640,11 +1735,10 @@ export interface WellboreMarkerFrame {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   verticalReference?: VerticalMeasurement;
   trajectory?: DataObjectReference;
-  stratigraphicOrganization?: DataObjectReference;
-  rockFluidOrganization?: DataObjectReference;
+  stratigraphicInterpretation?: DataObjectReference;
+  rockFluidInterpretation?: DataObjectReference;
   witsmlLog?: DataObjectReference;
   tvdDatum?: number;
   tvdReference?: DataObjectReference;
@@ -1659,9 +1753,9 @@ export interface WellboreMarker {
   name: string;
   measuredDepth?: Measure;
   subSeaVerticalDepth?: Measure;
-  markerDate?: string;
-  markerInterpreter?: string;
-  markerObservationNumber?: number;
+  date?: string;
+  interpreter?: string;
+  observationNumber?: number;
   missing?: string;
   surfaceDipAngle?: Measure;
   surfaceDipAzimuth?: Measure;
@@ -1669,11 +1763,11 @@ export interface WellboreMarker {
   boundaryFeature?: DataObjectReference;
   geologicUnit?: DataObjectReference;
   witsmlMarker?: DataObjectReference;
-  markerKind?: MarkerKind;
+  kind?: MarkerKind;
   fluidMarker?: FluidMarker;
   biostratigraphicEvent?: BiostratigraphicEvent;
   biostratigraphicDiscipline?: string;
-  geologicBoundaryKind?: BoundaryKind;
+  boundaryKind?: BoundaryKind;
   fluidContact?: FluidContact;
   qualifier?: BoundaryRelation;
   positionUncertainty?: PositionUncertainty;
@@ -1681,11 +1775,13 @@ export interface WellboreMarker {
 export interface MarkerBoundary {
   index?: number;
   markerSet?: DataObjectReference;
-  geologicBoundaryKind?: BoundaryKind;
+  boundaryKind?: BoundaryKind;
   fluidContact?: FluidContact;
   fluidMarker?: FluidMarker;
   qualifier?: BoundaryRelation;
   marker?: DataObjectReference;
+  witsmlMarker?: DataObjectReference;
+  witsmlMarkerSet?: DataObjectReference;
   boundaryFeature?: DataObjectReference;
 }
 export interface BlockedWellbore {
@@ -1702,6 +1798,9 @@ export interface BlockedWellbore {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1723,10 +1822,9 @@ export interface BlockedWellbore {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   trajectory?: DataObjectReference;
-  stratigraphicOrganization?: DataObjectReference;
-  rockFluidOrganization?: DataObjectReference;
+  stratigraphicInterpretation?: DataObjectReference;
+  rockFluidInterpretation?: DataObjectReference;
   witsmlLog?: DataObjectReference;
   tvdDatum?: number;
   tvdReference?: DataObjectReference;
@@ -1749,6 +1847,9 @@ export interface DeviationSurvey {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1770,7 +1871,6 @@ export interface DeviationSurvey {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   verticalReference?: VerticalMeasurement;
   stationCount: number;
   mdDatum?: DataObjectReference;
@@ -1797,6 +1897,9 @@ export interface SealedSurfaceFramework {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1818,7 +1921,6 @@ export interface SealedSurfaceFramework {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   representation?: DataObjectReference[];
   isHomogeneous?: boolean;
   activation?: Activation;
@@ -1855,6 +1957,9 @@ export interface NonSealedSurfaceFramework {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1876,7 +1981,6 @@ export interface NonSealedSurfaceFramework {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   representation?: DataObjectReference[];
   isHomogeneous?: boolean;
   activation?: Activation;
@@ -1896,6 +2000,9 @@ export interface SealedVolumeFramework {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1917,7 +2024,6 @@ export interface SealedVolumeFramework {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   representation?: DataObjectReference[];
   isHomogeneous?: boolean;
   activation?: Activation;
@@ -1952,6 +2058,9 @@ export interface DiscreteProperty {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -1986,6 +2095,7 @@ export interface DiscreteProperty {
   arrayParts?: DataArrayPart[];
   patchIndex?: number;
   referencedElement?: IndexableElement;
+  referencedRepresentation?: DataObjectReference;
   arrayRole?: string;
   axisDefinition?: AxisDefinition[];
   nullValue?: number;
@@ -2006,6 +2116,9 @@ export interface CategoricalProperty {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -2040,6 +2153,7 @@ export interface CategoricalProperty {
   arrayParts?: DataArrayPart[];
   patchIndex?: number;
   referencedElement?: IndexableElement;
+  referencedRepresentation?: DataObjectReference;
   arrayRole?: string;
   axisDefinition?: AxisDefinition[];
   lookup: DataObjectReference;
@@ -2059,6 +2173,9 @@ export interface CommentProperty {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -2093,6 +2210,7 @@ export interface CommentProperty {
   arrayParts?: DataArrayPart[];
   patchIndex?: number;
   referencedElement?: IndexableElement;
+  referencedRepresentation?: DataObjectReference;
   arrayRole?: string;
   axisDefinition?: AxisDefinition[];
   language?: string;
@@ -2112,6 +2230,9 @@ export interface PointsProperty {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -2146,12 +2267,13 @@ export interface PointsProperty {
   arrayParts?: DataArrayPart[];
   patchIndex?: number;
   referencedElement?: IndexableElement;
+  referencedRepresentation?: DataObjectReference;
   arrayRole?: string;
   axisDefinition?: AxisDefinition[];
   dimension?: number;
   positionUncertainty?: PositionUncertainty;
 }
-export interface PointGeometryProperty {
+export interface GeometryProperty {
   aliases?: ObjectAlias[];
   citation: Citation;
   existence?: unknown;
@@ -2165,6 +2287,9 @@ export interface PointGeometryProperty {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -2199,10 +2324,14 @@ export interface PointGeometryProperty {
   arrayParts?: DataArrayPart[];
   patchIndex?: number;
   referencedElement?: IndexableElement;
+  referencedRepresentation?: DataObjectReference;
   arrayRole?: string;
   axisDefinition?: AxisDefinition[];
   dimension?: number;
   isPrimaryGeometry?: boolean;
+  lattice?: PointLattice;
+  supportingGeometry?: DataObjectReference;
+  seismicSupport?: DataObjectReference;
   positionUncertainty?: PositionUncertainty;
 }
 export interface PropertySet {
@@ -2219,6 +2348,9 @@ export interface PropertySet {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -2254,6 +2386,9 @@ export interface RockVolumeFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -2287,6 +2422,9 @@ export interface Model {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -2320,6 +2458,9 @@ export interface CulturalFeature {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -2338,7 +2479,7 @@ export interface CulturalFeature {
   iri?: string;
   masterFeature?: DataObjectReference;
   isWellKnown?: boolean;
-  culturalFeatureKind?: CulturalFeatureKind;
+  kind?: CulturalKind;
 }
 export interface WellboreIntervalSet {
   aliases?: ObjectAlias[];
@@ -2354,6 +2495,9 @@ export interface WellboreIntervalSet {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -2375,13 +2519,12 @@ export interface WellboreIntervalSet {
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
   envelope?: SpatialEnvelope;
-  realizationIndex?: number;
   verticalReference?: VerticalMeasurement;
   intervalCount?: number;
   interval?: WellboreInterval[];
   boundary?: MarkerBoundary[];
-  stratigraphicOrganization?: DataObjectReference;
-  stratigraphicColumnRank?: DataObjectReference;
+  stratigraphicInterpretation?: DataObjectReference;
+  rank?: DataObjectReference;
 }
 export interface WellboreInterval {
   depositionalEnvironment?: DepositionalEnvironment;
@@ -2435,6 +2578,9 @@ export interface ColorMap {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -2473,6 +2619,9 @@ export interface DisplayInformationSet {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -2527,6 +2676,9 @@ export interface Table {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;
@@ -2561,6 +2713,9 @@ export interface ExternalDataset {
   objectVersion?: string;
   field?: string[];
   country?: string[];
+  ownerGroup?: string[];
+  viewerGroup?: string[];
+  legalTags?: string[];
   source?: string;
   curationStatus?: string;
   securityClassification?: string;

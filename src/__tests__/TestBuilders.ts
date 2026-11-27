@@ -1715,7 +1715,7 @@ describe("wellbore marker frame (WellboreMarkerFrameRepresentation)", () => {
             const o = parts[0].object as any;
             expect(o.$type).toBe("resqml30.WellboreMarkerFrame");
             expect(o.Uuid).toBe(representationUuid);
-            expect(o.Feature).toMatchObject({ Uuid: "wb-feature", QualifiedType: "resqml30.WellboreFeature" });
+            expect(o.Feature).toMatchObject({ Uuid: "wb-feature", QualifiedType: "resqml30.Wellbore" });
             expect(o.Trajectory).toMatchObject({ Uuid: "traj", QualifiedType: "resqml30.WellboreTrajectory" });
             expect(o.RepresentedInterpretation).toBeUndefined();
             expect(o.NodeMd).toBeUndefined();

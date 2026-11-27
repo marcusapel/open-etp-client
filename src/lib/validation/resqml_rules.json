@@ -3,8 +3,8 @@
   "description": "Declarative catalog of RESQML validation rules beyond XSD structural checks, versioned independently of the RESQML XSDs. Applies to RESQML 2.0.1 - 2.3.0.",
   "rule_sets": {
     "topology": {
-      "title": "F-O-R-P topology (Feature - Organization - Representation - Property)",
-      "description": "The rules that prove the 3.0.0 interpretation topology over a whole corpus: every reading names its feature (IC01), representations / properties / frames resolve their readings through Context + Feature and no owner realises a feature twice (IC04-IC07), Organizations are internally coherent for their Kind (IC08-IC11, S15), and wellbore marker picks agree with the readings and interval sets they feed (S23-S25). Gate: tools/check_topology.py over every example family + the Drogon 3.0.0 fixture. Property tensor-shape rules (S20-S22) are OUT of this set: they are the array-profile scope (WP-12 D-31), not topology.",
+      "title": "F-O-R-P topology (Feature - ModelInterpretation - Representation - Property)",
+      "description": "The rules that prove the 3.0.0 interpretation topology over a whole corpus: every reading names its feature (IC01), representations / properties / frames resolve their readings through Context + Feature and no owner realises a feature twice (IC04-IC07), ModelInterpretations are internally coherent for their Kind (IC08-IC11, S15), the realization axis has one home and one scope (IC12-IC14, D-04), a seismic lattice states its bin geometry exactly once (IC15, A-09), a MasterFeature stays in its family (IC16), indistinguishable surfaces of one reading are flagged (IC17, D-43, warning), and wellbore marker picks agree with the readings and interval sets they feed (S23-S25). Gate: tools/check_topology.py over every example family + the Drogon 3.0.0 fixture. Property tensor-shape rules (S20-S22) are OUT of this set: they are the array-profile scope (WP-3 D-31), not topology.",
       "rules": [
         "IC01",
         "IC04",
@@ -15,6 +15,12 @@
         "IC09",
         "IC10",
         "IC11",
+        "IC12",
+        "IC13",
+        "IC14",
+        "IC15",
+        "IC16",
+        "IC17",
         "S15",
         "S23",
         "S24",
@@ -242,13 +248,16 @@
     },
     {
       "id": "IC01",
-      "title": "Every Organization reading must name the Feature it reads",
+      "title": "Every ModelInterpretation reading must name the Feature it reads",
       "category": "resqml_business_rule",
       "severity": "error",
       "source": "Tech Ref / OSDU (master-data direction, FIRP review 2026-11-23)",
       "applies_to": {
         "type_contains": [
-          "Organization"
+          "ModelInterpretation"
+        ],
+        "lines": [
+          "3.0.0"
         ]
       },
       "checks": [
@@ -281,11 +290,11 @@
           }
         }
       ],
-      "message": "Organization reading row must carry a Feature DOR to the Feature it reads (OSDU FeatureID / child->master)"
+      "message": "ModelInterpretation reading row must carry a Feature DOR to the Feature it reads (OSDU FeatureID / child->master)"
     },
     {
       "id": "IC04",
-      "title": "Representation CRS vertical axis should agree with its Context Organization Domain",
+      "title": "Representation CRS vertical axis should agree with its Context ModelInterpretation Domain",
       "category": "cross_object",
       "severity": "warning",
       "source": "Seismic companion profile 2026-11-11 / docs/ISSUES.md A-09",
@@ -297,12 +306,12 @@
           "PointSet"
         ]
       },
-      "handler": "scenario_domain_crs_agreement",
-      "message": "CRS VerticalUom '{value}' is a {field}-axis unit but the Context Organization Domain is not {field}"
+      "handler": "context_domain_crs_agreement",
+      "message": "CRS VerticalUom '{value}' is a {field}-axis unit but the Context ModelInterpretation Domain is not {field}"
     },
     {
       "id": "IC05",
-      "title": "Context Organization must read the representation's own Feature",
+      "title": "Context ModelInterpretation must read the representation's own Feature",
       "category": "cross_object",
       "severity": "error",
       "source": "Seismic companion profile 2026-11-11 (fault/horizon cardinality)",
@@ -314,7 +323,7 @@
           "PointSet"
         ]
       },
-      "handler": "scenario_feature_agreement",
+      "handler": "context_feature_agreement",
       "params": {
         "edges": {
           "AbstractRepresentation": {
@@ -327,7 +336,7 @@
           }
         }
       },
-      "message": "Context Organization '{value}' holds no reading of Representation.Feature"
+      "message": "Context ModelInterpretation '{value}' holds no reading of Representation.Feature"
     },
     {
       "id": "IC06",
@@ -344,11 +353,11 @@
           "WellboreFrame",
           "Grid3d",
           "BlockedWellbore",
-          "Organization",
+          "ModelInterpretation",
           "AbstractProperty"
         ]
       },
-      "handler": "scenario_feature_agreement",
+      "handler": "context_feature_agreement",
       "params": {
         "edges": {
           "WellboreMarker": {
@@ -378,7 +387,7 @@
           },
           "WellboreIntervalSet": {
             "context": [
-              "StratigraphicOrganization"
+              "StratigraphicInterpretation"
             ],
             "feature": []
           },
@@ -390,28 +399,28 @@
           },
           "WellboreFrame": {
             "context": [
-              "StratigraphicOrganization",
-              "RockFluidOrganization"
+              "StratigraphicInterpretation",
+              "RockFluidInterpretation"
             ],
             "feature": []
           },
           "Grid3d": {
             "context": [
-              "StratigraphicOrganization",
-              "RockFluidOrganization"
+              "StratigraphicInterpretation",
+              "RockFluidInterpretation"
             ],
             "feature": []
           },
           "BlockedWellbore": {
             "context": [
-              "StratigraphicOrganization",
-              "RockFluidOrganization"
+              "StratigraphicInterpretation",
+              "RockFluidInterpretation"
             ],
             "feature": []
           },
-          "Organization": {
+          "ModelInterpretation": {
             "context": [
-              "SubOrganization"
+              "SubInterpretation"
             ],
             "feature": []
           },
@@ -430,7 +439,7 @@
           }
         }
       },
-      "message": "{field} Feature '{value}' has no reading in the owner's Context Organization(s)"
+      "message": "{field} Feature '{value}' has no reading in the owner's Context ModelInterpretation(s)"
     },
     {
       "id": "IC07",
@@ -441,11 +450,11 @@
       "applies_to": {
         "type_contains": [
           "AbstractRepresentation",
-          "Organization",
+          "ModelInterpretation",
           "AbstractProperty"
         ]
       },
-      "handler": "scenario_per_feature_unique",
+      "handler": "context_per_feature_unique",
       "message": "situated in more than one reading of Feature '{value}'"
     },
     {
@@ -456,7 +465,7 @@
       "source": "FIRP review 2026-11-23 (PV: horizon age / contacts belong in the column) / OSDU StratigraphicUnitInterpretation ColumnStratigraphicHorizonTop/BaseID",
       "applies_to": {
         "type_contains": [
-          "Organization"
+          "ModelInterpretation"
         ]
       },
       "handler": "strat_unit_stacking",
@@ -470,24 +479,108 @@
       "source": "FIRP review 2026-11-23 (PV: constant-per-feature age is a Reading fact, varying age is a Property; never on the representation)",
       "applies_to": {
         "type_contains": [
-          "Organization"
+          "ModelInterpretation"
         ]
       },
       "handler": "strat_boundary_age_consistency",
       "message": "Stratigraphic boundary / unit ages disagree: {value}"
     },
     {
-      "id": "IC09",
-      "title": "Organization attributes must be applicable to its Kind",
-      "category": "resqml_business_rule",
+      "id": "IC12",
+      "title": "A property's RealizationIndex must match the realized primary geometry of its representation",
+      "category": "cross_object",
       "severity": "error",
-      "source": "FIRP review 2026-11-23 (one Organization class, Kind-disambiguated)",
+      "source": "D-04 amendment 1 (2026-11-24): one home for the realization axis",
       "applies_to": {
         "type_contains": [
-          "Organization"
+          "AbstractProperty"
         ]
       },
-      "handler": "organization_kind_attributes",
+      "handler": "realization_geometry_agreement",
+      "message": "RealizationIndex {value} does not match the realized primary geometry of the supporting representation"
+    },
+    {
+      "id": "IC13",
+      "title": "A property carrying a RealizationIndex must sit in exactly identified ensemble scopes, unique per scope",
+      "category": "cross_object",
+      "severity": "error",
+      "source": "D-04 amendment 5 (2026-11-24): ensemble scope is mandatory",
+      "applies_to": {
+        "type_contains": [
+          "AbstractProperty"
+        ]
+      },
+      "handler": "realization_ensemble_scope",
+      "message": "RealizationIndex {value} has no ensemble scope (PropertySet.HasMultipleRealizations member or Activity in Context), or duplicates a draw of its scope"
+    },
+    {
+      "id": "IC14",
+      "title": "Members of an ensemble PropertySet are draws or statistic aggregates, never both or neither",
+      "category": "cross_object",
+      "severity": "error",
+      "source": "D-04 amendment 6 (2026-11-24): aggregates carry a statistic facet",
+      "applies_to": {
+        "type_contains": [
+          "AbstractProperty"
+        ]
+      },
+      "handler": "realization_aggregate_facet",
+      "message": "ensemble PropertySet member is {value}: it must be a draw (RealizationIndex, no statistics facet) or an aggregate (statistics facet, no RealizationIndex)"
+    },
+    {
+      "id": "IC15",
+      "title": "A seismic lattice states its inline/crossline geometry exactly one way",
+      "category": "cross_object",
+      "severity": "error",
+      "source": "A-09 (FIRP review 2026-11-25): every lattice attribute is optional and Grid2d is a separate object",
+      "applies_to": {
+        "type_contains": [
+          "SeismicLatticeFeature"
+        ]
+      },
+      "handler": "lattice_geometry_source",
+      "message": "SeismicLatticeFeature geometry source: {value} (exactly one of flat fields | label arrays | Grid2d with Feature = this lattice)"
+    },
+    {
+      "id": "IC16",
+      "title": "A MasterFeature is a feature of the same family as its carrier",
+      "category": "cross_object",
+      "severity": "error",
+      "source": "Q-MF (FIRP review 2026-11-26): the identity axis is same-family; containment and bounding are readings",
+      "applies_to": {
+        "type_contains": [
+          "AbstractFeature"
+        ]
+      },
+      "handler": "master_feature_same_family",
+      "message": "MasterFeature {value}: a master is the same feature in another model (same family); containment / bounding are ModelInterpretation readings"
+    },
+    {
+      "id": "IC17",
+      "title": "Two surfaces of one reading are distinguishable",
+      "category": "cross_object",
+      "severity": "warning",
+      "source": "D-43 (2026-11-27): feature / interpretation / representation stay 1 : n : n; only indistinguishable twins are flagged",
+      "applies_to": {
+        "type_contains": [
+          "AbstractSurface"
+        ]
+      },
+      "handler": "representation_duplicate_signature",
+      "message": "surface {value}: same Feature, Context, CRS vertical kind, SurfaceRole and primary-geometry draw as another surface (one surface stored twice?)"
+    },
+    {
+      "id": "IC09",
+      "title": "ModelInterpretation attributes must be applicable to its Kind",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "FIRP review 2026-11-23 (one ModelInterpretation class, Kind-disambiguated)",
+      "applies_to": {
+        "type_contains": [
+          "ModelInterpretation"
+        ]
+      },
+      "handler": "model_kind_attributes",
       "params": {
         "always": [
           "Kind",
@@ -496,7 +589,12 @@
           "OrderingCriteria",
           "Member",
           "Contact",
-          "SubOrganization"
+          "SubInterpretation",
+          "OlderPossibleAge",
+          "YoungerPossibleAge",
+          "MeanPossibleAge",
+          "ChronoTop",
+          "ChronoBottom"
         ],
         "kinds": {
           "structural": [
@@ -525,7 +623,7 @@
           "earth-model": []
         }
       },
-      "message": "Organization Kind '{field}' does not use attribute {value}"
+      "message": "ModelInterpretation Kind '{field}' does not use attribute {value}"
     },
     {
       "id": "IC10",
@@ -535,7 +633,7 @@
       "source": "OSDU StratigraphicColumnRankInterpretation.StratigraphicRoleTypeID / StratigraphicUnitInterpretation.StratigraphicRoleTypeID",
       "applies_to": {
         "type_contains": [
-          "Organization"
+          "ModelInterpretation"
         ]
       },
       "handler": "strat_rank_role_subset",
@@ -568,17 +666,17 @@
     },
     {
       "id": "S15",
-      "title": "Stratigraphic Organization ranks and units should be ordered (lower->upper)",
+      "title": "Stratigraphic ModelInterpretation ranks and units should be ordered (lower->upper)",
       "category": "resqml_business_rule",
       "severity": "warning",
       "source": "XSD BUSINESS RULE",
       "applies_to": {
         "type_contains": [
-          "Organization"
+          "ModelInterpretation"
         ]
       },
       "handler": "strat_rank_ordering",
-      "message": "Stratigraphic Organization ranks / units must be ordered (lower to upper)"
+      "message": "Stratigraphic ModelInterpretation ranks / units must be ordered (lower to upper)"
     },
     {
       "id": "S17",
@@ -599,7 +697,7 @@
       "title": "AxisDefinition count must equal tensor rank - 1",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "model.yaml AxisDefinition doc (WP-12 D-31); ToDoEtpServer Stage 4",
+      "source": "model.yaml AxisDefinition doc (WP-3 D-31); ToDoEtpServer Stage 4",
       "applies_to": {
         "type_contains": [
           "Property"
@@ -613,7 +711,7 @@
       "title": "AxisDefinition.Count must equal the matching Dimensions entry",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "model.yaml AxisDefinition.Count doc (WP-12 D-31)",
+      "source": "model.yaml AxisDefinition.Count doc (WP-3 D-31)",
       "applies_to": {
         "type_contains": [
           "Property"
@@ -627,7 +725,7 @@
       "title": "AxisDefinition.Order must be a 1..N permutation",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "model.yaml AxisDefinition.Order doc (WP-12 D-31)",
+      "source": "model.yaml AxisDefinition.Order doc (WP-3 D-31)",
       "applies_to": {
         "type_contains": [
           "Property"
@@ -842,12 +940,12 @@
     },
     {
       "id": "F03",
-      "title": "ExtraMetadata must be the last child elements",
+      "title": "ExtraMetadata in XSD position (right after Citation)",
       "category": "fesapi_compat",
-      "severity": "error",
+      "severity": "warning",
       "source": "FESAPI",
       "handler": "fesapi_extrametadata_last",
-      "message": "ExtraMetadata must appear as the last child elements"
+      "message": "ExtraMetadata follows type-specific elements; the 2.0.1 XSD sequence and fesapi's own writer place it right after Citation (fesapi reads either order, byte-level XSD validators reject this one)"
     },
     {
       "id": "RC01",
@@ -893,7 +991,7 @@
       "source": "RESQML 2.3.0 draft2",
       "applies_to": {
         "type_contains": [
-          "Organization"
+          "ModelInterpretation"
         ]
       },
       "check": {
@@ -1028,7 +1126,7 @@
     "types": {
       "BlockedWellboreRepresentation": "BlockedWellbore",
       "BooleanProperty": "DiscreteProperty",
-      "BoundaryFeatureInterpretation": "Organization",
+      "BoundaryFeatureInterpretation": "ModelInterpretation",
       "CategoricalPropertySeries": "CategoricalProperty",
       "CmpLineFeature": "SeismicLineFeature",
       "ColorMapDictionary": "DataobjectCollection",
@@ -1040,35 +1138,36 @@
       "DiscreteColorMap": "ColorMap",
       "DiscretePropertySeries": "DiscreteProperty",
       "DoubleTableLookup": "Table",
-      "EarthModelInterpretation": "Organization",
-      "FaultInterpretation": "Organization",
-      "FluidBoundaryInterpretation": "Organization",
+      "EarthModelInterpretation": "ModelInterpretation",
+      "EpcExternalPartReference": "ExternalDataset",
+      "FaultInterpretation": "ModelInterpretation",
+      "FluidBoundaryInterpretation": "ModelInterpretation",
       "FrontierFeature": "BoundaryFeature",
-      "GeobodyBoundaryInterpretation": "Organization",
-      "GeobodyInterpretation": "Organization",
-      "GeologicUnitInterpretation": "Organization",
-      "GeologicUnitOccurrenceInterpretation": "Organization",
+      "GeobodyBoundaryInterpretation": "ModelInterpretation",
+      "GeobodyInterpretation": "ModelInterpretation",
+      "GeologicUnitInterpretation": "ModelInterpretation",
+      "GeologicUnitOccurrenceInterpretation": "ModelInterpretation",
       "GpGridRepresentation": "RepresentationSet",
       "GraphicalInformationSet": "DisplayInformationSet",
       "Grid2dRepresentation": "Grid2d",
       "Grid2dSetRepresentation": "RepresentationSet",
       "GridConnectionSetRepresentation": "GridConnectionSet",
-      "HorizonInterpretation": "Organization",
+      "HorizonInterpretation": "ModelInterpretation",
       "IjkGridRepresentation": "Grid3d",
       "LocalDepth3dCrs": "LocalEngineeringCompoundCrs",
       "LocalGridSet": "RepresentationSet",
       "LocalTime3DCrs": "LocalEngineeringCompoundCrs",
       "LocalTime3dCrs": "LocalEngineeringCompoundCrs",
       "NonSealedSurfaceFrameworkRepresentation": "NonSealedSurfaceFramework",
-      "OrganizationFeature": "Organization",
+      "OrganizationFeature": "Model",
       "PointSetRepresentation": "PointSet",
       "PolylineRepresentation": "Polyline",
       "PolylineSetRepresentation": "PolylineSet",
       "PropertyKindDictionary": "DataobjectCollection",
-      "RedefinedGeometryRepresentation": "PointGeometryProperty",
+      "RedefinedGeometryRepresentation": "GeometryProperty",
       "RepresentationSetRepresentation": "RepresentationSet",
-      "RockFluidOrganizationInterpretation": "Organization",
-      "RockFluidUnitInterpretation": "Organization",
+      "RockFluidOrganizationInterpretation": "ModelInterpretation",
+      "RockFluidUnitInterpretation": "ModelInterpretation",
       "SealedSurfaceFrameworkRepresentation": "SealedSurfaceFramework",
       "SealedVolumeFrameworkRepresentation": "SealedVolumeFramework",
       "Seismic2dPostStackRepresentation": "Grid2d",
@@ -1077,22 +1176,23 @@
       "SeismicLineSetFeature": "SeismicLineFeature",
       "SeismicWellboreFrameRepresentation": "WellboreFrame",
       "ShotPointLineFeature": "SeismicLineFeature",
-      "StratigraphicColumn": "Organization",
-      "StratigraphicColumnRankInterpretation": "Organization",
-      "StratigraphicOccurrenceInterpretation": "Organization",
-      "StratigraphicOrganizationInterpretation": "Organization",
-      "StratigraphicUnitInterpretation": "Organization",
+      "StratigraphicColumn": "ModelInterpretation",
+      "StratigraphicColumnRankInterpretation": "ModelInterpretation",
+      "StratigraphicOccurrenceInterpretation": "ModelInterpretation",
+      "StratigraphicOrganizationInterpretation": "ModelInterpretation",
+      "StratigraphicUnitInterpretation": "ModelInterpretation",
       "StreamlinesFeature": "Model",
       "StreamlinesRepresentation": "PolylineSet",
       "StringTableLookup": "Table",
-      "StructuralOrganizationInterpretation": "Organization",
+      "StructuralOrganizationInterpretation": "ModelInterpretation",
       "TriangulatedSetRepresentation": "TriangulatedSet",
       "TruncatedIjkGridRepresentation": "Grid3d",
       "TruncatedUnstructuredColumnLayerGridRepresentation": "Grid3d",
       "UnstructuredColumnLayerGridRepresentation": "Grid3d",
       "UnstructuredGridRepresentation": "Grid3d",
+      "WellboreFeature": "Wellbore",
       "WellboreFrameRepresentation": "WellboreFrame",
-      "WellboreInterpretation": "Organization",
+      "WellboreInterpretation": "ModelInterpretation",
       "WellboreMarkerFrameRepresentation": "WellboreMarkerFrame",
       "WellboreTrajectoryRepresentation": "WellboreTrajectory"
     },
@@ -1139,7 +1239,10 @@
       {
         "owner": "PolylineSet",
         "v300": "PatchCount",
-        "count_of": "LinePatch"
+        "count_of": [
+          "LinePatch",
+          "Geometry"
+        ]
       },
       {
         "owner": "Grid2d",
@@ -1195,25 +1298,50 @@
       {
         "owner": "AbstractRepresentation",
         "v300": "Crs",
+        "agree": true,
         "v2x": [
           "Geometry.LocalCrs",
           "LocalCrs",
-          "Grid2dPatch.Geometry.LocalCrs",
-          "LinePatch[0].Geometry.LocalCrs",
-          "TrianglePatch[0].Geometry.LocalCrs",
-          "NodePatchGeometry.LocalCrs",
-          "NodePatchGeometry[0].LocalCrs",
-          "NodePatch.Geometry.LocalCrs",
-          "NodePatch[0].Geometry.LocalCrs",
+          "Grid2dPatch[].Geometry.LocalCrs",
+          "LinePatch[].Geometry.LocalCrs",
+          "TrianglePatch[].Geometry.LocalCrs",
+          "NodePatchGeometry[].LocalCrs",
+          "NodePatch[].Geometry.LocalCrs",
+          "PatchOfGeometry[].Geometry.LocalCrs",
+          "UnstructuredGridPatch[].Geometry.LocalCrs",
+          "UnstructuredGpGridPatch[].Geometry.LocalCrs",
+          "ColumnLayerGrid[].IjkGridPatch[].Geometry.LocalCrs",
+          "ColumnLayerGrid[].UnstructuredColumnLayerGridPatch[].Geometry.LocalCrs",
+          "ColumnLayerGpGrid[].IjkGpGridPatch[].Geometry.LocalCrs",
+          "ColumnLayerGpGrid[].UnstructuredColumnLayerGpGridPatch[].Geometry.LocalCrs",
+          "Contacts[].Geometry.LocalCrs",
+          "Contacts[].Geometry.LocalCrs",
           "Geometry.Geometry.LocalCrs"
         ]
       },
       {
         "owner": "AbstractRepresentation",
         "v300": "SeismicSupport",
+        "agree": true,
         "v2x": [
           "SeismicLatticeRepresentation",
-          "SeismicLineRepresentation"
+          "SeismicLineRepresentation",
+          "Geometry.SeismicCoordinates.SeismicSupport",
+          "Grid2dPatch[].Geometry.SeismicCoordinates.SeismicSupport",
+          "LinePatch[].Geometry.SeismicCoordinates.SeismicSupport",
+          "TrianglePatch[].Geometry.SeismicCoordinates.SeismicSupport",
+          "NodePatchGeometry[].SeismicCoordinates.SeismicSupport",
+          "Contacts[].Geometry.SeismicCoordinates.SeismicSupport",
+          "NodePatch[].Geometry.SeismicCoordinates.SeismicSupport",
+          "PatchOfGeometry[].Geometry.SeismicCoordinates.SeismicSupport",
+          "UnstructuredGridPatch[].Geometry.SeismicCoordinates.SeismicSupport",
+          "UnstructuredGpGridPatch[].Geometry.SeismicCoordinates.SeismicSupport",
+          "ColumnLayerGrid[].IjkGridPatch[].Geometry.SeismicCoordinates.SeismicSupport",
+          "ColumnLayerGrid[].UnstructuredColumnLayerGridPatch[].Geometry.SeismicCoordinates.SeismicSupport",
+          "ColumnLayerGpGrid[].IjkGpGridPatch[].Geometry.SeismicCoordinates.SeismicSupport",
+          "ColumnLayerGpGrid[].UnstructuredColumnLayerGpGridPatch[].Geometry.SeismicCoordinates.SeismicSupport",
+          "Contacts[].Geometry.SeismicCoordinates.SeismicSupport",
+          "Geometry.Geometry.SeismicCoordinates.SeismicSupport"
         ]
       },
       {
@@ -1367,7 +1495,7 @@
       },
       {
         "owner": "Grid3d",
-        "v300": "StratigraphicOrganization",
+        "v300": "StratigraphicInterpretation",
         "v2x": [
           "IntervalStratigraphicUnits.StratigraphicOrganization",
           "IntervalStratigraphicUnits.StratigraphicOrganizationInterpretation"
@@ -1375,7 +1503,7 @@
       },
       {
         "owner": "Grid3d",
-        "v300": "RockFluidOrganization",
+        "v300": "RockFluidInterpretation",
         "v2x": [
           "CellFluidPhaseUnits.PhaseUnits.RockFluidOrganization",
           "CellFluidPhaseUnits.PhaseUnits.RockFluidOrganizationInterpretation",
@@ -1391,14 +1519,14 @@
       },
       {
         "owner": "WellboreIndexed",
-        "v300": "StratigraphicOrganization",
+        "v300": "StratigraphicInterpretation",
         "v2x": [
           "IntervalStratigraphicUnits.StratigraphicOrganization"
         ]
       },
       {
         "owner": "WellboreIndexed",
-        "v300": "RockFluidOrganization",
+        "v300": "RockFluidInterpretation",
         "v2x": [
           "CellFluidPhaseUnits.FluidOrganization"
         ]
@@ -1451,6 +1579,13 @@
         "v300": "IndexableElement",
         "v2x": [
           "SubRepresentationPatch[].ElementIndices.IndexableElement"
+        ]
+      },
+      {
+        "owner": "SealedVolumeFramework",
+        "v300": "Region",
+        "v2x": [
+          "Regions"
         ]
       },
       {
@@ -1538,10 +1673,77 @@
         ]
       },
       {
+        "owner": "AbstractProperty",
+        "v300": "TimeStep",
+        "v2x": [
+          "TimeIndex"
+        ]
+      },
+      {
+        "owner": "AbstractProperty",
+        "v300": "TimeStep.TimeSeries",
+        "v2x": [
+          "TimeOrIntervalSeries.TimeSeries"
+        ]
+      },
+      {
+        "owner": "AbstractProperty",
+        "v300": "UseInterval",
+        "v2x": [
+          "TimeOrIntervalSeries.UseInterval"
+        ]
+      },
+      {
+        "owner": "GeometryProperty",
+        "v300": "LocalCrs",
+        "agree": true,
+        "v2x": [
+          "PatchOfGeometry[].Geometry.LocalCrs"
+        ]
+      },
+      {
+        "owner": "GeometryProperty",
+        "v300": "TimeStep",
+        "agree": true,
+        "v2x": [
+          "PatchOfGeometry[].Geometry.TimeIndex"
+        ]
+      },
+      {
+        "owner": "GeometryProperty",
+        "v300": "SeismicSupport",
+        "agree": true,
+        "v2x": [
+          "PatchOfGeometry[].Geometry.SeismicCoordinates.SeismicSupport"
+        ]
+      },
+      {
+        "owner": "GeometryProperty",
+        "v300": "ReferencedRepresentation",
+        "agree": true,
+        "v2x": [
+          "PatchOfGeometry[].Geometry.Points.SupportingRepresentation"
+        ]
+      },
+      {
         "owner": "BlockedWellbore",
         "v300": "IntervalCount",
         "v2x": [
           "IntervalGridCells.IntervalCount"
+        ]
+      },
+      {
+        "owner": "BlockedWellbore",
+        "v300": "CellCount",
+        "v2x": [
+          "IntervalGridCells.CellCount"
+        ]
+      },
+      {
+        "owner": "BlockedWellbore",
+        "v300": "Grid",
+        "v2x": [
+          "IntervalGridCells.Grid"
         ]
       },
       {
@@ -1581,13 +1783,6 @@
         ]
       },
       {
-        "owner": "WellboreTrajectory",
-        "v300": "SupportingRepresentation",
-        "v2x": [
-          "Geometry.SupportingRepresentation"
-        ]
-      },
-      {
         "owner": "DeviationSurvey",
         "v300": "TimeStep",
         "v2x": [
@@ -1616,8 +1811,22 @@
         ]
       },
       {
+        "owner": "SealedSurfaceFramework",
+        "v300": "Contact",
+        "v2x": [
+          "Contacts"
+        ]
+      },
+      {
+        "owner": "NonSealedSurfaceFramework",
+        "v300": "Contact",
+        "v2x": [
+          "Contacts"
+        ]
+      },
+      {
         "owner": "CulturalFeature",
-        "v300": "CulturalFeatureKind",
+        "v300": "Kind",
         "v2x": [
           "CulturalFeatureKind"
         ]
@@ -1746,7 +1955,7 @@
           "external"
         ],
         "required": false,
-        "present_iff": "RockFluidOrganization"
+        "present_iff": "RockFluidInterpretation"
       },
       "interval_cell_index": {
         "carrier": "DiscreteProperty",
@@ -1812,7 +2021,7 @@
           "external"
         ],
         "required": false,
-        "present_iff": "StratigraphicOrganization"
+        "present_iff": "StratigraphicInterpretation"
       },
       "tvd": {
         "carrier": "ContinuousProperty",
@@ -1872,7 +2081,7 @@
     },
     "Grid2d": {
       "node_geometry": {
-        "carrier": "PointGeometryProperty",
+        "carrier": "GeometryProperty",
         "element_type": "double",
         "indexable": "nodes",
         "dims": [
@@ -1886,7 +2095,6 @@
         "required": true,
         "primary_geometry": true,
         "required_unless": [
-          "z_values",
           "WellboreAlignment"
         ]
       },
@@ -1986,8 +2194,8 @@
         ],
         "required": false
       },
-      "z_values": {
-        "carrier": "PointGeometryProperty",
+      "supporting_geometry": {
+        "carrier": "GeometryProperty",
         "element_type": "double",
         "indexable": "nodes",
         "dims": [
@@ -1995,8 +2203,8 @@
           "FastAxisCount"
         ],
         "encodings": [
-          "external",
-          "constant"
+          "lattice",
+          "external"
         ],
         "required": false
       }
@@ -2181,7 +2389,7 @@
           "external"
         ],
         "required": false,
-        "present_iff": "RockFluidOrganization"
+        "present_iff": "RockFluidInterpretation"
       },
       "hinge_node_faces": {
         "carrier": "DiscreteProperty",
@@ -2253,7 +2461,7 @@
         "present_iff": "Ijk"
       },
       "node_geometry": {
-        "carrier": "PointGeometryProperty",
+        "carrier": "GeometryProperty",
         "element_type": "double",
         "indexable": "nodes",
         "dims": [
@@ -2365,7 +2573,7 @@
         "present_iff": "Ijk"
       },
       "pillar_geometry": {
-        "carrier": "PointGeometryProperty",
+        "carrier": "GeometryProperty",
         "element_type": "double",
         "indexable": "pillars",
         "dims": [
@@ -2378,6 +2586,7 @@
           "lattice"
         ],
         "required": false,
+        "primary_geometry": true,
         "present_iff": "Ijk"
       },
       "pillar_line_indices": {
@@ -2753,7 +2962,7 @@
           "external"
         ],
         "required": false,
-        "present_iff": "StratigraphicOrganization"
+        "present_iff": "StratigraphicInterpretation"
       },
       "subnode_count_per_object": {
         "carrier": "DiscreteProperty",
@@ -2985,9 +3194,80 @@
         "required": false
       }
     },
+    "NonSealedSurfaceFramework": {
+      "contact_geometry": {
+        "carrier": "GeometryProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N",
+          3
+        ],
+        "encodings": [
+          "external"
+        ],
+        "required": false
+      },
+      "seismic_crossline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_inline": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_line_abscissa": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      },
+      "seismic_vertical": {
+        "carrier": "ContinuousProperty",
+        "element_type": "double",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "external",
+          "lattice",
+          "constant"
+        ],
+        "required": false
+      }
+    },
     "PointSet": {
       "node_geometry": {
-        "carrier": "PointGeometryProperty",
+        "carrier": "GeometryProperty",
         "element_type": "double",
         "indexable": "nodes",
         "dims": [
@@ -3059,7 +3339,7 @@
     },
     "Polyline": {
       "node_geometry": {
-        "carrier": "PointGeometryProperty",
+        "carrier": "GeometryProperty",
         "element_type": "double",
         "indexable": "nodes",
         "dims": [
@@ -3196,7 +3476,7 @@
         "required": true
       },
       "node_geometry": {
-        "carrier": "PointGeometryProperty",
+        "carrier": "GeometryProperty",
         "element_type": "double",
         "indexable": "nodes",
         "dims": [
@@ -3551,7 +3831,7 @@
     },
     "TriangulatedSet": {
       "node_geometry": {
-        "carrier": "PointGeometryProperty",
+        "carrier": "GeometryProperty",
         "element_type": "double",
         "indexable": "nodes",
         "dims": [
@@ -3661,7 +3941,7 @@
           "external"
         ],
         "required": false,
-        "present_iff": "RockFluidOrganization"
+        "present_iff": "RockFluidInterpretation"
       },
       "md": {
         "carrier": "ContinuousProperty",
@@ -3688,7 +3968,7 @@
           "external"
         ],
         "required": false,
-        "present_iff": "StratigraphicOrganization"
+        "present_iff": "StratigraphicInterpretation"
       },
       "time": {
         "carrier": "ContinuousProperty",
@@ -3731,7 +4011,7 @@
           "external"
         ],
         "required": false,
-        "present_iff": "RockFluidOrganization"
+        "present_iff": "RockFluidInterpretation"
       },
       "md": {
         "carrier": "ContinuousProperty",
@@ -3758,7 +4038,7 @@
           "external"
         ],
         "required": false,
-        "present_iff": "StratigraphicOrganization"
+        "present_iff": "StratigraphicInterpretation"
       },
       "tvd": {
         "carrier": "ContinuousProperty",
@@ -3776,8 +4056,21 @@
       }
     },
     "WellboreTrajectory": {
+      "borrowed_line_geometry": {
+        "carrier": "GeometryProperty",
+        "element_type": "int64",
+        "indexable": "nodes",
+        "dims": [
+          "N"
+        ],
+        "encodings": [
+          "constant"
+        ],
+        "required": false,
+        "primary_geometry": true
+      },
       "station_geometry": {
-        "carrier": "PointGeometryProperty",
+        "carrier": "GeometryProperty",
         "element_type": "double",
         "indexable": "nodes",
         "dims": [
@@ -3788,7 +4081,10 @@
           "external"
         ],
         "required": true,
-        "primary_geometry": true
+        "primary_geometry": true,
+        "required_unless": [
+          "borrowed_line_geometry"
+        ]
       },
       "station_md": {
         "carrier": "ContinuousProperty",
@@ -3804,7 +4100,7 @@
         "required": false
       },
       "tangent_vectors": {
-        "carrier": "PointGeometryProperty",
+        "carrier": "GeometryProperty",
         "element_type": "double",
         "indexable": "nodes",
         "dims": [

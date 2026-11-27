@@ -8,7 +8,7 @@
  * proven to agree on the shared algorithm.
  */
 
-import { RuleEngine, JsonView, HANDLERS } from "../lib/validation/RuleEngine";
+import { RuleEngine, JsonView, XmlView, HANDLERS } from "../lib/validation/RuleEngine";
 import registry from "../lib/validation/resqml_rules.json";
 
 function tensor(dims: number[], axes: Array<[number, number]>, type = "ContinuousProperty") {
@@ -98,5 +98,33 @@ describe("RuleEngine: AxisDefinition tensor rules (S20-S22) on 3.0.0 JSON", () =
         expect(v.blocks("ArrayParts")[0].fieldInts("Dimensions")).toEqual([5, 6]);
         expect(v.refUuid("SupportingRepresentation")).toBe("abc");
         expect(v.has("Missing")).toBe(false);
+    });
+});
+
+describe("RuleEngine: applies_to.lines scopes a rule to a RESQML line", () => {
+    const ic01 = (errs: { message: string }[]) => errs.filter(e => e.message.startsWith("[IC01]"));
+    const UUID = "7d426d28-06eb-47b7-8b67-bbe94339384c";
+
+    it("IC01 is declared for the native 3.0.0 line only", () => {
+        const rule = (registry as any).rules.find((r: any) => r.id === "IC01");
+        expect(rule.applies_to.lines).toEqual(["3.0.0"]);
+    });
+
+    it("skips a 2.0.1 rank interpretation whose <Unit> is a DOR, not a reading row", () => {
+        const xml =
+            `<resqml2:obj_StratigraphicColumnRankInterpretation schemaVersion="2.0" uuid="${UUID}" ` +
+            `xmlns:resqml2="http://www.energistics.org/energyml/data/resqmlv2">` +
+            `<resqml2:StratigraphicUnits><resqml2:Index>0</resqml2:Index>` +
+            `<resqml2:Unit><eml:UUID xmlns:eml="x">11111111-1111-4111-8111-111111111111</eml:UUID></resqml2:Unit>` +
+            `</resqml2:StratigraphicUnits></resqml2:obj_StratigraphicColumnRankInterpretation>`;
+        const view = new XmlView(xml, UUID, "StratigraphicColumnRankInterpretation", (registry as any).lineage);
+        expect(view.canonicalType).toBe("ModelInterpretation");
+        expect(view.line).toBe("2.0.1");
+        expect(ic01(engine.evaluateViews([view]))).toEqual([]);
+    });
+
+    it("fires on a 3.0.0 ModelInterpretation reading row without Feature", () => {
+        const o = { $type: "ModelInterpretation", Uuid: UUID, Kind: "stratigraphic", Unit: [{ Uuid: "u1" }] };
+        expect(ic01(engine.evaluateJson([o]))).toHaveLength(1);
     });
 });

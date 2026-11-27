@@ -331,7 +331,7 @@ export function buildWellboreTrajectory(spec: TrajectorySpec): TrajectoryBuild {
  * `MdDomain`, `AzimuthReference`, `StartMd`/`FinishMd`, inlined
  * `VerticalReference`, `KnotCount`/`LineKindIndex` of the minimum-curvature
  * line) plus two carrier properties taken from the array profile:
- * `station_geometry` (`PointGeometryProperty`, `[N,3]`, the primary geometry)
+ * `station_geometry` (`GeometryProperty`, `[N,3]`, the primary geometry)
  * and `station_md` (`ContinuousProperty`, `[N]`, the MD parameter of each
  * node). The 2.x `MdDatum` object has no 3.0.0 class — the datum becomes the
  * inlined `VerticalReference` and `mdDatumUuid` is ignored on this line.

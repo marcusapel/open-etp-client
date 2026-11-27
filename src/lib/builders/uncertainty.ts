@@ -2,7 +2,7 @@
  * RESQML 3.0.0 positional-uncertainty builder — the "Pozo-style" facet.
  *
  * In 3.0.0 positional uncertainty is carried as *governed data*, not a fixed
- * p10/p50/p90 enum: a `PositionUncertainty` hangs off `PointGeometryProperty` /
+ * p10/p50/p90 enum: a `PositionUncertainty` hangs off `GeometryProperty` /
  * `PointsProperty` (and well-marker picks) and holds one component **per depth
  * domain** (measured depth / true vertical depth). Each component carries a
  * `Distribution` (family + bounded parameters) plus explicit cumulative-
@@ -76,8 +76,8 @@ export interface PositionUncertainty {
     Component: PositionUncertaintyComponent[];
 }
 
-/** Spec for a 3.0.0 `PointGeometryProperty` carrying optional position uncertainty. */
-export interface PointGeometryPropertySpec {
+/** Spec for a 3.0.0 `GeometryProperty` carrying optional position uncertainty. */
+export interface GeometryPropertySpec {
     uuid?: string;
     title: string;
     /** Representation the geometry property is attached to (surface, grid, frame). */
@@ -149,11 +149,11 @@ export function validatePositionUncertainty(u: PositionUncertainty): string[] {
 }
 
 /**
- * Build a RESQML 3.0.0 `PointGeometryProperty` with an optional Pozo-style
+ * Build a RESQML 3.0.0 `GeometryProperty` with an optional Pozo-style
  * `PositionUncertainty` facet. 3.0.0-only: the facet does not exist in the 2.x
  * lines, so the version is pinned to "3.0.0".
  */
-export function buildPointGeometryProperty(spec: PointGeometryPropertySpec): BuiltObject {
+export function buildGeometryProperty(spec: GeometryPropertySpec): BuiltObject {
     const v: ResqmlVersion = "3.0.0";
     const uuid = spec.uuid && spec.uuid.length > 0 ? spec.uuid : newUuid();
 
@@ -165,7 +165,7 @@ export function buildPointGeometryProperty(spec: PointGeometryPropertySpec): Bui
     }
 
     const object: DataObject = {
-        $type: rtype("PointGeometryProperty", v),
+        $type: rtype("GeometryProperty", v),
         Uuid: uuid,
         SchemaVersion: schemaVersion(v),
         Citation: citation(spec.title, { originator: spec.originator }),

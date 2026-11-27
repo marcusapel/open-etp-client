@@ -38,7 +38,7 @@ import {
 import logging from "../../common/Logging";
 import { RESQML_VERSIONS, rtype } from "../../builders";
 
-/** `WellboreFeature` qualified type on every supported RESQML line (3.0.0: `resqml30.WellboreFeature`). */
+/** `WellboreFeature` qualified type on every supported RESQML line (3.0.0: `resqml30.Wellbore` via the vendored lineage). */
 const WELLBORE_FEATURE_TYPES = RESQML_VERSIONS.map((v) => rtype("obj_WellboreFeature", v));
 const logger = logging.getLogger("EtpClient");
 
