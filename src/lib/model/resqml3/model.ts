@@ -11,6 +11,8 @@ export type SaturationProcess = "drainage" | "imbibition";
 export type TableType = "Facies" | "SaturationFunction" | "PVT" | "Equilibration" | "RockCompressibility" | "Aquifer" | "SummaryVector" | "Volumetrics" | "DesignMatrix";
 export type FluidPhase = "gas" | "oil" | "water";
 export type SeismicAcquisitionMethod = "marine towed streamer" | "ocean bottom cable" | "ocean bottom node" | "land vibroseis" | "land dynamite" | "vertical seismic profile" | "crosswell";
+export type SeismicPickingKind = "manual" | "automatic" | "mixed";
+export type SeismicHorizonKind = "peak" | "trough" | "zero down" | "zero up" | "envelope" | "first arrival";
 export type CollectionKindExtension = "resqml:gate evidence" | "resqml:working set" | "resqml:delivery package" | "resqml:simulation model" | "resqml:simulation case" | "resqml:simulation results" | "resqml:representation only" | "resqml:earth model";
 export type CollectionPurpose = "folder" | "project" | "realization" | "scenario" | "study" | "resqml:gate evidence" | "resqml:working set" | "resqml:delivery package" | "resqml:simulation model" | "resqml:simulation case" | "resqml:simulation results" | "resqml:representation only" | "resqml:earth model";
 export type LifecycleStage = "proposed" | "active" | "superseded" | "archived" | "deprecated";
@@ -642,6 +644,8 @@ export interface AbstractRepresentation {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
 }
 export interface TriangulatedSet {
@@ -681,6 +685,8 @@ export interface TriangulatedSet {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   surfaceRole?: SurfaceRole;
   patchCount: number;
@@ -723,6 +729,8 @@ export interface WellboreFrame {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   verticalReference?: VerticalMeasurement;
   trajectory?: DataObjectReference;
@@ -783,6 +791,8 @@ export interface WellboreTrajectory {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   verticalReference?: VerticalMeasurement;
   witsmlTrajectory?: DataObjectReference;
@@ -1323,6 +1333,8 @@ export interface Grid3d {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   cellCount?: number;
   nodeCount: number;
@@ -1390,6 +1402,8 @@ export interface AbstractSurface {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   surfaceRole?: SurfaceRole;
 }
@@ -1435,6 +1449,8 @@ export interface Grid2d {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   surfaceRole?: SurfaceRole;
   fastAxisCount: number;
@@ -1479,6 +1495,8 @@ export interface PointSet {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   nodeCount: number;
 }
@@ -1519,6 +1537,8 @@ export interface PolylineSet {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   patchCount: number;
   closedPolylines?: boolean;
@@ -1566,6 +1586,8 @@ export interface Polyline {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   nodeCount: number;
   isClosed?: boolean;
@@ -1608,6 +1630,8 @@ export interface SubRepresentation {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   elementCount: number;
   supportingRepresentation: DataObjectReference;
@@ -1650,6 +1674,8 @@ export interface GridConnectionSet {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   connectionCount: number;
   grid?: DataObjectReference[];
@@ -1692,6 +1718,8 @@ export interface RepresentationSet {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   representation?: DataObjectReference[];
   isHomogeneous?: boolean;
@@ -1734,6 +1762,8 @@ export interface WellboreMarkerFrame {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   verticalReference?: VerticalMeasurement;
   trajectory?: DataObjectReference;
@@ -1821,6 +1851,8 @@ export interface BlockedWellbore {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   trajectory?: DataObjectReference;
   stratigraphicInterpretation?: DataObjectReference;
@@ -1870,6 +1902,8 @@ export interface DeviationSurvey {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   verticalReference?: VerticalMeasurement;
   stationCount: number;
@@ -1920,6 +1954,8 @@ export interface SealedSurfaceFramework {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   representation?: DataObjectReference[];
   isHomogeneous?: boolean;
@@ -1980,6 +2016,8 @@ export interface NonSealedSurfaceFramework {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   representation?: DataObjectReference[];
   isHomogeneous?: boolean;
@@ -2023,6 +2061,8 @@ export interface SealedVolumeFramework {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   representation?: DataObjectReference[];
   isHomogeneous?: boolean;
@@ -2518,6 +2558,8 @@ export interface WellboreIntervalSet {
   context?: DataObjectReference[];
   crs?: DataObjectReference;
   seismicSupport?: DataObjectReference;
+  seismicPickingKind?: SeismicPickingKind;
+  seismicHorizonKind?: SeismicHorizonKind;
   envelope?: SpatialEnvelope;
   verticalReference?: VerticalMeasurement;
   intervalCount?: number;
