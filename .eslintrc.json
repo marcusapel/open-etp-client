@@ -16,7 +16,11 @@
     "dist",
     "docs",
     "coverage",
-    "src/lib/jsonTypes/Generated/"
+    "src/lib/jsonTypes/Generated/",
+    // RESQML 3.0.0 SDK vendored from rddmsmg energistics/resqml/3.0.0 (tools/sync_to_etpserver.py)
+    "src/lib/model/resqml3/model.ts",
+    "src/lib/model/resqml3/codec.ts",
+    "src/lib/model/resqml3/runtime.ts"
   ],
   "plugins": [
     "@typescript-eslint"
