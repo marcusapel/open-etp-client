@@ -3,7 +3,7 @@
   "description": "Declarative catalog of RESQML validation rules beyond XSD structural checks, versioned independently of the RESQML XSDs. Applies to RESQML 2.0.1 - 2.3.0.",
   "rule_sets": {
     "topology": {
-      "title": "F-O-R-P topology (Feature - ModelInterpretation - Representation - Property)",
+      "title": "FIRP topology (Feature - ModelInterpretation - Representation - Property)",
       "description": "The rules that prove the 3.0.0 interpretation topology over a whole corpus: every reading names its feature (IC01), representations / properties / frames resolve their readings through Context + Feature and no owner realises a feature twice (IC04-IC07), ModelInterpretations are internally coherent for their Kind (IC08-IC11, S15), the realization axis has one home and one scope (IC12-IC14, D-04), a seismic lattice states its bin geometry exactly once (IC15, A-09), a MasterFeature stays in its family (IC16), indistinguishable surfaces of one reading are flagged (IC17, D-43, warning), and wellbore marker picks agree with the readings and interval sets they feed (S23-S25). Gate: tools/check_topology.py over every example family + the Drogon 3.0.0 fixture. Property tensor-shape rules (S20-S22) are OUT of this set: they are the array-profile scope (WP-3 D-31), not topology.",
       "rules": [
         "IC01",
