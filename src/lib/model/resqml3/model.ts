@@ -247,6 +247,10 @@ export interface StratigraphicRank {
   RankKind?: StratigraphicRankKind;
   StratigraphicRole?: StratigraphicRole[];
 }
+export interface RowReference {
+  Owner: DataObjectReference;
+  RowUuid: string;
+}
 export interface VerticalMeasurement {
   Measurement?: number;
   Uom?: string;
@@ -522,7 +526,7 @@ export interface ModelInterpretation {
   BottomFrontier?: DataObjectReference[];
   SideFrontier?: DataObjectReference[];
   SubInterpretation?: DataObjectReference[];
-  OccurrenceOf?: DataObjectReference;
+  OccurrenceOf?: RowReference;
 }
 export interface FaultReading {
   OlderPossibleAge?: Measure;
@@ -1809,7 +1813,7 @@ export interface MarkerBoundary {
   FluidContact?: FluidContact;
   FluidMarker?: FluidMarker;
   Qualifier?: BoundaryRelation;
-  Marker?: DataObjectReference;
+  Marker?: RowReference;
   WitsmlMarker?: DataObjectReference;
   WitsmlMarkerSet?: DataObjectReference;
   BoundaryFeature?: DataObjectReference;
@@ -2566,7 +2570,7 @@ export interface WellboreIntervalSet {
   Interval?: WellboreInterval[];
   Boundary?: MarkerBoundary[];
   StratigraphicInterpretation?: DataObjectReference;
-  Rank?: DataObjectReference;
+  Rank?: RowReference;
 }
 export interface WellboreInterval {
   DepositionalEnvironment?: DepositionalEnvironment;
@@ -2575,8 +2579,8 @@ export interface WellboreInterval {
   Name?: string;
   StartMd?: Measure;
   StopMd?: Measure;
-  StartMarker?: DataObjectReference;
-  StopMarker?: DataObjectReference;
+  StartMarker?: RowReference;
+  StopMarker?: RowReference;
   GeologicUnit?: DataObjectReference[];
   Lithology?: LithologyDescription;
 }
