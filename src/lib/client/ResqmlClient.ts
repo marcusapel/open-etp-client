@@ -125,6 +125,17 @@ export type ContextInfo = Energistics.Etp.v12.Datatypes.Object.ContextInfo;
 export type URI = string;
 export type { RemoteServer, TableData } from "../protocols/DataspaceOSDUCustomer";
 export { DataspaceCopyStatus } from "../protocols/DataspaceOSDUCustomer";
+
+/**
+ * Query for {@link ResqmlClient.getDataspaces}.
+ * `uris` scopes the listing to those dataspaces (resolved with
+ * `DataspaceOSDU.GetDataspaceInfo` when available); `storeLastWriteFilter`
+ * keeps only dataspaces written at/after that store time (microseconds).
+ */
+export interface DataspaceQuery {
+  uris?: URI[];
+  storeLastWriteFilter?: Integer64;
+}
 export { EtpContentType } from "../common/EtpContentType";
 export { EtpQualifiedType } from "../common/EtpQualifiedType";
 export { EtpUri } from "../common/EtpUri";
@@ -959,22 +970,36 @@ export class ResqmlClient {
   }
 
   /**
-   * Look for all dataspaces, if server does not support dataspaces, return null
+   * Look for dataspaces, if server does not support dataspaces, return null.
    *
-   * @param {Integer64} [storeLastWriteFilter] Filter on last write date
-   * @returns {(Promise<Dataspace[]> | null )} List of project resources, null if no server support
+   * Two forms:
+   * - `getDataspaces(storeLastWriteFilter?)` lists every dataspace
+   *   (`Dataspace.GetDataspaces`).
+   * - `getDataspaces({ uris, storeLastWriteFilter? })` returns only the given
+   *   dataspaces. On servers with the DataspaceOSDU protocol this is a
+   *   `GetDataspaceInfo` round trip scoped to those URIs, so the store only
+   *   authorizes the requested dataspaces instead of every dataspace of the
+   *   tenant; otherwise the full list is filtered client-side. Dataspaces that
+   *   do not exist or are not readable are omitted (same visibility rule as the
+   *   full listing).
+   *
+   * @param {Integer64 | DataspaceQuery} [query] Filter on last write date, or a query object
+   * @returns {(Promise<Dataspace[]> | null )} List of dataspaces, null if no server support
    * @memberof ResqmlClient
    */
   public getDataspaces(
-    storeLastWriteFilter?: Integer64
+    query?: Integer64 | DataspaceQuery
   ): Promise<Dataspace[] | null> {
     if (!this.isInSession()) {
       return Promise.resolve(null);
     }
-    return this.client.dataSpaceSupported
-      ? this.dataspace.getDataspaces(storeLastWriteFilter)
-      : Promise.resolve([
-        // Handle servers with no dataspace support
+    const q: DataspaceQuery =
+      query === undefined || typeof query === "bigint"
+        ? { storeLastWriteFilter: query }
+        : query;
+    if (!this.client.dataSpaceSupported) {
+      // Handle servers with no dataspace support
+      return Promise.resolve([
         {
           path: "/default",
           uri: "eml:///",
@@ -983,6 +1008,51 @@ export class ResqmlClient {
           customData: new Map()
         }
       ]);
+    }
+    if (q.uris === undefined) {
+      return this.dataspace.getDataspaces(q.storeLastWriteFilter);
+    }
+    return this.getScopedDataspaces(q.uris, q.storeLastWriteFilter);
+  }
+
+  /**
+   * Scoped listing: resolve the given dataspace URIs only.
+   */
+  private async getScopedDataspaces(
+    uris: URI[],
+    storeLastWriteFilter?: Integer64
+  ): Promise<Dataspace[]> {
+    const wanted = Array.from(new Set(uris));
+    if (wanted.length === 0) {
+      return [];
+    }
+    let found: Dataspace[];
+    if (this.client.dataSpaceOSDUSupported) {
+      found = await this.dataspaceOSDU
+        .getDataspaceInfo(wanted)
+        .then(infos => infos.filter((d): d is Dataspace => d !== null))
+        .catch((err: unknown) => {
+          // The map handler rejects only when every requested URI failed
+          // (not found / not readable): for a listing that means "none visible".
+          if (
+            err instanceof EtpError &&
+            (err.code === ErrorCode.ENOT_FOUND ||
+              err.code === ErrorCode.EAUTHORIZATION_REQUIRED ||
+              err.code === ErrorCode.EREQUEST_DENIED)
+          ) {
+            return [] as Dataspace[];
+          }
+          throw err;
+        });
+    } else {
+      const set = new Set(wanted);
+      found = (await this.dataspace.getDataspaces(storeLastWriteFilter)).filter(
+        d => set.has(d.uri)
+      );
+    }
+    return storeLastWriteFilter === undefined
+      ? found
+      : found.filter(d => d.storeLastWrite >= storeLastWriteFilter);
   }
 
   /**
@@ -1042,8 +1112,7 @@ export class ResqmlClient {
     customData: Map<string, DataValue> = new Map<string, DataValue>()
   ): Promise<boolean> {
     const uri = EtpUri.createDataSpaceUri(dataspaceUid).uri;
-    return this.getDataspaces()
-      .then(dataspaces => dataspaces?.filter(f => f.uri === uri))
+    return this.getDataspaces({ uris: [uri] })
       .then(dataspaces => {
         if (dataspaces && dataspaces.length > 0) {
           return true;
@@ -1085,9 +1154,10 @@ export class ResqmlClient {
       return this.dataspaceOSDU.getDataspaceInfo(dataspaceUris);
     }
     if (this.client.dataSpaceSupported) {
-      return (await this.dataspace.getDataspaces()).filter(uri =>
-        dataspaceUris.includes(uri.uri)
+      const byUri = new Map(
+        (await this.getScopedDataspaces(dataspaceUris)).map(d => [d.uri, d])
       );
+      return dataspaceUris.map(uri => byUri.get(uri) ?? null);
     }
     return dataspaceUris.map(() => null);
   }

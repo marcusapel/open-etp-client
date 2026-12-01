@@ -208,8 +208,13 @@ input GqlWherePredicate {
 scalar JSON
 
 type Query {
-  """List all dataspaces"""
-  dataspaces: [GqlDataspace!]!
+  """
+  List dataspaces. With `uris`, only those dataspaces are looked up (store authorizes just them); unknown or unreadable ones are omitted.
+  """
+  dataspaces(
+    """Dataspace URIs to look up, e.g. ["eml:///dataspace('demo/drogon')"]"""
+    uris: [String!]
+  ): [GqlDataspace!]!
 
   """Batch graph search across multiple URIs"""
   graphSearch(depth: Int! = 1, uris: [String!]!): GqlGraph!

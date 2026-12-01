@@ -1223,9 +1223,13 @@ paths:
         custom data, and timestamps for each.
 
 
-        **Pagination**: Use `$skip` and `$top` for client-side pagination.
-        `storeLastWriteFilter` returns only dataspaces modified after the given
-        ISO timestamp.
+        **Pagination**: Use `$skip` and `$top` for client-side pagination
+        (applied after the store listing). `storeLastWriteFilter` returns only
+        dataspaces modified after the given ISO timestamp and is evaluated by
+        the store. `dataspace` (comma-separated ids) scopes the lookup to those
+        dataspaces only - the store then authorizes just the requested
+        dataspaces instead of every dataspace of the tenant, which is the fast
+        path on large tenants.
       operationId: ResourcesReadAPI_ListDataspaces
       parameters:
         - name: data-partition-id
@@ -1266,6 +1270,16 @@ paths:
             maxLength: 2048
             pattern: >-
               ^((?:(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2}(?:.\d+)?))(Z|[+-]\d{2}:\d{2})?)$
+        - name: dataspace
+          required: false
+          in: query
+          description: >-
+            Comma-separated dataspace ids (e.g. `demo/drogon,demo/volve`). When
+            present, only those dataspaces are looked up; unknown or unreadable
+            ones are omitted.
+          schema:
+            type: string
+            maxLength: 8192
       responses:
         '200':
           description: Success
@@ -15459,8 +15473,9 @@ paths:
           required: false
           in: query
           description: >-
-            Restrict search to a single dataspace path (e.g., 'demo/drogon').
-            Omit to search all dataspaces.
+            Restrict the search to these dataspaces (comma-separated ids, e.g.
+            'demo/drogon,demo/volve'). Unknown or unreadable dataspaces are
+            skipped. Omit to search all dataspaces.
           schema:
             example: demo/drogon
             type: string
