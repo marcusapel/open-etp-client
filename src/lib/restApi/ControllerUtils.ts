@@ -1166,10 +1166,12 @@ export const getSchemasForType = (
 ): any => {
   const schemas: Record<string, SchemasObject> = {};
   schemaObjectFactory.exploreModelSchema(type, schemas);
-  const values = Object.values(schemas);
+  // Nested DTOs (@ValidateNested/@Type) are explored first, so pick the schema
+  // of the requested type by name rather than the first one registered.
+  const schema = schemas[type.name] ?? Object.values(schemas)[0];
   return additionalProperties
-    ? values[0]
-    : { ...values[0], additionalProperties: false };
+    ? schema
+    : { ...schema, additionalProperties: false };
 };
 
 const protocolNames: Record<number, string> = {

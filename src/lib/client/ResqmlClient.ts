@@ -81,6 +81,10 @@ import {
   concurrency
 } from "../common/Util";
 import { DataspaceOSDUCustomer } from "../protocols/DataspaceOSDUCustomer";
+import type {
+  RemoteServer,
+  TableData
+} from "../protocols/DataspaceOSDUCustomer";
 import { StoreOSDUCustomer } from "../protocols/StoreOSDUCustomer";
 import * as Eml20 from "../mlTypes/xmlns/www.energistics.org/energyml/resqmlv201/commonv2";
 import * as Eml23 from "../mlTypes/xmlns/www.energistics.org/energyml/resqmlv22/commonv2";
@@ -119,6 +123,8 @@ export type {
 
 export type ContextInfo = Energistics.Etp.v12.Datatypes.Object.ContextInfo;
 export type URI = string;
+export type { RemoteServer, TableData } from "../protocols/DataspaceOSDUCustomer";
+export { DataspaceCopyStatus } from "../protocols/DataspaceOSDUCustomer";
 export { EtpContentType } from "../common/EtpContentType";
 export { EtpQualifiedType } from "../common/EtpQualifiedType";
 export { EtpUri } from "../common/EtpUri";
@@ -1469,6 +1475,39 @@ export class ResqmlClient {
       uri,
       sourcesDepth,
       dataObjectTypes
+    );
+  }
+
+  /**
+   * Make the connected store pull a whole dataspace from another
+   * open-etp-server (`DataspaceOSDU.CopyDataspaceFromRemote`, 2424/9). The
+   * store, not this client, connects to `sourceServer` and streams the source
+   * tables into `targetDataspacePath`, which must already exist and be empty.
+   * Resolves with one {@link TableData} entry per copied table; a rejected
+   * promise carries the store's ProtocolException (`EINVALID_MESSAGETYPE` on
+   * stores older than the message, `EINVALID_STATE` on a non-empty target).
+   *
+   * @param {string} targetDataspacePath Path of the local, empty target dataspace
+   * @param {RemoteServer} sourceServer Remote store URL, credentials and dataspace
+   * @param {number} [timeoutMs] Store-side connect/stream timeout
+   * @returns {Promise<TableData[]>}
+   * @throws when the store did not negotiate protocol 2424
+   * @memberof ResqmlClient
+   */
+  public copyDataspaceFromRemote(
+    targetDataspacePath: string,
+    sourceServer: RemoteServer,
+    timeoutMs?: number
+  ): Promise<TableData[]> {
+    if (!this.client.dataSpaceOSDUSupported) {
+      return Promise.reject(
+        new Error("DataspaceOSDU (2424) not supported by server")
+      );
+    }
+    return this.dataspaceOSDU.copyDataspaceFromRemote(
+      targetDataspacePath,
+      sourceServer,
+      timeoutMs
     );
   }
 

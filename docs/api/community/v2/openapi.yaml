@@ -997,6 +997,13 @@ paths:
                       type: string
                       pattern: ^[a-zA-Z0-9 ]*$
                       maxLength: 2048
+                  Remote:
+                    description: >-
+                      Only for POST /dataspaces/{id}/clone: copy between this
+                      store and a remote open-etp-server instead of cloning
+                      locally
+                    allOf:
+                      - $ref: '#/components/schemas/RemoteCopyDto'
                 required:
                   - DataspaceId
                 additionalProperties: false
@@ -2575,6 +2582,25 @@ paths:
         /dataspaces/{id}/lock`) after the target has been deleted.
 
 
+        **Remote** (store-to-store copy): when the body carries a `Remote`
+        object the dataspace is copied between this store and the named remote
+        open-etp-server (`Remote.Store`, one of the gateway's
+        `RDMS_REMOTE_TARGETS`) with the store's
+        `DataspaceOSDU.CopyDataspaceFromRemote` protocol. `{dataspaceId}` is the
+        dataspace on *this* store and `DataspaceId` the dataspace on the remote
+        store; `Remote.Direction` `to` (default) exports, `from` imports. The
+        receiving store connects to the sending store itself and streams the
+        objects and arrays as a full copy (new storage, no shared arrays, no
+        lock left behind, UUIDs preserved). The target dataspace must be
+        **empty**; it is created when `Remote.CreateTarget=true`, otherwise a
+        missing target answers 412. The caller's bearer token is forwarded to
+        both stores, so the same identity must be entitled on each.
+        `reidentify`/`intoExisting` and `Path`/`CustomData` do not apply. With
+        `Remote.Async=true` the route answers **202** with a compute job (poll
+        `GET /compute/jobs/{id}`). A store that does not implement the message
+        answers 501.
+
+
         **Note**: This is a server-side deep copy via ETP - no object or array
         data is transferred through the REST layer (re-identification streams
         array bytes through the gateway).
@@ -2646,6 +2672,13 @@ paths:
                     type: string
                     pattern: ^[a-zA-Z0-9 ]*$
                     maxLength: 2048
+                Remote:
+                  description: >-
+                    Only for POST /dataspaces/{id}/clone: copy between this
+                    store and a remote open-etp-server instead of cloning
+                    locally
+                  allOf:
+                    - $ref: '#/components/schemas/RemoteCopyDto'
               required:
                 - DataspaceId
               additionalProperties: false
@@ -2665,11 +2698,27 @@ paths:
                       - US
                       - UK
                     key: value
+              Export to a remote store:
+                value:
+                  DataspaceId: projectA/Scenario1
+                  Remote:
+                    Store: backup
+                    Direction: to
+                    CreateTarget: true
+              Import from a remote store (background job):
+                value:
+                  DataspaceId: projectA/Scenario1
+                  Remote:
+                    Store: backup
+                    Direction: from
+                    CreateTarget: true
+                    TimeoutMs: 600000
+                    Async: true
       responses:
         '200':
           description: >-
-            Success: the new dataspace URI (string), or with intoExisting=true a
-            summary object
+            Success: the new dataspace URI (string), with intoExisting=true a
+            summary object, or with Remote a remote-copy summary
           content:
             application/json:
               schema:
@@ -2695,6 +2744,56 @@ paths:
                           Number of data objects in the target dataspace after
                           the copy
                         example: 346
+                  - type: object
+                    properties:
+                      status:
+                        type: string
+                        example: ok
+                      direction:
+                        type: string
+                        enum:
+                          - to
+                          - from
+                      remote:
+                        type: string
+                        example: backup
+                      sourceDataspace:
+                        type: string
+                        example: demo/drogon
+                      targetDataspace:
+                        type: string
+                        example: demo/drogon
+                      tables:
+                        type: array
+                        maxItems: 1000
+                        items:
+                          type: string
+                          maxLength: 256
+                        description: Store tables streamed by the receiving store
+                      recordCount:
+                        type: integer
+                        description: >-
+                          Number of data objects in the target dataspace after
+                          the copy
+                        example: 346
+        '202':
+          description: >-
+            Remote.Async=true: the copy runs as a background job; poll GET
+            /compute/jobs/{id}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  type:
+                    type: string
+                    example: dataspace-remote-copy
+                  status:
+                    type: string
+                    example: queued
         '403':
           description: Forbidden
           content:
@@ -2873,7 +2972,9 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: Clone (duplicate) a dataspace, or copy its content into an existing one
+      summary: >-
+        Clone (duplicate) a dataspace, copy its content into an existing one, or
+        copy it to/from a remote store
       tags:
         - Dataspaces
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}:
@@ -16830,25 +16931,30 @@ paths:
               schema:
                 type: object
                 properties:
-                  name:
-                    type: string
-                    example: GR
-                  resampled:
+                  rows:
+                    type: integer
+                    description: Number of samples on the shared index axis.
+                    example: 1500
+                  aligned:
                     type: boolean
                     description: >-
-                      true when the curve was linearly interpolated onto the
-                      shared index (it was sampled on a different frame); false
-                      for a direct column-bind.
-                    example: false
-                  data:
+                      true when every curve shared the index frame (no
+                      resampling needed).
+                    example: true
+                  index:
                     type: array
-                    description: The curve values at each shared-index sample.
+                    description: The shared index values (one per row).
                     items:
                       type: number
+                  curves:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AlignedCurveDto'
                 required:
-                  - name
-                  - resampled
-                  - data
+                  - rows
+                  - aligned
+                  - index
+                  - curves
                 additionalProperties: false
       security:
         - bearer: []
