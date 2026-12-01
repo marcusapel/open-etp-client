@@ -1103,6 +1103,28 @@ hand. `npm run build` runs this step automatically.
 > `typ_id` array-escape `f1461fe`) — see [open-etp-server !586](https://community.opengroup.org/osdu/platform/domain-data-mgmt-services/reservoir/open-etp-server/-/merge_requests/586)
 > and the server M28 release notes.
 
+### Regression run 2026-11-14 (Postman 177 requests / 270 assertions, 46 jest suites green)
+
+Defects found and fixed while driving the full M28 collections against `p13srv`
+(the ones not already covered above):
+
+| Area | Defect | Fix |
+|------|--------|-----|
+| `Json2Xml.ts` | eml23 optional `AbstractObject` members (`Citation`, `Aliases`, ...) registered under the `"0:"` occurrence key were missed by the `childTbl` lookup, so `witsml21.Well` lost its `Citation`; `Date` values and eml23 `xsi:type` prefixes were also wrong | lookup tries `1:`/`2:`/`0:` keys; ISO dates; `findPrefix` for the xsi prefix |
+| `Witsml.controller.ts` | Citation injection matched only the literal `<eml:Citation>` / `<Citation>`, so a prefixed Citation got a duplicate with an undeclared `eml` prefix (store: `Cannot parse XML`) | prefix-aware match |
+| `builders/core.ts`, `columnBasedTable.ts` | eml23 objects were stamped `SchemaVersion="2.2"` (the RESQML version) and URIs carried `obj_`, resolving to an unknown type on the store (accepted, undeletable) | `emlSchemaVersion()` from the version table (`2.3`), no `obj_` on eml23 URIs |
+| `ResqmlClient.findDataArrays` | eml23 `ExternalDataArrayPart` arrays were keyed on the owner URI; the store keys them on the guid in the part `URI` (EPR) | container resolved from the part URI, bare file name = owner |
+| `ResqmlClient.reidentifyDataspaceObjects` | a resource listed by `GetResources` but no longer fetchable aborted the whole clone | unfetchable resources are skipped and reported |
+| `EpcUpload.controller.ts` | arrays keyed on the EPR even for EML 2.3 parts naming the owner | keyed per container rule above |
+| `WellLog.controller.ts` (`ddms/v3`) | failed write left the transaction open | rollback on error |
+| `dataspacePath.ts` | sub-resource paths (`.../resources/{type}/{guid}/arrays/...`) mis-split on an encoded `/` | parser handles sub-resources, test added |
+| Bruno `W02` / `W03` | asserted only the status; `W03` read the dataspace with `bru.getVar` (does not see environment variables) | assert `success`, `stored[0].objectType`, uuid; `bru.getEnvVar` |
+
+The five grid-binding routes dropped in the API consolidation are replayed through the
+generic write path in both collections (Postman `09 Reservoir / Grid bindings via generic PUT`,
+Bruno `Grids` seq 6-16). Drogon stays Postman/newman only (`bru run` crashes on multipart bodies
+with a large non-last part).
+
 ## Verified against open-etp-server (live integration, 2026-11-14)
 
 The whole M28 delta was exercised against a live open-etp-server built from
@@ -1191,9 +1213,22 @@ industry-adopted line).
   `epcj` (JSON parts) / `epca` (Avro container) mirror the 3.0.0 reference
   tooling (`epc_pack`); `epcz` is the cloud-native peer (JSON parts + Zarr v3
   arrays). Default `epc` byte-identical to `main`.
+- **Body wire format is table-driven** (`f10ddecb`) — `RESQML_VERSIONS` gains a
+  `wire` column (`2.0.1`/`2.2.0` → `xml`, `3.0.0` → `json`) and `wireFormatOf($type)`.
+  `XMLBuilder.encodeBody()` (write) and `body2typescript()` (read) dispatch on it and
+  are the only body codecs used by `PUT /resources`, `BuiltObjectWriter`, `getObjects`,
+  dataspace copy and `/query` `includeContent`. Before, a `resqml30.*` object was
+  serialised to an empty string and the store answered `No XML content`; on read the
+  `$type`-JSON body would have been fed to the XML parser. The opt-in XML validator
+  skips `json` bodies (the store's `resqml30` JSON-Schema + rule validator covers them).
+- **Bound CRS persistable reference** (`f10ddecb`) — `common/boundCrs.ts`
+  (`TRANSFORMATION_EPSG_NAME`, `osduPersistableReference`, `osduProjectedCrsCode`)
+  feeds the CRS builder, `OsduContext` and `WorkProductComponent`;
+  `ExtraMetadata.TransformationEpsgCode` is written on the CRS; rules + `TestResqml3BoundCrs`.
 - **Live round-trip test** — `TestResqml3RoundTrip` (PUT/GET 2.0.1 and native
   `resqml30` objects) runs only against a server that advertises `resqml30`;
-  it is expected to fail on an M28 server.
+  it is expected to fail on an M28 server. Green 2026-12-01 (4/4) against
+  `open-etp-server` `etpserver3-union` `f84f465`.
 
 Not ported from the previous `resqml3` snapshot (superseded by `main`): the
 `/ddms/v3` Wellbore-DDMS shim (replaced by the WDMS well-log import), the
