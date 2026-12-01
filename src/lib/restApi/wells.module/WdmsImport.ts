@@ -52,14 +52,12 @@ import {
 } from "../../wellbore/wdms";
 
 import {
-    commitTransaction,
     createSession,
-    createTransaction,
     extractDataPartitionId,
     extractToken,
     extractUserInfo,
     httpErrorFromEtpError,
-    rollbackTransaction
+    withTransaction
 } from "../ControllerUtils";
 
 /** Body members every WDMS import route shares. */
@@ -317,26 +315,16 @@ export async function resolveWdmsAnchors(
  * Run `work` inside the caller's transaction, or inside a fresh one that is
  * committed on success and rolled back on failure.
  */
-export async function withImportTransaction<T>(
+export function withImportTransaction<T>(
     caller: WdmsImportCaller,
     dataspaceId: string,
     transactionId: string | undefined,
     work: (txId: string) => Promise<T>
 ): Promise<T> {
-    const own = !transactionId;
-    // createTransaction takes the dataspace URI (as POST /transactions does), not the path id.
-    const dataspaceUri = EtpUri.createDataSpaceUri(dataspaceId).uri;
-    const txId =
-        transactionId ??
-        (await createTransaction(caller.bearer, dataspaceUri, undefined, caller.partition, 300, 6, caller.userInfo).catch(err => {
-            throw httpErrorFromEtpError(err);
-        }));
-    try {
-        const result = await work(txId);
-        if (own) {await commitTransaction(txId, caller.bearer, caller.partition, caller.userInfo);}
-        return result;
-    } catch (err) {
-        if (own) {await rollbackTransaction(txId, caller.bearer, caller.partition, caller.userInfo).catch(() => undefined);}
-        throw err;
-    }
+    return withTransaction(
+        { jwt: caller.bearer, dataPartitionId: caller.partition, userInfo: caller.userInfo },
+        dataspaceId,
+        transactionId,
+        work
+    );
 }

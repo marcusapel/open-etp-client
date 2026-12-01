@@ -1440,6 +1440,7 @@
         "RESERVED_23",
         "Dataspace",
         "SupportedTypes",
+        "StoreOSDU",
         "DataspaceOSDU"
       ],
       "fullName": "Energistics.Etp.v12.Datatypes.Protocol",
@@ -5418,7 +5419,56 @@
       "fullName": "Energistics.Etp.v12.PrivateProtocols.WitsmlSoap.WMLS_UpdateInStoreResponse",
       "depends": []
     },
-
+    {
+      "type": "record",
+      "namespace": "Energistics.Etp.v12.Protocol.StoreOSDU",
+      "name": "CopyDataObjectsByValue",
+      "protocol": "2404",
+      "messageType": "1",
+      "senderRole": "customer",
+      "protocolRoles": "store,customer",
+      "multipartFlag": false,
+      "fields": [
+        {
+          "name": "uri",
+          "type": "string"
+        },
+        {
+          "name": "sourcesDepth",
+          "type": "int"
+        },
+        {
+          "name": "dataObjectTypes",
+          "type": {
+            "type": "array",
+            "items": "string"
+          }
+        }
+      ],
+      "fullName": "Energistics.Etp.v12.Protocol.StoreOSDU.CopyDataObjectsByValue",
+      "depends": []
+    },
+    {
+      "type": "record",
+      "namespace": "Energistics.Etp.v12.Protocol.StoreOSDU",
+      "name": "CopyDataObjectsByValueResponse",
+      "protocol": "2404",
+      "messageType": "2",
+      "senderRole": "store",
+      "protocolRoles": "store,customer",
+      "multipartFlag": true,
+      "fields": [
+        {
+          "name": "copiedDataObjects",
+          "type": {
+            "type": "array",
+            "items": "string"
+          }
+        }
+      ],
+      "fullName": "Energistics.Etp.v12.Protocol.StoreOSDU.CopyDataObjectsByValueResponse",
+      "depends": []
+    },
     {
       "type": "record",
       "namespace": "Energistics.Etp.v12.Protocol.DataspaceOSDU",

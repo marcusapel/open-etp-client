@@ -567,6 +567,24 @@ export class RddmsClient {
         delete: (ds: string, type: string, guid: string, opts?: { transactionId?: string }) =>
             this.del<void>(`/dataspaces/${enc(ds)}/resources/${enc(type)}/${enc(guid)}${qs(opts ?? {})}`),
 
+        /**
+         * Clone an object inside its dataspace together with the objects referencing it
+         * (its sources, down to `sourcesDepth`); returns the URIs of the new copies.
+         * Requires a store serving ETP protocol 2404 (open-etp-server), else 501.
+         */
+        clone: (
+            ds: string,
+            type: string,
+            guid: string,
+            opts?: { sourcesDepth?: number; dataObjectTypes?: string[]; transactionId?: string },
+        ) => {
+            const { transactionId, ...body } = opts ?? {};
+            return this.post<string[]>(
+                `/dataspaces/${enc(ds)}/resources/${enc(type)}/${enc(guid)}/clone${qs({ transactionId })}`,
+                body,
+            );
+        },
+
         /** List targets (forward references) */
         targets: (ds: string, type: string, guid: string, opts?: { depth?: number }) =>
             this.get<ResourceSummary[]>(`/dataspaces/${enc(ds)}/resources/${enc(type)}/${enc(guid)}/targets${qs(opts ?? {})}`),

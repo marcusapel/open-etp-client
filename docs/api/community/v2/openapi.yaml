@@ -17705,6 +17705,267 @@ paths:
       summary: Validate seismic property kinds
       tags:
         - Seismic
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/clone:
+    post:
+      description: >-
+        Clone a data object **inside its dataspace** together with the objects
+        that reference it (its *sources*), down to `sourcesDepth` levels. Every
+        copy receives a new UUID, references among the copies are rewritten and
+        the arrays are duplicated, so the clone is an independent subtree (e.g.
+        a trajectory with its frames and activities).
+
+
+        Backed by the open-etp-server `StoreOSDU.CopyDataObjectsByValue` (ETP
+        protocol 2404); 501 when the store did not negotiate it. Runs in the
+        given transaction, otherwise in a transaction of its own that is
+        committed on success (the copy is only durable inside a committed
+        transaction).
+      operationId: MutationsAPI_CloneDataObject
+      parameters:
+        - name: data-partition-id
+          in: header
+          description: Data partition id (ex. 'osdu')
+          schema:
+            type: string
+            example: data-partition-id
+            maxLength: 1048
+            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
+        - name: dataspaceId
+          required: true
+          in: path
+          description: Name of dataspace
+          schema:
+            maxLength: 2048
+            pattern: ^[^/]+(\/[^/]+)?$
+            example: demo/drogon
+            type: string
+        - name: dataObjectType
+          required: true
+          in: path
+          description: Energistics type of the object
+          schema:
+            maxLength: 2048
+            pattern: >-
+              ^(?<domainFamily>resqml|eml|witsml|prodml)(?<domainVersion>\d+).(?<dataType>(obj_)?\w+)$
+            example: resqml20.obj_ContinuousProperty
+            type: string
+        - name: guid
+          required: true
+          in: path
+          description: Unique Id of the object
+          schema:
+            maxLength: 2048
+            pattern: >-
+              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            example: 1615d8d2-2a2d-482c-885e-14225b89e90c
+            type: string
+        - name: transactionId
+          required: false
+          in: query
+          description: >-
+            Identify current transaction. Requires authenticated credentials for
+            the creating principal and data partition.
+          schema:
+            type: string
+            maxLength: 2048
+            pattern: >-
+              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloneObjectDto'
+      responses:
+        '200':
+          description: URIs of the newly created copies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 403
+                    maximum: 403
+                    example: 403
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 404
+                    maximum: 404
+                    example: 404
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '406':
+          description: Not acceptable response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 406
+                    maximum: 406
+                    example: 406
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '410':
+          description: >-
+            The underlying ETP WebSocket session has been terminated by the ETP
+            server. The transaction is no longer usable and must not be retried;
+            clients should open a new transaction.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                    example: WEBSOCKET_SESSION_TERMINATED
+                    description: >-
+                      Stable machine-readable identifier for this error
+                      condition.
+                  description:
+                    type: string
+                    example: >-
+                      ETP WebSocket session terminated (code 1011, reason:
+                      Internal server error).
+                  transactionId:
+                    type: string
+                    format: uuid
+                    description: Transaction id that was terminated.
+                  closeCode:
+                    type: integer
+                    format: int32
+                    example: 1011
+                    description: WebSocket close code reported by the ETP server.
+                  closeReason:
+                    type: string
+                    description: WebSocket close reason reported by the ETP server.
+                  terminatedAt:
+                    type: string
+                    format: date-time
+                    description: ISO-8601 timestamp when the session was terminated.
+                  retryable:
+                    type: boolean
+                    example: false
+                    description: >-
+                      Always false. The transaction cannot be reused; open a new
+                      one.
+        '429':
+          description: Too many request
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 429
+                    maximum: 429
+                    example: 429
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '500':
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        default:
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+      security:
+        - HTTPBearer: []
+      summary: Clone a data object with its referencing sources
+      tags:
+        - Write
 info:
   title: Reservoir DMS
   description: REST API for OSDU Reservoir DMS (M28).
@@ -17778,6 +18039,30 @@ components:
       bearerFormat: JWT
       type: http
   schemas:
+    CloneObjectDto:
+      type: object
+      properties:
+        sourcesDepth:
+          type: number
+          description: >-
+            Number of levels of *sources* (objects referencing the root) cloned
+            together with the root; 0 clones the root only.
+          example: 1
+          default: 0
+          minimum: 0
+          maximum: 10
+        dataObjectTypes:
+          description: >-
+            Optional filter on the qualified types of the cloned objects; it
+            applies to the sources **and** the root (a root of another type is
+            skipped).
+          example:
+            - resqml20.obj_WellboreFrameRepresentation
+          type: array
+          items:
+            type: string
+            pattern: >-
+              ^(?<domainFamily>resqml|eml|witsml|prodml)(?<domainVersion>\d+).(?<dataType>(obj_)?\w+)$
     WitsmlArrayDto:
       type: object
       properties:

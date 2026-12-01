@@ -2531,6 +2531,7 @@ export namespace Energistics {
           RESERVED_23 = 23,
           Dataspace = 24,
           SupportedTypes = 25,
+          StoreOSDU = 2404,
           DataspaceOSDU = 2424
         }
       }
@@ -9370,6 +9371,92 @@ export namespace Energistics {
             public SuppMsgOut: AvroString = "";
           }
           export const MsgWMLS_UpdateInStoreResponse = 14;
+        }
+      }
+    }
+  }
+}
+export namespace Energistics {
+  export namespace Etp {
+    export namespace v12 {
+      export namespace Protocol {
+        export namespace StoreOSDU {
+          export class CopyDataObjectsByValue {
+            public static _schema: any = JSON.parse(`{
+  "type": "record",
+  "namespace": "Energistics.Etp.v12.Protocol.StoreOSDU",
+  "name": "CopyDataObjectsByValue",
+  "protocol": "2404",
+  "messageType": "1",
+  "senderRole": "customer",
+  "protocolRoles": "store,customer",
+  "multipartFlag": false,
+  "fields": [
+    {
+      "name": "uri",
+      "type": "string"
+    },
+    {
+      "name": "sourcesDepth",
+      "type": "int"
+    },
+    {
+      "name": "dataObjectTypes",
+      "type": {
+        "type": "array",
+        "items": "string"
+      }
+    }
+  ],
+  "fullName": "Energistics.Etp.v12.Protocol.StoreOSDU.CopyDataObjectsByValue",
+  "depends": []
+}`);
+            public static _protocol = 2404;
+            public static _messageTypeId = 1;
+            public uri: AvroString = "";
+            public sourcesDepth: Integer32 = 0;
+            /** @maxItems 100000 */
+            public dataObjectTypes: AvroString[] = [];
+          }
+          export const MsgCopyDataObjectsByValue = 1;
+        }
+      }
+    }
+  }
+}
+export namespace Energistics {
+  export namespace Etp {
+    export namespace v12 {
+      export namespace Protocol {
+        export namespace StoreOSDU {
+          export class CopyDataObjectsByValueResponse {
+            public static _schema: any = JSON.parse(`{
+  "type": "record",
+  "namespace": "Energistics.Etp.v12.Protocol.StoreOSDU",
+  "name": "CopyDataObjectsByValueResponse",
+  "protocol": "2404",
+  "messageType": "2",
+  "senderRole": "store",
+  "protocolRoles": "store,customer",
+  "multipartFlag": true,
+  "fields": [
+    {
+      "name": "copiedDataObjects",
+      "type": {
+        "type": "array",
+        "items": "string"
+      }
+    }
+  ],
+  "fullName": "Energistics.Etp.v12.Protocol.StoreOSDU.CopyDataObjectsByValueResponse",
+  "depends": []
+}`);
+            public static _protocol = 2404;
+            public static _messageTypeId = 2;
+            /** @maxItems 100000 */
+            public copiedDataObjects: AvroString[] = [];
+          }
+          export const MsgCopyDataObjectsByValueResponse = 2;
         }
       }
     }

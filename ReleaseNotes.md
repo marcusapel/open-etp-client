@@ -75,9 +75,27 @@ id) — the client stores the WITSML object and derives the RESQML trajectory.
 | DiscoveryQuery   | 13  | `DiscoveryQueryCustomer`    | Context/scope resource enumeration                 |
 | GrowingObject    | 6   | `GrowingObjectCustomer`     | Parts metadata + range reads for growing objects   |
 | ChannelSubscribe | 21  | `ChannelSubscribeCustomer`  | Channel (curve) metadata discovery                 |
+| StoreOSDU        | 2404 | `StoreOSDUCustomer`        | `CopyDataObjectsByValue`: in-dataspace copy of an object with its sources (open-etp-server extension) |
 
 Located in `src/lib/protocols/`. Each route negotiates its protocol via
 `requireProtocol()` and opens/closes a dedicated ETP session per request.
+
+## Object clone (`StoreOSDU.CopyDataObjectsByValue`)
+
+`POST /dataspaces/{id}/resources/{type}/{guid}/clone` with body
+`{ sourcesDepth?: 0..10, dataObjectTypes?: string[] }` copies the object and
+the objects that reference it (its *sources*, down to `sourcesDepth`) inside
+the same dataspace. Every copy gets a new UUID, references among the copies
+are rewritten and the arrays are duplicated, so the result is an independent
+subtree (e.g. a trajectory with its frames and activities). Answers `201` with
+the URIs of the copies; `501` when the store did not negotiate protocol 2404;
+`400` when the root does not exist.
+
+The copy always runs in an ETP transaction: the caller's `?transactionId=`, or
+one the gateway opens and commits itself (`withTransaction()` in
+`ControllerUtils`, also used by the WDMS import routes). SDK:
+`rddms.resources.clone(ds, type, guid, { sourcesDepth, dataObjectTypes, transactionId })`.
+Bruno: `Drogon/D81`, `D82`.
 
 ## New REST routes (query drill-down)
 
