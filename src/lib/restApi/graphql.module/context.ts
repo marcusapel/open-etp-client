@@ -227,10 +227,10 @@ export class EtpLoaders {
     // Direct access for operations that don't fit the DataLoader pattern
     // -------------------------------------------------------------------------
 
-    /** List all dataspaces */
-    async getDataspaces() {
+    /** List dataspaces; `uris` scopes the lookup to those dataspaces only */
+    async getDataspaces(uris?: string[]) {
         const c = await this.ensureConnected();
-        return c.getDataspaces();
+        return c.getDataspaces({ uris });
     }
 
     /** List resources in a dataspace (by dataspace URI) */
