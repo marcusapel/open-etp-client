@@ -6,8 +6,29 @@ paths:
         Returns package name, version, git commit hash, commit time, and build
         time from package.json and git. No authentication required. Use for
         deployment verification, client compatibility checks, and diagnostics.
+
+
+        **include** (comma-separated) adds optional sections:
+
+        - `capabilities` — the ETP backend's
+        `.well-known/etp-server-capabilities` document (supported protocols /
+        endpoint capabilities), so a client can skip routes that would answer
+        501 on an older store. 500 if the backend cannot be contacted.
+
+        - `converters` — every EnergyML → OSDU type converter registered in this
+        build (`sourceType`, `targetKind`); these back the `$format=osdu`
+        projections, the manifest builder and the `/wells/*` import lanes.
       operationId: InfoAPI_Info
-      parameters: []
+      parameters:
+        - name: include
+          required: false
+          in: query
+          description: >-
+            Optional sections to add: `capabilities`, `converters`
+            (comma-separated).
+          schema:
+            type: string
+            example: capabilities,converters
       responses:
         '200':
           description: Success
@@ -364,254 +385,6 @@ paths:
       summary: Check liveness of the REST process.
       tags:
         - Health
-  /Reservoir/v2/health/capabilities:
-    get:
-      description: >-
-        Proxies the ETP backend's `.well-known/etp-server-capabilities` document
-        (the protocol-negotiation surface). Use it to discover which ETP
-        protocols the connected server supports so clients can skip routes that
-        would return 501 on older servers. Returns 500 if the ETP backend cannot
-        be contacted.
-      operationId: HealthAPI_Capabilities
-      parameters: []
-      responses:
-        '200':
-          description: ETP server capabilities document
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '429':
-          description: Too many request
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 100
-                    maximum: 511
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security: []
-      summary: Get ETP backend capabilities (supported protocols).
-      tags:
-        - Health
-  /Reservoir/v2/health/converters:
-    get:
-      description: >-
-        Returns every RESQML/WITSML to OSDU type converter registered in this
-        build (`sourceType` = EnergyML type name, `targetKind` = OSDU kind).
-        These converters back the OSDU projections on the read routes
-        (`$format=osdu`, `/osdu`) and the WDMS import lanes under
-        `/dataspaces/{dataspaceId}/wells/*`; use this list to check which types
-        a given deployment can project before calling them.
-      operationId: HealthAPI_Converters
-      parameters: []
-      responses:
-        '200':
-          description: List of registered type converters
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  count:
-                    type: number
-                  types:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        sourceType:
-                          type: string
-                        targetKind:
-                          type: string
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '429':
-          description: Too many request
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security: []
-      summary: List registered converters.
-      tags:
-        - Health
   /Reservoir/v2/metrics:
     get:
       description: >-
@@ -772,7 +545,7 @@ paths:
       security: []
       summary: Get a default JWT token (local development only).
       tags:
-        - Authentication
+        - Health
   /Reservoir/v2/dataspaces:
     get:
       description: >-
@@ -3044,6 +2817,11 @@ paths:
 
         **Pagination**: `$skip` and `$top` are applied client-side after
         fetching all results from ETP.
+
+
+        **Tombstones**: `deleted=true` returns the deleted resources (`uri`,
+        `deletedTime`, `customData`) instead of the live ones, same
+        `dataObjectTypes` / `storeLastWriteFilter` filters.
       operationId: ResourcesReadAPI_ListResources
       parameters:
         - name: data-partition-id
@@ -3149,6 +2927,20 @@ paths:
             maxLength: 2048
             pattern: >-
               ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        - name: deleted
+          required: false
+          in: query
+          description: >-
+            If `true`, list the **tombstones** of the dataspace instead of its
+            live resources: `{ uri, deletedTime, customData }` per deleted
+            object (ETP Discovery `GetDeletedResources`), filtered by
+            `dataObjectTypes` and `storeLastWriteFilter` (deleted since). Useful
+            for cache invalidation / catalog sync. `edges`, `depth`, `$filter`
+            and the RDF formats do not apply. Tracking depends on the ETP
+            server.
+          schema:
+            type: boolean
+            default: false
         - name: countObjects
           required: false
           in: query
@@ -4256,7 +4048,7 @@ paths:
             handling): time-series (`<DataValue>`) → Time/Value channels; DTS
             (ChannelSet / MeasurementTrace) → per-mnemonic temperature channels.
             DAS (Raw/Fbe/Spectra) is skipped - its arrays are HDF5-only,
-            ingested via `/epc/upload`. **Policy:** 'true' forces extraction at
+            ingested via `PUT …/epc`. **Policy:** 'true' forces extraction at
             any size; 'false' disables it; when omitted, extraction is automatic
             only for ProdML payloads larger than the 64 KiB inline threshold.
             Non-ProdML objects are unaffected.
@@ -5019,7 +4811,7 @@ paths:
     get:
       description: >-
         Retrieve the full content of a single data object by type and UUID.
-        Returns Energistics XML by default, or JSON with `$format=json`.
+        Returns JSON by default, Energistics XML with `$format=xml`.
 
 
         **JSON mode**: Adds `$type` annotations and converts XML attributes to
@@ -5029,6 +4821,13 @@ paths:
 
         **arrayMetadata**: When `true`, includes inline metadata for all HDF5
         arrays referenced by this object (dimensions, data type, path).
+
+
+        **Linked data / graph export**: `$format=turtle|jsonld|ntriples` (or
+        `Accept: text/turtle`, `application/ld+json`, `application/n-triples`)
+        returns the object **and its relationships** as RDF; `csv` / `graphml`
+        export the same neighbourhood as a graph. `depth` widens the traversal;
+        `referencedContent`/`array*` do not apply.
       operationId: ObjectsReadAPI_GetDataObject
       parameters:
         - name: data-partition-id
@@ -5079,12 +4878,22 @@ paths:
         - name: $format
           required: false
           in: query
-          description: Expected return format
+          description: >-
+            Expected return format. `json` (default) / `xml` return the object
+            content. `turtle` | `jsonld` | `ntriples` return the object and its
+            relationships as RDF, `csv` | `graphml` as a graph export (the same
+            projection can be selected with the `Accept` header; use `depth` to
+            widen the neighbourhood).
           schema:
             type: string
             enum:
               - xml
               - json
+              - turtle
+              - jsonld
+              - ntriples
+              - csv
+              - graphml
             default: json
         - name: transactionId
           required: false
@@ -5097,6 +4906,18 @@ paths:
             maxLength: 2048
             pattern: >-
               ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        - name: depth
+          required: false
+          in: query
+          description: >-
+            Graph projections only
+            (`$format=turtle|jsonld|ntriples|csv|graphml`): 1 = the object and
+            its direct neighbours (default), N = recursive traversal.
+          schema:
+            type: number
+            format: int32
+            minimum: 1
+            maximum: 1000
         - name: arrayMetadata
           required: false
           in: query
@@ -8128,18 +7949,66 @@ paths:
       summary: Download a dependency-closed EPC for a dataspace or object set
       tags:
         - Resources
-  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/rdf:
-    get:
+    put:
       description: >-
-        Returns the data object and its immediate relationships as linked data.
-        Content-negotiated via the `Accept` header or the `format` query
-        parameter (`turtle`, `jsonld`, `ntriples`, `csv`, `graphml`); defaults
-        to Turtle.
+        Upload a RESQML EPC file (ZIP with XML objects) and an optional HDF5
+        companion file.
 
 
-        **depth**: 1 = the object and its direct neighbours (default), N =
-        recursive traversal.
-      operationId: ResourcesReadAPI_ObjectRdf
+        **Processing flow**:
+
+        1. Validate file sizes against configured limits
+
+        2. Unzip EPC → parse `[Content_Types].xml` manifest
+
+        3. Extract XML objects, identify `EpcExternalPartReference` entries
+
+        4. Scan XML for `<Hdf5Dataset>` blocks → collect H5 dataset paths
+
+        5. Open H5 file, pre-scan dataset metadata
+
+        6. Ensure dataspace exists (auto-create if needed)
+
+        7. Start transaction (or reuse caller's)
+
+        8. PUT objects in batches of 100 (avoids ETP message size limits)
+
+        9. PUT arrays one-by-one from H5 file (bounded memory)
+
+        10. Commit transaction
+
+        11. Auto-ingest to OSDU catalog (if `autoIngest` is set)
+
+
+        **Dataspace resolution**:
+
+        - Use `PUT /dataspaces/auto/epc` to auto-generate the dataspace as
+        `{username}/{epc_name}`
+
+        - Override with `?dataspace=my/space` to use a specific name
+
+        - The dataspace is auto-created if it doesn't exist
+
+
+        **Auto-ingest modes**:
+
+        - `false` (default) - no catalog registration
+
+        - `true` / `records` - builds manifest → pushes records via Storage
+        Service (data immediately searchable)
+
+        - `workflow` - builds manifest → submits to OSDU ingestion workflow DAG
+
+
+        **Note**: `autoIngest` requires an internal transaction (omit
+        `transactionId`). When using an external transaction, auto-ingest is
+        skipped because the data may not be committed yet.
+
+
+        **Performance**: H5 file is written to disk (not buffered in memory).
+        Arrays are read and sent one at a time. Duplicate H5 dataset references
+        are deduplicated.
+      operationId: EpcUploadAPI_uploadEpc
       parameters:
         - name: data-partition-id
           in: header
@@ -8158,61 +8027,6 @@ paths:
             pattern: ^[^/]+(\/[^/]+)?$
             example: demo/drogon
             type: string
-        - name: dataObjectType
-          required: true
-          in: path
-          description: Energistics type of the object
-          schema:
-            maxLength: 2048
-            pattern: >-
-              ^(?<domainFamily>resqml|eml|witsml|prodml)(?<domainVersion>\d+).(?<dataType>(obj_)?\w+)$
-            example: resqml20.obj_ContinuousProperty
-            type: string
-        - name: guid
-          required: true
-          in: path
-          description: Unique Id of the object
-          schema:
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-            example: 1615d8d2-2a2d-482c-885e-14225b89e90c
-            type: string
-        - name: version
-          required: false
-          in: query
-          description: Optional version of the object
-          schema:
-            type: string
-            pattern: ^[^']*?(?:''[^']*?)*$
-            maxLength: 2048
-        - name: depth
-          required: false
-          in: query
-          description: >-
-            If present, indicate the number of recursive levels when looking for
-            relations
-          schema:
-            type: number
-            format: int32
-            minimum: 1
-            maximum: 1000
-        - name: format
-          required: false
-          in: query
-          description: >-
-            Explicitly request a non-JSON serialization of the relationship
-            graph, overriding the `Accept` header. RDF: `turtle`, `jsonld`,
-            `ntriples`. Graph export: `csv` (node table), `graphml` (nodes +
-            edges). Omit for the default JSON response.
-          schema:
-            type: string
-            enum:
-              - turtle
-              - jsonld
-              - ntriples
-              - csv
-              - graphml
         - name: transactionId
           required: false
           in: query
@@ -8224,11 +8038,305 @@ paths:
             maxLength: 2048
             pattern: >-
               ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        - name: autoIngest
+          required: false
+          in: query
+          description: >-
+            When set, automatically builds an OSDU manifest after EPC ingest and
+            pushes it to the OSDU catalog. Values: 'records' (default if set to
+            'true') pushes records directly via Storage Service; 'workflow'
+            submits the manifest to the OSDU ingestion workflow (Airflow DAG)
+            for processing. Omit or set to 'false' to skip catalog registration
+            (current default behavior).
+          schema:
+            type: string
+            enum:
+              - 'false'
+              - 'true'
+              - records
+              - workflow
+            default: 'false'
+        - name: registerMissingSchemas
+          required: false
+          in: query
+          description: >-
+            When set to 'true' together with `autoIngest`, any record whose OSDU
+            `kind` has no schema registered on the target instance is guarded:
+            RDDMS first attempts to register the schema (from a JSON file under
+            `RDMS_SCHEMA_DIR` named `<entityType>:<version>.json`, e.g.
+            `work-product-component--StructureMap:1.0.0.json`), and if no schema
+            source is available the record is skipped and reported under
+            `catalogIngestion.unsupportedKinds` so the rest of the manifest
+            still ingests. Defaults to 'false' (unsupported kinds are still
+            skipped and reported, but not registered).
+          schema:
+            type: string
+            enum:
+              - 'false'
+              - 'true'
+            default: 'false'
+        - name: validate
+          required: false
+          in: query
+          description: >-
+            When 'true', runs RESQML validation (XSD, DOR integrity, business
+            rules) on the EPC before ingesting. If validation finds errors, the
+            upload still proceeds but the response includes a `validation`
+            report. Set to 'strict' to reject the upload (returns 400) - but
+            only on errors that actually block ingestion (malformed package,
+            broken references, missing arrays, known store incompatibilities).
+            Pure XSD-schema / business-rule pedantries that the ETP store
+            tolerates are reported but do not block.
+          schema:
+            type: string
+            enum:
+              - 'false'
+              - 'true'
+              - strict
+            default: 'false'
+        - name: dataspace
+          required: false
+          in: query
+          description: >-
+            Override the dataspace from the URL path. When the path uses
+            `dataspaceId=auto` (the recommended default), the dataspace is
+            derived from `{username}/{epc_filename}`. Set this query parameter
+            to use a specific dataspace instead (e.g.
+            `?dataspace=myteam/project1`).
+          schema:
+            type: string
+        - name: typePatterns
+          required: false
+          in: query
+          description: >-
+            Auto-ingest manifest filter (only used with `autoIngest`).
+            Comma-separated list of type patterns (accept `*`/`?` wildcards)
+            restricting NON-property types, consistent with `POST
+            /manifests/build`. When omitted, the curated auto-ingest preset is
+            used
+            (`*Feature,*Interpretation*,*Representation,*StratigraphicColumn,*Activity*,*Collection,witsml21.*`).
+            Pass `*` to include all types. CRS is always included.
+          schema:
+            type: string
+        - name: propertyFilter
+          required: false
+          in: query
+          description: >-
+            Auto-ingest property inclusion (only used with `autoIngest`),
+            consistent with `POST /manifests/build`. `canonical` (default for
+            auto-ingest): only standard-named properties (PORO/PERMX/SW, PWLS,
+            OSDU). `all`: every property. `none`: no properties.
+          schema:
+            type: string
+            enum:
+              - canonical
+              - none
+              - all
+            default: canonical
+        - name: excludePatterns
+          required: false
+          in: query
+          description: >-
+            Auto-ingest hard-exclude type patterns (only used with
+            `autoIngest`). Comma-separated list (accept `*`/`?` wildcards) of
+            types to drop even if they would otherwise be included, applied
+            before every inclusion rule except CRS. When omitted, defaults to
+            `*Activity,*ActivityTemplate` - Activity records reference every
+            property they consumed, which become dangling references (and fail
+            the OSDU ingestion workflow) when `propertyFilter=canonical`. Pass
+            an empty value to disable exclusions.
+          schema:
+            type: string
+            default: '*Activity,*ActivityTemplate'
+        - name: owners
+          required: false
+          in: query
+          description: >-
+            OSDU ACL owner group(s) stamped into the dataspace governance **only
+            when this upload auto-creates a new dataspace** (an existing
+            dataspace is left untouched). Comma-separated. Overrides the
+            `RDMS_DEFAULT_OWNERS` env fallback. On OSDU-backed ETP servers a
+            dataspace created without owners/legaltags rejects subsequent writes
+            with "Permission denied", so supply these when uploading to a
+            brand-new dataspace.
+          schema:
+            type: string
+        - name: viewers
+          required: false
+          in: query
+          description: >-
+            OSDU ACL viewer group(s) for a newly auto-created dataspace (see
+            `owners`). Comma-separated. Overrides the `RDMS_DEFAULT_VIEWERS` env
+            fallback.
+          schema:
+            type: string
+        - name: legaltags
+          required: false
+          in: query
+          description: >-
+            OSDU legal tag(s) for a newly auto-created dataspace (see `owners`).
+            Comma-separated. Overrides the `RDMS_DEFAULT_LEGAL_TAGS` env
+            fallback.
+          schema:
+            type: string
+        - name: otherRelevantDataCountries
+          required: false
+          in: query
+          description: >-
+            OSDU other-relevant-data-country code(s) (e.g. `US`) for a newly
+            auto-created dataspace (see `owners`). Comma-separated. Overrides
+            the `RDMS_DEFAULT_DATA_COUNTRIES` env fallback.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        description: >-
+          EPC file (.epc) and optional HDF5 file (.h5). The EPC file is a ZIP
+          archive containing RESQML/EML XML objects and a [Content_Types].xml
+          manifest. The H5 file contains associated array data.
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - epc
+              properties:
+                epc:
+                  type: string
+                  format: binary
+                  description: EPC file (ZIP archive)
+                h5:
+                  type: string
+                  format: binary
+                  description: HDF5 file (.h5) with array data
       responses:
         '200':
-          description: RDF/graph projection of the data object
-        '401':
-          description: Unauthorized
+          description: Ingest result summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  objectsStored:
+                    type: integer
+                  arraysStored:
+                    type: integer
+                  skippedArrays:
+                    type: integer
+                  h5DataSize:
+                    type: object
+                    nullable: true
+                    description: >-
+                      Total H5 array data size (present when arrays were
+                      uploaded)
+                    properties:
+                      elements:
+                        type: integer
+                        description: Total number of array elements
+                      bytes:
+                        type: integer
+                        description: Total bytes to transfer
+                  objects:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        objectType:
+                          type: string
+                        uuid:
+                          type: string
+                        title:
+                          type: string
+                  warnings:
+                    type: array
+                    nullable: true
+                    description: Diagnostic warnings collected during upload
+                    items:
+                      type: object
+                      properties:
+                        phase:
+                          type: string
+                          description: >-
+                            Processing phase (extract, h5scan, h5open,
+                            putArrays)
+                        message:
+                          type: string
+                  timings:
+                    type: object
+                    description: Elapsed time per phase in milliseconds
+                    properties:
+                      unzip:
+                        type: integer
+                      extract:
+                        type: integer
+                      validate:
+                        type: integer
+                      h5scan:
+                        type: integer
+                      h5open:
+                        type: integer
+                      session:
+                        type: integer
+                      putObjects:
+                        type: integer
+                      putArrays:
+                        type: integer
+                      commit:
+                        type: integer
+                      autoIngest:
+                        type: integer
+                      total:
+                        type: integer
+                  catalogIngestion:
+                    type: object
+                    nullable: true
+                    properties:
+                      status:
+                        type: string
+                        enum:
+                          - submitted
+                          - completed
+                          - failed
+                          - skipped
+                      mode:
+                        type: string
+                        enum:
+                          - records
+                          - workflow
+                      recordCount:
+                        type: integer
+                      workflowRunId:
+                        type: string
+                      error:
+                        type: string
+                  validation:
+                    type: object
+                    nullable: true
+                    description: >-
+                      RESQML validation report (present when ?validate=true or
+                      ?validate=strict)
+                    properties:
+                      is_valid:
+                        type: boolean
+                      version:
+                        type: string
+                        nullable: true
+                      object_count:
+                        type: integer
+                      validated_count:
+                        type: integer
+                      error_count:
+                        type: integer
+                      warning_count:
+                        type: integer
+                      errors:
+                        type: array
+                        items:
+                          type: object
+        '400':
+          description: Invalid EPC file or missing [Content_Types].xml
           content:
             application/json:
               schema:
@@ -8238,9 +8346,8 @@ paths:
                   statusCode:
                     type: integer
                     format: int32
-                    minimum: 401
-                    maximum: 401
-                    example: 401
+                    minimum: 100
+                    maximum: 511
                   message:
                     type: string
                     pattern: ^[a-zA-Z0-9 ]*$
@@ -8359,8 +8466,29 @@ paths:
                     description: >-
                       Always false. The transaction cannot be reused; open a new
                       one.
+        '413':
+          description: 'File too large. Max EPC: 200 MB, Max H5: 2048 MB'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 100
+                    maximum: 511
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
         '429':
-          description: Too many requests
+          description: Too many request
           content:
             application/json:
               schema:
@@ -8427,7 +8555,7 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: RDF projection of a single data object
+      summary: Upload EPC + H5 and ingest into dataspace
       tags:
         - Resources
   /Reservoir/v2/dataspaces/multi-resources/get-content:
@@ -8451,12 +8579,22 @@ paths:
         - name: $format
           required: false
           in: query
-          description: Expected return format
+          description: >-
+            Expected return format. `json` (default) / `xml` return the object
+            content. `turtle` | `jsonld` | `ntriples` return the object and its
+            relationships as RDF, `csv` | `graphml` as a graph export (the same
+            projection can be selected with the `Accept` header; use `depth` to
+            widen the neighbourhood).
           schema:
             type: string
             enum:
               - xml
               - json
+              - turtle
+              - jsonld
+              - ntriples
+              - csv
+              - graphml
             default: json
         - name: arrayMetadata
           required: false
@@ -8780,288 +8918,6 @@ paths:
       summary: Batch-fetch content of multiple objects.
       tags:
         - Resources
-  /Reservoir/v2/dataspaces/{dataspaceId}/deleted:
-    get:
-      description: >-
-        Returns resources that have been deleted from a dataspace with deletion
-        timestamps. Useful for cache invalidation and synchronization with
-        external systems (e.g., OSDU catalog).
-
-
-        **Note**: Deleted resource tracking depends on the ETP server version -
-        not all servers track deletions.
-      operationId: ResourcesReadAPI_ListDeletedResources
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: dataspaceId
-          required: true
-          in: path
-          description: Name of dataspace
-          schema:
-            maxLength: 2048
-            pattern: ^[^/]+(\/[^/]+)?$
-            example: demo/drogon
-            type: string
-        - name: storeLastWriteFilter
-          required: false
-          in: query
-          description: >-
-            If present, only the object modified after given date will be
-            listed.
-          schema:
-            type: string
-            format: date-time
-            maxLength: 2048
-            pattern: >-
-              ^((?:(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2}(?:.\d+)?))(Z|[+-]\d{2}:\d{2})?)$
-        - name: dataObjectTypes
-          required: false
-          in: query
-          description: >-
-            If present, only objects with given types will be listed. Provided
-            as comma separated list.
-          schema:
-            type: string
-            pattern: ^((witsml|resqml|prodml|eml)[1-9]\d\.(obj_)?\w+,?)*$
-            maxLength: 8192
-        - name: transactionId
-          required: false
-          in: query
-          description: >-
-            Identify current transaction. Requires authenticated credentials for
-            the creating principal and data partition.
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      responses:
-        '200':
-          description: List of deleted resources with deletion timestamps
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    uri:
-                      type: string
-                    deletedTime:
-                      type: string
-                      format: date-time
-                    customData:
-                      type: object
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 401
-                    maximum: 401
-                    example: 401
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '429':
-          description: Too many requests
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: List deleted resources in a dataspace
-      tags:
-        - Resources
   /Reservoir/v2/manifests/build:
     post:
       description: >-
@@ -9070,7 +8926,7 @@ paths:
 
 
         **Supported source domains**: RESQML 2.0.1 & 2.2, PRODML 2.3, WITSML
-        2.1, EML 2.3. Use `GET /health/converters` to list all registered
+        2.1, EML 2.3. Use `GET /info?include=converters` to list all registered
         mappings.
 
 
@@ -9167,7 +9023,7 @@ paths:
         '202':
           description: >-
             Accepted (async:true). Body is the job view (`id`, `type:
-            manifest-build`, `status: queued|running`, …) plus legacy
+            manifest-build`, `status: queued|running`, …) plus
             `jobId`/`statusUrl`. Poll GET /jobs/{id}.
         '401':
           description: Unauthorized
@@ -9371,7 +9227,7 @@ paths:
         - HTTPBearer: []
       summary: Build OSDU manifest from ETP resources
       tags:
-        - Manifest
+        - Resources
   /Reservoir/v2/query/resources/find:
     post:
       description: >-
@@ -11104,7 +10960,7 @@ paths:
           description: Known jobs, oldest first.
       summary: List jobs
       tags:
-        - Jobs
+        - Query
   /Reservoir/v2/jobs/{id}:
     get:
       description: >-
@@ -11127,7 +10983,7 @@ paths:
           description: ''
       summary: Get a job status and result
       tags:
-        - Jobs
+        - Query
     delete:
       description: >-
         Cancels a job: a `queued` job is removed from the queue and marked
@@ -11147,7 +11003,7 @@ paths:
           description: ''
       summary: Cancel a queued or running job
       tags:
-        - Jobs
+        - Query
   /Reservoir/v2/rdf/{artifact}:
     get:
       description: >-
@@ -11194,7 +11050,7 @@ paths:
       security: []
       summary: Get a linked-data vocabulary artifact (context, ontology or alignment)
       tags:
-        - Linked Data
+        - Query
   /Reservoir/v2/dataspaces/{dataspaceId}/transactions:
     post:
       description: >-
@@ -12957,616 +12813,6 @@ paths:
       summary: Put a column-based table
       tags:
         - Write
-  /Reservoir/v2/dataspaces/{dataspaceId}/epc/upload:
-    post:
-      description: >-
-        Upload a RESQML EPC file (ZIP with XML objects) and an optional HDF5
-        companion file.
-
-
-        **Processing flow**:
-
-        1. Validate file sizes against configured limits
-
-        2. Unzip EPC → parse `[Content_Types].xml` manifest
-
-        3. Extract XML objects, identify `EpcExternalPartReference` entries
-
-        4. Scan XML for `<Hdf5Dataset>` blocks → collect H5 dataset paths
-
-        5. Open H5 file, pre-scan dataset metadata
-
-        6. Ensure dataspace exists (auto-create if needed)
-
-        7. Start transaction (or reuse caller's)
-
-        8. PUT objects in batches of 100 (avoids ETP message size limits)
-
-        9. PUT arrays one-by-one from H5 file (bounded memory)
-
-        10. Commit transaction
-
-        11. Auto-ingest to OSDU catalog (if `autoIngest` is set)
-
-
-        **Dataspace resolution**:
-
-        - Use `/dataspaces/auto/epc/upload` to auto-generate the dataspace as
-        `{username}/{epc_name}`
-
-        - Override with `?dataspace=my/space` to use a specific name
-
-        - The dataspace is auto-created if it doesn't exist
-
-
-        **Auto-ingest modes**:
-
-        - `false` (default) - no catalog registration
-
-        - `true` / `records` - builds manifest → pushes records via Storage
-        Service (data immediately searchable)
-
-        - `workflow` - builds manifest → submits to OSDU ingestion workflow DAG
-
-
-        **Note**: `autoIngest` requires an internal transaction (omit
-        `transactionId`). When using an external transaction, auto-ingest is
-        skipped because the data may not be committed yet.
-
-
-        **Performance**: H5 file is written to disk (not buffered in memory).
-        Arrays are read and sent one at a time. Duplicate H5 dataset references
-        are deduplicated.
-      operationId: EpcUploadAPI_uploadEpc
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: dataspaceId
-          required: true
-          in: path
-          description: Name of dataspace
-          schema:
-            maxLength: 2048
-            pattern: ^[^/]+(\/[^/]+)?$
-            example: demo/drogon
-            type: string
-        - name: transactionId
-          required: false
-          in: query
-          description: >-
-            Identify current transaction. Requires authenticated credentials for
-            the creating principal and data partition.
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-        - name: autoIngest
-          required: false
-          in: query
-          description: >-
-            When set, automatically builds an OSDU manifest after EPC ingest and
-            pushes it to the OSDU catalog. Values: 'records' (default if set to
-            'true') pushes records directly via Storage Service; 'workflow'
-            submits the manifest to the OSDU ingestion workflow (Airflow DAG)
-            for processing. Omit or set to 'false' to skip catalog registration
-            (current default behavior).
-          schema:
-            type: string
-            enum:
-              - 'false'
-              - 'true'
-              - records
-              - workflow
-            default: 'false'
-        - name: registerMissingSchemas
-          required: false
-          in: query
-          description: >-
-            When set to 'true' together with `autoIngest`, any record whose OSDU
-            `kind` has no schema registered on the target instance is guarded:
-            RDDMS first attempts to register the schema (from a JSON file under
-            `RDMS_SCHEMA_DIR` named `<entityType>:<version>.json`, e.g.
-            `work-product-component--StructureMap:1.0.0.json`), and if no schema
-            source is available the record is skipped and reported under
-            `catalogIngestion.unsupportedKinds` so the rest of the manifest
-            still ingests. Defaults to 'false' (unsupported kinds are still
-            skipped and reported, but not registered).
-          schema:
-            type: string
-            enum:
-              - 'false'
-              - 'true'
-            default: 'false'
-        - name: validate
-          required: false
-          in: query
-          description: >-
-            When 'true', runs RESQML validation (XSD, DOR integrity, business
-            rules) on the EPC before ingesting. If validation finds errors, the
-            upload still proceeds but the response includes a `validation`
-            report. Set to 'strict' to reject the upload (returns 400) - but
-            only on errors that actually block ingestion (malformed package,
-            broken references, missing arrays, known store incompatibilities).
-            Pure XSD-schema / business-rule pedantries that the ETP store
-            tolerates are reported but do not block.
-          schema:
-            type: string
-            enum:
-              - 'false'
-              - 'true'
-              - strict
-            default: 'false'
-        - name: dataspace
-          required: false
-          in: query
-          description: >-
-            Override the dataspace from the URL path. When the path uses
-            `dataspaceId=auto` (the recommended default), the dataspace is
-            derived from `{username}/{epc_filename}`. Set this query parameter
-            to use a specific dataspace instead (e.g.
-            `?dataspace=myteam/project1`).
-          schema:
-            type: string
-        - name: typePatterns
-          required: false
-          in: query
-          description: >-
-            Auto-ingest manifest filter (only used with `autoIngest`).
-            Comma-separated list of type patterns (accept `*`/`?` wildcards)
-            restricting NON-property types, consistent with `POST
-            /manifests/build`. When omitted, the curated auto-ingest preset is
-            used
-            (`*Feature,*Interpretation*,*Representation,*StratigraphicColumn,*Activity*,*Collection,witsml21.*`).
-            Pass `*` to include all types. CRS is always included.
-          schema:
-            type: string
-        - name: propertyFilter
-          required: false
-          in: query
-          description: >-
-            Auto-ingest property inclusion (only used with `autoIngest`),
-            consistent with `POST /manifests/build`. `canonical` (default for
-            auto-ingest): only standard-named properties (PORO/PERMX/SW, PWLS,
-            OSDU). `all`: every property. `none`: no properties.
-          schema:
-            type: string
-            enum:
-              - canonical
-              - none
-              - all
-            default: canonical
-        - name: excludePatterns
-          required: false
-          in: query
-          description: >-
-            Auto-ingest hard-exclude type patterns (only used with
-            `autoIngest`). Comma-separated list (accept `*`/`?` wildcards) of
-            types to drop even if they would otherwise be included, applied
-            before every inclusion rule except CRS. When omitted, defaults to
-            `*Activity,*ActivityTemplate` - Activity records reference every
-            property they consumed, which become dangling references (and fail
-            the OSDU ingestion workflow) when `propertyFilter=canonical`. Pass
-            an empty value to disable exclusions.
-          schema:
-            type: string
-            default: '*Activity,*ActivityTemplate'
-        - name: owners
-          required: false
-          in: query
-          description: >-
-            OSDU ACL owner group(s) stamped into the dataspace governance **only
-            when this upload auto-creates a new dataspace** (an existing
-            dataspace is left untouched). Comma-separated. Overrides the
-            `RDMS_DEFAULT_OWNERS` env fallback. On OSDU-backed ETP servers a
-            dataspace created without owners/legaltags rejects subsequent writes
-            with "Permission denied", so supply these when uploading to a
-            brand-new dataspace.
-          schema:
-            type: string
-        - name: viewers
-          required: false
-          in: query
-          description: >-
-            OSDU ACL viewer group(s) for a newly auto-created dataspace (see
-            `owners`). Comma-separated. Overrides the `RDMS_DEFAULT_VIEWERS` env
-            fallback.
-          schema:
-            type: string
-        - name: legaltags
-          required: false
-          in: query
-          description: >-
-            OSDU legal tag(s) for a newly auto-created dataspace (see `owners`).
-            Comma-separated. Overrides the `RDMS_DEFAULT_LEGAL_TAGS` env
-            fallback.
-          schema:
-            type: string
-        - name: otherRelevantDataCountries
-          required: false
-          in: query
-          description: >-
-            OSDU other-relevant-data-country code(s) (e.g. `US`) for a newly
-            auto-created dataspace (see `owners`). Comma-separated. Overrides
-            the `RDMS_DEFAULT_DATA_COUNTRIES` env fallback.
-          schema:
-            type: string
-      requestBody:
-        required: true
-        description: >-
-          EPC file (.epc) and optional HDF5 file (.h5). The EPC file is a ZIP
-          archive containing RESQML/EML XML objects and a [Content_Types].xml
-          manifest. The H5 file contains associated array data.
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required:
-                - epc
-              properties:
-                epc:
-                  type: string
-                  format: binary
-                  description: EPC file (ZIP archive)
-                h5:
-                  type: string
-                  format: binary
-                  description: HDF5 file (.h5) with array data
-      responses:
-        '200':
-          description: Ingest result summary
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                  objectsStored:
-                    type: integer
-                  arraysStored:
-                    type: integer
-                  skippedArrays:
-                    type: integer
-                  h5DataSize:
-                    type: object
-                    nullable: true
-                    description: >-
-                      Total H5 array data size (present when arrays were
-                      uploaded)
-                    properties:
-                      elements:
-                        type: integer
-                        description: Total number of array elements
-                      bytes:
-                        type: integer
-                        description: Total bytes to transfer
-                  objects:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        objectType:
-                          type: string
-                        uuid:
-                          type: string
-                        title:
-                          type: string
-                  warnings:
-                    type: array
-                    nullable: true
-                    description: Diagnostic warnings collected during upload
-                    items:
-                      type: object
-                      properties:
-                        phase:
-                          type: string
-                          description: >-
-                            Processing phase (extract, h5scan, h5open,
-                            putArrays)
-                        message:
-                          type: string
-                  timings:
-                    type: object
-                    description: Elapsed time per phase in milliseconds
-                    properties:
-                      unzip:
-                        type: integer
-                      extract:
-                        type: integer
-                      validate:
-                        type: integer
-                      h5scan:
-                        type: integer
-                      h5open:
-                        type: integer
-                      session:
-                        type: integer
-                      putObjects:
-                        type: integer
-                      putArrays:
-                        type: integer
-                      commit:
-                        type: integer
-                      autoIngest:
-                        type: integer
-                      total:
-                        type: integer
-                  catalogIngestion:
-                    type: object
-                    nullable: true
-                    properties:
-                      status:
-                        type: string
-                        enum:
-                          - submitted
-                          - completed
-                          - failed
-                          - skipped
-                      mode:
-                        type: string
-                        enum:
-                          - records
-                          - workflow
-                      recordCount:
-                        type: integer
-                      workflowRunId:
-                        type: string
-                      error:
-                        type: string
-                  validation:
-                    type: object
-                    nullable: true
-                    description: >-
-                      RESQML validation report (present when ?validate=true or
-                      ?validate=strict)
-                    properties:
-                      is_valid:
-                        type: boolean
-                      version:
-                        type: string
-                        nullable: true
-                      object_count:
-                        type: integer
-                      validated_count:
-                        type: integer
-                      error_count:
-                        type: integer
-                      warning_count:
-                        type: integer
-                      errors:
-                        type: array
-                        items:
-                          type: object
-        '400':
-          description: Invalid EPC file or missing [Content_Types].xml
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 100
-                    maximum: 511
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '413':
-          description: 'File too large. Max EPC: 200 MB, Max H5: 2048 MB'
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 100
-                    maximum: 511
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '429':
-          description: Too many request
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Upload EPC + H5 and ingest into dataspace
-      tags:
-        - Write
   /Reservoir/v2/wells:
     get:
       description: >-
@@ -14058,6 +13304,24 @@ paths:
         …/wells/markers` picks tops along the returned `uuid`. Use the generic
         `PUT /resources` only for a trajectory shape the derivation does not
         cover.
+
+
+        **OSDU-sourced (body `id`).** Copy one OSDU Wellbore DDMS
+        WellboreTrajectory (record + bulk) into the dataspace instead of sending
+        the WITSML inline. Station columns are matched by
+        TrajectoryStationPropertyType (MD, Inclination, Azimuth required; TVD
+        and north/east offsets used when present). `Trajectory.Uuid =
+        uuidV5(record id)` with `Aliases[osdu]=record id` and the record's
+        id/version/kind/legal/ACL as ExtensionNameValue. The anchors are
+        resolved from the record's `WellboreID`: pass `wellboreUuid` to attach
+        to a stored Wellbore, otherwise the master-data Wellbore (and its Well)
+        named by `WellboreID` (`id:` or `id:<version>`, identity = record id)
+        are read from the Storage API and written as `witsml21.Wellbore`/`Well`
+        with `Uuid = uuidV5(master-data id)` and `Aliases[osdu]`. Re-importing
+        is idempotent. One-way copy: the OSDU record is only read (bearer +
+        `data-partition-id` of the caller), never modified. Requires
+        `RDMS_OSDU_URL`/`RDMS_WDMS_PATH`. The response adds `wellboreUuid`,
+        `wellUuid` and `source` (record id/version/kind, wellbore/well ids).
       operationId: WellTrajectoryAPI_putTrajectory
       parameters:
         - name: data-partition-id
@@ -14091,11 +13355,21 @@ paths:
       requestBody:
         required: true
         description: >-
-          A WITSML 2.1 Trajectory (JSON encoding or XML) plus the RESQML
-          derivation context. Stations need Md, Incl and Azi in one MD unit,
+          The survey, either inline or by OSDU record id, plus the RESQML
+          derivation context.
+
+
+          - **Inline**: a WITSML 2.1 Trajectory (`trajectory` JSON encoding or
+          `trajectoryXml`). Stations need Md, Incl and Azi in one MD unit,
           sorted by increasing MD; when every station also carries Tvd, DispNs
           and DispEw those positions are used as control points, otherwise they
           are computed by minimum curvature from `resqml.origin`.
+
+          - **Wellbore DDMS**: `id` of a WellboreTrajectory record. The record
+          and its bulk are read from `{RDMS_OSDU_URL}{RDMS_WDMS_PATH}` with the
+          caller's bearer and partition, mapped to a WITSML 2.1 Trajectory and
+          then handled exactly like the inline form (`version`, `wellboreUuid`,
+          `wellUuid` apply).
         content:
           application/json:
             schema:
@@ -14109,309 +13383,11 @@ paths:
                 trajectoryXml:
                   type: string
                   description: witsml21.Trajectory as XML (alternative to `trajectory`).
-                resqml:
-                  type: object
-                  required:
-                    - crsUuid
-                  description: >-
-                    RESQML derivation context: what the representation needs and
-                    the WITSML trajectory does not carry.
-                  properties:
-                    version:
-                      type: string
-                      enum:
-                        - 2.0.1
-                        - 2.2.0
-                      description: RESQML version of the derived objects (default 2.0.1).
-                    crsUuid:
-                      type: string
-                      description: >-
-                        LocalDepth3dCrs the control points are expressed in.
-                        Must already exist in the dataspace.
-                    hdfUuid:
-                      type: string
-                      description: >-
-                        HDF proxy the control-point arrays hang off (default:
-                        derived from the WITSML trajectory Uuid). Written
-                        automatically when absent from the dataspace.
-                    uuid:
-                      type: string
-                      description: >-
-                        WellboreTrajectoryRepresentation Uuid (default: derived
-                        from the WITSML trajectory Uuid).
-                    mdDatumUuid:
-                      type: string
-                      description: >-
-                        Existing MdDatum (2.0.1). Omitted: one is derived at
-                        `origin`.
-                    mdReference:
-                      type: string
-                      enum:
-                        - ground level
-                        - kelly bushing
-                        - mean sea level
-                        - derrick floor
-                        - casing flange
-                        - arbitrary point
-                        - crown valve
-                        - rotary bushing
-                        - rotary table
-                        - sea floor
-                        - lowest astronomical tide
-                        - mean higher high water
-                        - mean high water
-                        - mean lower low water
-                        - mean low water
-                        - mean tide level
-                        - kickoff point
-                      description: >-
-                        MdReference of the derived MdDatum (default kelly
-                        bushing).
-                    interpretationUuid:
-                      type: string
-                      description: >-
-                        Existing WellboreInterpretation. Omitted: derived from
-                        the trajectory's Wellbore reference.
-                    interpretationType:
-                      type: string
-                    origin:
-                      type: object
-                      description: >-
-                        Wellhead position in the local CRS (default 0,0,0); also
-                        the derived MdDatum location.
-                      properties:
-                        x:
-                          type: number
-                        'y':
-                          type: number
-                        z:
-                          type: number
-                    mdDomain:
-                      type: string
-                      enum:
-                        - driller
-                        - logger
-                    originator:
-                      type: string
-              example:
-                trajectory:
-                  $type: witsml21.Trajectory
-                  Uuid: 7a1f3c52-8e0b-4d6a-9c2f-1b5e7d9a3f60
-                  SchemaVersion: '2.1'
-                  Citation:
-                    Title: 55/33-1 definitive survey
-                    Originator: RDDMS Well API
-                    Creation: '2026-01-15T09:30:00Z'
-                    Format: etpclient
-                  Index:
-                    IndexKind: measured depth
-                    Uom: m
-                    Direction: increasing
-                  MdInterval:
-                    MdMin: 0
-                    MdMax: 2500
-                    Uom: m
-                  TrajectoryStation:
-                    - Uid: s0
-                      Md:
-                        MeasuredDepth:
-                          _: 0
-                          uom: m
-                      TypeTrajStation: tie in point
-                      Incl:
-                        _: 0
-                        uom: dega
-                      Azi:
-                        _: 0
-                        uom: dega
-                    - Uid: s1
-                      Md:
-                        MeasuredDepth:
-                          _: 1200
-                          uom: m
-                      TypeTrajStation: MD INCL and AZI
-                      Incl:
-                        _: 12.5
-                        uom: dega
-                      Azi:
-                        _: 45
-                        uom: dega
-                    - Uid: s2
-                      Md:
-                        MeasuredDepth:
-                          _: 2500
-                          uom: m
-                      TypeTrajStation: MD INCL and AZI
-                      Incl:
-                        _: 35
-                        uom: dega
-                      Azi:
-                        _: 48
-                        uom: dega
-                  Wellbore:
-                    $type: eml23.DataObjectReference
-                    Uuid: f8158c5d-1265-429b-89ce-ea60bee1274c
-                    QualifiedType: witsml21.Wellbore
-                    Title: 55/33-1
-                  AziRef: true north
-                resqml:
-                  version: 2.0.1
-                  crsUuid: 1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081
-                  hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                  origin:
-                    x: 456000
-                    'y': 6785000
-                    z: 25
-                  originator: RDDMS Well API
-      responses:
-        '200':
-          description: ''
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Put a wellbore trajectory
-      tags:
-        - Well
-  /Reservoir/v2/dataspaces/{dataspaceId}/wells/trajectory/import:
-    post:
-      description: >-
-        **Well workflow step 3, OSDU-sourced.** Copy one OSDU Wellbore DDMS
-        WellboreTrajectory (record + bulk) into the dataspace as a WITSML 2.1
-        Trajectory with its RESQML WellboreTrajectoryRepresentation, exactly as
-        `PUT …/wells/trajectory` would. Station columns are matched by
-        TrajectoryStationPropertyType (MD, Inclination, Azimuth required; TVD
-        and north/east offsets used when present).
-
-
-        **Identity and provenance.** `Trajectory.Uuid = uuidV5(record id)` with
-        `Aliases[osdu]=record id` and the record's id/version/kind/legal/ACL as
-        ExtensionNameValue. The anchors are resolved from the record's
-        `WellboreID`: pass `wellboreUuid` to attach to a stored Wellbore,
-        otherwise the master-data Wellbore (and its Well) named by `WellboreID`
-        (`id:` or `id:<version>`, identity = record id) are read from the
-        Storage API and written as `witsml21.Wellbore`/`Well` with `Uuid =
-        uuidV5(master-data id)` and `Aliases[osdu]`. Re-importing is idempotent.
-
-
-        **Direction.** One-way copy: the OSDU record is only read (bearer +
-        `data-partition-id` of the caller), it is not modified and no second
-        dataset is registered on it. Requires `RDMS_OSDU_URL`/`RDMS_WDMS_PATH`
-        and a `resqml.crsUuid` that exists in the dataspace. For surveys that
-        are not in OSDU, use `PUT /dataspaces/{dataspaceId}/wells/trajectory`
-        with the WITSML trajectory.
-      operationId: WellTrajectoryAPI_importTrajectory
-      parameters:
-        - name: data-partition-id
-          in: header
-          description: Data partition id (ex. 'osdu')
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: dataspaceId
-          required: true
-          in: path
-          description: Name of dataspace
-          schema:
-            maxLength: 2048
-            pattern: ^[^/]+(\/[^/]+)?$
-            example: demo/drogon
-            type: string
-        - name: transactionId
-          required: false
-          in: query
-          description: >-
-            Identify current transaction. Requires authenticated credentials for
-            the creating principal and data partition.
-          schema:
-            type: string
-            maxLength: 2048
-            pattern: >-
-              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
-      requestBody:
-        required: true
-        description: >-
-          Wellbore DDMS WellboreTrajectory to copy. The record and its bulk are
-          read from `{RDMS_OSDU_URL}{RDMS_WDMS_PATH}` with the caller's bearer
-          and partition, mapped to a WITSML 2.1 Trajectory and then handled
-          exactly like `PUT /wells/trajectory`.
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - id
-                - resqml
-              properties:
                 id:
                   type: string
-                  description: WellboreTrajectory record id.
+                  description: >-
+                    Wellbore DDMS WellboreTrajectory record id (alternative to
+                    `trajectory`/`trajectoryXml`).
                 version:
                   type: number
                   description: Record version (latest when omitted).
@@ -14514,18 +13490,93 @@ paths:
                         - logger
                     originator:
                       type: string
-              example:
-                id: >-
-                  osdu:work-product-component--WellboreTrajectory:3c9f1b7e-2d4a-4f58-8e61-7a0b9c2d5e13
-                resqml:
-                  crsUuid: 1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081
-                  hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
-                  origin:
-                    x: 456000
-                    'y': 6785000
-                    z: 25
+            examples:
+              inline:
+                summary: WITSML trajectory inline
+                value:
+                  trajectory:
+                    $type: witsml21.Trajectory
+                    Uuid: 7a1f3c52-8e0b-4d6a-9c2f-1b5e7d9a3f60
+                    SchemaVersion: '2.1'
+                    Citation:
+                      Title: 55/33-1 definitive survey
+                      Originator: RDDMS Well API
+                      Creation: '2026-01-15T09:30:00Z'
+                      Format: etpclient
+                    Index:
+                      IndexKind: measured depth
+                      Uom: m
+                      Direction: increasing
+                    MdInterval:
+                      MdMin: 0
+                      MdMax: 2500
+                      Uom: m
+                    TrajectoryStation:
+                      - Uid: s0
+                        Md:
+                          MeasuredDepth:
+                            _: 0
+                            uom: m
+                        TypeTrajStation: tie in point
+                        Incl:
+                          _: 0
+                          uom: dega
+                        Azi:
+                          _: 0
+                          uom: dega
+                      - Uid: s1
+                        Md:
+                          MeasuredDepth:
+                            _: 1200
+                            uom: m
+                        TypeTrajStation: MD INCL and AZI
+                        Incl:
+                          _: 12.5
+                          uom: dega
+                        Azi:
+                          _: 45
+                          uom: dega
+                      - Uid: s2
+                        Md:
+                          MeasuredDepth:
+                            _: 2500
+                            uom: m
+                        TypeTrajStation: MD INCL and AZI
+                        Incl:
+                          _: 35
+                          uom: dega
+                        Azi:
+                          _: 48
+                          uom: dega
+                    Wellbore:
+                      $type: eml23.DataObjectReference
+                      Uuid: f8158c5d-1265-429b-89ce-ea60bee1274c
+                      QualifiedType: witsml21.Wellbore
+                      Title: 55/33-1
+                    AziRef: true north
+                  resqml:
+                    version: 2.0.1
+                    crsUuid: 1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081
+                    hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
+                    origin:
+                      x: 456000
+                      'y': 6785000
+                      z: 25
+                    originator: RDDMS Well API
+              wdms:
+                summary: Copy from the Wellbore DDMS
+                value:
+                  id: >-
+                    osdu:work-product-component--WellboreTrajectory:3c9f1b7e-2d4a-4f58-8e61-7a0b9c2d5e13
+                  resqml:
+                    crsUuid: 1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081
+                    hdfUuid: d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31
+                    origin:
+                      x: 456000
+                      'y': 6785000
+                      z: 25
       responses:
-        '201':
+        '200':
           description: ''
         '403':
           description: Forbidden
@@ -14595,11 +13646,11 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: Import a Wellbore DDMS trajectory
+      summary: Put a wellbore trajectory
       tags:
         - Well
-  /Reservoir/v2/dataspaces/{dataspaceId}/wells/logs/import:
-    post:
+  /Reservoir/v2/dataspaces/{dataspaceId}/wells/logs:
+    put:
       description: >-
         **Well workflow step 4 (logs).** Copy one OSDU Wellbore DDMS WellLog
         (record + bulk) into the dataspace as a WITSML 2.1 ChannelSet with one
@@ -14697,7 +13748,7 @@ paths:
                   osdu:work-product-component--WellLog:8b1c2d3e-4f50-4a61-b728-9c0d1e2f3a4b
                 wellboreUuid: f8158c5d-1265-429b-89ce-ea60bee1274c
       responses:
-        '201':
+        '200':
           description: ''
         '403':
           description: Forbidden
@@ -14767,7 +13818,7 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: Import a Wellbore DDMS well log
+      summary: Put a well log from the Wellbore DDMS
       tags:
         - Well
   /Reservoir/v2/dataspaces/{dataspaceId}/wells/markers:
@@ -15030,10 +14081,10 @@ paths:
         into one sample matrix. Curves on the same frame are aligned without
         resampling (node-for-node column-bind); curves on a different frame are
         linearly interpolated onto the shared index and marked `resampled`. This
-        is the bridge between WITSML logs (ChannelSet arrays from `POST
-        …/wells/logs/import` or `PUT /witsml/store`) and the RESQML frame they
-        are evaluated on. The `:dataspaceId` is the only route anchor; all
-        object references live in the body.
+        is the bridge between WITSML logs (ChannelSet arrays from `PUT
+        …/wells/logs` or `PUT /witsml/store`) and the RESQML frame they are
+        evaluated on. The `:dataspaceId` is the only route anchor; all object
+        references live in the body.
       operationId: LogStructureAPI_Align
       parameters:
         - name: data-partition-id
@@ -15117,8 +14168,8 @@ paths:
         'property'. With `include=hierarchy` the response also carries the
         vendor-neutral ancestry chain; its depth is variable because PWLS v4 is
         a recursive tree, not a fixed 3-tier taxonomy. Use it to classify the
-        mnemonics returned by `POST …/wells/logs/import` before building
-        properties on them.
+        mnemonics returned by `PUT …/wells/logs` before building properties on
+        them.
       operationId: PwlsController_resolve
       parameters:
         - name: mnemonic
@@ -15617,8 +14668,8 @@ paths:
         GenericFeatureInterpretation -> Grid2dRepresentation` with an analytic
         `Point3dLatticeArray` (origin + two offset vectors + counts), so no
         numerical array is involved. The forward converter (`GET
-        /health/converters`) re-projects the written grid to the same P6 record,
-        which `POST /seismic/validate` checks.
+        /info?include=converters`) re-projects the written grid to the same P6
+        record, which `POST /seismic/validate` checks.
 
 
         **Input**: the OSDU `SeismicBinGrid` work-product-component fields
@@ -17853,298 +16904,6 @@ paths:
       summary: Deprecated → use GET …/resources/{type}/{guid}/sources?edges=true
       tags:
         - Deprecated
-  /Reservoir/v2/compute/jobs:
-    get:
-      deprecated: true
-      description: >-
-        Alias of `GET /jobs` restricted to array-compute jobs. Kept for one
-        release; answers with `Deprecation` and `Link: rel=successor-version`
-        headers.
-      operationId: JobsController_listComputeJobs
-      parameters: []
-      responses:
-        '200':
-          description: ''
-      summary: Deprecated → use GET /jobs?type=compute
-      tags:
-        - Deprecated
-  /Reservoir/v2/compute/jobs/{id}:
-    get:
-      deprecated: true
-      description: Alias of `GET /jobs/{id}`. Kept for one release.
-      operationId: JobsController_getComputeJob
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        '200':
-          description: ''
-      summary: Deprecated → use GET /jobs/{id}
-      tags:
-        - Deprecated
-    delete:
-      deprecated: true
-      description: Alias of `DELETE /jobs/{id}`. Kept for one release.
-      operationId: JobsController_cancelComputeJob
-      parameters:
-        - name: id
-          required: true
-          in: path
-          schema:
-            type: string
-      responses:
-        '200':
-          description: ''
-      summary: Deprecated → use DELETE /jobs/{id}
-      tags:
-        - Deprecated
-  /Reservoir/v2/manifests/jobs/{jobId}:
-    get:
-      deprecated: true
-      description: >-
-        Legacy poll route for an async manifest build. Superseded by the unified
-        `GET /jobs/{id}` (same id); kept for one release and answers with
-        `Deprecation` and `Link: rel="successor-version"` headers.
-
-
-        Renders the pre-M28 payload shape: `status` is `running` | `completed` |
-        `failed` (`queued` reports as `running`, `canceled` as `failed`);
-        `completed` carries `manifest` and `diagnostics`, `failed` carries
-        `error`. Build diagnostics are also echoed in the
-        `X-Manifest-Build-Diagnostics` response header when available.
-      operationId: ObjectsManifestAPI_GetManifestJob
-      parameters:
-        - name: x-collaboration
-          in: header
-          description: >-
-            Optional collaboration context forwarded to OSDU storage services
-            (JSON string).
-          required: false
-          schema:
-            type: string
-        - name: data-partition-id
-          in: header
-          description: Data partition id
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: jobId
-          required: true
-          in: path
-          description: Job id returned by POST /manifests/build with async:true.
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Job status (and manifest when completed).
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 401
-                    maximum: 401
-                    example: 401
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '429':
-          description: Too many request
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Deprecated → use GET /jobs/{id}
-      tags:
-        - Deprecated
 info:
   title: Reservoir DMS
   description: REST API for OSDU Reservoir DMS (M28).
@@ -18156,10 +16915,9 @@ info:
 tags:
   - name: Health
     description: >-
-      Service identity, liveness/readiness probes, registries and Prometheus
-      metrics. No authentication.
-  - name: Authentication
-    description: Development token endpoint.
+      Service identity, liveness/readiness probes, capabilities/converter
+      registries (`GET /info?include=`), Prometheus metrics and the development
+      token endpoint (`/auth/token`). No authentication.
   - name: Dataspaces
     description: >-
       Dataspace lifecycle: list, create, info, lock/unlock, validate, clone,
@@ -18168,25 +16926,16 @@ tags:
   - name: Resources
     description: >-
       Read-only, path-addressed access to objects, relationships and arrays of
-      one dataspace, plus EPC export.
-  - name: Manifest
-    description: OSDU load-manifest generation from dataspace content (read-only).
+      one dataspace, plus EPC export and OSDU load-manifest generation (`POST
+      /manifests/build`).
   - name: Query
     description: >-
       Search, graph query languages (GraphQL, openCypher, SPARQL),
-      growing-object reads and server-side array compute.
-  - name: Jobs
-    description: >-
-      One lifecycle for every asynchronous operation (array compute, manifest
-      build, remote dataspace copy): list with `?type=`/`?status=`, poll,
-      cancel. Any route that accepts `async: true` answers 202 with a job view
-      whose `id` is polled here.
-  - name: Linked Data
-    description: >-
-      Public, read-only semantic-web vocabulary (`GET /rdf/{artifact}`): JSON-LD
-      context, graph ontology, RESQML→OSDU OWL alignment. Complements the
-      per-object RDF projection (`GET …/resources/{type}/{guid}/rdf`) and `POST
-      /sparql`. No dataspace, no transaction.
+      growing-object reads, server-side array compute, the `/jobs` lifecycle of
+      every `async: true` operation, and the public semantic-web vocabulary
+      (`GET /rdf/{artifact}`: JSON-LD context, graph ontology, RESQML→OSDU OWL
+      alignment) that complements the per-object RDF projection (`GET
+      …/resources/{type}/{guid}?$format=turtle`).
   - name: Write
     description: >-
       Transactions and generic writes: objects, arrays, column-based tables,
@@ -18203,9 +16952,9 @@ tags:
       WellboreTrajectoryRepresentation, marker frames) is derived from it with
       deterministic UUIDs so geology can hang off the well. 1. `GET /wells`
       discover what exists. 2. `PUT /witsml/store` create the Well + Wellbore
-      anchors (or any WITSML object). 3. `PUT …/wells/trajectory` or `POST
-      …/wells/trajectory/import` publish the survey. 4. `POST
-      …/wells/logs/import` bring in curves as a ChannelSet. 5. `PUT
+      anchors (or any WITSML object). 3. `PUT …/wells/trajectory` publishes the
+      survey (inline WITSML, or body `id` to copy it from the Wellbore DDMS). 4.
+      `PUT …/wells/logs` brings Wellbore DDMS curves in as a ChannelSet. 5. `PUT
       …/wells/markers` add tops on the trajectory. Then helpers:
       `…/log-structure/align` co-indexes curves; `/pwls/*` resolves mnemonics
       (stateless, no dataspace). Imports read the Wellbore DDMS and never write
@@ -19072,16 +17821,15 @@ components:
             continues in-process, so it is not bound by the ~60s
             edge/load-balancer request timeout that fronts the platform ingress;
             poll `GET /jobs/{id}` for status and, once `succeeded`, read
-            `result.manifest` and `result.diagnostics` (legacy `GET
-            /manifests/jobs/{jobId}` still answers the old shape). When OMITTED
-            or `false` (default), the mode is chosen automatically: a cheap
-            pre-count of filtered input resources selects async for large
-            dataspaces (>= 1000 resources, e.g. Volve) so they never hit the
-            timeout, and returns the manifest synchronously in the response body
-            for smaller ones (e.g. Dani). There is no "force synchronous" mode:
-            forcing sync on a large dataspace would only guarantee a timeout, so
-            `false` behaves the same as omitted. Use `true` when you always want
-            a job handle regardless of size.
+            `result.manifest` and `result.diagnostics`. When OMITTED or `false`
+            (default), the mode is chosen automatically: a cheap pre-count of
+            filtered input resources selects async for large dataspaces (>= 1000
+            resources, e.g. Volve) so they never hit the timeout, and returns
+            the manifest synchronously in the response body for smaller ones
+            (e.g. Dani). There is no "force synchronous" mode: forcing sync on a
+            large dataspace would only guarantee a timeout, so `false` behaves
+            the same as omitted. Use `true` when you always want a job handle
+            regardless of size.
           example: false
       required:
         - uris

@@ -50,7 +50,6 @@ import {
 import {
   HasBearerGuard,
   HasDataPartitionGuard,
-  applyDeprecatedRouteHeaders,
   createSession,
   errorMessageSchema,
   extractDataPartitionId,
@@ -58,7 +57,6 @@ import {
   httpErrorFromEtpError,
   partitionPattern,
   patternString,
-  splitRequestUrl,
   swaggerServers,
   webSocketSessionTerminatedSchema
 } from "../ControllerUtils";
@@ -109,13 +107,12 @@ const partitionId = process.env.DATA_PARTITION_ID ?? "data-partition-id";
 /**
  * Asynchronous manifest builds (`POST /manifests/build` with `async: true`)
  * run as `manifest-build` jobs on the gateway's shared job queue and are
- * polled on `GET /jobs/{id}` (legacy alias `GET /manifests/jobs/{jobId}`).
+ * polled on `GET /jobs/{id}`.
  * The queue is per-replica, so the poller must reach the same replica that
  * owns the job (sticky routing) or it will 404. This DDMS is single-replica on
  * the current deployments; a shared store would be required to relax that.
  */
 export const MANIFEST_BUILD_JOB_TYPE = "manifest-build";
-const MANIFEST_JOBS_DEPRECATED_AT = new Date("2026-12-01T00:00:00Z");
 
 /** `result` of a succeeded manifest-build job. */
 interface ManifestBuildJobResult {
@@ -502,7 +499,7 @@ export class ManifestInputDto {
 
   @ApiPropertyOptional({
     name: "async",
-    description: `Controls synchronous vs asynchronous build. When \`true\`, the request returns \`202 Accepted\` with a \`jobId\` immediately and the build continues in-process, so it is not bound by the ~60s edge/load-balancer request timeout that fronts the platform ingress; poll \`GET /jobs/{id}\` for status and, once \`succeeded\`, read \`result.manifest\` and \`result.diagnostics\` (legacy \`GET /manifests/jobs/{jobId}\` still answers the old shape). When OMITTED or \`false\` (default), the mode is chosen automatically: a cheap pre-count of filtered input resources selects async for large dataspaces (>= ${MANIFEST_ASYNC_AUTO_MIN_RESOURCES} resources, e.g. Volve) so they never hit the timeout, and returns the manifest synchronously in the response body for smaller ones (e.g. Dani). There is no "force synchronous" mode: forcing sync on a large dataspace would only guarantee a timeout, so \`false\` behaves the same as omitted. Use \`true\` when you always want a job handle regardless of size.`,
+    description: `Controls synchronous vs asynchronous build. When \`true\`, the request returns \`202 Accepted\` with a \`jobId\` immediately and the build continues in-process, so it is not bound by the ~60s edge/load-balancer request timeout that fronts the platform ingress; poll \`GET /jobs/{id}\` for status and, once \`succeeded\`, read \`result.manifest\` and \`result.diagnostics\`. When OMITTED or \`false\` (default), the mode is chosen automatically: a cheap pre-count of filtered input resources selects async for large dataspaces (>= ${MANIFEST_ASYNC_AUTO_MIN_RESOURCES} resources, e.g. Volve) so they never hit the timeout, and returns the manifest synchronously in the response body for smaller ones (e.g. Dani). There is no "force synchronous" mode: forcing sync on a large dataspace would only guarantee a timeout, so \`false\` behaves the same as omitted. Use \`true\` when you always want a job handle regardless of size.`,
     type: Boolean,
     example: false
   })
@@ -594,7 +591,7 @@ export class ManifestDto {
     type: "string"
   }
 })
-@ApiTags("Manifest")
+@ApiTags("Resources")
 @ApiUnauthorizedResponse(errorMessageSchema("Unauthorized", 401))
 @ApiForbiddenResponse(errorMessageSchema("Forbidden", 403))
 @ApiNotFoundResponse(errorMessageSchema("Not found", 404))
@@ -613,7 +610,7 @@ export default class ObjectsManifestAPI {
     summary: "Build OSDU manifest from ETP resources",
     description: `Generate an OSDU-compatible manifest from ETP dataspace resources. Converts RESQML, WITSML, PRODML, and EML objects to OSDU record format.
 
-**Supported source domains**: RESQML 2.0.1 & 2.2, PRODML 2.3, WITSML 2.1, EML 2.3. Use \`GET /health/converters\` to list all registered mappings.
+**Supported source domains**: RESQML 2.0.1 & 2.2, PRODML 2.3, WITSML 2.1, EML 2.3. Use \`GET /info?include=converters\` to list all registered mappings.
 
 **Type filtering**: By DEFAULT a curated discovery set is emitted (M26 behaviour): top-level types (features, interpretations, representations, stratigraphic columns, collections, WITSML 2.1) with only canonical (standard-named) properties and CRS always included. Two independent controls override this:
 - \`typePatterns\`: restrict/expand NON-property types. Pass \`["*"]\` to include EVERY type.
@@ -640,7 +637,7 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
   @ApiResponse({
     status: 202,
     description:
-      "Accepted (async:true). Body is the job view (`id`, `type: manifest-build`, `status: queued|running`, …) plus legacy `jobId`/`statusUrl`. Poll GET /jobs/{id}."
+      "Accepted (async:true). Body is the job view (`id`, `type: manifest-build`, `status: queued|running`, …) plus `jobId`/`statusUrl`. Poll GET /jobs/{id}."
   })
   public async GetManifest(
     @Body() body: ManifestInputDto,
@@ -717,7 +714,6 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
 
       res.status(202).json({
         ...job,
-        // Legacy fields (pre-M28 clients): `jobId` and the old poll route.
         jobId: job.id,
         statusUrl: `jobs/${job.id}`
       });
@@ -857,73 +853,5 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
     } finally {
       await c.closeSession();
     }
-  }
-
-  @Get("jobs/:jobId")
-  @ApiParam({
-    name: "jobId",
-    description: "Job id returned by POST /manifests/build with async:true."
-  })
-  @ApiOperation({
-    summary: "Deprecated → use GET /jobs/{id}",
-    description: `Legacy poll route for an async manifest build. Superseded by the unified \`GET /jobs/{id}\` (same id); kept for one release and answers with \`Deprecation\` and \`Link: rel="successor-version"\` headers.
-
-Renders the pre-M28 payload shape: \`status\` is \`running\` | \`completed\` | \`failed\` (\`queued\` reports as \`running\`, \`canceled\` as \`failed\`); \`completed\` carries \`manifest\` and \`diagnostics\`, \`failed\` carries \`error\`. Build diagnostics are also echoed in the \`X-Manifest-Build-Diagnostics\` response header when available.`,
-    deprecated: true,
-    servers: swaggerServers
-  })
-  @ApiOkResponse({ description: "Job status (and manifest when completed)." })
-  public async GetManifestJob(
-    @Param("jobId") jobId: string,
-    @Req() request: express.Request,
-    @Res() res: express.Response
-  ): Promise<void> {
-    const job = computeJobQueue.get(jobId);
-    if (job === undefined || job.type !== MANIFEST_BUILD_JOB_TYPE) {
-      throw new NotFoundException({
-        description: `No manifest job '${jobId}' (unknown, expired, or handled by another replica)`
-      });
-    }
-    const [path] = splitRequestUrl(request);
-    applyDeprecatedRouteHeaders(
-      res,
-      MANIFEST_JOBS_DEPRECATED_AT,
-      path.replace(/\/manifests\/jobs\/[^/]*$/, `/jobs/${encodeURIComponent(jobId)}`)
-    );
-
-    const result = job.result as ManifestBuildJobResult | undefined;
-    res.set("Content-Type", "application/json");
-    if (result?.diagnostics !== undefined) {
-      try {
-        res.set("X-Manifest-Build-Diagnostics", JSON.stringify(result.diagnostics));
-      } catch {
-        // Never let header serialization break the response.
-      }
-    }
-
-    const legacyStatus =
-      job.status === "succeeded"
-        ? "completed"
-        : job.status === "failed" || job.status === "canceled"
-          ? "failed"
-          : "running";
-    const payload: Record<string, unknown> = {
-      jobId: job.id,
-      status: legacyStatus,
-      createdAt: job.createdAt,
-      finishedAt: job.finishedAt,
-      durationMs: result?.durationMs,
-      partition: result?.partition,
-      requestedBy: result?.requestedBy,
-      uris: result?.uris
-    };
-    if (legacyStatus === "completed") {
-      payload.diagnostics = result?.diagnostics;
-      payload.manifest = result?.manifest;
-    } else if (legacyStatus === "failed") {
-      payload.error = job.error;
-    }
-
-    res.status(200).send(JSON.stringify(payload, bigIntToString, 2));
   }
 }

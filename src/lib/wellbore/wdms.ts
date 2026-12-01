@@ -9,7 +9,7 @@
  * `Aliases/authority="osdu"` entry, so the catalog identity stays the
  * master-data record (read back by `OSDUContext.osduAlias`).
  *
- * The REST route (`POST /dataspaces/{id}/wells/logs/import`) does the fetching
+ * The REST route (`PUT /dataspaces/{id}/wells/logs`) does the fetching
  * and storing; everything testable without a network lives here.
  */
 

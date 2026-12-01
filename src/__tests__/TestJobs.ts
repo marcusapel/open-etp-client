@@ -23,8 +23,7 @@ import { computeJobQueue } from "../lib/restApi/compute-jobs.module/ComputeJobQu
 import { listJobs } from "../lib/restApi/compute-jobs.module/Jobs.controller";
 
 // Unified /jobs surface: one queue for compute, manifest-build and
-// dataspace-remote-copy jobs; /compute/jobs* and /manifests/jobs/{id} are
-// deprecated aliases that must keep answering and advertise their successor.
+// dataspace-remote-copy jobs (the only job routes of the gateway).
 
 const settle = () => new Promise(r => setTimeout(r, 20));
 
@@ -56,7 +55,7 @@ describe("listJobs filters", () => {
     });
 });
 
-describe("GET/DELETE /jobs and deprecated aliases", () => {
+describe("GET/DELETE /jobs", () => {
     test("end-to-end", async () => {
         const nestApp = await restApp();
         const server = (await nestApp.init()).getHttpServer();
@@ -72,31 +71,15 @@ describe("GET/DELETE /jobs and deprecated aliases", () => {
             const one = await request(server).get(`${base}/jobs/${job.id}`).expect(200);
             expect(one.body).toEqual(expect.objectContaining({ id: job.id, type: "manifest-build", status: "succeeded" }));
 
-            // legacy compute alias: same body + Deprecation/Link
-            const legacy = await request(server).get(`${base}/compute/jobs/${job.id}`).expect(200);
-            expect(legacy.body).toEqual(one.body);
-            expect(legacy.headers["deprecation"]).toMatch(/^@\d+$/);
-            expect(legacy.headers["link"]).toBe(`<${base}/jobs/${job.id}>; rel="successor-version"`);
+            // removed spellings are gone, not aliased
+            await request(server).get(`${base}/compute/jobs`).expect(404);
+            await request(server).get(`${base}/manifests/jobs/${job.id}`)
+                .set({ Authorization: "Bearer test", "data-partition-id": "osdu" }).expect(404);
 
-            const legacyList = await request(server).get(`${base}/compute/jobs`).expect(200);
-            expect(legacyList.body).toEqual([]); // manifest-build is not a compute job
-            expect(legacyList.headers["link"]).toBe(`<${base}/jobs?type=compute>; rel="successor-version"`);
-
-            // legacy manifest poll: old payload shape, mapped status (route is
-            // guarded by presence-only bearer + partition guards)
-            const auth = { Authorization: "Bearer test", "data-partition-id": "osdu" };
-            const manifest = await request(server).get(`${base}/manifests/jobs/${job.id}`).set(auth).expect(200);
-            expect(manifest.body).toEqual(expect.objectContaining({
-                jobId: job.id, status: "completed", manifest: { Data: {} }, durationMs: 1
-            }));
-            expect(manifest.headers["link"]).toBe(`<${base}/jobs/${job.id}>; rel="successor-version"`);
-
-            // cancel finished job → canceled:false; unknown → 404 on all spellings
+            // cancel finished job → canceled:false; unknown → 404
             const cancel = await request(server).delete(`${base}/jobs/${job.id}`).expect(200);
             expect(cancel.body).toEqual({ canceled: false });
             await request(server).get(`${base}/jobs/nope`).expect(404);
-            await request(server).get(`${base}/compute/jobs/nope`).expect(404);
-            await request(server).get(`${base}/manifests/jobs/nope`).set(auth).expect(404);
         } finally {
             await nestApp.close();
         }

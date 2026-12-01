@@ -162,29 +162,18 @@ export default async function app(): Promise<NestExpressApplication> {
     // Tag text = short section header. The what/when detail lives in each
     // operation's `description`.
     .addTag("Health",
-      "Service identity, liveness/readiness probes, registries and Prometheus metrics. No authentication."
+      "Service identity, liveness/readiness probes, capabilities/converter registries (`GET /info?include=`), Prometheus metrics and the development token endpoint (`/auth/token`). No authentication."
     )
-    .addTag("Authentication", "Development token endpoint.")
     .addTag("Dataspaces",
       "Dataspace lifecycle: list, create, info, lock/unlock, validate, clone, delete. " +
       "The URL-encoded dataspace id is the `dataspaceId` path segment of every resource route."
     )
     .addTag("Resources",
-      "Read-only, path-addressed access to objects, relationships and arrays of one dataspace, plus EPC export."
-    )
-    .addTag("Manifest",
-      "OSDU load-manifest generation from dataspace content (read-only)."
+      "Read-only, path-addressed access to objects, relationships and arrays of one dataspace, plus EPC export and OSDU load-manifest generation (`POST /manifests/build`)."
     )
     .addTag("Query",
-      "Search, graph query languages (GraphQL, openCypher, SPARQL), growing-object reads and server-side array compute."
-    )
-    .addTag("Jobs",
-      "One lifecycle for every asynchronous operation (array compute, manifest build, remote dataspace copy): list with `?type=`/`?status=`, poll, cancel. " +
-      "Any route that accepts `async: true` answers 202 with a job view whose `id` is polled here."
-    )
-    .addTag("Linked Data",
-      "Public, read-only semantic-web vocabulary (`GET /rdf/{artifact}`): JSON-LD context, graph ontology, RESQML→OSDU OWL alignment. " +
-      "Complements the per-object RDF projection (`GET …/resources/{type}/{guid}/rdf`) and `POST /sparql`. No dataspace, no transaction."
+      "Search, graph query languages (GraphQL, openCypher, SPARQL), growing-object reads, server-side array compute, the `/jobs` lifecycle of every `async: true` operation, " +
+      "and the public semantic-web vocabulary (`GET /rdf/{artifact}`: JSON-LD context, graph ontology, RESQML→OSDU OWL alignment) that complements the per-object RDF projection (`GET …/resources/{type}/{guid}?$format=turtle`)."
     )
     .addTag("Write",
       "Transactions and generic writes: objects, arrays, column-based tables, EPC+H5 upload. " +
@@ -197,8 +186,8 @@ export default async function app(): Promise<NestExpressApplication> {
       "`Aliases[authority=osdu]` carry the OSDU record ids); RESQML (WellboreFeature/Interpretation, " +
       "WellboreTrajectoryRepresentation, marker frames) is derived from it with deterministic UUIDs so geology can hang off the well. " +
       "1. `GET /wells` discover what exists. 2. `PUT /witsml/store` create the Well + Wellbore anchors (or any WITSML object). " +
-      "3. `PUT …/wells/trajectory` or `POST …/wells/trajectory/import` publish the survey. " +
-      "4. `POST …/wells/logs/import` bring in curves as a ChannelSet. 5. `PUT …/wells/markers` add tops on the trajectory. " +
+      "3. `PUT …/wells/trajectory` publishes the survey (inline WITSML, or body `id` to copy it from the Wellbore DDMS). " +
+      "4. `PUT …/wells/logs` brings Wellbore DDMS curves in as a ChannelSet. 5. `PUT …/wells/markers` add tops on the trajectory. " +
       "Then helpers: `…/log-structure/align` co-indexes curves; `/pwls/*` resolves mnemonics (stateless, no dataspace). " +
       "Imports read the Wellbore DDMS and never write back to OSDU."
     )
@@ -223,8 +212,8 @@ export default async function app(): Promise<NestExpressApplication> {
   // Then order operations to follow the request lifecycle: manage dataspaces,
   // the no-transaction read lanes (drill down into resources: list -> object
   // -> references/arrays -> array content; manifest; query; linked data),
-  // write, then the domain sections (Well, Seismic); Health and
-  // Authentication lead, as in the M27 base. Same section design as
+  // write, then the domain sections (Well, Seismic); Health (incl. the
+  // dev token endpoint) leads, as in the M27 base. Same section design as
   // release/0.30. This drives both the generated JSON/YAML and (with
   // operationsSorter off) the Swagger UI order.
   if (document.paths) {
@@ -328,9 +317,8 @@ export default async function app(): Promise<NestExpressApplication> {
 
     // 1b) Normalise section membership. NestJS merges class-level and
     // method-level @ApiTags, so an operation could end up double-tagged and
-    // Assign each operation exactly one of the ten canonical
-    // sections here (Health, Authentication, Dataspaces, Resources, Manifest,
-    // Query, Linked Data, Write, Well, Seismic). This map is the
+    // Assign each operation exactly one of the seven canonical
+    // sections here (Health, Dataspaces, Resources, Query, Write, Well, Seismic). This map is the
     // single source of truth and overrides whatever the decorators produced.
     const sectionByPath: Record<string, string> = {
       // Health: identity, probes, registries, metrics.
@@ -338,9 +326,10 @@ export default async function app(): Promise<NestExpressApplication> {
       "/health/info": "Health",
       "/health/liveness": "Health",
       "/health/readiness": "Health",
-      "/health/capabilities": "Health",
-      "/health/converters": "Health",
       "/metrics": "Health",
+      "/auth/token": "Health",
+      // Resources: manifest generation is a read of dataspace content.
+      "/manifests/build": "Resources",
       // Query: search, growing/channel reads, graph query languages,
       // array compute + jobs.
       "/query/resources/find": "Query",
@@ -349,15 +338,10 @@ export default async function app(): Promise<NestExpressApplication> {
       "/cypher": "Query",
       "/sparql": "Query",
       "/dataspaces/{dataspaceId}/arrays/compute": "Query",
-      // Jobs: unified async lifecycle (the /compute/jobs* and
-      // /manifests/jobs/* spellings are deprecated aliases).
-      "/jobs": "Jobs",
-      "/jobs/{id}": "Jobs",
-      "/compute/jobs": "Jobs",
-      "/compute/jobs/{id}": "Jobs",
-      "/manifests/jobs/{jobId}": "Jobs",
-      // Linked Data: static vocabulary (context, ontology, alignment).
-      "/rdf/{artifact}": "Linked Data",
+      // Jobs: one lifecycle for every `async: true` operation.
+      "/jobs": "Query",
+      "/jobs/{id}": "Query",
+      "/rdf/{artifact}": "Query",   // static vocabulary (context, ontology, alignment)
       // Resources: read-side EPC export.
       "/dataspaces/{dataspaceId}/epc": "Resources",
       // Write: transactions belong with the writes they guard.
@@ -412,10 +396,7 @@ export default async function app(): Promise<NestExpressApplication> {
       "/info",
       "/health/readiness",
       "/health/liveness",
-      "/health/capabilities",
-      "/health/converters",
       "/metrics",
-      // ── Authentication ──
       "/auth/token",
       // ── Dataspaces (lifecycle: create → inspect → lock → validate → clone → delete) ──
       "/dataspaces",                                                              // list & create
@@ -436,36 +417,29 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}",          // array content (sub-array)
       // ── Resources: export, projections, rarely used / deprecated (section bottom) ──
       "/dataspaces/{dataspaceId}/epc",                                            // export dataspace / uuid subset as EPC+H5
-      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/rdf",          // single-object RDF projection
       "/dataspaces/multi-resources/get-content",                                  // batch get object content
-      "/dataspaces/{dataspaceId}/deleted",                                        // tombstones
-      // ── Manifest (build; poll on /jobs) ──
-      "/manifests/build",
-      // ── Query (find → growing/channel reads → graph languages → compute) ──
+      "/manifests/build",                                                         // build OSDU load manifest (poll on /jobs)
+      // ── Query (find → growing/channel reads → graph languages → compute → jobs) ──
       "/query/resources/find",                                                    // DiscoveryQuery (13) / Discovery (3): find, content, edges
       "/query/growing",                                                           // GrowingObject (6) + ChannelSubscribe (21)
       "/graphql",                                                                 // typed record retrieval
       "/cypher",                                                                  // property-graph traversal
       "/sparql",                                                                  // RDF / semantic web
       "/dataspaces/{dataspaceId}/arrays/compute",                                 // compute envelope (sync or async)
-      // ── Jobs (list → poll / cancel) ──
-      "/jobs",
-      "/jobs/{id}",
-      // ── Linked Data (static vocabulary: context, ontology, alignment) ──
-      "/rdf/{artifact}",
+      "/jobs",                                                                  // list async jobs (?type=&status=)
+      "/jobs/{id}",                                                             // poll / cancel
+      "/rdf/{artifact}",                                                        // semantic-web vocabulary (context, ontology, alignment)
       // ── Write (transaction → objects → arrays → tables → EPC upload) ──
       "/dataspaces/{dataspaceId}/transactions",
       "/dataspaces/{dataspaceId}/transactions/{transactionId}",
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/clone", // clone one object + its referencing sources
       "/dataspaces/{dataspaceId}/resources/arrays",
       "/dataspaces/{dataspaceId}/resources/tables/column-based",
-      "/dataspaces/{dataspaceId}/epc/upload",
       // ── Well (discover → anchors → trajectory → logs → markers → helpers → PWLS) ──
       "/wells",                                              // 1. discover wells across dataspaces
       "/witsml/store",                                       // 2. Well + Wellbore anchors (any WITSML/EnergyML object)
       "/dataspaces/{dataspaceId}/wells/trajectory",          // 3. WITSML Trajectory + derived RESQML representation
-      "/dataspaces/{dataspaceId}/wells/trajectory/import",   // 3b. same, sourced from the Wellbore DDMS
-      "/dataspaces/{dataspaceId}/wells/logs/import",         // 4. Wellbore DDMS WellLog -> WITSML ChannelSet
+      "/dataspaces/{dataspaceId}/wells/logs",                // 4. Wellbore DDMS WellLog -> WITSML ChannelSet
       "/dataspaces/{dataspaceId}/wells/markers",             // 5. RESQML marker frame on the trajectory
       "/dataspaces/{dataspaceId}/log-structure/align",       // helper: co-index curves onto one index axis
       "/pwls/resolve",                                       // helper: mnemonic or property, ?include=hierarchy
@@ -478,10 +452,7 @@ export default async function app(): Promise<NestExpressApplication> {
       "/health/info",                                                             // use /info
       "/dataspaces/{dataspaceId}/graph/all",                                      // use …/resources/all?edges=true
       "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets",          // use …/{guid}/targets?edges=true
-      "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources",          // use …/{guid}/sources?edges=true
-      "/compute/jobs",                                                            // use /jobs?type=compute
-      "/compute/jobs/{id}",                                                       // use /jobs/{id}
-      "/manifests/jobs/{jobId}"                                                   // use /jobs/{id}
+      "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources"           // use …/{guid}/sources?edges=true
     ];
     const orderIndex = (p: string): number => {
       const i = workflowOrder.indexOf(relative(p));

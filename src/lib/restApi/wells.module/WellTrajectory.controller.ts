@@ -35,7 +35,6 @@ import {
     Body,
     Controller,
     Param,
-    Post,
     Put,
     Query,
     Req,
@@ -88,7 +87,7 @@ import { executeBuiltWrite } from "../BuiltObjectWriter";
 const logger = logging.getLogger("EtpClient");
 const partitionId = process.env.DATA_PARTITION_ID ?? "data-partition-id";
 
-/** `PUT /wells/trajectory` body. */
+/** `PUT /wells/trajectory` body (WITSML trajectory supplied inline). */
 export interface TrajectoryPutDto {
     /** WITSML 2.1 Trajectory in the gateway JSON encoding (same as `PUT /witsml/store` json). */
     trajectory?: WitsmlTrajectoryInput;
@@ -98,10 +97,13 @@ export interface TrajectoryPutDto {
     resqml: ResqmlTrajectoryContext;
 }
 
-/** `POST /wells/trajectory/import` body. */
+/** `PUT /wells/trajectory` body when the survey is copied from the Wellbore DDMS (`id` set). */
 export interface TrajectoryImportDto extends WdmsImportDto {
     resqml: ResqmlTrajectoryContext;
 }
+
+/** `PUT /wells/trajectory` body: inline WITSML (`trajectory`/`trajectoryXml`) or a WDMS record (`id`). */
+export type TrajectoryBodyDto = TrajectoryPutDto | TrajectoryImportDto;
 
 const resqmlContextSchema = {
     type: "object",
@@ -173,26 +175,48 @@ export default class WellTrajectoryAPI {
     @ApiQuery(transactionIdQueryParam)
     @ApiBody({
         description:
-            "A WITSML 2.1 Trajectory (JSON encoding or XML) plus the RESQML derivation context. " +
+            "The survey, either inline or by OSDU record id, plus the RESQML derivation context.\n\n" +
+            "- **Inline**: a WITSML 2.1 Trajectory (`trajectory` JSON encoding or `trajectoryXml`). " +
             "Stations need Md, Incl and Azi in one MD unit, sorted by increasing MD; when every station " +
             "also carries Tvd, DispNs and DispEw those positions are used as control points, otherwise " +
-            "they are computed by minimum curvature from `resqml.origin`.",
+            "they are computed by minimum curvature from `resqml.origin`.\n" +
+            "- **Wellbore DDMS**: `id` of a WellboreTrajectory record. The record and its bulk are read from " +
+            "`{RDMS_OSDU_URL}{RDMS_WDMS_PATH}` with the caller's bearer and partition, mapped to a " +
+            "WITSML 2.1 Trajectory and then handled exactly like the inline form (`version`, `wellboreUuid`, `wellUuid` apply).",
         schema: {
             type: "object",
             required: ["resqml"],
             properties: {
                 trajectory: { type: "object", description: "witsml21.Trajectory in the gateway JSON encoding." },
                 trajectoryXml: { type: "string", description: "witsml21.Trajectory as XML (alternative to `trajectory`)." },
+                id: { type: "string", description: "Wellbore DDMS WellboreTrajectory record id (alternative to `trajectory`/`trajectoryXml`)." },
+                ...wdmsImportBodyProperties,
                 resqml: resqmlContextSchema
+            }
+        },
+        examples: {
+            inline: {
+                summary: "WITSML trajectory inline",
+                value: {
+                    trajectory: trajectoryExample,
+                    resqml: {
+                        version: "2.0.1",
+                        crsUuid: "1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081",
+                        hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
+                        origin: { x: 456000.0, y: 6785000.0, z: 25.0 },
+                        originator: "RDDMS Well API"
+                    }
+                }
             },
-            example: {
-                trajectory: trajectoryExample,
-                resqml: {
-                    version: "2.0.1",
-                    crsUuid: "1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081",
-                    hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
-                    origin: { x: 456000.0, y: 6785000.0, z: 25.0 },
-                    originator: "RDDMS Well API"
+            wdms: {
+                summary: "Copy from the Wellbore DDMS",
+                value: {
+                    id: "osdu:work-product-component--WellboreTrajectory:3c9f1b7e-2d4a-4f58-8e61-7a0b9c2d5e13",
+                    resqml: {
+                        crsUuid: "1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081",
+                        hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
+                        origin: { x: 456000.0, y: 6785000.0, z: 25.0 }
+                    }
                 }
             }
         }
@@ -212,16 +236,26 @@ export default class WellTrajectoryAPI {
             "updates the same objects. The trajectory's `Wellbore` reference must point at a stored `witsml21.Wellbore` (step 2).\n\n" +
             "**Prerequisites.** The LocalDepth3dCrs (`resqml.crsUuid`) exists in the dataspace (write it with `PUT /dataspaces/{dataspaceId}/resources` or an EPC upload); " +
             "the Wellbore exists (`PUT /witsml/store`). Next: `PUT …/wells/markers` picks tops along the returned `uuid`. " +
-            "Use the generic `PUT /resources` only for a trajectory shape the derivation does not cover.",
+            "Use the generic `PUT /resources` only for a trajectory shape the derivation does not cover.\n\n" +
+            "**OSDU-sourced (body `id`).** Copy one OSDU Wellbore DDMS WellboreTrajectory (record + bulk) into the dataspace instead of sending the WITSML inline. " +
+            "Station columns are matched by TrajectoryStationPropertyType (MD, Inclination, Azimuth required; TVD and north/east offsets used when present). " +
+            "`Trajectory.Uuid = uuidV5(record id)` with `Aliases[osdu]=record id` and the record's id/version/kind/legal/ACL as ExtensionNameValue. " +
+            "The anchors are resolved from the record's `WellboreID`: pass `wellboreUuid` to attach to a stored Wellbore, otherwise the master-data Wellbore (and its Well) " +
+            "named by `WellboreID` (`id:` or `id:<version>`, identity = record id) are read from the Storage API and written as `witsml21.Wellbore`/`Well` with " +
+            "`Uuid = uuidV5(master-data id)` and `Aliases[osdu]`. Re-importing is idempotent. One-way copy: the OSDU record is only read (bearer + `data-partition-id` of the caller), " +
+            "never modified. Requires `RDMS_OSDU_URL`/`RDMS_WDMS_PATH`. The response adds `wellboreUuid`, `wellUuid` and `source` (record id/version/kind, wellbore/well ids).",
         servers: swaggerServers
     })
     public async putTrajectory(
-        @Body() body: TrajectoryPutDto,
+        @Body() body: TrajectoryBodyDto,
         @Param() params: FindInDataSpaceParams,
         @Query("transactionId") transactionId?: string,
         @Req() request?: express.Request
     ): Promise<Record<string, unknown>> {
-        const traj = await this.parseTrajectory(body);
+        if (typeof (body as TrajectoryImportDto)?.id === "string" && (body as TrajectoryImportDto).id.trim().length > 0) {
+            return this.importTrajectory(body as TrajectoryImportDto, params, transactionId, request);
+        }
+        const traj = await this.parseTrajectory(body as TrajectoryPutDto);
         this.checkContext(body?.resqml);
         const caller = importCaller(request, body.resqml.originator);
         return withImportTransaction(caller, params.dataspaceId, transactionId, txId =>
@@ -229,47 +263,8 @@ export default class WellTrajectoryAPI {
         );
     }
 
-    @Post("import")
-    @ApiQuery(transactionIdQueryParam)
-    @ApiBody({
-        description:
-            "Wellbore DDMS WellboreTrajectory to copy. The record and its bulk are read from " +
-            "`{RDMS_OSDU_URL}{RDMS_WDMS_PATH}` with the caller's bearer and partition, mapped to a " +
-            "WITSML 2.1 Trajectory and then handled exactly like `PUT /wells/trajectory`.",
-        schema: {
-            type: "object",
-            required: ["id", "resqml"],
-            properties: {
-                id: { type: "string", description: "WellboreTrajectory record id." },
-                ...wdmsImportBodyProperties,
-                resqml: resqmlContextSchema
-            },
-            example: {
-                id: "osdu:work-product-component--WellboreTrajectory:3c9f1b7e-2d4a-4f58-8e61-7a0b9c2d5e13",
-                resqml: {
-                    crsUuid: "1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7081",
-                    hdfUuid: "d3f1a5c8-9e42-4b70-8a16-5c2e7f0b9d31",
-                    origin: { x: 456000.0, y: 6785000.0, z: 25.0 }
-                }
-            }
-        }
-    })
-    @ApiOperation({
-        summary: "Import a Wellbore DDMS trajectory",
-        description:
-            "**Well workflow step 3, OSDU-sourced.** Copy one OSDU Wellbore DDMS WellboreTrajectory (record + bulk) into the dataspace as a WITSML 2.1 " +
-            "Trajectory with its RESQML WellboreTrajectoryRepresentation, exactly as `PUT …/wells/trajectory` would. Station columns are matched by " +
-            "TrajectoryStationPropertyType (MD, Inclination, Azimuth required; TVD and north/east offsets used when present).\n\n" +
-            "**Identity and provenance.** `Trajectory.Uuid = uuidV5(record id)` with `Aliases[osdu]=record id` and the record's " +
-            "id/version/kind/legal/ACL as ExtensionNameValue. The anchors are resolved from the record's `WellboreID`: pass `wellboreUuid` to " +
-            "attach to a stored Wellbore, otherwise the master-data Wellbore (and its Well) named by `WellboreID` (`id:` or `id:<version>`, identity = record id) are read from the Storage API and written as " +
-            "`witsml21.Wellbore`/`Well` with `Uuid = uuidV5(master-data id)` and `Aliases[osdu]`. Re-importing is idempotent.\n\n" +
-            "**Direction.** One-way copy: the OSDU record is only read (bearer + `data-partition-id` of the caller), it is not modified and no " +
-            "second dataset is registered on it. Requires `RDMS_OSDU_URL`/`RDMS_WDMS_PATH` and a `resqml.crsUuid` that exists in the dataspace. " +
-            "For surveys that are not in OSDU, use `PUT /dataspaces/{dataspaceId}/wells/trajectory` with the WITSML trajectory.",
-        servers: swaggerServers
-    })
-    public async importTrajectory(
+    /** `PUT /wells/trajectory` with body `id`: copy a Wellbore DDMS WellboreTrajectory. */
+    private async importTrajectory(
         @Body() body: TrajectoryImportDto,
         @Param() params: FindInDataSpaceParams,
         @Query("transactionId") transactionId?: string,

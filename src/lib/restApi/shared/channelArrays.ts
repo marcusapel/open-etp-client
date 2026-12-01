@@ -285,7 +285,7 @@ export function extractProdmlTimeSeriesArrays(xml: string): ChannelArray[] {
  * Energistics DAS schema: DasRaw/DasFbe/DasSpectra reference external HDF5
  * datasets; the XML carries only metadata + refs). Such objects have NO inline
  * numeric arrays to extract - they must be ingested via the HDF5/EPC route
- * (`/epc/upload`), so the inline-extraction path skips them.
+ * (`PUT …/epc`), so the inline-extraction path skips them.
  */
 export function isDasHdf5Object(uriOrType: string): boolean {
   return /\bDas(?:Acquisition|Raw|Fbe|Spectra|Processed)\b/i.test(uriOrType);

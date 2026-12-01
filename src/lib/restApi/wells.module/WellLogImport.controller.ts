@@ -17,7 +17,7 @@
 /**
  * Well-log import from the OSDU Wellbore DDMS.
  *
- * `POST /dataspaces/{dataspaceId}/wells/logs/import` copies one
+ * `PUT /dataspaces/{dataspaceId}/wells/logs` copies one
  * `work-product-component--WellLog` (record + bulk) into the dataspace as a
  * WITSML 2.1 `ChannelSet` with channel arrays, anchored on `Wellbore` / `Well`
  * objects that carry the OSDU master-data ids as `osdu` aliases. The record
@@ -31,7 +31,7 @@ import {
     Body,
     Controller,
     Param,
-    Post,
+    Put,
     Query,
     Req,
     UseGuards
@@ -105,7 +105,7 @@ export type WellLogImportDto = WdmsImportDto;
 export default class WellLogImportAPI {
     private readonly witsml = new WitsmlController();
 
-    @Post("import")
+    @Put()
     @ApiQuery(transactionIdQueryParam)
     @ApiBody({
         description:
@@ -125,7 +125,7 @@ export default class WellLogImportAPI {
         }
     })
     @ApiOperation({
-        summary: "Import a Wellbore DDMS well log",
+        summary: "Put a well log from the Wellbore DDMS",
         description:
             "**Well workflow step 4 (logs).** Copy one OSDU Wellbore DDMS WellLog (record + bulk) into the dataspace as a WITSML 2.1 " +
             "ChannelSet with one data array per curve (the reference curve becomes the `Index` and is stored as the first channel). " +

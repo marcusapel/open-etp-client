@@ -18,7 +18,6 @@
 // created by the routes that accept `async: true` (array compute, manifest
 // build, remote dataspace copy) and all land in the same process-local queue;
 // this controller lists, polls and cancels them regardless of their `type`.
-// `/compute/jobs*` is the pre-M28 spelling and stays as a deprecated alias.
 
 import {
   Controller,
@@ -26,9 +25,7 @@ import {
   Get,
   NotFoundException,
   Param,
-  Query,
-  Req,
-  Res
+  Query
 } from "@nestjs/common";
 import {
   ApiOkResponse,
@@ -37,9 +34,6 @@ import {
   ApiQuery,
   ApiTags
 } from "@nestjs/swagger";
-import express from "express";
-
-import { applyDeprecatedRouteHeaders, splitRequestUrl } from "../ControllerUtils";
 import {
   computeJobQueue,
   ComputeJobStatus,
@@ -60,14 +54,6 @@ const JOB_STATUSES: ComputeJobStatus[] = [
   "failed",
   "canceled"
 ];
-
-const COMPUTE_JOBS_DEPRECATED_AT = new Date("2026-12-01T00:00:00Z");
-
-/** `/compute/jobs…` → `/jobs…` on the same service prefix (absolute successor). */
-export const computeJobsSuccessor = (req: express.Request | undefined, suffix = ""): string => {
-  const [path] = splitRequestUrl(req);
-  return path.replace(/\/compute\/jobs(\/[^/]*)?$/, "/jobs$1") + suffix;
-};
 
 export const listJobs = (
   type?: string,
@@ -109,7 +95,7 @@ export const cancelJob = (id: string): { canceled: boolean } => {
   return { canceled: computeJobQueue.cancel(id) };
 };
 
-@ApiTags("Jobs")
+@ApiTags("Query")
 @Controller()
 export default class JobsController {
   @Get("jobs")
@@ -167,53 +153,6 @@ export default class JobsController {
       "as soon as its runner observes it. Jobs already finished are left untouched and `canceled: false` is returned."
   })
   public cancelJob(@Param("id") id: string): { canceled: boolean } {
-    return cancelJob(id);
-  }
-
-  // ── Deprecated aliases (pre-M28 `/compute/jobs*`) ────────────────────────
-
-  @Get("compute/jobs")
-  @ApiOperation({
-    summary: "Deprecated → use GET /jobs?type=compute",
-    description:
-      "Alias of `GET /jobs` restricted to array-compute jobs. Kept for one release; answers with `Deprecation` and `Link: rel=successor-version` headers.",
-    deprecated: true
-  })
-  public listComputeJobs(
-    @Req() req: express.Request,
-    @Res({ passthrough: true }) res: express.Response
-  ): ComputeJobView[] {
-    applyDeprecatedRouteHeaders(res, COMPUTE_JOBS_DEPRECATED_AT, computeJobsSuccessor(req, "?type=compute"));
-    return listJobs("compute");
-  }
-
-  @Get("compute/jobs/:id")
-  @ApiOperation({
-    summary: "Deprecated → use GET /jobs/{id}",
-    description: "Alias of `GET /jobs/{id}`. Kept for one release.",
-    deprecated: true
-  })
-  public getComputeJob(
-    @Param("id") id: string,
-    @Req() req: express.Request,
-    @Res({ passthrough: true }) res: express.Response
-  ): ComputeJobView {
-    applyDeprecatedRouteHeaders(res, COMPUTE_JOBS_DEPRECATED_AT, computeJobsSuccessor(req));
-    return getJob(id);
-  }
-
-  @Delete("compute/jobs/:id")
-  @ApiOperation({
-    summary: "Deprecated → use DELETE /jobs/{id}",
-    description: "Alias of `DELETE /jobs/{id}`. Kept for one release.",
-    deprecated: true
-  })
-  public cancelComputeJob(
-    @Param("id") id: string,
-    @Req() req: express.Request,
-    @Res({ passthrough: true }) res: express.Response
-  ): { canceled: boolean } {
-    applyDeprecatedRouteHeaders(res, COMPUTE_JOBS_DEPRECATED_AT, computeJobsSuccessor(req));
     return cancelJob(id);
   }
 }

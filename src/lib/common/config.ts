@@ -174,7 +174,7 @@ export const osduUrl = (process.env.RDMS_OSDU_URL as string) || restApiMainUrl;
 
 /**
  * Path of the OSDU Wellbore DDMS API on the OSDU host (`osduUrl`), used by
- * `POST /dataspaces/{id}/wells/logs/import`. Override with `RDMS_WDMS_PATH`.
+ * `PUT /dataspaces/{id}/wells/logs`. Override with `RDMS_WDMS_PATH`.
  */
 export const wdmsPath =
   (process.env.RDMS_WDMS_PATH as string) || "/api/os-wellbore-ddms/ddms/v3";
@@ -182,7 +182,7 @@ export const wdmsPath =
 /**
  * Default OSDU governance (ACL + legal) stamped onto a dataspace's ETP
  * CustomData **only when the gateway auto-creates a new dataspace** (e.g. via
- * `POST /dataspaces/{id}/epc/upload`). Existing dataspaces keep their own
+ * `PUT /dataspaces/{id}/epc`). Existing dataspaces keep their own
  * governance untouched. Each is an optional comma-separated env var; when unset
  * the corresponding CustomData key is simply omitted.
  *

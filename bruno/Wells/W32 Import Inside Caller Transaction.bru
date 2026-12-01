@@ -4,8 +4,8 @@ meta {
   seq: 32
 }
 
-post {
-  url: {{host}}/dataspaces/{{wellsDataspaceId}}/wells/logs/import?transactionId={{wdmsTxId}}
+put {
+  url: {{host}}/dataspaces/{{wellsDataspaceId}}/wells/logs?transactionId={{wdmsTxId}}
   body: json
   auth: none
 }

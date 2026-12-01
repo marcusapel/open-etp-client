@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{host}}/health/capabilities
+  url: {{host}}/info?include=capabilities
   body: none
   auth: none
 }
@@ -22,7 +22,7 @@ script:post-response {
   // `storeArrayExtensions` (comma-separated array-compute extensions, empty
   // on an M27 store).
   if (res.getStatus() === 200) {
-    const b = res.getBody();
+    const b = res.getBody().capabilities || {};
     const protocols = (Array.isArray(b.supportedProtocols) ? b.supportedProtocols : [])
       .map(function (p) { return Number(p.protocol); })
       .filter(function (n) { return Number.isInteger(n); })
@@ -36,7 +36,7 @@ script:post-response {
 }
 
 docs {
-  Capability probe. GET /health/capabilities proxies the store's
+  Capability probe. GET /info?include=capabilities proxies the store's
   `.well-known/etp-server-capabilities` document. The protocol list and the
   `supportedArrayExtensions` endpoint capability are captured as runtime vars
   so that the suites assert behaviour relative to what the store advertises

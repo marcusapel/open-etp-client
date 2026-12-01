@@ -147,15 +147,15 @@ describe("PWLS REST API", () => {
     });
   });
 
-  describe("GET /health/converters (existing, sanity check)", () => {
+  describe("GET /info?include=converters (existing, sanity check)", () => {
     it("should still work alongside PWLS endpoints", async () => {
       const response = await request(nestAppServer)
-        .get(`${restApiServerPath}/health/converters`)
+        .get(`${restApiServerPath}/info?include=converters`)
         .expect(200);
 
-      expect(response.body).toHaveProperty("count");
-      expect(response.body).toHaveProperty("types");
-      expect(response.body.count).toBeGreaterThan(0);
+      expect(response.body.converters).toHaveProperty("count");
+      expect(response.body.converters).toHaveProperty("types");
+      expect(response.body.converters.count).toBeGreaterThan(0);
     });
   });
 });
