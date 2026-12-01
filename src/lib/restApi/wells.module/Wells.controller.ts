@@ -31,6 +31,7 @@ import {
   extractToken,
   findResources,
   httpErrorFromEtpError,
+  parseDataspaceIdsToUris,
   swaggerServers,
   webSocketSessionTerminatedSchema
 } from "../ControllerUtils";
@@ -98,7 +99,7 @@ export default class WellsController {
     servers: swaggerServers
   })
   @ApiQuery({ name: "name", required: false, description: "Well name pattern. Use * as wildcard (e.g., 'DROGON*', '*-1', '*'). Case-insensitive. Defaults to '*' (all wells).", example: "DROGON*" })
-  @ApiQuery({ name: "dataspace", required: false, description: "Restrict search to a single dataspace path (e.g., 'demo/drogon'). Omit to search all dataspaces.", example: "demo/drogon" })
+  @ApiQuery({ name: "dataspace", required: false, description: "Restrict the search to these dataspaces (comma-separated ids, e.g. 'demo/drogon,demo/volve'). Unknown or unreadable dataspaces are skipped. Omit to search all dataspaces.", example: "demo/drogon" })
   @ApiQuery({ name: "include", required: false, description: "Comma-separated list of child types to resolve: logs, trajectories, channelSets. Omit to include all.", example: "logs,trajectories" })
   @ApiOkResponse({
     description: "Array of wells, each with resolved child objects (wellbores always included; logs/trajectories/channelSets per `include`)",
@@ -127,16 +128,13 @@ export default class WellsController {
   ) {
     let c: ResqmlClient | undefined;
     try {
+      const uris = parseDataspaceIdsToUris(dataspace);
       c = await createSession(extractToken(request!));
 
-      // Get dataspaces to search
-      let dataspaces: Array<{ path: string }>;
-      if (dataspace) {
-        dataspaces = [{ path: dataspace }];
-      } else {
-        const dsResult = await c.getDataspaces();
-        dataspaces = (dsResult || []).filter(d => d.path && d.path !== "/");
-      }
+      // Dataspaces to search: scoped lookup when ids are given (the store only
+      // authorizes those), full listing otherwise.
+      const dsResult = await c.getDataspaces({ uris });
+      const dataspaces = (dsResult || []).filter(d => d.path && d.path !== "/");
 
       const includeSet = new Set(
         include ? include.split(",").map(s => s.trim().toLowerCase()) : ["logs", "trajectories", "channelsets"]

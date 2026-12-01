@@ -95,9 +95,12 @@ const mapResource = (r: Resource): GqlResource => ({
 @Resolver()
 @UsePipes()
 export class RootQueryResolver {
-    @Query(() => [GqlDataspace], { description: "List all dataspaces" })
-    async dataspaces(@Context() ctx: GqlContext): Promise<GqlDataspace[]> {
-        const dataspaces = await ctx.loaders.getDataspaces();
+    @Query(() => [GqlDataspace], { description: "List dataspaces. With `uris`, only those dataspaces are looked up (store authorizes just them); unknown or unreadable ones are omitted." })
+    async dataspaces(
+        @Args("uris", { type: () => [String], nullable: true, description: "Dataspace URIs to look up, e.g. [\"eml:///dataspace('demo/drogon')\"]" }) uris: string[] | undefined,
+        @Context() ctx: GqlContext
+    ): Promise<GqlDataspace[]> {
+        const dataspaces = await ctx.loaders.getDataspaces(uris ?? undefined);
         if (!dataspaces) return [];
         return dataspaces.map((d: Dataspace) => ({
             uri: d.uri,

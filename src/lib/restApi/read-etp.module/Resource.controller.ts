@@ -79,6 +79,7 @@ import {
   dataObjectTypePattern,
   dataObjectTypeRegexp,
   dataObjectTypesPattern,
+  dataspaceIdsQueryParam,
   errorMessageSchema,
   extractDataPartitionId,
   extractToken,
@@ -87,6 +88,7 @@ import {
   getSchemasForType,
   graphResources,
   httpErrorFromEtpError,
+  parseDataspaceIdsToUris,
   partitionPattern,
   patternString,
   sliceArray,
@@ -866,9 +868,10 @@ export default class ResourcesReadAPI {
   @ApiQuery(skipQueryParam)
   @ApiQuery(topQueryParam)
   @ApiQuery(storeLastWriteFilterQueryParam)
+  @ApiQuery(dataspaceIdsQueryParam)
   @ApiOperation({
     summary: "List dataspaces.",
-    description: `List all dataspaces available on the connected ETP server. Returns path, custom data, and timestamps for each.\n\n**Pagination**: Use \`$skip\` and \`$top\` for client-side pagination. \`storeLastWriteFilter\` returns only dataspaces modified after the given ISO timestamp.`,
+    description: `List all dataspaces available on the connected ETP server. Returns path, custom data, and timestamps for each.\n\n**Pagination**: Use \`$skip\` and \`$top\` for client-side pagination (applied after the store listing). \`storeLastWriteFilter\` returns only dataspaces modified after the given ISO timestamp and is evaluated by the store. \`dataspace\` (comma-separated ids) scopes the lookup to those dataspaces only - the store then authorizes just the requested dataspaces instead of every dataspace of the tenant, which is the fast path on large tenants.`,
     servers: swaggerServers
   })
   public async ListDataspaces(
@@ -876,9 +879,11 @@ export default class ResourcesReadAPI {
     @Query("$top", OptionalParseIntPipe) top?: number,
     @Query("storeLastWriteFilter", OptionalParseDatePipe)
     storeLastWriteFilter?: Date,
+    @Query("dataspace") dataspaceIds?: string,
     @Req() request?: express.Request
   ): Promise<Array<DataspaceDto>> {
     logger.info("Received request to list dataspaces.");
+    const uris = parseDataspaceIdsToUris(dataspaceIds);
     let c = undefined;
     try {
       logger.info("Creating session...");
@@ -889,11 +894,12 @@ export default class ResourcesReadAPI {
       logger.info("Session created successfully.");
 
       logger.info("Fetching dataspaces...");
-      const projects = await c.getDataspaces(
-        storeLastWriteFilter
+      const projects = await c.getDataspaces({
+        uris,
+        storeLastWriteFilter: storeLastWriteFilter
           ? BigInt(storeLastWriteFilter.getTime()) * BigInt(1000)
           : undefined
-      );
+      });
       logger.info("Dataspaces fetched successfully.");
 
       const pros = projects

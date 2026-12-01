@@ -1055,6 +1055,45 @@ export class OptionalParseDatePipe
 
 export const dataspaceNamePattern = /^[^/]+(\/[^/]+)?$/;
 
+/**
+ * Optional `dataspace` query parameter: comma-separated dataspace ids that
+ * scope a listing to those dataspaces only (resolved with
+ * `DataspaceOSDU.GetDataspaceInfo`, so the store authorizes just the requested
+ * dataspaces instead of every dataspace of the tenant).
+ */
+export const dataspaceIdsQueryParam: ApiQueryOptions = {
+  name: "dataspace",
+  required: false,
+  description:
+    "Comma-separated dataspace ids (e.g. `demo/drogon,demo/volve`). When present, only those dataspaces are looked up; unknown or unreadable ones are omitted.",
+  example: "demo/drogon",
+  schema: { type: "string", maxLength: 8192 }
+};
+
+/**
+ * Parse the `dataspace` CSV query parameter into dataspace URIs.
+ * @returns undefined when the parameter is absent (= list everything)
+ * @throws BadRequestException on an id that does not match {@link dataspaceNamePattern}
+ */
+export const parseDataspaceIdsToUris = (
+  csv?: string
+): string[] | undefined => {
+  if (csv === undefined || csv.trim() === "") {
+    return undefined;
+  }
+  const ids = csv
+    .split(",")
+    .map(s => s.trim())
+    .filter(s => s !== "");
+  const bad = ids.filter(id => !dataspaceNamePattern.test(id));
+  if (bad.length > 0) {
+    throw new BadRequestException(
+      `Invalid dataspace id(s): ${bad.join(", ")}`
+    );
+  }
+  return ids.map(id => EtpUri.createDataSpaceUri(id).uri);
+};
+
 /*
  * Describe parameters to find resources in a dataspace
  *
