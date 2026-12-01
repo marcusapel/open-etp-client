@@ -202,6 +202,9 @@ export default async function app(): Promise<NestExpressApplication> {
       "Seismic bin grid: `PUT /seismic/bingrid` writes the RESQML survey lattice from an OSDU P6/98 SeismicBinGrid definition (metadata only), " +
       "`POST /seismic/validate` checks the P6 round-trip. Horizons, faults and other array-carrying seismic objects go through the generic resource and array routes."
     )
+    .addTag("Deprecated",
+      "Superseded routes kept for one release for backwards compatibility. Each operation names its replacement; do not build on these."
+    )
     .build();
 
   const document = SwaggerModule.createDocument(nestApp, config);
@@ -365,19 +368,44 @@ export default async function app(): Promise<NestExpressApplication> {
       }
     }
 
+    // 1c) Every operation flagged `deprecated: true` by its controller moves
+    // to the trailing Deprecated section, whatever its topic, so the live
+    // sections only show routes a client should still call.
+    for (const item of Object.values(paths)) {
+      for (const op of Object.values(item as Record<string, unknown>)) {
+        if (op && typeof op === "object" && (op as { deprecated?: boolean }).deprecated) {
+          (op as { tags?: string[] }).tags = ["Deprecated"];
+        }
+      }
+    }
+
+    // 1d) Canonical verb order inside each path item: read before write,
+    // delete last (GET, HEAD, POST, PUT, PATCH, DELETE). NestJS emits verbs in
+    // controller declaration order, which put e.g. DELETE …/{guid} ahead of
+    // GET …/{guid}.
+    const verbOrder = ["get", "head", "post", "put", "patch", "delete", "options", "trace"];
+    for (const [key, item] of Object.entries(paths)) {
+      const entries = Object.entries(item as Record<string, unknown>);
+      const rank = (k: string): number => {
+        const i = verbOrder.indexOf(k);
+        return i === -1 ? -1 : i; // non-verb keys (parameters, summary) stay first
+      };
+      entries.sort(([a], [b]) => rank(a) - rank(b));
+      paths[key] = Object.fromEntries(entries);
+    }
+
     // 2) Order the paths. One section per topic, in the order a user meets
     // them; inside a section the common calls come first and the niche /
     // deprecated ones sit at the bottom. Every route must be listed here:
     // anything missing falls to the end alphabetically.
     const workflowOrder = [
-      // ── Health (identity → probes → registries → metrics → deprecated) ──
+      // ── Health (identity → probes → registries → metrics) ──
       "/info",
       "/health/readiness",
       "/health/liveness",
       "/health/capabilities",
       "/health/converters",
       "/metrics",
-      "/health/info",                                     // deprecated (M26), use /info
       // ── Authentication ──
       "/auth/token",
       // ── Dataspaces (lifecycle: create → inspect → lock → validate → clone → delete) ──
@@ -402,9 +430,6 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/rdf",          // single-object RDF projection
       "/dataspaces/multi-resources/get-content",                                  // batch get object content
       "/dataspaces/{dataspaceId}/deleted",                                        // tombstones
-      "/dataspaces/{dataspaceId}/graph/all",                                      // deprecated graph variants
-      "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets",
-      "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources",
       // ── Manifest (build → poll the async job) ──
       "/manifests/build",
       "/manifests/jobs/{jobId}",
@@ -422,6 +447,7 @@ export default async function app(): Promise<NestExpressApplication> {
       // ── Write (transaction → objects → arrays → tables → EPC upload) ──
       "/dataspaces/{dataspaceId}/transactions",
       "/dataspaces/{dataspaceId}/transactions/{transactionId}",
+      "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/clone", // clone one object + its referencing sources
       "/dataspaces/{dataspaceId}/resources/arrays",
       "/dataspaces/{dataspaceId}/resources/tables/column-based",
       "/dataspaces/{dataspaceId}/epc/upload",
@@ -438,7 +464,12 @@ export default async function app(): Promise<NestExpressApplication> {
       "/pwls/catalog",
       // ── Seismic (bin grid write → standalone P6 check) ──
       "/dataspaces/{dataspaceId}/seismic/bingrid",
-      "/seismic/validate"
+      "/seismic/validate",
+      // ── Deprecated (always last; each op names its replacement) ──
+      "/health/info",                                                             // use /info
+      "/dataspaces/{dataspaceId}/graph/all",                                      // use …/resources/all?edges=true
+      "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets",          // use …/{guid}/targets?edges=true
+      "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources"           // use …/{guid}/sources?edges=true
     ];
     const orderIndex = (p: string): number => {
       const i = workflowOrder.indexOf(relative(p));
