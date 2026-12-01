@@ -43,7 +43,7 @@ const rdfFormatQuery = {
  * graph endpoints: the JSON-LD context, the ontology, and the RESQML→OSDU OWL
  * alignment. These are public, read-only documents and mint no data.
  */
-@ApiTags("Linked Data")
+@ApiTags("Query")
 @Controller("rdf")
 export default class LinkedDataController {
     private serialize(

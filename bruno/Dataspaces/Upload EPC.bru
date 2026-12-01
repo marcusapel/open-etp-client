@@ -4,8 +4,8 @@ meta {
   seq: 13
 }
 
-post {
-  url: {{host}}/dataspaces/{{crudDataspaceId}}/epc/upload?autoIngest=false&validate=false
+put {
+  url: {{host}}/dataspaces/{{crudDataspaceId}}/epc?autoIngest=false&validate=false
   body: none
   auth: none
 }
@@ -21,7 +21,7 @@ headers {
 }
 
 docs {
-  Route coverage (negative): POST /dataspaces/{id}/epc/upload without the
+  Route coverage (negative): PUT /dataspaces/{id}/epc without the
   required `epc` multipart part must be rejected with 400 by request
   validation. The happy path (EPC + HDF5 upload, 186 objects / 158 arrays) is
   Drogon/D02.

@@ -179,7 +179,7 @@ export default class SeismicAPI {
         description:
             "Writes the RESQML survey lattice a dataspace needs before it can hold seismic interpretation: " +
             "`SeismicLatticeFeature -> GenericFeatureInterpretation -> Grid2dRepresentation` with an analytic `Point3dLatticeArray` " +
-            "(origin + two offset vectors + counts), so no numerical array is involved. The forward converter (`GET /health/converters`) " +
+            "(origin + two offset vectors + counts), so no numerical array is involved. The forward converter (`GET /info?include=converters`) " +
             "re-projects the written grid to the same P6 record, which `POST /seismic/validate` checks.\n\n" +
             "**Input**: the OSDU `SeismicBinGrid` work-product-component fields (P6BinGridOrigin*, P6BinWidthOn*, P6MapGridBearingOfBinGridJaxis, " +
             "P6BinNodeIncrementOn*), i.e. a P6 load sheet. Nothing gateway-specific.\n\n" +

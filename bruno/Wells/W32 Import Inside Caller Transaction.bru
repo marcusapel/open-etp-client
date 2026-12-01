@@ -4,8 +4,8 @@ meta {
   seq: 32
 }
 
-post {
-  url: {{host}}/dataspaces/{{wellsDataspaceId}}/wells/logs/import?transactionId={{wdmsTxId}}
+put {
+  url: {{host}}/dataspaces/{{wellsDataspaceId}}/wells/logs?transactionId={{wdmsTxId}}
   body: json
   auth: none
 }
@@ -29,8 +29,8 @@ docs {
 }
 
 tests {
-  test("status is 201", function () {
-    expect(res.getStatus()).to.equal(201);
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
   });
 
   test("import ran on the caller transaction and created the second wellbore", function () {

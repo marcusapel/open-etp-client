@@ -352,7 +352,7 @@
     {
       "key": "store_protocols",
       "value": "",
-      "description": "Comma-separated ETP protocol ids advertised by GET /health/capabilities (set by H5)."
+      "description": "Comma-separated ETP protocol ids advertised by GET /info?include=capabilities (set by H5)."
     }
   ],
   "event": [
@@ -709,13 +709,18 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/health/capabilities",
+              "raw": "{{RDDMS_URL}}/info?include=capabilities",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
-                "health",
-                "capabilities"
+                "info"
+              ],
+              "query": [
+                {
+                  "key": "include",
+                  "value": "capabilities"
+                }
               ]
             }
           },
@@ -727,7 +732,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
-                  "var b = pm.response.json();",
+                  "var b = pm.response.json().capabilities || {};",
                   "var protocols = Array.isArray(b.supportedProtocols) ? b.supportedProtocols : [];",
                   "var ids = protocols.map(function (p) { return Number(p.protocol); });",
                   "pm.collectionVariables.set(\"store_protocols\", ids.join(\",\"));",
@@ -763,13 +768,18 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/health/converters",
+              "raw": "{{RDDMS_URL}}/info?include=converters",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
-                "health",
-                "converters"
+                "info"
+              ],
+              "query": [
+                {
+                  "key": "include",
+                  "value": "converters"
+                }
               ]
             }
           },
@@ -782,7 +792,7 @@
                 "exec": [
                   "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
                   "pm.test(\"has converters\", function () {",
-                  "    var body = pm.response.json();",
+                  "    var body = pm.response.json().converters || {};",
                   "    pm.expect(body).to.have.property(\"count\");",
                   "    pm.expect(body.count).to.be.above(0);",
                   "});"
@@ -1147,7 +1157,7 @@
         {
           "name": "D6 Upload EPC + Ingest (optional)",
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [
               {
                 "key": "Authorization",
@@ -1161,15 +1171,14 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/epc/upload?autoIngest=false&validate=false",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/epc?autoIngest=false&validate=false",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "dataspaces",
                 "{{test_ds_encoded}}",
-                "epc",
-                "upload"
+                "epc"
               ],
               "query": [
                 {
@@ -2084,14 +2093,21 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/deleted",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/all?deleted=true",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "dataspaces",
                 "{{test_ds_encoded}}",
-                "deleted"
+                "resources",
+                "all"
+              ],
+              "query": [
+                {
+                  "key": "deleted",
+                  "value": "true"
+                }
               ]
             }
           },
@@ -2192,7 +2208,7 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/resqml20.obj_LocalDepth3dCrs/{{crs_guid}}/rdf",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/resqml20.obj_LocalDepth3dCrs/{{crs_guid}}?$format=turtle",
               "host": [
                 "{{RDDMS_URL}}"
               ],
@@ -2201,8 +2217,13 @@
                 "{{test_ds_encoded}}",
                 "resources",
                 "resqml20.obj_LocalDepth3dCrs",
-                "{{crs_guid}}",
-                "rdf"
+                "{{crs_guid}}"
+              ],
+              "query": [
+                {
+                  "key": "$format",
+                  "value": "turtle"
+                }
               ]
             }
           },
@@ -2705,7 +2726,7 @@
                   "pm.test(\"returns jobId and statusUrl\", function () {",
                   "    var b = pm.response.json();",
                   "    pm.expect(b.jobId).to.be.a(\"string\").and.not.be.empty;",
-                  "    pm.expect(String(b.statusUrl || \"\")).to.include(\"manifests/jobs/\");",
+                  "    pm.expect(String(b.statusUrl || \"\")).to.include(\"jobs/\");",
                   "    pm.collectionVariables.set(\"manifest_job_id\", b.jobId);",
                   "});"
                 ]
@@ -2730,12 +2751,11 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/manifests/jobs/{{manifest_job_id}}",
+              "raw": "{{RDDMS_URL}}/jobs/{{manifest_job_id}}",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
-                "manifests",
                 "jobs",
                 "{{manifest_job_id}}"
               ]
@@ -2751,14 +2771,14 @@
                 "exec": [
                   "// Drive the async job to a terminal state before the asserted GET (60 s budget).",
                   "var id = pm.collectionVariables.get('manifest_job_id');",
-                  "var url = pm.variables.get('RDDMS_URL') + '/manifests/jobs/' + id;",
+                  "var url = pm.variables.get('RDDMS_URL') + '/jobs/' + id;",
                   "var hdr = { 'Authorization': 'Bearer ' + pm.variables.get('access_token'), 'data-partition-id': pm.variables.get('data-partition-id') };",
                   "var deadline = Date.now() + 60000;",
                   "function poll() {",
                   "    pm.sendRequest({ url: url, method: 'GET', header: hdr }, function (err, res) {",
                   "        if (err || res.code !== 200) { return; }",
                   "        var status; try { status = res.json().status; } catch (e) { return; }",
-                  "        if ([\"completed\", \"failed\"].indexOf(status) >= 0 || Date.now() > deadline) { return; }",
+                  "        if ([\"succeeded\", \"failed\", \"canceled\"].indexOf(status) >= 0 || Date.now() > deadline) { return; }",
                   "        setTimeout(poll, 1000);",
                   "    });",
                   "}",
@@ -2774,16 +2794,16 @@
                   "pm.test(\"status is 200\", function () { pm.response.to.have.status(200); });",
                   "pm.test(\"job reached a terminal state\", function () {",
                   "    var b = pm.response.json();",
-                  "    pm.expect(b.jobId).to.equal(pm.collectionVariables.get(\"manifest_job_id\"));",
-                  "    pm.expect(b.status).to.be.oneOf([\"completed\", \"failed\"]);",
+                  "    pm.expect(b.id).to.equal(pm.collectionVariables.get(\"manifest_job_id\"));",
+                  "    pm.expect(b.type).to.equal(\"manifest-build\");",
+                  "    pm.expect(b.status).to.be.oneOf([\"succeeded\", \"failed\", \"canceled\"]);",
                   "    pm.expect(b.finishedAt).to.be.a(\"string\");",
-                  "    pm.expect(b.durationMs).to.be.a(\"number\");",
                   "});",
                   "pm.test(\"completed job carries the manifest\", function () {",
                   "    var b = pm.response.json();",
-                  "    pm.expect(b.status, b.error || \"\").to.equal(\"completed\");",
-                  "    pm.expect(b.manifest).to.be.an(\"object\");",
-                  "    pm.expect(b.manifest).to.have.property(\"Data\");",
+                  "    pm.expect(b.status, b.error || \"\").to.equal(\"succeeded\");",
+                  "    pm.expect(b.result && b.result.manifest).to.be.an(\"object\");",
+                  "    pm.expect(b.result.manifest).to.have.property(\"Data\");",
                   "});"
                 ]
               }
@@ -2951,7 +2971,7 @@
         },
         {
           "name": "Compute",
-          "description": "In-store array compute: `GET .../arrays/{path}/compute`, `POST .../arrays/compute` (sync and async) and the `/compute/jobs` lifecycle.",
+          "description": "In-store array compute: `GET .../arrays/{path}/compute`, `POST .../arrays/compute` (sync and async) and the `/jobs` lifecycle.",
           "item": [
             {
               "name": "Q3 Array Stats (POST compute)",
@@ -3223,12 +3243,11 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{RDDMS_URL}}/compute/jobs",
+                  "raw": "{{RDDMS_URL}}/jobs",
                   "host": [
                     "{{RDDMS_URL}}"
                   ],
                   "path": [
-                    "compute",
                     "jobs"
                   ]
                 }
@@ -3269,12 +3288,11 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{RDDMS_URL}}/compute/jobs/{{compute_job_id}}",
+                  "raw": "{{RDDMS_URL}}/jobs/{{compute_job_id}}",
                   "host": [
                     "{{RDDMS_URL}}"
                   ],
                   "path": [
-                    "compute",
                     "jobs",
                     "{{compute_job_id}}"
                   ]
@@ -3289,7 +3307,7 @@
                     "exec": [
                       "// Drive the async job to a terminal state before the asserted GET (30 s budget).",
                       "var id = pm.collectionVariables.get('compute_job_id');",
-                      "var url = pm.variables.get('RDDMS_URL') + '/compute/jobs/' + id;",
+                      "var url = pm.variables.get('RDDMS_URL') + '/jobs/' + id;",
                       "var hdr = { 'Authorization': 'Bearer ' + pm.variables.get('access_token'), 'data-partition-id': pm.variables.get('data-partition-id') };",
                       "var deadline = Date.now() + 30000;",
                       "function poll() {",
@@ -3345,12 +3363,11 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{RDDMS_URL}}/compute/jobs/{{compute_job_id}}",
+                  "raw": "{{RDDMS_URL}}/jobs/{{compute_job_id}}",
                   "host": [
                     "{{RDDMS_URL}}"
                   ],
                   "path": [
-                    "compute",
                     "jobs",
                     "{{compute_job_id}}"
                   ]
@@ -3386,12 +3403,11 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{RDDMS_URL}}/compute/jobs/00000000-0000-4000-8000-000000000000",
+                  "raw": "{{RDDMS_URL}}/jobs/00000000-0000-4000-8000-000000000000",
                   "host": [
                     "{{RDDMS_URL}}"
                   ],
                   "path": [
-                    "compute",
                     "jobs",
                     "00000000-0000-4000-8000-000000000000"
                   ]
@@ -6930,7 +6946,7 @@
         {
           "name": "DR02 Upload Drogon EPC",
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [
               {
                 "key": "Authorization",
@@ -6944,15 +6960,14 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{drogon_ds_encoded}}/epc/upload?autoIngest=false&validate=false",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{drogon_ds_encoded}}/epc?autoIngest=false&validate=false",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "dataspaces",
                 "{{drogon_ds_encoded}}",
-                "epc",
-                "upload"
+                "epc"
               ],
               "query": [
                 {
@@ -8440,12 +8455,11 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/compute/jobs/{{drogon_compute_job_id}}",
+              "raw": "{{RDDMS_URL}}/jobs/{{drogon_compute_job_id}}",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
-                "compute",
                 "jobs",
                 "{{drogon_compute_job_id}}"
               ]
@@ -8460,7 +8474,7 @@
                 "exec": [
                   "// Drive the async job to a terminal state before the asserted GET (30 s budget).",
                   "var id = pm.collectionVariables.get('drogon_compute_job_id');",
-                  "var url = pm.variables.get('RDDMS_URL') + '/compute/jobs/' + id;",
+                  "var url = pm.variables.get('RDDMS_URL') + '/jobs/' + id;",
                   "var hdr = { 'Authorization': 'Bearer ' + pm.variables.get('access_token'), 'data-partition-id': pm.variables.get('data-partition-id') };",
                   "var deadline = Date.now() + 30000;",
                   "function poll() {",
@@ -8510,12 +8524,11 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/compute/jobs/{{drogon_compute_job_id}}",
+              "raw": "{{RDDMS_URL}}/jobs/{{drogon_compute_job_id}}",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
-                "compute",
                 "jobs",
                 "{{drogon_compute_job_id}}"
               ]
@@ -9024,17 +9037,24 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{drogon_ds_encoded}}/deleted",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{drogon_ds_encoded}}/resources/all?deleted=true",
               "host": [
                 "{{RDDMS_URL}}"
               ],
               "path": [
                 "dataspaces",
                 "{{drogon_ds_encoded}}",
-                "deleted"
+                "resources",
+                "all"
+              ],
+              "query": [
+                {
+                  "key": "deleted",
+                  "value": "true"
+                }
               ]
             },
-            "description": "Drogon lifecycle (deleted). Lists tombstoned resources after the transactional delete committed in DR27 (GetDeletedResources). Tolerant of 404."
+            "description": "Drogon lifecycle (resources/all?deleted=true). Lists tombstoned resources after the transactional delete committed in DR27 (GetDeletedResources). Tolerant of 404."
           },
           "response": [],
           "event": [
@@ -9589,7 +9609,7 @@
         {
           "name": "WT07 Import Well Log From Wellbore DDMS",
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [
               {
                 "key": "Authorization",
@@ -9608,7 +9628,7 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{witsml_ds_encoded}}/wells/logs/import",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{witsml_ds_encoded}}/wells/logs",
               "host": [
                 "{{RDDMS_URL}}"
               ],
@@ -9616,8 +9636,7 @@
                 "dataspaces",
                 "{{witsml_ds_encoded}}",
                 "wells",
-                "logs",
-                "import"
+                "logs"
               ]
             },
             "body": {

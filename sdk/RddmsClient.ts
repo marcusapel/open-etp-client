@@ -484,10 +484,10 @@ export class RddmsClient {
     /** Multipart POST (e.g. EPC upload). Lets fetch set the boundary. */
     private async upload<T>(path: string, form: FormData): Promise<T> {
         const h = await this.headers();
-        const res = await fetch(`${this.base}${path}`, { method: "POST", headers: h, body: form });
+        const res = await fetch(`${this.base}${path}`, { method: "PUT", headers: h, body: form });
         if (!res.ok) {
             const text = await res.text();
-            throw new Error(`RDDMS POST ${path} \u2192 ${res.status}: ${text}`);
+            throw new Error(`RDDMS PUT ${path} \u2192 ${res.status}: ${text}`);
         }
         const ct = res.headers.get("content-type") ?? "";
         if (ct.includes("json")) return res.json() as Promise<T>;
@@ -511,7 +511,8 @@ export class RddmsClient {
         readiness: () => this.get<boolean>("/health/readiness"),
         liveness: () => this.get<boolean>("/health/liveness"),
         info: () => this.get<Record<string, unknown>>("/info"),
-        converters: () => this.get<unknown[]>("/health/converters"),
+        converters: () => this.get<Record<string, unknown>>("/info?include=converters"),
+        capabilities: () => this.get<Record<string, unknown>>("/info?include=capabilities"),
     };
 
     // ── Dataspaces ──────────────────────────────────────────────────────────
@@ -625,13 +626,15 @@ export class RddmsClient {
         validate: (ds: string) =>
             this.post<unknown>(`/dataspaces/${enc(ds)}/validate`),
 
-        /** List deleted resources with deletion timestamps */
+        /** List deleted resources with deletion timestamps (`GET …/resources/all?deleted=true`) */
         deleted: (ds: string, opts?: { storeLastWriteFilter?: string; dataObjectTypes?: string; transactionId?: string }) =>
-            this.get<DeletedResource[]>(`/dataspaces/${enc(ds)}/deleted${qs(opts ?? {})}`),
+            this.get<DeletedResource[]>(`/dataspaces/${enc(ds)}/resources/all${qs({ ...(opts ?? {}), deleted: true })}`),
 
-        /** RDF/linked-data projection of a single object (Turtle by default) */
-        rdf: (ds: string, type: string, guid: string, opts?: { format?: RdfFormat | "csv" | "graphml"; depth?: number; version?: string; transactionId?: string }) =>
-            this.get<string | Record<string, unknown>>(`/dataspaces/${enc(ds)}/resources/${enc(type)}/${enc(guid)}/rdf${qs(opts ?? {})}`),
+        /** RDF/linked-data projection of a single object (`GET …/{guid}?$format=turtle|jsonld|ntriples|csv|graphml&depth=`) */
+        rdf: (ds: string, type: string, guid: string, opts?: { format?: RdfFormat | "csv" | "graphml"; depth?: number; version?: string; transactionId?: string }) => {
+            const { format, ...rest } = opts ?? {};
+            return this.get<string | Record<string, unknown>>(`/dataspaces/${enc(ds)}/resources/${enc(type)}/${enc(guid)}${qs({ ...rest, $format: format ?? "turtle" })}`);
+        },
     };
 
     // ── Graph ───────────────────────────────────────────────────────────────
@@ -678,12 +681,14 @@ export class RddmsClient {
             this.post<unknown>(`/dataspaces/${enc(ds)}/arrays/compute${qs(opts ?? {})}`, body),
     };
 
-    // ── Compute jobs ─────────────────────────────────────────────────────────
+    // ── Jobs (every async operation) ─────────────────────────────────────────────────────────
 
-    readonly compute = {
-        jobs: () => this.get<unknown[]>("/compute/jobs"),
-        job: (id: string) => this.get<unknown>(`/compute/jobs/${enc(id)}`),
-        cancel: (id: string) => this.del<unknown>(`/compute/jobs/${enc(id)}`),
+    readonly jobs = {
+        /** Every retained async job (compute, manifest-build, dataspace-remote-copy); filter by `type` / `status`. */
+        list: (filter?: { type?: string; status?: string }) =>
+            this.get<unknown[]>(`/jobs${qs({ type: filter?.type, status: filter?.status })}`),
+        get: (id: string) => this.get<unknown>(`/jobs/${enc(id)}`),
+        cancel: (id: string) => this.del<unknown>(`/jobs/${enc(id)}`),
     };
 
     // ── Log structure (petrophysics co-index) ───────────────────────────────
@@ -902,7 +907,7 @@ export class RddmsClient {
             const form = new FormData();
             form.append("epc", files.epc, files.epcName ?? "data.epc");
             if (files.h5) form.append("h5", files.h5, files.h5Name ?? "data.h5");
-            return this.upload<unknown>(`/dataspaces/${enc(ds)}/epc/upload${qs(opts ?? {})}`, form);
+            return this.upload<unknown>(`/dataspaces/${enc(ds)}/epc${qs(opts ?? {})}`, form);
         },
 
         /**

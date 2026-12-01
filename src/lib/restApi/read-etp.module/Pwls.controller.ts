@@ -292,7 +292,7 @@ export default class PwlsController {
   @ApiOperation({
     summary: "Resolve a curve mnemonic or property (optionally with its ancestry)",
     description:
-      "**Well helper (stateless, no dataspace, no auth).** Resolves a vendor curve mnemonic (or a PWLS property name) to its PWLS standard property, QuantityClass and OSDU PropertyType UUID. Provide either 'mnemonic' or 'property'. With `include=hierarchy` the response also carries the vendor-neutral ancestry chain; its depth is variable because PWLS v4 is a recursive tree, not a fixed 3-tier taxonomy. Use it to classify the mnemonics returned by `POST …/wells/logs/import` before building properties on them.",
+      "**Well helper (stateless, no dataspace, no auth).** Resolves a vendor curve mnemonic (or a PWLS property name) to its PWLS standard property, QuantityClass and OSDU PropertyType UUID. Provide either 'mnemonic' or 'property'. With `include=hierarchy` the response also carries the vendor-neutral ancestry chain; its depth is variable because PWLS v4 is a recursive tree, not a fixed 3-tier taxonomy. Use it to classify the mnemonics returned by `PUT …/wells/logs` before building properties on them.",
     security: [],
     servers: swaggerServers
   })

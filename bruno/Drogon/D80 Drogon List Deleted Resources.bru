@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/deleted
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/resources/all?deleted=true
   body: none
   auth: none
 }
@@ -16,7 +16,7 @@ headers {
 }
 
 docs {
-  Drogon lifecycle (deleted). Lists tombstoned resources for the dataspace,
+  Drogon lifecycle (resources/all?deleted=true). Lists tombstoned resources for the dataspace,
   exercising the GetDeletedResources path. Runs after the whole suite so it must
   contain at least the property + Activity deleted in D27-D29.
 }

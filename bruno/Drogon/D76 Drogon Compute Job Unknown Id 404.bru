@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{host}}/compute/jobs/00000000-0000-4000-8000-000000000000
+  url: {{host}}/jobs/00000000-0000-4000-8000-000000000000
   body: none
   auth: none
 }
@@ -16,8 +16,8 @@ headers {
 }
 
 docs {
-  Route coverage: GET /compute/jobs/:id with an unknown id — 404 Not Found
-  (the same guard protects DELETE /compute/jobs/:id).
+  Route coverage: GET /jobs/:id with an unknown id — 404 Not Found
+  (the same guard protects DELETE /jobs/:id).
 }
 
 tests {

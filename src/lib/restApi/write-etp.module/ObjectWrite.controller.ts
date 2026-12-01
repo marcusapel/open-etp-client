@@ -464,7 +464,7 @@ export default class MutationsAPI {
       "references, mirroring WITSML log channel handling): time-series " +
       "(`<DataValue>`) → Time/Value channels; DTS (ChannelSet / MeasurementTrace) → " +
       "per-mnemonic temperature channels. DAS (Raw/Fbe/Spectra) is skipped - its " +
-      "arrays are HDF5-only, ingested via `/epc/upload`. **Policy:** 'true' forces " +
+      "arrays are HDF5-only, ingested via `PUT …/epc`. **Policy:** 'true' forces " +
       "extraction at any size; 'false' disables it; when omitted, extraction is " +
       "automatic only for ProdML payloads larger than the 64 KiB inline threshold. " +
       "Non-ProdML objects are unaffected.",
@@ -657,7 +657,7 @@ Each object must conform to the Energistics JSON schema for its type and include
       //   • time-series (<DataValue>)      → aligned Time/Value channels
       //   • DTS (ChannelSet / trace)       → per-mnemonic temperature channels
       //   • DAS (Raw/Fbe/Spectra)          → skipped (arrays are HDF5-only; use
-      //                                       the /epc/upload route)
+      //                                       the PUT …/epc route)
       const prodmlArrayJobs: { uri: string; uuid: string; arrays: ChannelArray[] }[] = [];
       if (extractChannelArrays !== "false") {
         for (let i = 0; i < dataObjects.length; i++) {

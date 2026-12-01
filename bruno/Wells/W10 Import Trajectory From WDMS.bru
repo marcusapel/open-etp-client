@@ -4,8 +4,8 @@ meta {
   seq: 10
 }
 
-post {
-  url: {{host}}/dataspaces/{{wellsDataspaceId}}/wells/trajectory/import
+put {
+  url: {{host}}/dataspaces/{{wellsDataspaceId}}/wells/trajectory
   body: json
   auth: none
 }
@@ -32,8 +32,8 @@ docs {
 }
 
 tests {
-  test("status is 201", function () {
-    expect(res.getStatus()).to.equal(201);
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
   });
 
   test("trajectory identity and derivation", function () {

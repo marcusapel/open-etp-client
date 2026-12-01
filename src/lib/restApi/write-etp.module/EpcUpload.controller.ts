@@ -20,7 +20,7 @@ import {
     InternalServerErrorException,
     Param,
     PayloadTooLargeException,
-    Post,
+    Put,
     Query,
     Req,
     UploadedFiles,
@@ -453,7 +453,7 @@ export default class EpcUploadAPI {
      *  3. Read H5 datasets referenced by the XML objects
      *  4. Start transaction → PUT objects in batches → PUT arrays → commit
      */
-    @Post("upload")
+    @Put()
     @ApiConsumes("multipart/form-data")
     @ApiBody({
         description:
@@ -709,7 +709,7 @@ export default class EpcUploadAPI {
             "10. Commit transaction\n" +
             "11. Auto-ingest to OSDU catalog (if `autoIngest` is set)\n\n" +
             "**Dataspace resolution**:\n" +
-            "- Use `/dataspaces/auto/epc/upload` to auto-generate the dataspace as `{username}/{epc_name}`\n" +
+            "- Use `PUT /dataspaces/auto/epc` to auto-generate the dataspace as `{username}/{epc_name}`\n" +
             "- Override with `?dataspace=my/space` to use a specific name\n" +
             "- The dataspace is auto-created if it doesn't exist\n\n" +
             "**Auto-ingest modes**:\n" +

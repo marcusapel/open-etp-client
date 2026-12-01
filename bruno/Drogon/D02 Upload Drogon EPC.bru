@@ -4,8 +4,8 @@ meta {
   seq: 2
 }
 
-post {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/epc/upload?autoIngest=false&validate=false
+put {
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/epc?autoIngest=false&validate=false
   body: multipartForm
   auth: none
 }
