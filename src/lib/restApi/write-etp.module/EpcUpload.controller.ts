@@ -343,22 +343,53 @@ function walkH5Datasets(
 }
 
 /**
+ * numpy-style dtype code (without byte-order prefix) -> JS TypedArray name.
+ * h5wasm returns dtype strings like "<f4", "<f8", "<i4", "<u4", etc.
+ */
+const H5_DTYPE_TO_TYPED_ARRAY: Readonly<Record<string, string>> = {
+    f8: "Float64Array",
+    f4: "Float32Array",
+    i8: "BigInt64Array",
+    u8: "BigUint64Array",
+    i4: "Int32Array",
+    u4: "Uint32Array",
+    i2: "Int16Array",
+    u2: "Uint16Array",
+    i1: "Int8Array",
+    u1: "Uint8Array",
+};
+
+/**
  * Map an h5wasm dtype string to a JS TypedArray constructor name.
  */
-function h5DtypeToTypedArrayName(dtype: string | object): string {
+export function h5DtypeToTypedArrayName(dtype: string | object): string {
     if (typeof dtype !== "string") return "Float64Array";
-    // h5wasm returns dtype strings like "<f4", "<f8", "<i4", "<u4", etc.
-    if (dtype.includes("f8") || dtype.includes("f")) return "Float64Array";
-    if (dtype.includes("f4")) return "Float32Array";
-    if (dtype.includes("i8")) return "BigInt64Array";
-    if (dtype.includes("u8")) return "BigUint64Array";
-    if (dtype.includes("i4")) return "Int32Array";
-    if (dtype.includes("u4")) return "Uint32Array";
-    if (dtype.includes("i2")) return "Int16Array";
-    if (dtype.includes("u2")) return "Uint16Array";
-    if (dtype.includes("i1")) return "Int8Array";
-    if (dtype.includes("u1")) return "Uint8Array";
-    return "Float64Array";
+    const code = dtype.replace(/^[<>=|]/, "");
+    return H5_DTYPE_TO_TYPED_ARRAY[code] ?? "Float64Array";
+}
+
+/**
+ * Absolute path of h5wasm's Node entry point.
+ *
+ * h5wasm only exports `.` and `./node` under the `import` condition, so
+ * `require.resolve()` throws ERR_PACKAGE_PATH_NOT_EXPORTED from CommonJS and
+ * the entry has to be located on disk. Walk up from this module (works for
+ * src/ under ts-node, dist/ in the image, and git worktrees whose
+ * node_modules is a symlink) and finally from the working directory.
+ */
+export function resolveH5wasmNodeEntry(): string {
+    const rel = path.join("node_modules", "h5wasm", "dist", "node", "hdf5_hl.js");
+    for (const start of [__dirname, process.cwd()]) {
+        let dir = start;
+        for (;;) {
+            const candidate = path.join(dir, rel);
+            if (fs.existsSync(candidate)) return candidate;
+            const parent = path.dirname(dir);
+            if (parent === dir) break;
+            dir = parent;
+        }
+    }
+    throw new Error(`Cannot locate ${rel} from ${__dirname} or ${process.cwd()}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -1117,11 +1148,7 @@ export default class EpcUploadAPI {
             if (h5Refs.length > 0 && h5File) {
                 checkTimeout("h5open");
                 logger.info("Loading h5wasm...");
-                const h5NodeEntry = path.resolve(
-                    __dirname, "..", "..", "..", "..", "..",
-                    "node_modules", "h5wasm", "dist", "node", "hdf5_hl.js"
-                );
-                h5wasm = await import(h5NodeEntry);
+                h5wasm = await import(resolveH5wasmNodeEntry());
                 await h5wasm.ready;
 
                 // h5wasm's node build uses NODERAWFS, so the emscripten FS maps
