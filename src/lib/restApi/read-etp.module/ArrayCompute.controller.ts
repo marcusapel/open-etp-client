@@ -291,7 +291,7 @@ export class ArrayComputeRequestDto {
 
   @ApiPropertyOptional({
     description:
-      "When true the request is queued as a compute job and the call answers 202 with the job view; poll `GET /compute/jobs/{id}`. Use for long batches that would exceed the request deadline.",
+      "When true the request is queued as a compute job and the call answers 202 with the job view; poll `GET /jobs/{id}`. Use for long batches that would exceed the request deadline.",
     default: false
   })
   @IsOptional()
@@ -575,7 +575,7 @@ export default class ArrayComputeAPI {
 - \`where-multi\`: AND one predicate per property (\`predicates\`), or many predicate sets (\`batches\`, one result each); all arrays must share the grid shape.
 - \`arith\`: \`C = op(A[, B | scalar])\` written into the pre-declared writable array \`arith.result\` (see the \`arith\` schema for binary/scalar/unary forms).
 
-**async**: with \`async: true\` the request is queued and answered with 202 and a job view; poll \`GET /compute/jobs/{id}\`, cancel with \`DELETE\`. Synchronous calls answer the result of the op directly (an array of results for \`batches\`).
+**async**: with \`async: true\` the request is queued and answered with 202 and a job view; poll \`GET /jobs/{id}\`, cancel with \`DELETE\`. Synchronous calls answer the result of the op directly (an array of results for \`batches\`).
 
 Returns 501 when the connected store does not implement the requested extension. The curl-friendly \`GET .../resources/{type}/{guid}/arrays/{path}/compute?op=stats|where\` route (under Resources) is a shortcut for the \`stats\`/\`where\` ops.`,
     servers: swaggerServers

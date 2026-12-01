@@ -2426,8 +2426,8 @@ paths:
         both stores, so the same identity must be entitled on each.
         `reidentify`/`intoExisting` and `Path`/`CustomData` do not apply. With
         `Remote.Async=true` the route answers **202** with a compute job (poll
-        `GET /compute/jobs/{id}`). A store that does not implement the message
-        answers 501.
+        `GET /jobs/{id}`). A store that does not implement the message answers
+        501.
 
 
         **Note**: This is a server-side deep copy via ETP - no object or array
@@ -2608,7 +2608,7 @@ paths:
         '202':
           description: >-
             Remote.Async=true: the copy runs as a background job; poll GET
-            /compute/jobs/{id}
+            /jobs/{id}
           content:
             application/json:
               schema:
@@ -9166,8 +9166,9 @@ paths:
                 $ref: '#/components/schemas/ManifestDto'
         '202':
           description: >-
-            Accepted (async:true). Body contains { jobId, status, statusUrl }.
-            Poll GET /manifests/jobs/{jobId}.
+            Accepted (async:true). Body is the job view (`id`, `type:
+            manifest-build`, `status: queued|running`, …) plus legacy
+            `jobId`/`statusUrl`. Poll GET /jobs/{id}.
         '401':
           description: Unauthorized
           content:
@@ -9369,252 +9370,6 @@ paths:
       security:
         - HTTPBearer: []
       summary: Build OSDU manifest from ETP resources
-      tags:
-        - Manifest
-  /Reservoir/v2/manifests/jobs/{jobId}:
-    get:
-      description: >-
-        Returns the current state of an async manifest build started via `POST
-        /manifests/build` with `async: true`.
-
-
-        - `status: "running"` - build in progress; poll again.
-
-        - `status: "completed"` - includes `manifest` and `diagnostics`.
-
-        - `status: "failed"` - includes `error`.
-
-
-        Build diagnostics are also echoed in the `X-Manifest-Build-Diagnostics`
-        response header when available.
-      operationId: ObjectsManifestAPI_GetManifestJob
-      parameters:
-        - name: x-collaboration
-          in: header
-          description: >-
-            Optional collaboration context forwarded to OSDU storage services
-            (JSON string).
-          required: false
-          schema:
-            type: string
-        - name: data-partition-id
-          in: header
-          description: Data partition id
-          schema:
-            type: string
-            example: data-partition-id
-            maxLength: 1048
-            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
-        - name: jobId
-          required: true
-          in: path
-          description: Job id returned by POST /manifests/build with async:true.
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Job status (and manifest when completed).
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 401
-                    maximum: 401
-                    example: 401
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 403
-                    maximum: 403
-                    example: 403
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '404':
-          description: Not found
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 404
-                    maximum: 404
-                    example: 404
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '406':
-          description: Not acceptable response
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 406
-                    maximum: 406
-                    example: 406
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '410':
-          description: >-
-            The underlying ETP WebSocket session has been terminated by the ETP
-            server. The transaction is no longer usable and must not be retried;
-            clients should open a new transaction.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  code:
-                    type: string
-                    example: WEBSOCKET_SESSION_TERMINATED
-                    description: >-
-                      Stable machine-readable identifier for this error
-                      condition.
-                  description:
-                    type: string
-                    example: >-
-                      ETP WebSocket session terminated (code 1011, reason:
-                      Internal server error).
-                  transactionId:
-                    type: string
-                    format: uuid
-                    description: Transaction id that was terminated.
-                  closeCode:
-                    type: integer
-                    format: int32
-                    example: 1011
-                    description: WebSocket close code reported by the ETP server.
-                  closeReason:
-                    type: string
-                    description: WebSocket close reason reported by the ETP server.
-                  terminatedAt:
-                    type: string
-                    format: date-time
-                    description: ISO-8601 timestamp when the session was terminated.
-                  retryable:
-                    type: boolean
-                    example: false
-                    description: >-
-                      Always false. The transaction cannot be reused; open a new
-                      one.
-        '429':
-          description: Too many request
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 429
-                    maximum: 429
-                    example: 429
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        '500':
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-        default:
-          description: Unknown Error
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: false
-                properties:
-                  statusCode:
-                    type: integer
-                    format: int32
-                    minimum: 500
-                    maximum: 500
-                    example: 500
-                  message:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-                  error:
-                    type: string
-                    pattern: ^[a-zA-Z0-9 ]*$
-                    maxLength: 2048
-      security:
-        - HTTPBearer: []
-      summary: Get the status/result of an async manifest build
       tags:
         - Manifest
   /Reservoir/v2/query/resources/find:
@@ -11038,7 +10793,7 @@ paths:
 
 
         **async**: with `async: true` the request is queued and answered with
-        202 and a job view; poll `GET /compute/jobs/{id}`, cancel with `DELETE`.
+        202 and a job view; poll `GET /jobs/{id}`, cancel with `DELETE`.
         Synchronous calls answer the result of the op directly (an array of
         results for `batches`).
 
@@ -11305,68 +11060,94 @@ paths:
         arith)
       tags:
         - Query
-  /Reservoir/v2/compute/jobs:
+  /Reservoir/v2/jobs:
     get:
       description: >-
-        Returns every compute job the gateway still retains (oldest first) with
-        id, type, status (`queued` | `running` | `succeeded` | `failed` |
-        `canceled`), timestamps, `done/total` progress and the result of
-        finished jobs. Jobs are created by `POST
-        /dataspaces/{dataspaceId}/arrays/compute` with `async: true`. Use it to
-        find jobs whose id you lost or to watch the queue. Finished jobs are
-        evicted after `RDMS_COMPUTE_JOB_TTL_MS` (default 1 h) or when more than
+        Returns every asynchronous job the gateway still retains (oldest first)
+        with `id`, `type`, `status` (`queued` | `running` | `succeeded` |
+        `failed` | `canceled`), timestamps, `done/total` progress and the
+        `result` of finished jobs. Jobs are created by any route that accepts
+        `async: true`: `POST …/arrays/compute` (type = the compute operation,
+        e.g. `stats`, `where-multi`), `POST /manifests/build` (type
+        `manifest-build`) and `POST /dataspaces/{id}/clone` with `Remote.Async`
+        (type `dataspace-remote-copy`). Filter with `?type=` and `?status=`
+        (comma-separated lists accepted). Finished jobs are evicted after
+        `RDMS_COMPUTE_JOB_TTL_MS` (default 1 h) or when more than
         `RDMS_COMPUTE_JOB_MAX` (default 100) jobs are retained. The queue is
         process-local: it is not shared between gateway replicas and is cleared
         on restart.
-      operationId: ComputeJobsController_listJobs
-      parameters: []
+      operationId: JobsController_listJobs
+      parameters:
+        - name: type
+          required: false
+          in: query
+          description: >-
+            Keep only jobs of these types (comma-separated). `compute` selects
+            every array-compute operation; `manifest-build` and
+            `dataspace-remote-copy` select the other families.
+          schema:
+            type: string
+        - name: status
+          required: false
+          in: query
+          description: Keep only jobs in these states (comma-separated).
+          schema:
+            enum:
+              - queued
+              - running
+              - succeeded
+              - failed
+              - canceled
+            type: string
       responses:
         '200':
           description: Known jobs, oldest first.
-      summary: List compute jobs
+      summary: List jobs
       tags:
-        - Query
-  /Reservoir/v2/compute/jobs/{id}:
+        - Jobs
+  /Reservoir/v2/jobs/{id}:
     get:
       description: >-
-        Returns one job view: status, progress and, once `succeeded`, the
-        `result` exactly as the synchronous call would have answered it (an
-        array of results for `batches`); `failed` carries the error message.
-        Poll this after a 202 from `.../arrays/compute`. Answers 404 when the id
-        is unknown or the job has already been evicted.
-      operationId: ComputeJobsController_getJob
+        Returns one job view: `type`, `status`, progress and, once `succeeded`,
+        the `result` exactly as the synchronous call would have answered it
+        (compute: the result array; manifest-build: `{ manifest, diagnostics }`;
+        dataspace-copy: the copy summary); `failed` carries the error message.
+        Poll this after any 202. Answers 404 when the id is unknown or the job
+        has already been evicted.
+      operationId: JobsController_getJob
       parameters:
         - name: id
           required: true
           in: path
+          description: Job id returned by the 202 response.
           schema:
             type: string
       responses:
         '200':
           description: ''
-      summary: Get a compute job status and result
+      summary: Get a job status and result
       tags:
-        - Query
+        - Jobs
     delete:
       description: >-
         Cancels a job: a `queued` job is removed from the queue and marked
         `canceled`; a `running` job gets its abort signal and finishes as
-        `canceled` after the current batch stops. Jobs already finished are left
-        untouched and `canceled: false` is returned. Use it to free the compute
-        slot when a long `where-multi` batch is no longer needed.
-      operationId: ComputeJobsController_cancelJob
+        `canceled` as soon as its runner observes it. Jobs already finished are
+        left untouched and `canceled: false` is returned.
+      operationId: JobsController_cancelJob
       parameters:
         - name: id
           required: true
           in: path
+          description: Job id returned by the 202 response.
           schema:
             type: string
       responses:
         '200':
           description: ''
-      summary: Cancel a queued or running compute job
+      summary: Cancel a queued or running job
       tags:
-        - Query
+        - Jobs
   /Reservoir/v2/rdf/{artifact}:
     get:
       description: >-
@@ -18072,6 +17853,298 @@ paths:
       summary: Deprecated → use GET …/resources/{type}/{guid}/sources?edges=true
       tags:
         - Deprecated
+  /Reservoir/v2/compute/jobs:
+    get:
+      deprecated: true
+      description: >-
+        Alias of `GET /jobs` restricted to array-compute jobs. Kept for one
+        release; answers with `Deprecation` and `Link: rel=successor-version`
+        headers.
+      operationId: JobsController_listComputeJobs
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      summary: Deprecated → use GET /jobs?type=compute
+      tags:
+        - Deprecated
+  /Reservoir/v2/compute/jobs/{id}:
+    get:
+      deprecated: true
+      description: Alias of `GET /jobs/{id}`. Kept for one release.
+      operationId: JobsController_getComputeJob
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      summary: Deprecated → use GET /jobs/{id}
+      tags:
+        - Deprecated
+    delete:
+      deprecated: true
+      description: Alias of `DELETE /jobs/{id}`. Kept for one release.
+      operationId: JobsController_cancelComputeJob
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      summary: Deprecated → use DELETE /jobs/{id}
+      tags:
+        - Deprecated
+  /Reservoir/v2/manifests/jobs/{jobId}:
+    get:
+      deprecated: true
+      description: >-
+        Legacy poll route for an async manifest build. Superseded by the unified
+        `GET /jobs/{id}` (same id); kept for one release and answers with
+        `Deprecation` and `Link: rel="successor-version"` headers.
+
+
+        Renders the pre-M28 payload shape: `status` is `running` | `completed` |
+        `failed` (`queued` reports as `running`, `canceled` as `failed`);
+        `completed` carries `manifest` and `diagnostics`, `failed` carries
+        `error`. Build diagnostics are also echoed in the
+        `X-Manifest-Build-Diagnostics` response header when available.
+      operationId: ObjectsManifestAPI_GetManifestJob
+      parameters:
+        - name: x-collaboration
+          in: header
+          description: >-
+            Optional collaboration context forwarded to OSDU storage services
+            (JSON string).
+          required: false
+          schema:
+            type: string
+        - name: data-partition-id
+          in: header
+          description: Data partition id
+          schema:
+            type: string
+            example: data-partition-id
+            maxLength: 1048
+            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
+        - name: jobId
+          required: true
+          in: path
+          description: Job id returned by POST /manifests/build with async:true.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Job status (and manifest when completed).
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 401
+                    maximum: 401
+                    example: 401
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 403
+                    maximum: 403
+                    example: 403
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 404
+                    maximum: 404
+                    example: 404
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '406':
+          description: Not acceptable response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 406
+                    maximum: 406
+                    example: 406
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '410':
+          description: >-
+            The underlying ETP WebSocket session has been terminated by the ETP
+            server. The transaction is no longer usable and must not be retried;
+            clients should open a new transaction.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                    example: WEBSOCKET_SESSION_TERMINATED
+                    description: >-
+                      Stable machine-readable identifier for this error
+                      condition.
+                  description:
+                    type: string
+                    example: >-
+                      ETP WebSocket session terminated (code 1011, reason:
+                      Internal server error).
+                  transactionId:
+                    type: string
+                    format: uuid
+                    description: Transaction id that was terminated.
+                  closeCode:
+                    type: integer
+                    format: int32
+                    example: 1011
+                    description: WebSocket close code reported by the ETP server.
+                  closeReason:
+                    type: string
+                    description: WebSocket close reason reported by the ETP server.
+                  terminatedAt:
+                    type: string
+                    format: date-time
+                    description: ISO-8601 timestamp when the session was terminated.
+                  retryable:
+                    type: boolean
+                    example: false
+                    description: >-
+                      Always false. The transaction cannot be reused; open a new
+                      one.
+        '429':
+          description: Too many request
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 429
+                    maximum: 429
+                    example: 429
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '500':
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        default:
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+      security:
+        - HTTPBearer: []
+      summary: Deprecated → use GET /jobs/{id}
+      tags:
+        - Deprecated
 info:
   title: Reservoir DMS
   description: REST API for OSDU Reservoir DMS (M28).
@@ -18102,6 +18175,12 @@ tags:
     description: >-
       Search, graph query languages (GraphQL, openCypher, SPARQL),
       growing-object reads and server-side array compute.
+  - name: Jobs
+    description: >-
+      One lifecycle for every asynchronous operation (array compute, manifest
+      build, remote dataspace copy): list with `?type=`/`?status=`, poll,
+      cancel. Any route that accepts `async: true` answers 202 with a job view
+      whose `id` is polled here.
   - name: Linked Data
     description: >-
       Public, read-only semantic-web vocabulary (`GET /rdf/{artifact}`): JSON-LD
@@ -18992,16 +19071,17 @@ components:
             returns `202 Accepted` with a `jobId` immediately and the build
             continues in-process, so it is not bound by the ~60s
             edge/load-balancer request timeout that fronts the platform ingress;
-            poll `GET /manifests/jobs/{jobId}` for status and, once `completed`,
-            the manifest + build diagnostics. When OMITTED or `false` (default),
-            the mode is chosen automatically: a cheap pre-count of filtered
-            input resources selects async for large dataspaces (>= 1000
-            resources, e.g. Volve) so they never hit the timeout, and returns
-            the manifest synchronously in the response body for smaller ones
-            (e.g. Dani). There is no "force synchronous" mode: forcing sync on a
-            large dataspace would only guarantee a timeout, so `false` behaves
-            the same as omitted. Use `true` when you always want a job handle
-            regardless of size.
+            poll `GET /jobs/{id}` for status and, once `succeeded`, read
+            `result.manifest` and `result.diagnostics` (legacy `GET
+            /manifests/jobs/{jobId}` still answers the old shape). When OMITTED
+            or `false` (default), the mode is chosen automatically: a cheap
+            pre-count of filtered input resources selects async for large
+            dataspaces (>= 1000 resources, e.g. Volve) so they never hit the
+            timeout, and returns the manifest synchronously in the response body
+            for smaller ones (e.g. Dani). There is no "force synchronous" mode:
+            forcing sync on a large dataspace would only guarantee a timeout, so
+            `false` behaves the same as omitted. Use `true` when you always want
+            a job handle regardless of size.
           example: false
       required:
         - uris
@@ -19547,8 +19627,8 @@ components:
           type: boolean
           description: >-
             When true the request is queued as a compute job and the call
-            answers 202 with the job view; poll `GET /compute/jobs/{id}`. Use
-            for long batches that would exceed the request deadline.
+            answers 202 with the job view; poll `GET /jobs/{id}`. Use for long
+            batches that would exceed the request deadline.
           default: false
       required:
         - op

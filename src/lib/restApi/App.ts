@@ -178,6 +178,10 @@ export default async function app(): Promise<NestExpressApplication> {
     .addTag("Query",
       "Search, graph query languages (GraphQL, openCypher, SPARQL), growing-object reads and server-side array compute."
     )
+    .addTag("Jobs",
+      "One lifecycle for every asynchronous operation (array compute, manifest build, remote dataspace copy): list with `?type=`/`?status=`, poll, cancel. " +
+      "Any route that accepts `async: true` answers 202 with a job view whose `id` is polled here."
+    )
     .addTag("Linked Data",
       "Public, read-only semantic-web vocabulary (`GET /rdf/{artifact}`): JSON-LD context, graph ontology, RESQML→OSDU OWL alignment. " +
       "Complements the per-object RDF projection (`GET …/resources/{type}/{guid}/rdf`) and `POST /sparql`. No dataspace, no transaction."
@@ -345,8 +349,13 @@ export default async function app(): Promise<NestExpressApplication> {
       "/cypher": "Query",
       "/sparql": "Query",
       "/dataspaces/{dataspaceId}/arrays/compute": "Query",
-      "/compute/jobs": "Query",
-      "/compute/jobs/{id}": "Query",
+      // Jobs: unified async lifecycle (the /compute/jobs* and
+      // /manifests/jobs/* spellings are deprecated aliases).
+      "/jobs": "Jobs",
+      "/jobs/{id}": "Jobs",
+      "/compute/jobs": "Jobs",
+      "/compute/jobs/{id}": "Jobs",
+      "/manifests/jobs/{jobId}": "Jobs",
       // Linked Data: static vocabulary (context, ontology, alignment).
       "/rdf/{artifact}": "Linked Data",
       // Resources: read-side EPC export.
@@ -430,18 +439,18 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/rdf",          // single-object RDF projection
       "/dataspaces/multi-resources/get-content",                                  // batch get object content
       "/dataspaces/{dataspaceId}/deleted",                                        // tombstones
-      // ── Manifest (build → poll the async job) ──
+      // ── Manifest (build; poll on /jobs) ──
       "/manifests/build",
-      "/manifests/jobs/{jobId}",
-      // ── Query (find → growing/channel reads → graph languages → compute → jobs) ──
+      // ── Query (find → growing/channel reads → graph languages → compute) ──
       "/query/resources/find",                                                    // DiscoveryQuery (13) / Discovery (3): find, content, edges
       "/query/growing",                                                           // GrowingObject (6) + ChannelSubscribe (21)
       "/graphql",                                                                 // typed record retrieval
       "/cypher",                                                                  // property-graph traversal
       "/sparql",                                                                  // RDF / semantic web
       "/dataspaces/{dataspaceId}/arrays/compute",                                 // compute envelope (sync or async)
-      "/compute/jobs",                                                            // list jobs
-      "/compute/jobs/{id}",                                                       // poll / cancel
+      // ── Jobs (list → poll / cancel) ──
+      "/jobs",
+      "/jobs/{id}",
       // ── Linked Data (static vocabulary: context, ontology, alignment) ──
       "/rdf/{artifact}",
       // ── Write (transaction → objects → arrays → tables → EPC upload) ──
@@ -469,7 +478,10 @@ export default async function app(): Promise<NestExpressApplication> {
       "/health/info",                                                             // use /info
       "/dataspaces/{dataspaceId}/graph/all",                                      // use …/resources/all?edges=true
       "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets",          // use …/{guid}/targets?edges=true
-      "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources"           // use …/{guid}/sources?edges=true
+      "/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources",          // use …/{guid}/sources?edges=true
+      "/compute/jobs",                                                            // use /jobs?type=compute
+      "/compute/jobs/{id}",                                                       // use /jobs/{id}
+      "/manifests/jobs/{jobId}"                                                   // use /jobs/{id}
     ];
     const orderIndex = (p: string): number => {
       const i = workflowOrder.indexOf(relative(p));

@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{host}}/compute/jobs
+  url: {{host}}/jobs?type=compute
   body: none
   auth: none
 }
@@ -16,7 +16,7 @@ headers {
 }
 
 docs {
-  Route coverage: GET /compute/jobs — lists every in-memory compute job of this
+  Route coverage: GET /jobs?type=compute — lists every in-memory compute job of this
   client instance. The job submitted in D72 must be present.
 }
 

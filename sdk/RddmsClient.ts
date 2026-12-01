@@ -678,12 +678,21 @@ export class RddmsClient {
             this.post<unknown>(`/dataspaces/${enc(ds)}/arrays/compute${qs(opts ?? {})}`, body),
     };
 
-    // ── Compute jobs ─────────────────────────────────────────────────────────
+    // ── Jobs (every async operation) ─────────────────────────────────────────────────────────
 
+    readonly jobs = {
+        /** Every retained async job (compute, manifest-build, dataspace-remote-copy); filter by `type` / `status`. */
+        list: (filter?: { type?: string; status?: string }) =>
+            this.get<unknown[]>(`/jobs${qs({ type: filter?.type, status: filter?.status })}`),
+        get: (id: string) => this.get<unknown>(`/jobs/${enc(id)}`),
+        cancel: (id: string) => this.del<unknown>(`/jobs/${enc(id)}`),
+    };
+
+    /** @deprecated use `jobs` (same queue; `/compute/jobs*` is a deprecated server alias). */
     readonly compute = {
-        jobs: () => this.get<unknown[]>("/compute/jobs"),
-        job: (id: string) => this.get<unknown>(`/compute/jobs/${enc(id)}`),
-        cancel: (id: string) => this.del<unknown>(`/compute/jobs/${enc(id)}`),
+        jobs: () => this.jobs.list({ type: "compute" }),
+        job: (id: string) => this.jobs.get(id),
+        cancel: (id: string) => this.jobs.cancel(id),
     };
 
     // ── Log structure (petrophysics co-index) ───────────────────────────────

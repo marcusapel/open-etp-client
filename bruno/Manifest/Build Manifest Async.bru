@@ -34,7 +34,7 @@ script:post-response {
 
 docs {
   Route coverage: POST /manifests/build with body `async: true` — returns
-  202 Accepted immediately with `{ jobId, status, statusUrl }`. The job id is
+  202 Accepted immediately with the job view (`id`, `type: manifest-build`, `status`) plus legacy `jobId`/`statusUrl`. The job id is
   stored in `manifestJobId` and polled by "Poll Manifest Job".
 }
 
@@ -47,6 +47,6 @@ tests {
     const b = res.getBody();
     expect(b.jobId).to.be.a("string").with.length.greaterThan(0);
     expect(b.status).to.be.a("string");
-    expect(b.statusUrl).to.be.a("string").that.includes("manifests/jobs/");
+    expect(b.statusUrl).to.be.a("string").that.includes("jobs/");
   });
 }
