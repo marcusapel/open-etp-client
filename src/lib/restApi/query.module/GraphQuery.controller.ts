@@ -21,6 +21,7 @@
  */
 
 import {
+  BadRequestException,
   Body,
   Controller,
   HttpCode,
@@ -169,6 +170,13 @@ export default class GraphQueryController {
     @Query("format") formatParam?: SparqlRdfFormat,
     @Req() request?: express.Request
   ): Promise<unknown> {
+    // The global pipe skips undefined properties, so an absent `language`
+    // would otherwise fall through to one dialect by accident.
+    if (!GRAPH_LANGUAGES.includes(body.language)) {
+      throw new BadRequestException({
+        description: `language must be one of: ${GRAPH_LANGUAGES.join(", ")}`
+      });
+    }
     if (body.language === "sparql") {
       return sparql.runSparql(body as unknown as SparqlQueryDto, formatParam, request);
     }
