@@ -22,7 +22,7 @@
  *
  *  - the **GraphQL** resolvers (`targets`/`sources`/`graphSearch`) — typed,
  *    field-driven projection; and
- *  - the **openCypher** engine (`POST /cypher`) — declarative pattern matching
+ *  - the **openCypher** engine (`POST /query/graph (cypher)`) — declarative pattern matching
  *    and variable-length traversal.
  *
  * Nodes are RESQML resources; edges are DataObjectReferences whose semantic

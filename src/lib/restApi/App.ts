@@ -172,28 +172,21 @@ export default async function app(): Promise<NestExpressApplication> {
       "Read-only, path-addressed access to objects, relationships and arrays of one dataspace, plus EPC export and OSDU load-manifest generation (`POST /manifests/build`)."
     )
     .addTag("Query",
-      "Search, graph query languages (GraphQL, openCypher, SPARQL), growing-object reads, server-side array compute, the `/jobs` lifecycle of every `async: true` operation, " +
+      "Search, graph query languages (GraphQL, and openCypher/SPARQL via `POST /query/graph`), growing-object reads, server-side array compute (`POST /query/arrays`), the `/jobs` lifecycle of every `async: true` operation, " +
       "and the public semantic-web vocabulary (`GET /rdf/{artifact}`: JSON-LD context, graph ontology, RESQML→OSDU OWL alignment) that complements the per-object RDF projection (`GET …/resources/{type}/{guid}?$format=turtle`)."
     )
     .addTag("Write",
-      "Transactions and generic writes: objects, arrays, column-based tables, EPC+H5 upload. " +
-      "Domain lanes (Well, Seismic) sit on top of these and auto-open a transaction when none is supplied. " +
+      "Transactions and generic writes: objects (`PUT /resources`, `?format=column-table` for column-based tables), arrays (`PUT /resources/arrays`, JSON or raw `application/octet-stream`), EPC+H5 upload, clone. " +
+      "The Domain imports sit on top of these and auto-open a transaction when none is supplied. " +
       "Reservoir grids, properties and framework interpretations are written through these generic routes (RESQML JSON + arrays); " +
       "simulator-format conversion (GRDECL/EGRID/INIT) is a sender-side concern served by the SDK builders, not a gateway route."
     )
-    .addTag("Well",
-      "Well lane, in workflow order. WITSML 2.1 is the identity spine (Well → Wellbore → Trajectory / ChannelSet, " +
-      "`Aliases[authority=osdu]` carry the OSDU record ids); RESQML (WellboreFeature/Interpretation, " +
-      "WellboreTrajectoryRepresentation, marker frames) is derived from it with deterministic UUIDs so geology can hang off the well. " +
-      "1. `GET /wells` discover what exists. 2. `PUT /witsml/store` create the Well + Wellbore anchors (or any WITSML object). " +
-      "3. `PUT …/wells/trajectory` publishes the survey (inline WITSML, or body `id` to copy it from the Wellbore DDMS). " +
-      "4. `PUT …/wells/logs` brings Wellbore DDMS curves in as a ChannelSet. 5. `PUT …/wells/markers` add tops on the trajectory. " +
-      "Then helpers: `…/log-structure/align` co-indexes curves; `/pwls/*` resolves mnemonics (stateless, no dataspace). " +
-      "Imports read the Wellbore DDMS and never write back to OSDU."
-    )
-    .addTag("Seismic",
-      "Seismic bin grid: `PUT /seismic/bingrid` writes the RESQML survey lattice from an OSDU P6/98 SeismicBinGrid definition (metadata only), " +
-      "`POST /seismic/validate` checks the P6 round-trip. Horizons, faults and other array-carrying seismic objects go through the generic resource and array routes."
+    .addTag("Domain",
+      "Domain imports and vocabularies. `PUT /dataspaces/{id}/import/{kind}` with kind `witsml` (Well + Wellbore anchors or any WITSML/EnergyML object), " +
+      "`trajectory` (survey, inline WITSML or copied from the Wellbore DDMS), `logs` (Wellbore DDMS curves as a ChannelSet), `markers` (tops on the trajectory), " +
+      "`bingrid` (RESQML seismic survey lattice from an OSDU P6/98 SeismicBinGrid). WITSML 2.1 is the well identity spine; RESQML is derived from it with deterministic UUIDs. " +
+      "`GET /wells` discovers wells across dataspaces; `…/log-structure/align` co-indexes curves. " +
+      "`/vocab/{vocabulary}` (pwls, seismic) resolves and validates mnemonics / property kinds (stateless, no dataspace). Imports read the Wellbore DDMS and never write back to OSDU."
     )
     .addTag("Deprecated",
       "Superseded routes kept for one release for backwards compatibility. Each operation names its replacement; do not build on these."
@@ -212,7 +205,7 @@ export default async function app(): Promise<NestExpressApplication> {
   // Then order operations to follow the request lifecycle: manage dataspaces,
   // the no-transaction read lanes (drill down into resources: list -> object
   // -> references/arrays -> array content; manifest; query; linked data),
-  // write, then the domain sections (Well, Seismic); Health (incl. the
+  // write, then the Domain section; Health (incl. the
   // dev token endpoint) leads, as in the M27 base. Same section design as
   // release/0.30. This drives both the generated JSON/YAML and (with
   // operationsSorter off) the Swagger UI order.
@@ -222,7 +215,7 @@ export default async function app(): Promise<NestExpressApplication> {
     // 0) Document the Apollo-served GraphQL endpoint. `/graphql` is mounted by
     // the Apollo driver (not a NestJS controller), so it is absent from the
     // generated spec; inject a documentation-only POST so GraphQL sits in the
-    // Query section alongside its graph-query siblings /cypher and /sparql.
+    // Query section alongside its graph-query sibling /query/graph.
     if (!paths[absolute("/graphql")]) {
       paths[absolute("/graphql")] = {
         post: {
@@ -231,7 +224,7 @@ export default async function app(): Promise<NestExpressApplication> {
           description:
             "Apollo GraphQL endpoint (code-first schema, SDL at `src/schema.gql`, " +
             "introspection + playground enabled in non-production). The typed, " +
-            "field-selection sibling of `/cypher` (traversal) and `/sparql` (RDF): " +
+            "field-selection sibling of `POST /query/graph` (openCypher traversal, SPARQL/RDF): " +
             "request objects, fields, arrays and nested `targets`/`sources` in one " +
             "round-trip. Standard GraphQL-over-HTTP POST body.",
           security: [{ HTTPBearer: [] }],
@@ -317,10 +310,12 @@ export default async function app(): Promise<NestExpressApplication> {
 
     // 1b) Normalise section membership. NestJS merges class-level and
     // method-level @ApiTags, so an operation could end up double-tagged and
-    // Assign each operation exactly one of the seven canonical
-    // sections here (Health, Dataspaces, Resources, Query, Write, Well, Seismic). This map is the
-    // single source of truth and overrides whatever the decorators produced.
-    const sectionByPath: Record<string, string> = {
+    // Assign each operation exactly one of the canonical sections here
+    // (Health, Dataspaces, Resources, Query, Write, Domain, Deprecated). A
+    // string applies to every verb of the path; a per-verb map when the verbs
+    // belong to different sections. This map is the single source of truth
+    // and overrides whatever the decorators produced.
+    const sectionByPath: Record<string, string | Record<string, string>> = {
       // Health: identity, probes, registries, metrics.
       "/info": "Health",
       "/health/info": "Health",
@@ -335,29 +330,31 @@ export default async function app(): Promise<NestExpressApplication> {
       "/query/resources/find": "Query",
       "/query/growing": "Query",
       "/graphql": "Query",
-      "/cypher": "Query",
-      "/sparql": "Query",
-      "/dataspaces/{dataspaceId}/arrays/compute": "Query",
+      "/query/graph": "Query",
+      "/query/arrays": "Query",
       // Jobs: one lifecycle for every `async: true` operation.
       "/jobs": "Query",
       "/jobs/{id}": "Query",
       "/rdf/{artifact}": "Query",   // static vocabulary (context, ontology, alignment)
-      // Resources: read-side EPC export.
-      "/dataspaces/{dataspaceId}/epc": "Resources",
+      // EPC: export is a read, upload is a write.
+      "/dataspaces/{dataspaceId}/epc": { get: "Resources", put: "Write" },
       // Write: transactions belong with the writes they guard.
       "/dataspaces/{dataspaceId}/transactions": "Write",
       "/dataspaces/{dataspaceId}/transactions/{transactionId}": "Write",
-      // Well: PWLS mnemonics and log-structure alignment are well-log helpers.
-      "/pwls/resolve": "Well",
-      "/pwls/validate": "Well",
-      "/pwls/catalog": "Well",
-      "/dataspaces/{dataspaceId}/log-structure/align": "Well"
+      // Domain: imports, well discovery, vocabularies, log-structure alignment.
+      "/wells": "Domain",
+      "/dataspaces/{dataspaceId}/import/{kind}": "Domain",
+      "/dataspaces/{dataspaceId}/log-structure/align": "Domain",
+      "/vocab/{vocabulary}": "Domain",
+      "/vocab/{vocabulary}/validate": "Domain"
     };
     for (const [p, tag] of Object.entries(sectionByPath)) {
       const item = paths[absolute(p)];
       if (!item) continue;
-      for (const op of Object.values(item)) {
-        if (op && typeof op === "object") (op as { tags?: string[] }).tags = [tag];
+      for (const [verb, op] of Object.entries(item)) {
+        if (!op || typeof op !== "object") continue;
+        const section = typeof tag === "string" ? tag : tag[verb];
+        if (section) (op as { tags?: string[] }).tags = [section];
       }
     }
 
@@ -423,31 +420,22 @@ export default async function app(): Promise<NestExpressApplication> {
       "/query/resources/find",                                                    // DiscoveryQuery (13) / Discovery (3): find, content, edges
       "/query/growing",                                                           // GrowingObject (6) + ChannelSubscribe (21)
       "/graphql",                                                                 // typed record retrieval
-      "/cypher",                                                                  // property-graph traversal
-      "/sparql",                                                                  // RDF / semantic web
-      "/dataspaces/{dataspaceId}/arrays/compute",                                 // compute envelope (sync or async)
+      "/query/graph",                                                             // openCypher traversal / SPARQL
+      "/query/arrays",                                                            // compute envelope (sync or async)
       "/jobs",                                                                  // list async jobs (?type=&status=)
       "/jobs/{id}",                                                             // poll / cancel
       "/rdf/{artifact}",                                                        // semantic-web vocabulary (context, ontology, alignment)
-      // ── Write (transaction → objects → arrays → tables → EPC upload) ──
+      // ── Write (transaction → objects → arrays → clone; EPC upload shares the Resources /epc path) ──
       "/dataspaces/{dataspaceId}/transactions",
       "/dataspaces/{dataspaceId}/transactions/{transactionId}",
       "/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/clone", // clone one object + its referencing sources
       "/dataspaces/{dataspaceId}/resources/arrays",
-      "/dataspaces/{dataspaceId}/resources/tables/column-based",
-      // ── Well (discover → anchors → trajectory → logs → markers → helpers → PWLS) ──
-      "/wells",                                              // 1. discover wells across dataspaces
-      "/witsml/store",                                       // 2. Well + Wellbore anchors (any WITSML/EnergyML object)
-      "/dataspaces/{dataspaceId}/wells/trajectory",          // 3. WITSML Trajectory + derived RESQML representation
-      "/dataspaces/{dataspaceId}/wells/logs",                // 4. Wellbore DDMS WellLog -> WITSML ChannelSet
-      "/dataspaces/{dataspaceId}/wells/markers",             // 5. RESQML marker frame on the trajectory
+      // ── Domain (discover → import kinds → helpers → vocabularies) ──
+      "/wells",                                              // discover wells across dataspaces
+      "/dataspaces/{dataspaceId}/import/{kind}",             // witsml | trajectory | logs | markers | bingrid
       "/dataspaces/{dataspaceId}/log-structure/align",       // helper: co-index curves onto one index axis
-      "/pwls/resolve",                                       // helper: mnemonic or property, ?include=hierarchy
-      "/pwls/validate",
-      "/pwls/catalog",
-      // ── Seismic (bin grid write → standalone P6 check) ──
-      "/dataspaces/{dataspaceId}/seismic/bingrid",
-      "/seismic/validate",
+      "/vocab/{vocabulary}",                                 // pwls / seismic: catalogue, resolve, load
+      "/vocab/{vocabulary}/validate",
       // ── Deprecated (always last; each op names its replacement) ──
       "/health/info",                                                             // use /info
       "/dataspaces/{dataspaceId}/graph/all",                                      // use …/resources/all?edges=true

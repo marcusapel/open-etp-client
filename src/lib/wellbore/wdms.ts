@@ -9,7 +9,7 @@
  * `Aliases/authority="osdu"` entry, so the catalog identity stays the
  * master-data record (read back by `OSDUContext.osduAlias`).
  *
- * The REST route (`PUT /dataspaces/{id}/wells/logs`) does the fetching
+ * The REST route (`PUT /dataspaces/{id}/import/logs`) does the fetching
  * and storing; everything testable without a network lives here.
  */
 
@@ -234,7 +234,7 @@ export interface AnchorOptions {
 }
 
 /**
- * `witsml21.Well` JSON (for `PUT /witsml/store` `json`) for a master-data Well.
+ * `witsml21.Well` JSON (for `PUT /dataspaces/{dataspaceId}/import/witsml` `json`) for a master-data Well.
  * The UUID is `uuidV5(osduId)` unless given, so re-imports are idempotent.
  */
 export function wdmsWellToWitsml(

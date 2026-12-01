@@ -162,7 +162,7 @@ describe("property-kind vocabulary", () => {
     });
 });
 
-describe("seismic-kind canonicalisation (/seismic/validate)", () => {
+describe("seismic-kind canonicalisation (/vocab/seismic/validate)", () => {
     it("resolves common aliases to a canonical seismic kind", () => {
         const ai = resolveSeismicKind("AI");
         expect(ai.matchedAlias).toBe(true);

@@ -1,41 +1,17 @@
 import {
-  BadRequestException,
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Post,
-  Query,
-  Req,
-  Res
-} from "@nestjs/common";
+    BadRequestException
+    } from "@nestjs/common";
 
-import {
-  ApiBody,
-  ApiDefaultResponse,
-  ApiNotAcceptableResponse,
-  ApiNotFoundResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiProduces,
-  ApiProperty,
-  ApiPropertyOptional,
-  ApiQuery,
-  ApiTags,
-  ApiTooManyRequestsResponse
-} from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 import { Allow, ArrayMaxSize, IsArray, IsOptional, IsString, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
 import type express from "express";
 
-import { errorMessageSchema, swaggerServers } from "../ControllerUtils";
 
 import {
   getPwlsStatus,
-  getQuantityClassFromMnemonic,
   getQuantityClassForProperty,
-  getPropertyTypeIdFromMnemonic,
   getPropertyTypeIdForProperty,
   getPropertyEntries,
   getParentProperty,
@@ -43,7 +19,6 @@ import {
   getPropertyHierarchy,
   isKnownPwlsProperty,
   loadVendorCatalog,
-  hasVendorCatalog,
   getLoadedVendors,
   getLoadedMnemonicCount,
   getMnemonicMatch
@@ -51,9 +26,6 @@ import {
 import type { MnemonicMatchVia } from "../../jsonTypes/PwlsCurveCatalog";
 import { normalizeUnit } from "../../jsonTypes/PwlsUnits";
 import {
-  RDF_MIME_JSONLD,
-  RDF_MIME_NTRIPLES,
-  RDF_MIME_TURTLE,
   resolveRdfFormat
 } from "./RdfSerialization";
 import { serializeDocument } from "./RdfDocument";
@@ -61,7 +33,7 @@ import { buildPwlsSkosDocument } from "./RdfVocabulary";
 
 // --- DTOs ---
 
-class PwlsStatusDto {
+export class PwlsStatusDto {
   @ApiProperty({ example: 875 })
   properties!: number;
 
@@ -72,7 +44,7 @@ class PwlsStatusDto {
   vendors!: string[];
 }
 
-class PwlsHierarchyNodeDto {
+export class PwlsHierarchyNodeDto {
   @ApiProperty({ example: "bulk density" })
   property!: string;
 
@@ -83,7 +55,7 @@ class PwlsHierarchyNodeDto {
   quantityClass!: string;
 }
 
-class PwlsResolveResultDto {
+export class PwlsResolveResultDto {
   @ApiProperty({ example: "RHOB", description: "The mnemonic that was looked up (or the property name when resolved by property)" })
   mnemonic!: string;
 
@@ -136,7 +108,7 @@ export class CurveValidationEntry {
   uom?: string;
 }
 
-class CurveValidationResultEntry {
+export class CurveValidationResultEntry {
   @ApiProperty({ example: "GR" })
   mnemonic!: string;
 
@@ -198,7 +170,7 @@ export class CurveValidationRequestDto {
   curves!: CurveValidationEntry[];
 }
 
-class CurveValidationResponseDto {
+export class CurveValidationResponseDto {
   @ApiProperty({ example: 3 })
   total!: number;
 
@@ -215,7 +187,7 @@ class CurveValidationResponseDto {
   results!: CurveValidationResultEntry[];
 }
 
-class VendorCatalogUploadDto {
+export class VendorCatalogUploadDto {
   @Allow()
   @ApiProperty({ example: "1.0.0" })
   schemaVersion!: string;
@@ -261,12 +233,7 @@ class VendorCatalogUploadDto {
  * Provides mnemonic resolution, property lookup, curve validation,
  * and vendor catalog management.
  */
-@ApiTags("Well")
-@ApiNotFoundResponse(errorMessageSchema("Not found", 404))
-@ApiNotAcceptableResponse(errorMessageSchema("Not acceptable response", 406))
-@ApiTooManyRequestsResponse(errorMessageSchema("Too many request", 429))
-@ApiDefaultResponse(errorMessageSchema("Unknown Error", 500))
-@Controller("pwls")
+
 export default class PwlsController {
   /**
    * Resolve a mnemonic (or a PWLS property name) to its PWLS property,
@@ -279,27 +246,10 @@ export default class PwlsController {
    * from the resolved property up towards the root, e.g. `RHOB` ->
    * `bulk density` -> `density`.
    */
-  @Get("resolve")
-  @ApiOkResponse({ description: "Resolved mnemonic or property", type: PwlsResolveResultDto })
-  @ApiQuery({ name: "mnemonic", required: false, description: "Curve mnemonic to resolve (e.g. GR, NPHI, RHOB)" })
-  @ApiQuery({ name: "property", required: false, description: "PWLS property name (e.g. 'bulk density') when the property is already known" })
-  @ApiQuery({
-    name: "include",
-    required: false,
-    enum: ["hierarchy"],
-    description: "Add the PWLS v4 ancestry chain (`hierarchy`, `depth`), self first up towards the abstract 'property' root"
-  })
-  @ApiOperation({
-    summary: "Resolve a curve mnemonic or property (optionally with its ancestry)",
-    description:
-      "**Well helper (stateless, no dataspace, no auth).** Resolves a vendor curve mnemonic (or a PWLS property name) to its PWLS standard property, QuantityClass and OSDU PropertyType UUID. Provide either 'mnemonic' or 'property'. With `include=hierarchy` the response also carries the vendor-neutral ancestry chain; its depth is variable because PWLS v4 is a recursive tree, not a fixed 3-tier taxonomy. Use it to classify the mnemonics returned by `PUT …/wells/logs` before building properties on them.",
-    security: [],
-    servers: swaggerServers
-  })
   public resolve(
-    @Query("mnemonic") mnemonic?: string,
-    @Query("property") propertyName?: string,
-    @Query("include") include?: string
+    mnemonic?: string,
+    propertyName?: string,
+    include?: string
   ): PwlsResolveResultDto {
     const mnemonicKey = mnemonic?.trim();
     const explicitProperty = propertyName?.trim();
@@ -349,17 +299,7 @@ export default class PwlsController {
    * Validate a set of curves against the PWLS catalog.
    * Returns resolution status and warnings for each curve.
    */
-  @Post("validate")
-  @HttpCode(200)
-  @ApiOkResponse({ description: "Validation results", type: CurveValidationResponseDto })
-  @ApiBody({ type: CurveValidationRequestDto })
-  @ApiOperation({
-    summary: "Validate curves against PWLS",
-    description: "**Well helper (stateless, no dataspace, no auth).** Checks each curve mnemonic against the PWLS catalog. Returns whether each mnemonic is recognized, its standard property, QuantityClass, and any UOM warnings. Run it on a ChannelSet's mnemonics/uoms before or after import to spot unknown or mis-united curves.",
-    security: [],
-    servers: swaggerServers
-  })
-  public validate(@Body() body: CurveValidationRequestDto): CurveValidationResponseDto {
+  public validate(body: CurveValidationRequestDto): CurveValidationResponseDto {
     if (!body?.curves || !Array.isArray(body.curves)) {
       throw new BadRequestException("Body must contain a 'curves' array");
     }
@@ -444,33 +384,11 @@ export default class PwlsController {
    * (or `?format=`) to receive the catalogue as a SKOS concept scheme, with
    * vendor mnemonics attached as `skos:altLabel` on each property concept.
    */
-  @Get("catalog")
-  @ApiProduces("application/json", RDF_MIME_TURTLE, RDF_MIME_JSONLD, RDF_MIME_NTRIPLES)
-  @ApiQuery({
-    name: "format",
-    required: false,
-    enum: ["turtle", "jsonld", "ntriples"],
-    description: "RDF serialization to return (SKOS). Overrides the Accept header."
-  })
-  @ApiQuery({
-    name: "mnemonics",
-    required: false,
-    type: Boolean,
-    description: "Include vendor mnemonics as skos:altLabel in RDF output (default true)."
-  })
-  @ApiOkResponse({ description: "PWLS catalogue (JSON summary or SKOS concept scheme)" })
-  @ApiOperation({
-    summary: "Get the PWLS curve-property catalogue",
-    description:
-      "**Well helper (stateless, no dataspace, no auth).** Returns the PWLS v4 catalogue. Default JSON lists the standard properties and their QuantityClass plus the load counts in `status` (properties, mnemonics, vendors). Content-negotiate (Accept or `format`) to receive a SKOS concept scheme in Turtle, JSON-LD or N-Triples.",
-    security: [],
-    servers: swaggerServers
-  })
   public getCatalog(
-    @Query("format") format?: string,
-    @Query("mnemonics") mnemonics?: string,
-    @Req() request?: express.Request,
-    @Res({ passthrough: true }) response?: express.Response
+    format?: string,
+    mnemonics?: string,
+    request?: express.Request,
+    response?: express.Response
   ):
     | { schemaVersion: string; properties: Array<{ property: string; quantityClass: string }>; status: PwlsStatusDto }
     | string
@@ -495,28 +413,8 @@ export default class PwlsController {
   /**
    * Load an additional vendor curve catalog (PWLS v4 format).
    */
-  @Post("catalog")
-  @HttpCode(200)
-  @ApiOkResponse({
-    description: "Catalog loaded",
-    schema: {
-      type: "object",
-      properties: {
-        added: { type: "number", example: 5000 },
-        totalMnemonics: { type: "number", example: 35201 },
-        vendors: { type: "array", items: { type: "string" }, example: ["Schlumberger", "Halliburton"] }
-      }
-    }
-  })
-  @ApiBody({ type: VendorCatalogUploadDto })
-  @ApiOperation({
-    summary: "Load a vendor curve catalog",
-    description: "**Well helper (process-wide, no dataspace, no auth).** Loads an additional PWLS v4 vendor curve catalog JSON. Mnemonics accumulate; first-loaded entry wins on collision. The Schlumberger catalog is auto-loaded at startup.",
-    security: [],
-    servers: swaggerServers
-  })
   public loadCatalog(
-    @Body() body: VendorCatalogUploadDto
+    body: VendorCatalogUploadDto
   ): { added: number; totalMnemonics: number; vendors: string[] } {
     if (!body?.data || !Array.isArray(body.data)) {
       throw new BadRequestException("Body must contain a 'data' array of curve mappings");

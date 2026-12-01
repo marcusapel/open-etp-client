@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/sparql
+  url: {{host}}/query/graph
   body: json
   auth: none
 }
@@ -17,13 +17,14 @@ headers {
 
 body:json {
   {
+    "language": "sparql",
     "dataspaceUri": "eml:///dataspace('{{seededDataspaceIdRaw}}')",
     "query": "SELECT ?s WHERE { ?s ?p ?o OPTIONAL { ?s ?p ?o } }"
   }
 }
 
 docs {
-  Route coverage: POST /sparql — negative test. OPTIONAL/UNION/BIND/SERVICE
+  Route coverage: POST /query/graph (language=sparql) — negative test. OPTIONAL/UNION/BIND/SERVICE
   are outside the read-only subset and are rejected with a descriptive 400
   before any ETP session is opened.
 }

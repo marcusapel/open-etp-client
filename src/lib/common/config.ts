@@ -174,7 +174,7 @@ export const osduUrl = (process.env.RDMS_OSDU_URL as string) || restApiMainUrl;
 
 /**
  * Path of the OSDU Wellbore DDMS API on the OSDU host (`osduUrl`), used by
- * `PUT /dataspaces/{id}/wells/logs`. Override with `RDMS_WDMS_PATH`.
+ * `PUT /dataspaces/{id}/import/logs`. Override with `RDMS_WDMS_PATH`.
  */
 export const wdmsPath =
   (process.env.RDMS_WDMS_PATH as string) || "/api/os-wellbore-ddms/ddms/v3";

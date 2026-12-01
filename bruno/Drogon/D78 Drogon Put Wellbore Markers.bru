@@ -5,7 +5,7 @@ meta {
 }
 
 put {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/wells/markers
+  url: {{host}}/dataspaces/{{drogonDataspaceId}}/import/markers
   body: json
   auth: none
 }
@@ -32,7 +32,7 @@ body:json {
 }
 
 docs {
-  Route coverage: PUT /dataspaces/:ds/wells/markers — writes a
+  Route coverage: PUT /dataspaces/:ds/import/markers — writes a
   WellboreMarkerFrameRepresentation (3 picks, NodeMd external array on the
   Drogon HDF proxy) along the Drogon wellbore trajectory discovered in D04.
   Each marker auto-creates its boundary interpretation + feature (2 horizons,

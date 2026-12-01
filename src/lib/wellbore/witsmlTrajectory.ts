@@ -4,7 +4,7 @@
  * The WITSML `Trajectory` is the industry input for a directional survey and
  * stays the single source of truth in the store. This module reads the survey
  * out of a WITSML 2.1 Trajectory in the gateway's JSON encoding (the same
- * encoding `PUT /witsml/store` accepts, measures as `{ _: value, uom }`) and
+ * encoding `PUT /dataspaces/{dataspaceId}/import/witsml` accepts, measures as `{ _: value, uom }`) and
  * derives the RESQML geomodelling objects that reference it:
  *
  *   witsml21.Trajectory  <--WitsmlTrajectory--  WellboreTrajectoryRepresentation

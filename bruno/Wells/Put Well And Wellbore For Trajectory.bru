@@ -5,7 +5,7 @@ meta {
 }
 
 put {
-  url: {{host}}/witsml/store
+  url: {{host}}/dataspaces/{{testDataspaceId}}/import/witsml
   body: json
   auth: none
 }
@@ -58,7 +58,7 @@ script:pre-request {
 docs {
   Seeds the WITSML 2.1 Well + Wellbore the trajectory fixture references. The
   store rejects dangling DataObjectReferences at commit, so the Wellbore must
-  exist before `PUT /wells/trajectory` is sent. UUIDs are minted per run.
+  exist before `PUT /import/trajectory` is sent. UUIDs are minted per run.
 }
 
 tests {

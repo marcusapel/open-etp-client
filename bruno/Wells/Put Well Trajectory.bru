@@ -5,7 +5,7 @@ meta {
 }
 
 put {
-  url: {{host}}/dataspaces/{{wellsDataspaceId}}/wells/trajectory
+  url: {{host}}/dataspaces/{{wellsDataspaceId}}/import/trajectory
   body: json
   auth: none
 }
@@ -64,7 +64,7 @@ script:pre-request {
 }
 
 docs {
-  PUT /dataspaces/{id}/wells/trajectory takes a WITSML 2.1 Trajectory (the
+  PUT /dataspaces/{id}/import/trajectory takes a WITSML 2.1 Trajectory (the
   industry input for a directional survey) and derives the RESQML
   WellboreTrajectoryRepresentation, MdDatum and WellboreFeature/Interpretation
   bridge in one transaction. Stations carry only MD/Incl/Azi here, so the

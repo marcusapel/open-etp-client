@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/cypher
+  url: {{host}}/query/graph
   body: json
   auth: none
 }
@@ -17,13 +17,14 @@ headers {
 
 body:json {
   {
+    "language": "cypher",
     "dataspaceUri": "eml:///dataspace('{{seededDataspaceIdRaw}}')",
     "query": "CREATE (n:Grid) RETURN n"
   }
 }
 
 docs {
-  Route coverage: POST /cypher — negative test. Write clauses (CREATE/MERGE/SET/
+  Route coverage: POST /query/graph (language=cypher) — negative test. Write clauses (CREATE/MERGE/SET/
   DELETE), WITH, UNWIND and CALL are rejected by the read-only subset with a
   descriptive HTTP 400 before any ETP session is opened.
 }

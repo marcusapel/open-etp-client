@@ -14,35 +14,13 @@
 // limitations under the License.
 // ============================================================================
 
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  HttpCode,
-  Put,
-  Query,
-  Req,
-  UseGuards
-} from "@nestjs/common";
+import { BadRequestException } from "@nestjs/common";
 
 import {
-  ApiBearerAuth,
-  ApiBody,
-  ApiDefaultResponse,
-  ApiForbiddenResponse,
-  ApiGoneResponse,
-  ApiHeader,
-  ApiInternalServerErrorResponse,
-  ApiNotAcceptableResponse,
-  ApiNotFoundResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiProperty,
-  ApiPropertyOptional,
-  ApiQuery,
-  ApiTags,
-  ApiTooManyRequestsResponse,
-  ApiUnauthorizedResponse
+    ApiProperty,
+    ApiPropertyOptional,
+    ApiBodyOptions,
+    ApiOperationOptions
 } from "@nestjs/swagger";
 
 import {
@@ -62,28 +40,20 @@ import {
   Energistics,
   EtpUri,
   IArrayId,
-  ResqmlClient,
-  byteToString
-} from "../../client/ResqmlClient";
+  ResqmlClient
+  } from "../../client/ResqmlClient";
 
 import {
-  FindInDataSpaceParams,
-  HasBearerGuard,
-  HasDataPartitionGuard,
   createSession,
   dataspaceNamePattern,
-  errorMessageSchema,
   extractDataPartitionId,
   extractToken,
   extractUserInfo,
   httpErrorFromEtpError,
   patternString,
   requireProtocol,
-  swaggerServers,
-  partitionPattern,
-  transactionIdQueryParam,
-  webSocketSessionTerminatedSchema
-} from "../ControllerUtils";
+  swaggerServers
+  } from "../ControllerUtils";
 
 import { XMLBuilder } from "../../mlTypes/Json2Xml";
 import { bigIntToString } from "../../mlTypes/XmlJsonUtil";
@@ -95,7 +65,6 @@ import {
   extractTrajectoryArrays,
   injectExternalArrayRefs
 } from "../shared/channelArrays";
-import { ErrorCode, EtpError } from "../../common/EtpTypes";
 import { mapLimit, concurrency } from "../../common/Util";
 
 import { createHash } from "crypto";
@@ -170,7 +139,7 @@ class WitsmlArrayDto {
   containerUuid?: string;
 }
 
-class WitsmlStoreDto {
+export class WitsmlStoreDto {
   @ApiProperty({
     description: "Target dataspace path",
     example: "demo/drogon",
@@ -520,24 +489,29 @@ function witsmlArrayDtoToChannelArray(a: WitsmlArrayDto): ChannelArray {
 
 // ─── Controller ──────────────────────────────────────────────────────────────
 
-@ApiTags("Well")
-@Controller("witsml")
-@ApiBearerAuth("HTTPBearer")
-@UseGuards(HasBearerGuard("jwt"))
-@ApiHeader({
-  name: "data-partition-id",
-  description: "Data partition id (ex. 'osdu')",
-  required: true,
-  schema: { type: "string", example: "osdu", pattern: patternString(partitionPattern) }
-})
-@UseGuards(HasDataPartitionGuard())
-@ApiUnauthorizedResponse(errorMessageSchema("Unauthorized", 401))
-@ApiForbiddenResponse(errorMessageSchema("Forbidden", 403))
-@ApiNotAcceptableResponse(errorMessageSchema("Not acceptable response", 406))
-@ApiTooManyRequestsResponse(errorMessageSchema("Too many requests", 429))
-@ApiGoneResponse(webSocketSessionTerminatedSchema())
-@ApiInternalServerErrorResponse(errorMessageSchema("Unknown Error", 500))
-@ApiDefaultResponse(errorMessageSchema("Unknown Error", 500))
+export const witsmlBody: ApiBodyOptions = { type: WitsmlStoreDto };
+
+export const witsmlDoc: ApiOperationOptions = {
+  summary: "Store WITSML 2.1 objects (XML or JSON)",
+  description:
+    "**Well workflow step 2 (anchors).** Store WITSML 2.1 (or 1.4.1 container) objects as ETP data objects. " +
+    "This is where a well starts in the dataspace: write the `Well` and the `Wellbore` (referencing its Well) here, " +
+    "then hang trajectories, logs and markers off the Wellbore UUID. Provide the payload as `xml` or as a `json` array " +
+    "of Energistics objects (each with `$type` and `Uuid`). If no transactionId is provided, the write is wrapped in a transaction (start → put → commit).\n\n" +
+    "**Identity.** WITSML is the identity spine of the Well lane. Objects that mirror OSDU records should carry the record id as " +
+    "`Aliases[{Authority:\"osdu\", Identifier:<record id>}]` and use `uuidV5(<record id>)` as `Uuid`; the Wellbore DDMS import routes " +
+    "do exactly that, so a Well/Wellbore written here with the same convention is reused instead of duplicated. " +
+    "The RESQML side (WellboreFeature/Interpretation, WellboreTrajectoryRepresentation) is not written here; " +
+    "`PUT /dataspaces/{dataspaceId}/import/trajectory` derives it.\n\n" +
+    "**Key features**:\n" +
+    "- **XML or JSON input**: Send raw WITSML/EnergyML XML in `xml`, or an array of parsed objects in `json` (converted to XML server-side)\n" +
+    "- **WITSML 1.4.1 support**: Detects plural container wrappers (`<wells>`, `<logs>`, etc.) and splits into individual WITSML 2.1 objects with deterministic UUID v5 from uid\n" +
+    "- **Channel data extraction**: Automatically extracts `<logData><data>` rows (1.4.1) or ChannelSet data (2.1) as separate ETP data arrays\n" +
+    "- **Trajectory support**: Extracts MD/Inclination/Azimuth from `<trajectoryStation>` elements as arrays (stations only; for the RESQML representation use the trajectory route)\n" +
+    "- **Auto-transaction**: If no `transactionId` is provided, the write is wrapped in an internal transaction. If provided, the caller manages commit/rollback.",
+  servers: swaggerServers
+};
+
 export default class WitsmlController {
   /**
    * Store WITSML 2.1 XML objects via ETP PutDataObjects.
@@ -547,55 +521,10 @@ export default class WitsmlController {
    * If transactionId is NOT provided, creates an internal transaction for
    * convenience (start → put → commit in a single request).
    */
-  @Put("store")
-  @HttpCode(200)
-  @ApiOperation({
-    summary: "Store WITSML 2.1 objects (XML or JSON)",
-    description:
-      "**Well workflow step 2 (anchors).** Store WITSML 2.1 (or 1.4.1 container) objects as ETP data objects. " +
-      "This is where a well starts in the dataspace: write the `Well` and the `Wellbore` (referencing its Well) here, " +
-      "then hang trajectories, logs and markers off the Wellbore UUID. Provide the payload as `xml` or as a `json` array " +
-      "of Energistics objects (each with `$type` and `Uuid`). If no transactionId is provided, the write is wrapped in a transaction (start → put → commit).\n\n" +
-      "**Identity.** WITSML is the identity spine of the Well lane. Objects that mirror OSDU records should carry the record id as " +
-      "`Aliases[{Authority:\"osdu\", Identifier:<record id>}]` and use `uuidV5(<record id>)` as `Uuid`; the Wellbore DDMS import routes " +
-      "do exactly that, so a Well/Wellbore written here with the same convention is reused instead of duplicated. " +
-      "The RESQML side (WellboreFeature/Interpretation, WellboreTrajectoryRepresentation) is not written here; " +
-      "`PUT /dataspaces/{dataspaceId}/wells/trajectory` derives it.\n\n" +
-      "**Key features**:\n" +
-      "- **XML or JSON input**: Send raw WITSML/EnergyML XML in `xml`, or an array of parsed objects in `json` (converted to XML server-side)\n" +
-      "- **WITSML 1.4.1 support**: Detects plural container wrappers (`<wells>`, `<logs>`, etc.) and splits into individual WITSML 2.1 objects with deterministic UUID v5 from uid\n" +
-      "- **Channel data extraction**: Automatically extracts `<logData><data>` rows (1.4.1) or ChannelSet data (2.1) as separate ETP data arrays\n" +
-      "- **Trajectory support**: Extracts MD/Inclination/Azimuth from `<trajectoryStation>` elements as arrays (stations only; for the RESQML representation use the trajectory route)\n" +
-      "- **Auto-transaction**: If no `transactionId` is provided, the write is wrapped in an internal transaction. If provided, the caller manages commit/rollback.",
-    servers: swaggerServers
-  })
-  @ApiBody({ type: WitsmlStoreDto })
-  @ApiOkResponse({
-    description: "Objects stored successfully",
-    schema: {
-      type: "object",
-      properties: {
-        success: { type: "boolean", example: true },
-        stored: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              objectType: { type: "string", example: "Well" },
-              uuid: { type: "string", example: "2b8f1c5e-9d34-4a7e-b016-7c3e5f0a9d21" },
-              title: { type: "string", example: "55/33-1" }
-            }
-          }
-        },
-        arraysStored: { type: "integer", description: "Number of channel/trajectory data arrays extracted and stored", example: 0 }
-      }
-    }
-  })
-  @ApiQuery(transactionIdQueryParam)
   async putWitsmlObjects(
-    @Body() body: WitsmlStoreDto,
-    @Req() request: express.Request,
-    @Query("transactionId") transactionId?: string
+    body: WitsmlStoreDto,
+    request: express.Request,
+    transactionId?: string
   ) {
     const { dataspace, xml, json } = body;
     let c: ResqmlClient | undefined;

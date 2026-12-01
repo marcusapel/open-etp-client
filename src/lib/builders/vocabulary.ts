@@ -9,11 +9,11 @@
  *   2. Seismic/geophysical kinds are not in the shipped PWLS well-log
  *      vocabulary (datadef interpretation §3). Until canonicalised they land
  *      as free-text and are not queryable. This module carries the target
- *      list so builders stamp a canonical kind, and the client `/pwls/*`
+ *      list so builders stamp a canonical kind, and the client `/vocab/pwls`
  *      surface stays the authority for well-log curve semantics.
  *
- * This is a *client-side* canonicalisation aid. The server `/pwls/resolve`
- * and `/pwls/validate` remain the source of truth for well-log mnemonics;
+ * This is a *client-side* canonicalisation aid. The server `/vocab/pwls?mnemonic=`
+ * and `/vocab/pwls/validate` remain the source of truth for well-log mnemonics;
  * `RddmsClient` composes both (see `putProperty`).
  */
 
@@ -111,7 +111,7 @@ export function isSeismicKind(kind: string): kind is SeismicPropertyKind {
  * Canonicalise a property kind. Trims/normalises, remaps known abstract kinds,
  * and reports whether the result is canonical. Does not invent kinds — an
  * unknown kind is returned as-is with a warning so the caller (or the server
- * `/seismic/validate` choke-point) can reject it.
+ * `/vocab/seismic/validate` choke-point) can reject it.
  */
 export function resolvePropertyKind(
     input: string,
@@ -142,7 +142,7 @@ export function resolvePropertyKind(
 
 /**
  * Common free-text aliases → canonical seismic kind (case-insensitive keys).
- * Keeps the `/seismic/validate` choke-point forgiving on input while still
+ * Keeps the `/vocab/seismic/validate` choke-point forgiving on input while still
  * landing a single canonical kind on the object.
  */
 const SEISMIC_KIND_ALIASES: Record<string, string> = {
@@ -227,7 +227,7 @@ export interface SeismicKindResolution {
 }
 
 /**
- * Canonicalise a seismic property kind for the `/seismic/validate` choke-point.
+ * Canonicalise a seismic property kind for the `/vocab/seismic/validate` choke-point.
  * Trims, resolves known aliases (case-insensitive), reports whether the result
  * is a canonical seismic kind, and (when a UOM is supplied) warns on a UOM that
  * disagrees with the expected unit. Never invents a kind — an unknown input is

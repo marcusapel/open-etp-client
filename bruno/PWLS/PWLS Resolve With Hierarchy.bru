@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{host}}/pwls/resolve?mnemonic=RHOB&include=hierarchy
+  url: {{host}}/vocab/pwls?mnemonic=RHOB&include=hierarchy
   body: none
   auth: none
 }
@@ -16,7 +16,7 @@ headers {
 }
 
 docs {
-  Route coverage: GET /pwls/resolve?include=hierarchy - resolves the RHOB mnemonic to its
+  Route coverage: GET /vocab/pwls?mnemonic=?include=hierarchy - resolves the RHOB mnemonic to its
   vendor-neutral PWLS v4 property ancestry (self first, up to the abstract
   root). RHOB is a standard mnemonic in the bundled PWLS catalog, so the
   chain must resolve with depth >= 1. Replaces the former /pwls/hierarchy.

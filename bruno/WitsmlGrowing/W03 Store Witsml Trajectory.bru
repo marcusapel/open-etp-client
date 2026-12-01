@@ -5,7 +5,7 @@ meta {
 }
 
 put {
-  url: {{host}}/witsml/store
+  url: {{host}}/dataspaces/{{testDataspaceId}}/import/witsml
   body: json
   auth: none
 }
@@ -47,7 +47,7 @@ body:json {
 
 docs {
   WITSML growing-object lifecycle (3/7). Stores a small WITSML 2.1 Trajectory (the
-  canonical growing data object) with three survey stations via PUT /witsml/store
+  canonical growing data object) with three survey stations via PUT /dataspaces/:ds/import/witsml
   (XML form). The proxy extracts the station MD/Incl/Azi columns as ETP data arrays.
   Strict: the store must accept the Trajectory (200/201, success=true) so that the
   growing reads (W05/W06) exercise a real growing object rather than the Well fallback.

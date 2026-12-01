@@ -8,7 +8,7 @@
  *     uuid, matching the proven ingest format), with each channel carrying its
  *     resolved PWLS property / QuantityClass / PropertyType UUID as EML 2.3
  *     `ExtensionNameValue` entries, and
- *   - an `arrays[]` payload (one entry per channel) ready for `PUT /witsml/store`
+ *   - an `arrays[]` payload (one entry per channel) ready for `PUT /dataspaces/{dataspaceId}/import/witsml`
  *     so the whole log lands in one call.
  *
  * Optional `acquisitionMetadata` (tool strings, parameters, zones, …) is written
@@ -90,7 +90,7 @@ export interface ChannelResolution {
     warnings?: string[];
 }
 
-/** Array payload entry compatible with `PUT /witsml/store` arrays[]. */
+/** Array payload entry compatible with `PUT /dataspaces/{dataspaceId}/import/witsml` arrays[]. */
 export interface ChannelSetArray {
     mnemonic: string;
     dimensions: number[];

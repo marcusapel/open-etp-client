@@ -2,7 +2,7 @@
  * LAS → WITSML 2.1 channel mapping.
  *
  * Maps a normalised {@link ParsedLas} to WITSML 2.1 `ChannelSet` + `Channel`
- * objects (JSON form accepted by `PUT /witsml/store`: each object carries
+ * objects (JSON form accepted by `PUT /dataspaces/{dataspaceId}/import/witsml`: each object carries
  * `$type` + `Uuid` + `SchemaVersion` + `Citation`) plus the bulk numeric
  * columns as {@link DataArrayInput}s. See
  * `rddmsmg/rddms/WellboreDdmsReplacement.md` §4.
@@ -11,7 +11,7 @@
  * SHOULD be reconciled against the witsml v2.1 XSD before production use; the
  * curve mnemonic/unit and the numeric arrays (the parts that matter for a
  * round-trip) are complete. Mnemonics are expected to be PWLS-validated at the
- * ingest choke-point (`POST /pwls/validate`) before this runs.
+ * ingest choke-point (`POST /vocab/pwls/validate`) before this runs.
  */
 
 import type { DataObject, DataArrayInput } from "../builders/types";
@@ -33,7 +33,7 @@ export interface LasToWitsmlOptions {
 }
 
 export interface LasToWitsmlResult {
-    /** WITSML JSON objects for `PUT /witsml/store` (`json` array form). */
+    /** WITSML JSON objects for `PUT /dataspaces/{dataspaceId}/import/witsml` (`json` array form). */
     objects: DataObject[];
     /** Bulk numeric columns referenced by the channels. */
     arrays: DataArrayInput[];
@@ -122,7 +122,7 @@ function xmlEscape(s: string): string {
 
 /**
  * Emit a **single, schema-complete WITSML 2.1 `ChannelSet` XML document** for
- * the working `PUT /witsml/store` (`xml` field) path.
+ * the working `PUT /dataspaces/{dataspaceId}/import/witsml` (`xml` field) path.
  *
  * Unlike {@link lasToWitsml} (which produced one JSON object per Channel and a
  * ChannelSet without an `Index` — both rejected by the store), this builds the

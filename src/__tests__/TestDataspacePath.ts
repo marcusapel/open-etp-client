@@ -38,16 +38,16 @@ describe("normalizeDataspacePath", () => {
 
     it("re-encodes for the array compute, log-structure and wells sub-resources", () => {
         expect(
-            normalizeDataspacePath(`${prefix}/dataspaces/demo/Volve/arrays/compute`)
-        ).toBe(`${prefix}/dataspaces/demo%2FVolve/arrays/compute`);
+            normalizeDataspacePath(`${prefix}/dataspaces/demo/Volve/import/markers`)
+        ).toBe(`${prefix}/dataspaces/demo%2FVolve/import/markers`);
         expect(
             normalizeDataspacePath(
                 `${prefix}/dataspaces/demo/Volve/log-structure/align`
             )
         ).toBe(`${prefix}/dataspaces/demo%2FVolve/log-structure/align`);
         expect(
-            normalizeDataspacePath(`${prefix}/dataspaces/demo/Volve/wells/markers`)
-        ).toBe(`${prefix}/dataspaces/demo%2FVolve/wells/markers`);
+            normalizeDataspacePath(`${prefix}/dataspaces/demo/Volve/import/trajectory`)
+        ).toBe(`${prefix}/dataspaces/demo%2FVolve/import/trajectory`);
     });
 
     it("re-encodes for the transaction commit route (trailing id)", () => {

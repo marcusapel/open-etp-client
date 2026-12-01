@@ -15,35 +15,15 @@
 // ============================================================================
 
 import {
-  Body,
-  Controller,
-  HttpCode,
-  HttpException,
-  HttpStatus,
-  Post,
-  Query,
-  Req,
-  UseGuards
-} from "@nestjs/common";
+    HttpException,
+    HttpStatus
+    } from "@nestjs/common";
 
 import {
-  ApiBearerAuth,
-  ApiBadRequestResponse,
-  ApiBody,
-  ApiDefaultResponse,
-  ApiForbiddenResponse,
-  ApiGoneResponse,
-  ApiHeader,
-  ApiInternalServerErrorResponse,
-  ApiNotAcceptableResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiProperty,
-  ApiPropertyOptional,
-  ApiQuery,
-  ApiTags,
-  ApiTooManyRequestsResponse,
-  ApiUnauthorizedResponse
+    ApiProperty,
+    ApiPropertyOptional,
+    ApiOperationOptions,
+  ApiResponseOptions
 } from "@nestjs/swagger";
 
 import { IsIn, IsNotEmpty, IsOptional, IsString } from "class-validator";
@@ -55,18 +35,12 @@ import { Energistics } from "../../client/ResqmlClient";
 import { ResourceGraph } from "../../common/ResponseHandlers";
 
 import {
-  HasBearerGuard,
-  HasDataPartitionGuard,
   createSession,
-  errorMessageSchema,
   extractDataPartitionId,
   extractToken,
   httpErrorFromEtpError,
-  partitionPattern,
-  patternString,
-  requireProtocol,
-  webSocketSessionTerminatedSchema
-} from "../ControllerUtils";
+  requireProtocol
+  } from "../ControllerUtils";
 
 import Logging from "../../common/Logging";
 
@@ -77,7 +51,7 @@ const logger = Logging.getLogger("EtpClient");
 
 // ── DTOs ─────────────────────────────────────────────────────────────────────
 
-class SparqlQueryDto {
+export class SparqlQueryDto {
   @ApiProperty({
     description:
       "ETP URI of the dataspace to query. Its subgraph is fetched once " +
@@ -126,42 +100,9 @@ const swaggerServers: any = undefined;
 
 // ── Controller ───────────────────────────────────────────────────────────────
 
-@Controller("sparql")
-@ApiTags("Query")
-@ApiBearerAuth("HTTPBearer")
-@UseGuards(HasBearerGuard("jwt"))
-@ApiHeader({
-  name: "data-partition-id",
-  description: "Data partition id (ex. 'osdu')",
-  required: true,
-  schema: {
-    type: "string",
-    example: "osdu",
-    pattern: patternString(partitionPattern)
-  }
-})
-@UseGuards(HasDataPartitionGuard())
-@ApiUnauthorizedResponse(errorMessageSchema("Unauthorized", 401))
-@ApiForbiddenResponse(errorMessageSchema("Forbidden", 403))
-@ApiNotAcceptableResponse(errorMessageSchema("Not acceptable response", 406))
-@ApiTooManyRequestsResponse(errorMessageSchema("Too many requests", 429))
-@ApiGoneResponse(webSocketSessionTerminatedSchema())
-@ApiInternalServerErrorResponse(errorMessageSchema("Unknown Error", 500))
-@ApiDefaultResponse(errorMessageSchema("Unknown Error", 500))
-export default class SparqlController {
-  /**
-   * Execute a read-only SPARQL query over a dataspace's RESQML graph.
-   *
-   * The dataspace subgraph is fetched once via ETP Discovery, projected into
-   * the same RDF the `/rdf/*` serializers emit, and queried in-memory - so
-   * SPARQL is the query verb over the linked data this service already
-   * publishes, with no further ETP round-trips during evaluation.
-   */
-  @Post()
-  @HttpCode(200)
-  @ApiOperation({
-    summary: "Run a read-only SPARQL query over a dataspace (SELECT/ASK/CONSTRUCT/DESCRIBE)",
-    description: `Query the RESQML/ETP graph as **RDF**. This is the semantic-web companion to the \`/cypher\` (property-graph traversal) and \`/graphql\` (typed record retrieval) endpoints, and the **query** counterpart to the \`/rdf/*\` endpoints that *emit* the same triples. Use **SPARQL** when you want standards-based RDF queries, \`CONSTRUCT\` graph reshaping, or interop with existing semantic-web tooling.
+export const sparqlDoc: ApiOperationOptions = {
+  summary: "Run a read-only SPARQL query over a dataspace (SELECT/ASK/CONSTRUCT/DESCRIBE)",
+  description: `Query the RESQML/ETP graph as **RDF**. This is the semantic-web companion to the \`language: "cypher"\` (property-graph traversal) and \`/graphql\` (typed record retrieval) endpoints, and the **query** counterpart to the \`/rdf/*\` endpoints that *emit* the same triples. Use **SPARQL** when you want standards-based RDF queries, \`CONSTRUCT\` graph reshaping, or interop with existing semantic-web tooling.
 
 **Data model (identical to the \`/rdf\` serializations)**
 - Every resource is a subject IRI (its ETP URI) typed \`rddmst:<family><ver>.<Type>\` (e.g. \`rddmst:resqml20.IjkGridRepresentation\`).
@@ -187,7 +128,7 @@ DESCRIBE  (?v | <iri>) … [WHERE { BGP }]
 \`\`\`sparql
 # All grids and their names
 SELECT ?grid ?name WHERE {
-  ?grid a rddmst:resqml20.IjkGridRepresentation ; rdfs:label ?name
+?grid a rddmst:resqml20.IjkGridRepresentation ; rdfs:label ?name
 } ORDER BY ?name LIMIT 50
 
 # Does any property reference this grid? (ASK)
@@ -200,76 +141,76 @@ WHERE { ?g a rddmst:resqml20.IjkGridRepresentation ; rddms:references+ ?x }
 # Full RDF description of one object
 DESCRIBE <eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(0c8a1e2f-…)>
 \`\`\``,
-    servers: swaggerServers
-  })
-  @ApiBody({ type: SparqlQueryDto })
-  @ApiQuery({
-    name: "format",
-    required: false,
-    enum: ["json", "turtle", "jsonld"],
-    description:
-      "Serialization for CONSTRUCT/DESCRIBE results (overridden by the body `format`)."
-  })
-  @ApiOkResponse({
-    description:
-      "For `SELECT`/`ASK`: the W3C SPARQL 1.1 Query Results JSON shape " +
-      "(`head.vars` + `results.bindings`, or `boolean`). For " +
-      "`CONSTRUCT`/`DESCRIBE`: `triples` (subject/predicate/object), plus an " +
-      "`rdf` string when `format` is `turtle`/`jsonld`. `stats` reports the " +
-      "scanned triple count and solution count.",
-    schema: {
-      type: "object",
-      properties: {
-        form: { type: "string", example: "SELECT" },
-        head: {
-          type: "object",
-          properties: {
-            vars: { type: "array", items: { type: "string" }, example: ["grid", "name"] }
+  servers: swaggerServers
+};
+
+export const sparqlOk: ApiResponseOptions = {
+  description:
+    "For `SELECT`/`ASK`: the W3C SPARQL 1.1 Query Results JSON shape " +
+    "(`head.vars` + `results.bindings`, or `boolean`). For " +
+    "`CONSTRUCT`/`DESCRIBE`: `triples` (subject/predicate/object), plus an " +
+    "`rdf` string when `format` is `turtle`/`jsonld`. `stats` reports the " +
+    "scanned triple count and solution count.",
+  schema: {
+    type: "object",
+    properties: {
+      form: { type: "string", example: "SELECT" },
+      head: {
+        type: "object",
+        properties: {
+          vars: { type: "array", items: { type: "string" }, example: ["grid", "name"] }
+        }
+      },
+      results: {
+        type: "object",
+        properties: {
+          bindings: {
+            type: "array",
+            items: { type: "object", additionalProperties: true },
+            example: [
+              {
+                grid: {
+                  type: "uri",
+                  value:
+                    "eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(0c8a1e2f-3b7d-4e56-9a81-2f6c4b0d9e73)"
+                },
+                name: { type: "literal", value: "Drogon Depth Ijk Grid" }
+              }
+            ]
           }
-        },
-        results: {
-          type: "object",
-          properties: {
-            bindings: {
-              type: "array",
-              items: { type: "object", additionalProperties: true },
-              example: [
-                {
-                  grid: {
-                    type: "uri",
-                    value:
-                      "eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(0c8a1e2f-3b7d-4e56-9a81-2f6c4b0d9e73)"
-                  },
-                  name: { type: "literal", value: "Drogon Depth Ijk Grid" }
-                }
-              ]
-            }
-          }
-        },
-        boolean: { type: "boolean", example: true },
-        triples: {
-          type: "array",
-          items: { type: "object", additionalProperties: true }
-        },
-        rdf: { type: "string" },
-        stats: {
-          type: "object",
-          properties: {
-            triplesScanned: { type: "number", example: 642 },
-            solutions: { type: "number", example: 7 },
-            form: { type: "string", example: "SELECT" }
-          }
+        }
+      },
+      boolean: { type: "boolean", example: true },
+      triples: {
+        type: "array",
+        items: { type: "object", additionalProperties: true }
+      },
+      rdf: { type: "string" },
+      stats: {
+        type: "object",
+        properties: {
+          triplesScanned: { type: "number", example: 642 },
+          solutions: { type: "number", example: 7 },
+          form: { type: "string", example: "SELECT" }
         }
       }
     }
-  })
-  @ApiBadRequestResponse(
-    errorMessageSchema("SPARQL syntax error or unsupported construct", 400)
-  )
+  }
+};
+
+export default class SparqlController {
+  /**
+   * Execute a read-only SPARQL query over a dataspace's RESQML graph.
+   *
+   * The dataspace subgraph is fetched once via ETP Discovery, projected into
+   * the same RDF the `/rdf/*` serializers emit, and queried in-memory - so
+   * SPARQL is the query verb over the linked data this service already
+   * publishes, with no further ETP round-trips during evaluation.
+   */
   public async runSparql(
-    @Body() body: SparqlQueryDto,
-    @Query("format") formatParam?: SparqlRdfFormat,
-    @Req() request?: express.Request
+    body: SparqlQueryDto,
+    formatParam?: SparqlRdfFormat,
+    request?: express.Request
   ) {
     // 1. Parse + validate up-front (no session on syntax errors).
     let parsed;

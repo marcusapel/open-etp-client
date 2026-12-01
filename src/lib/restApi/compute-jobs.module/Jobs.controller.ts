@@ -104,7 +104,7 @@ export default class JobsController {
     description:
       "Returns every asynchronous job the gateway still retains (oldest first) with `id`, `type`, `status` " +
       "(`queued` | `running` | `succeeded` | `failed` | `canceled`), timestamps, `done/total` progress and the `result` of finished jobs. " +
-      "Jobs are created by any route that accepts `async: true`: `POST …/arrays/compute` (type = the compute operation, e.g. `stats`, `where-multi`), " +
+      "Jobs are created by any route that accepts `async: true`: `POST /query/arrays` (type = the compute operation, e.g. `stats`, `where-multi`), " +
       "`POST /manifests/build` (type `manifest-build`) and `POST /dataspaces/{id}/clone` with `Remote.Async` (type `dataspace-remote-copy`). " +
       "Filter with `?type=` and `?status=` (comma-separated lists accepted). Finished jobs are evicted after `RDMS_COMPUTE_JOB_TTL_MS` (default 1 h) " +
       "or when more than `RDMS_COMPUTE_JOB_MAX` (default 100) jobs are retained. " +

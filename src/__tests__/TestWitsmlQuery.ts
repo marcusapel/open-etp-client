@@ -89,9 +89,9 @@ afterAll(async () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("WITSML Store - Input Validation", () => {
-  it("PUT /witsml/store - rejects missing Authorization header", async () => {
+  it("PUT /dataspaces/{id}/import/witsml - rejects missing Authorization header", async () => {
     const response = await request(nestAppServer)
-      .put(`${restApiServerPath}/witsml/store`)
+      .put(`${restApiServerPath}/dataspaces/${encodeURIComponent(testDataspace)}/import/witsml`)
       .set("data-partition-id", testDataPartitionId)
       .send({ dataspace: "test/ds", xml: "<Well/>" });
 
@@ -99,9 +99,9 @@ describe("WITSML Store - Input Validation", () => {
     expect(response.status).toBe(403);
   });
 
-  it("PUT /witsml/store - rejects missing data-partition-id header", async () => {
+  it("PUT /dataspaces/{id}/import/witsml - rejects missing data-partition-id header", async () => {
     const response = await request(nestAppServer)
-      .put(`${restApiServerPath}/witsml/store`)
+      .put(`${restApiServerPath}/dataspaces/${encodeURIComponent(testDataspace)}/import/witsml`)
       .set("Authorization", `Bearer ${jwt}`)
       .send({ dataspace: "test/ds", xml: "<Well/>" });
 
@@ -109,9 +109,9 @@ describe("WITSML Store - Input Validation", () => {
     expect([200, 400]).toContain(response.status);
   });
 
-  it("PUT /witsml/store - rejects empty body", async () => {
+  it("PUT /dataspaces/{id}/import/witsml - rejects empty body", async () => {
     const response = await request(nestAppServer)
-      .put(`${restApiServerPath}/witsml/store`)
+      .put(`${restApiServerPath}/dataspaces/${encodeURIComponent(testDataspace)}/import/witsml`)
       .set("Authorization", `Bearer ${jwt}`)
       .set("data-partition-id", testDataPartitionId)
       .send({});
@@ -119,9 +119,9 @@ describe("WITSML Store - Input Validation", () => {
     expect(response.status).toBe(400);
   });
 
-  it("PUT /witsml/store - rejects missing xml field", async () => {
+  it("PUT /dataspaces/{id}/import/witsml - rejects missing xml field", async () => {
     const response = await request(nestAppServer)
-      .put(`${restApiServerPath}/witsml/store`)
+      .put(`${restApiServerPath}/dataspaces/${encodeURIComponent(testDataspace)}/import/witsml`)
       .set("Authorization", `Bearer ${jwt}`)
       .set("data-partition-id", testDataPartitionId)
       .send({ dataspace: "test/ds" });
@@ -129,9 +129,9 @@ describe("WITSML Store - Input Validation", () => {
     expect(response.status).toBe(400);
   });
 
-  it("PUT /witsml/store - rejects missing dataspace field", async () => {
+  it("PUT /dataspaces/{id}/import/witsml - rejects invalid dataspace pattern", async () => {
     const response = await request(nestAppServer)
-      .put(`${restApiServerPath}/witsml/store`)
+      .put(`${restApiServerPath}/dataspaces/${encodeURIComponent("a/b/c")}/import/witsml`)
       .set("Authorization", `Bearer ${jwt}`)
       .set("data-partition-id", testDataPartitionId)
       .send({ xml: "<Well/>" });
@@ -139,19 +139,9 @@ describe("WITSML Store - Input Validation", () => {
     expect(response.status).toBe(400);
   });
 
-  it("PUT /witsml/store - rejects invalid dataspace pattern", async () => {
+  it("PUT /dataspaces/{id}/import/witsml - rejects when neither xml nor json is provided", async () => {
     const response = await request(nestAppServer)
-      .put(`${restApiServerPath}/witsml/store`)
-      .set("Authorization", `Bearer ${jwt}`)
-      .set("data-partition-id", testDataPartitionId)
-      .send({ dataspace: "invalid dataspace!!!@#$", xml: "<Well/>" });
-
-    expect(response.status).toBe(400);
-  });
-
-  it("PUT /witsml/store - rejects when neither xml nor json is provided", async () => {
-    const response = await request(nestAppServer)
-      .put(`${restApiServerPath}/witsml/store`)
+      .put(`${restApiServerPath}/dataspaces/${encodeURIComponent(testDataspace)}/import/witsml`)
       .set("Authorization", `Bearer ${jwt}`)
       .set("data-partition-id", testDataPartitionId)
       .send({ dataspace: testDataspace });
@@ -181,9 +171,9 @@ describe("WITSML Store - Functional", () => {
       <TimeZone>+01:00</TimeZone>
     </Well>`;
 
-  it("PUT /witsml/store - stores a valid WITSML 2.1 Well", async () => {
+  it("PUT /dataspaces/{id}/import/witsml - stores a valid WITSML 2.1 Well", async () => {
     const response = await request(nestAppServer)
-      .put(`${restApiServerPath}/witsml/store`)
+      .put(`${restApiServerPath}/dataspaces/${encodeURIComponent(testDataspace)}/import/witsml`)
       .set("Authorization", `Bearer ${jwt}`)
       .set("data-partition-id", testDataPartitionId)
       .send({ dataspace: testDataspace, xml: sampleWell });
@@ -213,9 +203,9 @@ describe("WITSML M27 Enrichments - Functional", () => {
     TimeZone: "+01:00"
   };
 
-  it("PUT /witsml/store - accepts JSON body (json array)", async () => {
+  it("PUT /dataspaces/{id}/import/witsml - accepts JSON body (json array)", async () => {
     const response = await request(nestAppServer)
-      .put(`${restApiServerPath}/witsml/store`)
+      .put(`${restApiServerPath}/dataspaces/${encodeURIComponent(testDataspace)}/import/witsml`)
       .set("Authorization", `Bearer ${jwt}`)
       .set("data-partition-id", testDataPartitionId)
       .send({ dataspace: testDataspace, json: [sampleWellJson] });

@@ -33,6 +33,7 @@ const DATASPACE_SUBRESOURCES = new Set<string>([
     "reservoir",
     "arrays",
     "log-structure",
+    "import",
     "wells"
 ]);
 
