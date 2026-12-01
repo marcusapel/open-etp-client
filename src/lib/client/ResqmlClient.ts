@@ -72,7 +72,7 @@ import { GrowingObjectCustomer } from "../protocols/GrowingObjectCustomer";
 import { ChannelSubscribeCustomer } from "../protocols/ChannelSubscribeCustomer";
 
 import { ResourceGraph, Timer } from "../common/ResponseHandlers";
-import { SimpleJson, simpleJson, xml2typescript } from "../mlTypes/XmlJsonUtil";
+import { SimpleJson, simpleJson, body2typescript } from "../mlTypes/XmlJsonUtil";
 import { createODataQueries, queryFilter } from "../oDataParser/oDataUtils";
 import {
   retry,
@@ -1616,11 +1616,12 @@ export class ResqmlClient {
       Promise.all(
         dobs.map(dob =>
           dob
-            ? xml2typescript(
+            ? body2typescript(
               byteToString(dob.data),
+              dob.format,
               new EtpUri(dob.resource.uri).dataObjectType
             ).catch(err => {
-              this.logger.warn(`xml2typescript failed for ${new EtpUri(dob.resource.uri).dataObjectType}: ${err}`);
+              this.logger.warn(`body2typescript failed for ${new EtpUri(dob.resource.uri).dataObjectType}: ${err}`);
               return null;
             })
             : null
@@ -3726,8 +3727,9 @@ export class ResqmlClient {
               etpUri.version
             );
 
-            const jsObj = await xml2typescript(
+            const jsObj = await body2typescript(
               byteToString(r.data),
+              r.format,
               etpUri.dataObjectType
             );
             clientOrigin.findDataArrays(r.resource.uri, jsObj, dataArrays);

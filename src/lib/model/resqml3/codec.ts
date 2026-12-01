@@ -1443,6 +1443,7 @@ function BoundaryFeature_toJson(o: m.BoundaryFeature): Record<string, unknown> {
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   return j;
 }
@@ -1484,6 +1485,7 @@ function BoundaryFeature_fromJson(j0: unknown): m.BoundaryFeature {
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
   };
 }
@@ -1522,6 +1524,7 @@ function BoundaryFeature_toXml(o: m.BoundaryFeature, el: XmlElement): void {
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
 }
 
@@ -1560,6 +1563,7 @@ function BoundaryFeature_fromXml(el: XmlElement): m.BoundaryFeature {
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   for (const x of el.children) {
     if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
@@ -1592,6 +1596,7 @@ function BoundaryFeature_fromXml(el: XmlElement): m.BoundaryFeature {
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else throw new CodecError(`BoundaryFeature: unexpected element ${x.name}`);
   }
@@ -1630,6 +1635,7 @@ function BoundaryFeature_fromXml(el: XmlElement): m.BoundaryFeature {
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
   };
 }
@@ -1669,6 +1675,7 @@ function Wellbore_toJson(o: m.Wellbore): Record<string, unknown> {
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   if (rt.has(o.WitsmlWellbore)) j.WitsmlWellbore = DataObjectReference_toJson(o.WitsmlWellbore);
   if (rt.has(o.WitsmlWell)) j.WitsmlWell = DataObjectReference_toJson(o.WitsmlWell);
@@ -1720,6 +1727,7 @@ function Wellbore_fromJson(j0: unknown): m.Wellbore {
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
     WitsmlWellbore: rt.has(j.WitsmlWellbore) ? DataObjectReference_fromJson(j.WitsmlWellbore) : undefined,
     WitsmlWell: rt.has(j.WitsmlWell) ? DataObjectReference_fromJson(j.WitsmlWell) : undefined,
@@ -1768,6 +1776,7 @@ function Wellbore_toXml(o: m.Wellbore, el: XmlElement): void {
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
   if (rt.has(o.WitsmlWellbore)) { const x = o.WitsmlWellbore; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WitsmlWellbore")); }
   if (rt.has(o.WitsmlWell)) { const x = o.WitsmlWell; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WitsmlWell")); }
@@ -1816,6 +1825,7 @@ function Wellbore_fromXml(el: XmlElement): m.Wellbore {
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   let v_WitsmlWellbore: m.DataObjectReference | undefined;
   let v_WitsmlWell: m.DataObjectReference | undefined;
@@ -1858,6 +1868,7 @@ function Wellbore_fromXml(el: XmlElement): m.Wellbore {
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else if (x.name === "WitsmlWellbore") v_WitsmlWellbore = DataObjectReference_fromXml(x);
     else if (x.name === "WitsmlWell") v_WitsmlWell = DataObjectReference_fromXml(x);
@@ -1906,6 +1917,7 @@ function Wellbore_fromXml(el: XmlElement): m.Wellbore {
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
     WitsmlWellbore: v_WitsmlWellbore,
     WitsmlWell: v_WitsmlWell,
@@ -1955,6 +1967,7 @@ function SeismicLatticeFeature_toJson(o: m.SeismicLatticeFeature): Record<string
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   if (rt.has(o.FirstInlineIndex)) j.FirstInlineIndex = o.FirstInlineIndex;
   if (rt.has(o.InlineIndexIncrement)) j.InlineIndexIncrement = o.InlineIndexIncrement;
@@ -2009,6 +2022,7 @@ function SeismicLatticeFeature_fromJson(j0: unknown): m.SeismicLatticeFeature {
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
     FirstInlineIndex: rt.has(j.FirstInlineIndex) ? rt.jsonInteger(j.FirstInlineIndex) : undefined,
     InlineIndexIncrement: rt.has(j.InlineIndexIncrement) ? rt.jsonInteger(j.InlineIndexIncrement) : undefined,
@@ -2060,6 +2074,7 @@ function SeismicLatticeFeature_toXml(o: m.SeismicLatticeFeature, el: XmlElement)
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
   if (rt.has(o.FirstInlineIndex)) { const x = o.FirstInlineIndex; el.child(NAMESPACES.resqml, "FirstInlineIndex").text = rt.formatInteger(x); }
   if (rt.has(o.InlineIndexIncrement)) { const x = o.InlineIndexIncrement; el.child(NAMESPACES.resqml, "InlineIndexIncrement").text = rt.formatInteger(x); }
@@ -2111,6 +2126,7 @@ function SeismicLatticeFeature_fromXml(el: XmlElement): m.SeismicLatticeFeature 
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   let v_FirstInlineIndex: number | undefined;
   let v_InlineIndexIncrement: number | undefined;
@@ -2156,6 +2172,7 @@ function SeismicLatticeFeature_fromXml(el: XmlElement): m.SeismicLatticeFeature 
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else if (x.name === "FirstInlineIndex") v_FirstInlineIndex = rt.parseInteger(x.leafText());
     else if (x.name === "InlineIndexIncrement") v_InlineIndexIncrement = rt.parseInteger(x.leafText());
@@ -2207,6 +2224,7 @@ function SeismicLatticeFeature_fromXml(el: XmlElement): m.SeismicLatticeFeature 
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
     FirstInlineIndex: v_FirstInlineIndex,
     InlineIndexIncrement: v_InlineIndexIncrement,
@@ -3173,6 +3191,7 @@ function TriangulatedSet_toJson(o: m.TriangulatedSet): Record<string, unknown> {
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.SurfaceRole)) j.SurfaceRole = o.SurfaceRole;
@@ -3222,6 +3241,7 @@ function TriangulatedSet_fromJson(j0: unknown): m.TriangulatedSet {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     SurfaceRole: rt.has(j.SurfaceRole) ? rt.jsonEnum(j.SurfaceRole, E_SurfaceRole, "SurfaceRole") as m.SurfaceRole : undefined,
@@ -3268,6 +3288,7 @@ function TriangulatedSet_toXml(o: m.TriangulatedSet, el: XmlElement): void {
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.SurfaceRole)) { const x = o.SurfaceRole; el.child(NAMESPACES.resqml, "SurfaceRole").text = x; }
@@ -3314,6 +3335,7 @@ function TriangulatedSet_fromXml(el: XmlElement): m.TriangulatedSet {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_SurfaceRole: m.SurfaceRole | undefined;
@@ -3354,6 +3376,7 @@ function TriangulatedSet_fromXml(el: XmlElement): m.TriangulatedSet {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "SurfaceRole") v_SurfaceRole = rt.textEnum(x.leafText(), E_SurfaceRole, "SurfaceRole") as m.SurfaceRole;
@@ -3400,6 +3423,7 @@ function TriangulatedSet_fromXml(el: XmlElement): m.TriangulatedSet {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     SurfaceRole: v_SurfaceRole,
@@ -3447,6 +3471,7 @@ function WellboreFrame_toJson(o: m.WellboreFrame): Record<string, unknown> {
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.VerticalReference)) j.VerticalReference = VerticalMeasurement_toJson(o.VerticalReference);
@@ -3514,6 +3539,7 @@ function WellboreFrame_fromJson(j0: unknown): m.WellboreFrame {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     VerticalReference: rt.has(j.VerticalReference) ? VerticalMeasurement_fromJson(j.VerticalReference) : undefined,
@@ -3578,6 +3604,7 @@ function WellboreFrame_toXml(o: m.WellboreFrame, el: XmlElement): void {
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.VerticalReference)) { const x = o.VerticalReference; VerticalMeasurement_toXml(x, el.child(NAMESPACES.resqml, "VerticalReference")); }
@@ -3642,6 +3669,7 @@ function WellboreFrame_fromXml(el: XmlElement): m.WellboreFrame {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_VerticalReference: m.VerticalMeasurement | undefined;
@@ -3700,6 +3728,7 @@ function WellboreFrame_fromXml(el: XmlElement): m.WellboreFrame {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "VerticalReference") v_VerticalReference = VerticalMeasurement_fromXml(x);
@@ -3764,6 +3793,7 @@ function WellboreFrame_fromXml(el: XmlElement): m.WellboreFrame {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     VerticalReference: v_VerticalReference,
@@ -3829,6 +3859,7 @@ function WellboreTrajectory_toJson(o: m.WellboreTrajectory): Record<string, unkn
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.VerticalReference)) j.VerticalReference = VerticalMeasurement_toJson(o.VerticalReference);
@@ -3891,6 +3922,7 @@ function WellboreTrajectory_fromJson(j0: unknown): m.WellboreTrajectory {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     VerticalReference: rt.has(j.VerticalReference) ? VerticalMeasurement_fromJson(j.VerticalReference) : undefined,
@@ -3950,6 +3982,7 @@ function WellboreTrajectory_toXml(o: m.WellboreTrajectory, el: XmlElement): void
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.VerticalReference)) { const x = o.VerticalReference; VerticalMeasurement_toXml(x, el.child(NAMESPACES.resqml, "VerticalReference")); }
@@ -4009,6 +4042,7 @@ function WellboreTrajectory_fromXml(el: XmlElement): m.WellboreTrajectory {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_VerticalReference: m.VerticalMeasurement | undefined;
@@ -4062,6 +4096,7 @@ function WellboreTrajectory_fromXml(el: XmlElement): m.WellboreTrajectory {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "VerticalReference") v_VerticalReference = VerticalMeasurement_fromXml(x);
@@ -4121,6 +4156,7 @@ function WellboreTrajectory_fromXml(el: XmlElement): m.WellboreTrajectory {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     VerticalReference: v_VerticalReference,
@@ -5017,6 +5053,7 @@ function GeneticBoundaryFeature_toJson(o: m.GeneticBoundaryFeature): Record<stri
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   if (rt.has(o.GeneticKind)) j.GeneticKind = o.GeneticKind;
   return j;
@@ -5059,6 +5096,7 @@ function GeneticBoundaryFeature_fromJson(j0: unknown): m.GeneticBoundaryFeature 
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
     GeneticKind: rt.has(j.GeneticKind) ? rt.jsonEnum(j.GeneticKind, E_GeneticBoundaryKind, "GeneticBoundaryKind") as m.GeneticBoundaryKind : undefined,
   };
@@ -5098,6 +5136,7 @@ function GeneticBoundaryFeature_toXml(o: m.GeneticBoundaryFeature, el: XmlElemen
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
   if (rt.has(o.GeneticKind)) { const x = o.GeneticKind; el.child(NAMESPACES.resqml, "GeneticKind").text = x; }
 }
@@ -5137,6 +5176,7 @@ function GeneticBoundaryFeature_fromXml(el: XmlElement): m.GeneticBoundaryFeatur
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   let v_GeneticKind: m.GeneticBoundaryKind | undefined;
   for (const x of el.children) {
@@ -5170,6 +5210,7 @@ function GeneticBoundaryFeature_fromXml(el: XmlElement): m.GeneticBoundaryFeatur
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else if (x.name === "GeneticKind") v_GeneticKind = rt.textEnum(x.leafText(), E_GeneticBoundaryKind, "GeneticBoundaryKind") as m.GeneticBoundaryKind;
     else throw new CodecError(`GeneticBoundaryFeature: unexpected element ${x.name}`);
@@ -5209,6 +5250,7 @@ function GeneticBoundaryFeature_fromXml(el: XmlElement): m.GeneticBoundaryFeatur
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
     GeneticKind: v_GeneticKind,
   };
@@ -5249,6 +5291,7 @@ function TectonicBoundaryFeature_toJson(o: m.TectonicBoundaryFeature): Record<st
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   if (rt.has(o.TectonicKind)) j.TectonicKind = o.TectonicKind;
   return j;
@@ -5291,6 +5334,7 @@ function TectonicBoundaryFeature_fromJson(j0: unknown): m.TectonicBoundaryFeatur
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
     TectonicKind: rt.has(j.TectonicKind) ? rt.jsonEnum(j.TectonicKind, E_TectonicBoundaryKind, "TectonicBoundaryKind") as m.TectonicBoundaryKind : undefined,
   };
@@ -5330,6 +5374,7 @@ function TectonicBoundaryFeature_toXml(o: m.TectonicBoundaryFeature, el: XmlElem
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
   if (rt.has(o.TectonicKind)) { const x = o.TectonicKind; el.child(NAMESPACES.resqml, "TectonicKind").text = x; }
 }
@@ -5369,6 +5414,7 @@ function TectonicBoundaryFeature_fromXml(el: XmlElement): m.TectonicBoundaryFeat
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   let v_TectonicKind: m.TectonicBoundaryKind | undefined;
   for (const x of el.children) {
@@ -5402,6 +5448,7 @@ function TectonicBoundaryFeature_fromXml(el: XmlElement): m.TectonicBoundaryFeat
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else if (x.name === "TectonicKind") v_TectonicKind = rt.textEnum(x.leafText(), E_TectonicBoundaryKind, "TectonicBoundaryKind") as m.TectonicBoundaryKind;
     else throw new CodecError(`TectonicBoundaryFeature: unexpected element ${x.name}`);
@@ -5441,6 +5488,7 @@ function TectonicBoundaryFeature_fromXml(el: XmlElement): m.TectonicBoundaryFeat
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
     TectonicKind: v_TectonicKind,
   };
@@ -5481,6 +5529,7 @@ function FluidBoundaryFeature_toJson(o: m.FluidBoundaryFeature): Record<string, 
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   j.FluidContact = rt.req(o.FluidContact, "FluidBoundaryFeature.FluidContact");
   return j;
@@ -5523,6 +5572,7 @@ function FluidBoundaryFeature_fromJson(j0: unknown): m.FluidBoundaryFeature {
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
     FluidContact: rt.jsonEnum(rt.get(j, "FluidContact", "FluidBoundaryFeature"), E_FluidContact, "FluidContact") as m.FluidContact,
   };
@@ -5562,6 +5612,7 @@ function FluidBoundaryFeature_toXml(o: m.FluidBoundaryFeature, el: XmlElement): 
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
   { const x = rt.req(o.FluidContact, "FluidBoundaryFeature.FluidContact"); el.child(NAMESPACES.resqml, "FluidContact").text = x; }
 }
@@ -5601,6 +5652,7 @@ function FluidBoundaryFeature_fromXml(el: XmlElement): m.FluidBoundaryFeature {
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   let v_FluidContact: m.FluidContact | undefined;
   for (const x of el.children) {
@@ -5634,6 +5686,7 @@ function FluidBoundaryFeature_fromXml(el: XmlElement): m.FluidBoundaryFeature {
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else if (x.name === "FluidContact") v_FluidContact = rt.textEnum(x.leafText(), E_FluidContact, "FluidContact") as m.FluidContact;
     else throw new CodecError(`FluidBoundaryFeature: unexpected element ${x.name}`);
@@ -5673,6 +5726,7 @@ function FluidBoundaryFeature_fromXml(el: XmlElement): m.FluidBoundaryFeature {
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
     FluidContact: rt.req(v_FluidContact, "FluidBoundaryFeature.FluidContact"),
   };
@@ -5713,6 +5767,7 @@ function GeobodyFeature_toJson(o: m.GeobodyFeature): Record<string, unknown> {
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   if (rt.has(o.GeobodyKind)) j.GeobodyKind = o.GeobodyKind;
   return j;
@@ -5755,6 +5810,7 @@ function GeobodyFeature_fromJson(j0: unknown): m.GeobodyFeature {
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
     GeobodyKind: rt.has(j.GeobodyKind) ? rt.jsonText(j.GeobodyKind) : undefined,
   };
@@ -5794,6 +5850,7 @@ function GeobodyFeature_toXml(o: m.GeobodyFeature, el: XmlElement): void {
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
   if (rt.has(o.GeobodyKind)) { const x = o.GeobodyKind; el.child(NAMESPACES.resqml, "GeobodyKind").text = x; }
 }
@@ -5833,6 +5890,7 @@ function GeobodyFeature_fromXml(el: XmlElement): m.GeobodyFeature {
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   let v_GeobodyKind: string | undefined;
   for (const x of el.children) {
@@ -5866,6 +5924,7 @@ function GeobodyFeature_fromXml(el: XmlElement): m.GeobodyFeature {
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else if (x.name === "GeobodyKind") v_GeobodyKind = x.leafText();
     else throw new CodecError(`GeobodyFeature: unexpected element ${x.name}`);
@@ -5905,6 +5964,7 @@ function GeobodyFeature_fromXml(el: XmlElement): m.GeobodyFeature {
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
     GeobodyKind: v_GeobodyKind,
   };
@@ -5945,6 +6005,7 @@ function GeologicUnitFeature_toJson(o: m.GeologicUnitFeature): Record<string, un
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   return j;
 }
@@ -5986,6 +6047,7 @@ function GeologicUnitFeature_fromJson(j0: unknown): m.GeologicUnitFeature {
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
   };
 }
@@ -6024,6 +6086,7 @@ function GeologicUnitFeature_toXml(o: m.GeologicUnitFeature, el: XmlElement): vo
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
 }
 
@@ -6062,6 +6125,7 @@ function GeologicUnitFeature_fromXml(el: XmlElement): m.GeologicUnitFeature {
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   for (const x of el.children) {
     if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
@@ -6094,6 +6158,7 @@ function GeologicUnitFeature_fromXml(el: XmlElement): m.GeologicUnitFeature {
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else throw new CodecError(`GeologicUnitFeature: unexpected element ${x.name}`);
   }
@@ -6132,6 +6197,7 @@ function GeologicUnitFeature_fromXml(el: XmlElement): m.GeologicUnitFeature {
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
   };
 }
@@ -6171,6 +6237,7 @@ function StratigraphicUnitFeature_toJson(o: m.StratigraphicUnitFeature): Record<
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   return j;
 }
@@ -6212,6 +6279,7 @@ function StratigraphicUnitFeature_fromJson(j0: unknown): m.StratigraphicUnitFeat
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
   };
 }
@@ -6250,6 +6318,7 @@ function StratigraphicUnitFeature_toXml(o: m.StratigraphicUnitFeature, el: XmlEl
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
 }
 
@@ -6288,6 +6357,7 @@ function StratigraphicUnitFeature_fromXml(el: XmlElement): m.StratigraphicUnitFe
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   for (const x of el.children) {
     if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
@@ -6320,6 +6390,7 @@ function StratigraphicUnitFeature_fromXml(el: XmlElement): m.StratigraphicUnitFe
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else throw new CodecError(`StratigraphicUnitFeature: unexpected element ${x.name}`);
   }
@@ -6358,6 +6429,7 @@ function StratigraphicUnitFeature_fromXml(el: XmlElement): m.StratigraphicUnitFe
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
   };
 }
@@ -6397,6 +6469,7 @@ function RockFluidUnitFeature_toJson(o: m.RockFluidUnitFeature): Record<string, 
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   if (rt.has(o.Phase)) j.Phase = o.Phase;
   return j;
@@ -6439,6 +6512,7 @@ function RockFluidUnitFeature_fromJson(j0: unknown): m.RockFluidUnitFeature {
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
     Phase: rt.has(j.Phase) ? rt.jsonEnum(j.Phase, E_RockFluidPhase, "RockFluidPhase") as m.RockFluidPhase : undefined,
   };
@@ -6478,6 +6552,7 @@ function RockFluidUnitFeature_toXml(o: m.RockFluidUnitFeature, el: XmlElement): 
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
   if (rt.has(o.Phase)) { const x = o.Phase; el.child(NAMESPACES.resqml, "Phase").text = x; }
 }
@@ -6517,6 +6592,7 @@ function RockFluidUnitFeature_fromXml(el: XmlElement): m.RockFluidUnitFeature {
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   let v_Phase: m.RockFluidPhase | undefined;
   for (const x of el.children) {
@@ -6550,6 +6626,7 @@ function RockFluidUnitFeature_fromXml(el: XmlElement): m.RockFluidUnitFeature {
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else if (x.name === "Phase") v_Phase = rt.textEnum(x.leafText(), E_RockFluidPhase, "RockFluidPhase") as m.RockFluidPhase;
     else throw new CodecError(`RockFluidUnitFeature: unexpected element ${x.name}`);
@@ -6589,6 +6666,7 @@ function RockFluidUnitFeature_fromXml(el: XmlElement): m.RockFluidUnitFeature {
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
     Phase: v_Phase,
   };
@@ -6629,6 +6707,7 @@ function SeismicLineFeature_toJson(o: m.SeismicLineFeature): Record<string, unkn
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   if (rt.has(o.AcquisitionMethod)) j.AcquisitionMethod = o.AcquisitionMethod;
   if (rt.has(o.TraceCount)) j.TraceCount = o.TraceCount;
@@ -6676,6 +6755,7 @@ function SeismicLineFeature_fromJson(j0: unknown): m.SeismicLineFeature {
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
     AcquisitionMethod: rt.has(j.AcquisitionMethod) ? rt.jsonEnum(j.AcquisitionMethod, E_SeismicAcquisitionMethod, "SeismicAcquisitionMethod") as m.SeismicAcquisitionMethod : undefined,
     TraceCount: rt.has(j.TraceCount) ? rt.jsonInteger(j.TraceCount) : undefined,
@@ -6720,6 +6800,7 @@ function SeismicLineFeature_toXml(o: m.SeismicLineFeature, el: XmlElement): void
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
   if (rt.has(o.AcquisitionMethod)) { const x = o.AcquisitionMethod; el.child(NAMESPACES.resqml, "AcquisitionMethod").text = x; }
   if (rt.has(o.TraceCount)) { const x = o.TraceCount; el.child(NAMESPACES.resqml, "TraceCount").text = rt.formatInteger(x); }
@@ -6764,6 +6845,7 @@ function SeismicLineFeature_fromXml(el: XmlElement): m.SeismicLineFeature {
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   let v_AcquisitionMethod: m.SeismicAcquisitionMethod | undefined;
   let v_TraceCount: number | undefined;
@@ -6802,6 +6884,7 @@ function SeismicLineFeature_fromXml(el: XmlElement): m.SeismicLineFeature {
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else if (x.name === "AcquisitionMethod") v_AcquisitionMethod = rt.textEnum(x.leafText(), E_SeismicAcquisitionMethod, "SeismicAcquisitionMethod") as m.SeismicAcquisitionMethod;
     else if (x.name === "TraceCount") v_TraceCount = rt.parseInteger(x.leafText());
@@ -6846,6 +6929,7 @@ function SeismicLineFeature_fromXml(el: XmlElement): m.SeismicLineFeature {
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
     AcquisitionMethod: v_AcquisitionMethod,
     TraceCount: v_TraceCount,
@@ -6895,6 +6979,7 @@ function Grid3d_toJson(o: m.Grid3d): Record<string, unknown> {
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.CellCount)) j.CellCount = o.CellCount;
@@ -6955,6 +7040,7 @@ function Grid3d_fromJson(j0: unknown): m.Grid3d {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     CellCount: rt.has(j.CellCount) ? rt.jsonInteger(j.CellCount) : undefined,
@@ -7012,6 +7098,7 @@ function Grid3d_toXml(o: m.Grid3d, el: XmlElement): void {
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.CellCount)) { const x = o.CellCount; el.child(NAMESPACES.resqml, "CellCount").text = rt.formatInteger(x); }
@@ -7069,6 +7156,7 @@ function Grid3d_fromXml(el: XmlElement): m.Grid3d {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_CellCount: number | undefined;
@@ -7120,6 +7208,7 @@ function Grid3d_fromXml(el: XmlElement): m.Grid3d {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "CellCount") v_CellCount = rt.parseInteger(x.leafText());
@@ -7177,6 +7266,7 @@ function Grid3d_fromXml(el: XmlElement): m.Grid3d {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     CellCount: v_CellCount,
@@ -7385,6 +7475,7 @@ function Grid2d_toJson(o: m.Grid2d): Record<string, unknown> {
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.SurfaceRole)) j.SurfaceRole = o.SurfaceRole;
@@ -7436,6 +7527,7 @@ function Grid2d_fromJson(j0: unknown): m.Grid2d {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     SurfaceRole: rt.has(j.SurfaceRole) ? rt.jsonEnum(j.SurfaceRole, E_SurfaceRole, "SurfaceRole") as m.SurfaceRole : undefined,
@@ -7484,6 +7576,7 @@ function Grid2d_toXml(o: m.Grid2d, el: XmlElement): void {
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.SurfaceRole)) { const x = o.SurfaceRole; el.child(NAMESPACES.resqml, "SurfaceRole").text = x; }
@@ -7532,6 +7625,7 @@ function Grid2d_fromXml(el: XmlElement): m.Grid2d {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_SurfaceRole: m.SurfaceRole | undefined;
@@ -7574,6 +7668,7 @@ function Grid2d_fromXml(el: XmlElement): m.Grid2d {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "SurfaceRole") v_SurfaceRole = rt.textEnum(x.leafText(), E_SurfaceRole, "SurfaceRole") as m.SurfaceRole;
@@ -7622,6 +7717,7 @@ function Grid2d_fromXml(el: XmlElement): m.Grid2d {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     SurfaceRole: v_SurfaceRole,
@@ -7671,6 +7767,7 @@ function PointSet_toJson(o: m.PointSet): Record<string, unknown> {
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   j.NodeCount = rt.req(o.NodeCount, "PointSet.NodeCount");
@@ -7718,6 +7815,7 @@ function PointSet_fromJson(j0: unknown): m.PointSet {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     NodeCount: rt.jsonInteger(rt.get(j, "NodeCount", "PointSet")),
@@ -7762,6 +7860,7 @@ function PointSet_toXml(o: m.PointSet, el: XmlElement): void {
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   { const x = rt.req(o.NodeCount, "PointSet.NodeCount"); el.child(NAMESPACES.resqml, "NodeCount").text = rt.formatInteger(x); }
@@ -7806,6 +7905,7 @@ function PointSet_fromXml(el: XmlElement): m.PointSet {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_NodeCount: number | undefined;
@@ -7844,6 +7944,7 @@ function PointSet_fromXml(el: XmlElement): m.PointSet {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "NodeCount") v_NodeCount = rt.parseInteger(x.leafText());
@@ -7888,6 +7989,7 @@ function PointSet_fromXml(el: XmlElement): m.PointSet {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     NodeCount: rt.req(v_NodeCount, "PointSet.NodeCount"),
@@ -7933,6 +8035,7 @@ function PolylineSet_toJson(o: m.PolylineSet): Record<string, unknown> {
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   j.PatchCount = rt.req(o.PatchCount, "PolylineSet.PatchCount");
@@ -7987,6 +8090,7 @@ function PolylineSet_fromJson(j0: unknown): m.PolylineSet {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     PatchCount: rt.jsonInteger(rt.get(j, "PatchCount", "PolylineSet")),
@@ -8038,6 +8142,7 @@ function PolylineSet_toXml(o: m.PolylineSet, el: XmlElement): void {
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   { const x = rt.req(o.PatchCount, "PolylineSet.PatchCount"); el.child(NAMESPACES.resqml, "PatchCount").text = rt.formatInteger(x); }
@@ -8089,6 +8194,7 @@ function PolylineSet_fromXml(el: XmlElement): m.PolylineSet {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_PatchCount: number | undefined;
@@ -8134,6 +8240,7 @@ function PolylineSet_fromXml(el: XmlElement): m.PolylineSet {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "PatchCount") v_PatchCount = rt.parseInteger(x.leafText());
@@ -8185,6 +8292,7 @@ function PolylineSet_fromXml(el: XmlElement): m.PolylineSet {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     PatchCount: rt.req(v_PatchCount, "PolylineSet.PatchCount"),
@@ -8237,6 +8345,7 @@ function Polyline_toJson(o: m.Polyline): Record<string, unknown> {
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   j.NodeCount = rt.req(o.NodeCount, "Polyline.NodeCount");
@@ -8286,6 +8395,7 @@ function Polyline_fromJson(j0: unknown): m.Polyline {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     NodeCount: rt.jsonInteger(rt.get(j, "NodeCount", "Polyline")),
@@ -8332,6 +8442,7 @@ function Polyline_toXml(o: m.Polyline, el: XmlElement): void {
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   { const x = rt.req(o.NodeCount, "Polyline.NodeCount"); el.child(NAMESPACES.resqml, "NodeCount").text = rt.formatInteger(x); }
@@ -8378,6 +8489,7 @@ function Polyline_fromXml(el: XmlElement): m.Polyline {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_NodeCount: number | undefined;
@@ -8418,6 +8530,7 @@ function Polyline_fromXml(el: XmlElement): m.Polyline {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "NodeCount") v_NodeCount = rt.parseInteger(x.leafText());
@@ -8464,6 +8577,7 @@ function Polyline_fromXml(el: XmlElement): m.Polyline {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     NodeCount: rt.req(v_NodeCount, "Polyline.NodeCount"),
@@ -8511,6 +8625,7 @@ function SubRepresentation_toJson(o: m.SubRepresentation): Record<string, unknow
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   j.ElementCount = rt.req(o.ElementCount, "SubRepresentation.ElementCount");
@@ -8560,6 +8675,7 @@ function SubRepresentation_fromJson(j0: unknown): m.SubRepresentation {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     ElementCount: rt.jsonInteger(rt.get(j, "ElementCount", "SubRepresentation")),
@@ -8606,6 +8722,7 @@ function SubRepresentation_toXml(o: m.SubRepresentation, el: XmlElement): void {
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   { const x = rt.req(o.ElementCount, "SubRepresentation.ElementCount"); el.child(NAMESPACES.resqml, "ElementCount").text = rt.formatInteger(x); }
@@ -8652,6 +8769,7 @@ function SubRepresentation_fromXml(el: XmlElement): m.SubRepresentation {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_ElementCount: number | undefined;
@@ -8692,6 +8810,7 @@ function SubRepresentation_fromXml(el: XmlElement): m.SubRepresentation {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "ElementCount") v_ElementCount = rt.parseInteger(x.leafText());
@@ -8738,6 +8857,7 @@ function SubRepresentation_fromXml(el: XmlElement): m.SubRepresentation {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     ElementCount: rt.req(v_ElementCount, "SubRepresentation.ElementCount"),
@@ -8785,6 +8905,7 @@ function GridConnectionSet_toJson(o: m.GridConnectionSet): Record<string, unknow
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   j.ConnectionCount = rt.req(o.ConnectionCount, "GridConnectionSet.ConnectionCount");
@@ -8834,6 +8955,7 @@ function GridConnectionSet_fromJson(j0: unknown): m.GridConnectionSet {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     ConnectionCount: rt.jsonInteger(rt.get(j, "ConnectionCount", "GridConnectionSet")),
@@ -8880,6 +9002,7 @@ function GridConnectionSet_toXml(o: m.GridConnectionSet, el: XmlElement): void {
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   { const x = rt.req(o.ConnectionCount, "GridConnectionSet.ConnectionCount"); el.child(NAMESPACES.resqml, "ConnectionCount").text = rt.formatInteger(x); }
@@ -8926,6 +9049,7 @@ function GridConnectionSet_fromXml(el: XmlElement): m.GridConnectionSet {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_ConnectionCount: number | undefined;
@@ -8966,6 +9090,7 @@ function GridConnectionSet_fromXml(el: XmlElement): m.GridConnectionSet {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "ConnectionCount") v_ConnectionCount = rt.parseInteger(x.leafText());
@@ -9012,6 +9137,7 @@ function GridConnectionSet_fromXml(el: XmlElement): m.GridConnectionSet {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     ConnectionCount: rt.req(v_ConnectionCount, "GridConnectionSet.ConnectionCount"),
@@ -9059,6 +9185,7 @@ function RepresentationSet_toJson(o: m.RepresentationSet): Record<string, unknow
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (o.Representation && o.Representation.length) j.Representation = o.Representation.map((x) => DataObjectReference_toJson(x));
@@ -9108,6 +9235,7 @@ function RepresentationSet_fromJson(j0: unknown): m.RepresentationSet {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     Representation: rt.has(j.Representation) ? rt.jsonList(j.Representation).map((x) => DataObjectReference_fromJson(x)) : [],
@@ -9154,6 +9282,7 @@ function RepresentationSet_toXml(o: m.RepresentationSet, el: XmlElement): void {
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   for (const x of o.Representation ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Representation"));
@@ -9200,6 +9329,7 @@ function RepresentationSet_fromXml(el: XmlElement): m.RepresentationSet {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   const v_Representation: m.DataObjectReference[] = [];
@@ -9240,6 +9370,7 @@ function RepresentationSet_fromXml(el: XmlElement): m.RepresentationSet {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "Representation") v_Representation.push(DataObjectReference_fromXml(x));
@@ -9286,6 +9417,7 @@ function RepresentationSet_fromXml(el: XmlElement): m.RepresentationSet {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     Representation: v_Representation,
@@ -9333,6 +9465,7 @@ function WellboreMarkerFrame_toJson(o: m.WellboreMarkerFrame): Record<string, un
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.VerticalReference)) j.VerticalReference = VerticalMeasurement_toJson(o.VerticalReference);
@@ -9391,6 +9524,7 @@ function WellboreMarkerFrame_fromJson(j0: unknown): m.WellboreMarkerFrame {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     VerticalReference: rt.has(j.VerticalReference) ? VerticalMeasurement_fromJson(j.VerticalReference) : undefined,
@@ -9446,6 +9580,7 @@ function WellboreMarkerFrame_toXml(o: m.WellboreMarkerFrame, el: XmlElement): vo
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.VerticalReference)) { const x = o.VerticalReference; VerticalMeasurement_toXml(x, el.child(NAMESPACES.resqml, "VerticalReference")); }
@@ -9501,6 +9636,7 @@ function WellboreMarkerFrame_fromXml(el: XmlElement): m.WellboreMarkerFrame {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_VerticalReference: m.VerticalMeasurement | undefined;
@@ -9550,6 +9686,7 @@ function WellboreMarkerFrame_fromXml(el: XmlElement): m.WellboreMarkerFrame {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "VerticalReference") v_VerticalReference = VerticalMeasurement_fromXml(x);
@@ -9605,6 +9742,7 @@ function WellboreMarkerFrame_fromXml(el: XmlElement): m.WellboreMarkerFrame {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     VerticalReference: v_VerticalReference,
@@ -9901,6 +10039,7 @@ function BlockedWellbore_toJson(o: m.BlockedWellbore): Record<string, unknown> {
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.Trajectory)) j.Trajectory = DataObjectReference_toJson(o.Trajectory);
@@ -9957,6 +10096,7 @@ function BlockedWellbore_fromJson(j0: unknown): m.BlockedWellbore {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     Trajectory: rt.has(j.Trajectory) ? DataObjectReference_fromJson(j.Trajectory) : undefined,
@@ -10010,6 +10150,7 @@ function BlockedWellbore_toXml(o: m.BlockedWellbore, el: XmlElement): void {
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.Trajectory)) { const x = o.Trajectory; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Trajectory")); }
@@ -10063,6 +10204,7 @@ function BlockedWellbore_fromXml(el: XmlElement): m.BlockedWellbore {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_Trajectory: m.DataObjectReference | undefined;
@@ -10110,6 +10252,7 @@ function BlockedWellbore_fromXml(el: XmlElement): m.BlockedWellbore {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "Trajectory") v_Trajectory = DataObjectReference_fromXml(x);
@@ -10163,6 +10306,7 @@ function BlockedWellbore_fromXml(el: XmlElement): m.BlockedWellbore {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     Trajectory: v_Trajectory,
@@ -10217,6 +10361,7 @@ function DeviationSurvey_toJson(o: m.DeviationSurvey): Record<string, unknown> {
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.VerticalReference)) j.VerticalReference = VerticalMeasurement_toJson(o.VerticalReference);
@@ -10274,6 +10419,7 @@ function DeviationSurvey_fromJson(j0: unknown): m.DeviationSurvey {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     VerticalReference: rt.has(j.VerticalReference) ? VerticalMeasurement_fromJson(j.VerticalReference) : undefined,
@@ -10328,6 +10474,7 @@ function DeviationSurvey_toXml(o: m.DeviationSurvey, el: XmlElement): void {
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.VerticalReference)) { const x = o.VerticalReference; VerticalMeasurement_toXml(x, el.child(NAMESPACES.resqml, "VerticalReference")); }
@@ -10382,6 +10529,7 @@ function DeviationSurvey_fromXml(el: XmlElement): m.DeviationSurvey {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_VerticalReference: m.VerticalMeasurement | undefined;
@@ -10430,6 +10578,7 @@ function DeviationSurvey_fromXml(el: XmlElement): m.DeviationSurvey {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "VerticalReference") v_VerticalReference = VerticalMeasurement_fromXml(x);
@@ -10484,6 +10633,7 @@ function DeviationSurvey_fromXml(el: XmlElement): m.DeviationSurvey {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     VerticalReference: v_VerticalReference,
@@ -10539,6 +10689,7 @@ function SealedSurfaceFramework_toJson(o: m.SealedSurfaceFramework): Record<stri
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (o.Representation && o.Representation.length) j.Representation = o.Representation.map((x) => DataObjectReference_toJson(x));
@@ -10590,6 +10741,7 @@ function SealedSurfaceFramework_fromJson(j0: unknown): m.SealedSurfaceFramework 
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     Representation: rt.has(j.Representation) ? rt.jsonList(j.Representation).map((x) => DataObjectReference_fromJson(x)) : [],
@@ -10638,6 +10790,7 @@ function SealedSurfaceFramework_toXml(o: m.SealedSurfaceFramework, el: XmlElemen
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   for (const x of o.Representation ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Representation"));
@@ -10686,6 +10839,7 @@ function SealedSurfaceFramework_fromXml(el: XmlElement): m.SealedSurfaceFramewor
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   const v_Representation: m.DataObjectReference[] = [];
@@ -10728,6 +10882,7 @@ function SealedSurfaceFramework_fromXml(el: XmlElement): m.SealedSurfaceFramewor
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "Representation") v_Representation.push(DataObjectReference_fromXml(x));
@@ -10776,6 +10931,7 @@ function SealedSurfaceFramework_fromXml(el: XmlElement): m.SealedSurfaceFramewor
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     Representation: v_Representation,
@@ -10957,6 +11113,7 @@ function NonSealedSurfaceFramework_toJson(o: m.NonSealedSurfaceFramework): Recor
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (o.Representation && o.Representation.length) j.Representation = o.Representation.map((x) => DataObjectReference_toJson(x));
@@ -11007,6 +11164,7 @@ function NonSealedSurfaceFramework_fromJson(j0: unknown): m.NonSealedSurfaceFram
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     Representation: rt.has(j.Representation) ? rt.jsonList(j.Representation).map((x) => DataObjectReference_fromJson(x)) : [],
@@ -11054,6 +11212,7 @@ function NonSealedSurfaceFramework_toXml(o: m.NonSealedSurfaceFramework, el: Xml
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   for (const x of o.Representation ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Representation"));
@@ -11101,6 +11260,7 @@ function NonSealedSurfaceFramework_fromXml(el: XmlElement): m.NonSealedSurfaceFr
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   const v_Representation: m.DataObjectReference[] = [];
@@ -11142,6 +11302,7 @@ function NonSealedSurfaceFramework_fromXml(el: XmlElement): m.NonSealedSurfaceFr
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "Representation") v_Representation.push(DataObjectReference_fromXml(x));
@@ -11189,6 +11350,7 @@ function NonSealedSurfaceFramework_fromXml(el: XmlElement): m.NonSealedSurfaceFr
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     Representation: v_Representation,
@@ -11237,6 +11399,7 @@ function SealedVolumeFramework_toJson(o: m.SealedVolumeFramework): Record<string
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (o.Representation && o.Representation.length) j.Representation = o.Representation.map((x) => DataObjectReference_toJson(x));
@@ -11291,6 +11454,7 @@ function SealedVolumeFramework_fromJson(j0: unknown): m.SealedVolumeFramework {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     Representation: rt.has(j.Representation) ? rt.jsonList(j.Representation).map((x) => DataObjectReference_fromJson(x)) : [],
@@ -11342,6 +11506,7 @@ function SealedVolumeFramework_toXml(o: m.SealedVolumeFramework, el: XmlElement)
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   for (const x of o.Representation ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Representation"));
@@ -11393,6 +11558,7 @@ function SealedVolumeFramework_fromXml(el: XmlElement): m.SealedVolumeFramework 
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   const v_Representation: m.DataObjectReference[] = [];
@@ -11438,6 +11604,7 @@ function SealedVolumeFramework_fromXml(el: XmlElement): m.SealedVolumeFramework 
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "Representation") v_Representation.push(DataObjectReference_fromXml(x));
@@ -11489,6 +11656,7 @@ function SealedVolumeFramework_fromXml(el: XmlElement): m.SealedVolumeFramework 
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     Representation: v_Representation,
@@ -11589,6 +11757,48 @@ function VolumeRegion_fromXml(el: XmlElement): m.VolumeRegion {
     Represents: v_Represents,
     ExternalShell: rt.req(v_ExternalShell, "VolumeRegion.ExternalShell"),
     InternalShell: v_InternalShell,
+  };
+}
+
+function ProjectedBoundEpsgCrs_toJson(o: m.ProjectedBoundEpsgCrs): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  j.EpsgCode = rt.req(o.EpsgCode, "ProjectedBoundEpsgCrs.EpsgCode");
+  j.TransformationEpsgCode = rt.req(o.TransformationEpsgCode, "ProjectedBoundEpsgCrs.TransformationEpsgCode");
+  if (rt.has(o.TargetGeographicEpsgCode)) j.TargetGeographicEpsgCode = o.TargetGeographicEpsgCode;
+  return j;
+}
+
+function ProjectedBoundEpsgCrs_fromJson(j0: unknown): m.ProjectedBoundEpsgCrs {
+  const j = rt.jsonObject(j0, "ProjectedBoundEpsgCrs");
+  return {
+    $type: "ProjectedBoundEpsgCrs",
+    EpsgCode: rt.jsonInteger(rt.get(j, "EpsgCode", "ProjectedBoundEpsgCrs")),
+    TransformationEpsgCode: rt.jsonInteger(rt.get(j, "TransformationEpsgCode", "ProjectedBoundEpsgCrs")),
+    TargetGeographicEpsgCode: rt.has(j.TargetGeographicEpsgCode) ? rt.jsonInteger(j.TargetGeographicEpsgCode) : undefined,
+  };
+}
+
+function ProjectedBoundEpsgCrs_toXml(o: m.ProjectedBoundEpsgCrs, el: XmlElement): void {
+  { const x = rt.req(o.EpsgCode, "ProjectedBoundEpsgCrs.EpsgCode"); el.child(NAMESPACES.resqml, "EpsgCode").text = rt.formatInteger(x); }
+  { const x = rt.req(o.TransformationEpsgCode, "ProjectedBoundEpsgCrs.TransformationEpsgCode"); el.child(NAMESPACES.resqml, "TransformationEpsgCode").text = rt.formatInteger(x); }
+  if (rt.has(o.TargetGeographicEpsgCode)) { const x = o.TargetGeographicEpsgCode; el.child(NAMESPACES.resqml, "TargetGeographicEpsgCode").text = rt.formatInteger(x); }
+}
+
+function ProjectedBoundEpsgCrs_fromXml(el: XmlElement): m.ProjectedBoundEpsgCrs {
+  let v_EpsgCode: number | undefined;
+  let v_TransformationEpsgCode: number | undefined;
+  let v_TargetGeographicEpsgCode: number | undefined;
+  for (const x of el.children) {
+    if (x.name === "EpsgCode") v_EpsgCode = rt.parseInteger(x.leafText());
+    else if (x.name === "TransformationEpsgCode") v_TransformationEpsgCode = rt.parseInteger(x.leafText());
+    else if (x.name === "TargetGeographicEpsgCode") v_TargetGeographicEpsgCode = rt.parseInteger(x.leafText());
+    else throw new CodecError(`ProjectedBoundEpsgCrs: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "ProjectedBoundEpsgCrs",
+    EpsgCode: rt.req(v_EpsgCode, "ProjectedBoundEpsgCrs.EpsgCode"),
+    TransformationEpsgCode: rt.req(v_TransformationEpsgCode, "ProjectedBoundEpsgCrs.TransformationEpsgCode"),
+    TargetGeographicEpsgCode: v_TargetGeographicEpsgCode,
   };
 }
 
@@ -12654,358 +12864,6 @@ function CommentProperty_fromXml(el: XmlElement): m.CommentProperty {
   };
 }
 
-function PointsProperty_toJson(o: m.PointsProperty): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "PointsProperty.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "PointsProperty.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "PointsProperty.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  j.Count = rt.req(o.Count, "PointsProperty.Count");
-  j.IndexableElement = rt.req(o.IndexableElement, "PointsProperty.IndexableElement");
-  j.SupportingRepresentation = DataObjectReference_toJson(rt.req(o.SupportingRepresentation, "PointsProperty.SupportingRepresentation"));
-  if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.PropertyKind)) j.PropertyKind = DataObjectReference_toJson(o.PropertyKind);
-  if (rt.has(o.Mnemonic)) j.Mnemonic = o.Mnemonic;
-  if (rt.has(o.LogMetadata)) j.LogMetadata = LogCurveMetadata_toJson(o.LogMetadata);
-  if (rt.has(o.RealizationIndex)) j.RealizationIndex = o.RealizationIndex;
-  if (o.Facet && o.Facet.length) j.Facet = o.Facet.map((x) => PropertyFacet_toJson(x));
-  if (rt.has(o.GeologicTime)) j.GeologicTime = o.GeologicTime;
-  if (rt.has(o.GeologicYearOffset)) j.GeologicYearOffset = o.GeologicYearOffset;
-  if (rt.has(o.UseInterval)) j.UseInterval = o.UseInterval;
-  if (o.LabelPerComponent && o.LabelPerComponent.length) j.LabelPerComponent = o.LabelPerComponent.map((x) => x);
-  if (rt.has(o.LocalCrs)) j.LocalCrs = DataObjectReference_toJson(o.LocalCrs);
-  if (rt.has(o.TimeStep)) j.TimeStep = TimeIndex_toJson(o.TimeStep);
-  if (o.ArrayParts && o.ArrayParts.length) j.ArrayParts = o.ArrayParts.map((x) => DataArrayPart_toJson(x));
-  if (rt.has(o.PatchIndex)) j.PatchIndex = o.PatchIndex;
-  if (rt.has(o.ReferencedElement)) j.ReferencedElement = o.ReferencedElement;
-  if (rt.has(o.ReferencedRepresentation)) j.ReferencedRepresentation = DataObjectReference_toJson(o.ReferencedRepresentation);
-  if (rt.has(o.ArrayRole)) j.ArrayRole = o.ArrayRole;
-  if (o.AxisDefinition && o.AxisDefinition.length) j.AxisDefinition = o.AxisDefinition.map((x) => AxisDefinition_toJson(x));
-  if (rt.has(o.Dimension)) j.Dimension = o.Dimension;
-  if (rt.has(o.PositionUncertainty)) j.PositionUncertainty = PositionUncertainty_toJson(o.PositionUncertainty);
-  return j;
-}
-
-function PointsProperty_fromJson(j0: unknown): m.PointsProperty {
-  const j = rt.jsonObject(j0, "PointsProperty");
-  return {
-    $type: "PointsProperty",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "PointsProperty")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "PointsProperty")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "PointsProperty")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Count: rt.jsonInteger(rt.get(j, "Count", "PointsProperty")),
-    IndexableElement: rt.jsonEnum(rt.get(j, "IndexableElement", "PointsProperty"), E_IndexableElement, "IndexableElement") as m.IndexableElement,
-    SupportingRepresentation: DataObjectReference_fromJson(rt.get(j, "SupportingRepresentation", "PointsProperty")),
-    Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
-    PropertyKind: rt.has(j.PropertyKind) ? DataObjectReference_fromJson(j.PropertyKind) : undefined,
-    Mnemonic: rt.has(j.Mnemonic) ? rt.jsonText(j.Mnemonic) : undefined,
-    LogMetadata: rt.has(j.LogMetadata) ? LogCurveMetadata_fromJson(j.LogMetadata) : undefined,
-    RealizationIndex: rt.has(j.RealizationIndex) ? rt.jsonInteger(j.RealizationIndex) : undefined,
-    Facet: rt.has(j.Facet) ? rt.jsonList(j.Facet).map((x) => PropertyFacet_fromJson(x)) : [],
-    GeologicTime: rt.has(j.GeologicTime) ? rt.jsonText(j.GeologicTime) : undefined,
-    GeologicYearOffset: rt.has(j.GeologicYearOffset) ? rt.jsonInteger(j.GeologicYearOffset) : undefined,
-    UseInterval: rt.has(j.UseInterval) ? rt.jsonBoolean(j.UseInterval) : undefined,
-    LabelPerComponent: rt.has(j.LabelPerComponent) ? rt.jsonList(j.LabelPerComponent).map((x) => rt.jsonText(x)) : [],
-    LocalCrs: rt.has(j.LocalCrs) ? DataObjectReference_fromJson(j.LocalCrs) : undefined,
-    TimeStep: rt.has(j.TimeStep) ? TimeIndex_fromJson(j.TimeStep) : undefined,
-    ArrayParts: rt.has(j.ArrayParts) ? rt.jsonList(j.ArrayParts).map((x) => DataArrayPart_fromJson(x)) : [],
-    PatchIndex: rt.has(j.PatchIndex) ? rt.jsonInteger(j.PatchIndex) : undefined,
-    ReferencedElement: rt.has(j.ReferencedElement) ? rt.jsonEnum(j.ReferencedElement, E_IndexableElement, "IndexableElement") as m.IndexableElement : undefined,
-    ReferencedRepresentation: rt.has(j.ReferencedRepresentation) ? DataObjectReference_fromJson(j.ReferencedRepresentation) : undefined,
-    ArrayRole: rt.has(j.ArrayRole) ? rt.jsonText(j.ArrayRole) : undefined,
-    AxisDefinition: rt.has(j.AxisDefinition) ? rt.jsonList(j.AxisDefinition).map((x) => AxisDefinition_fromJson(x)) : [],
-    Dimension: rt.has(j.Dimension) ? rt.jsonInteger(j.Dimension) : undefined,
-    PositionUncertainty: rt.has(j.PositionUncertainty) ? PositionUncertainty_fromJson(j.PositionUncertainty) : undefined,
-  };
-}
-
-function PointsProperty_toXml(o: m.PointsProperty, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "PointsProperty.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "PointsProperty.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "PointsProperty.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  { const x = rt.req(o.Count, "PointsProperty.Count"); el.child(NAMESPACES.resqml, "Count").text = rt.formatInteger(x); }
-  { const x = rt.req(o.IndexableElement, "PointsProperty.IndexableElement"); el.child(NAMESPACES.resqml, "IndexableElement").text = x; }
-  { const x = rt.req(o.SupportingRepresentation, "PointsProperty.SupportingRepresentation"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupportingRepresentation")); }
-  for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
-  if (rt.has(o.PropertyKind)) { const x = o.PropertyKind; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "PropertyKind")); }
-  if (rt.has(o.Mnemonic)) { const x = o.Mnemonic; el.child(NAMESPACES.resqml, "Mnemonic").text = x; }
-  if (rt.has(o.LogMetadata)) { const x = o.LogMetadata; LogCurveMetadata_toXml(x, el.child(NAMESPACES.resqml, "LogMetadata")); }
-  if (rt.has(o.RealizationIndex)) { const x = o.RealizationIndex; el.child(NAMESPACES.resqml, "RealizationIndex").text = rt.formatInteger(x); }
-  for (const x of o.Facet ?? []) PropertyFacet_toXml(x, el.child(NAMESPACES.resqml, "Facet"));
-  if (rt.has(o.GeologicTime)) { const x = o.GeologicTime; el.child(NAMESPACES.resqml, "GeologicTime").text = x; }
-  if (rt.has(o.GeologicYearOffset)) { const x = o.GeologicYearOffset; el.child(NAMESPACES.resqml, "GeologicYearOffset").text = rt.formatInteger(x); }
-  if (rt.has(o.UseInterval)) { const x = o.UseInterval; el.child(NAMESPACES.resqml, "UseInterval").text = rt.formatBoolean(x); }
-  for (const x of o.LabelPerComponent ?? []) el.child(NAMESPACES.resqml, "LabelPerComponent").text = x;
-  if (rt.has(o.LocalCrs)) { const x = o.LocalCrs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "LocalCrs")); }
-  if (rt.has(o.TimeStep)) { const x = o.TimeStep; TimeIndex_toXml(x, el.child(NAMESPACES.resqml, "TimeStep")); }
-  for (const x of o.ArrayParts ?? []) DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "ArrayParts"));
-  if (rt.has(o.PatchIndex)) { const x = o.PatchIndex; el.child(NAMESPACES.resqml, "PatchIndex").text = rt.formatInteger(x); }
-  if (rt.has(o.ReferencedElement)) { const x = o.ReferencedElement; el.child(NAMESPACES.resqml, "ReferencedElement").text = x; }
-  if (rt.has(o.ReferencedRepresentation)) { const x = o.ReferencedRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ReferencedRepresentation")); }
-  if (rt.has(o.ArrayRole)) { const x = o.ArrayRole; el.child(NAMESPACES.resqml, "ArrayRole").text = x; }
-  for (const x of o.AxisDefinition ?? []) AxisDefinition_toXml(x, el.child(NAMESPACES.resqml, "AxisDefinition"));
-  if (rt.has(o.Dimension)) { const x = o.Dimension; el.child(NAMESPACES.resqml, "Dimension").text = rt.formatInteger(x); }
-  if (rt.has(o.PositionUncertainty)) { const x = o.PositionUncertainty; PositionUncertainty_toXml(x, el.child(NAMESPACES.resqml, "PositionUncertainty")); }
-}
-
-function PointsProperty_fromXml(el: XmlElement): m.PointsProperty {
-  const v_Uuid: string = rt.req(el.get("uuid"), "PointsProperty.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "PointsProperty.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Count: number | undefined;
-  let v_IndexableElement: m.IndexableElement | undefined;
-  let v_SupportingRepresentation: m.DataObjectReference | undefined;
-  const v_Context: m.DataObjectReference[] = [];
-  let v_PropertyKind: m.DataObjectReference | undefined;
-  let v_Mnemonic: string | undefined;
-  let v_LogMetadata: m.LogCurveMetadata | undefined;
-  let v_RealizationIndex: number | undefined;
-  const v_Facet: m.PropertyFacet[] = [];
-  let v_GeologicTime: string | undefined;
-  let v_GeologicYearOffset: number | undefined;
-  let v_UseInterval: boolean | undefined;
-  const v_LabelPerComponent: string[] = [];
-  let v_LocalCrs: m.DataObjectReference | undefined;
-  let v_TimeStep: m.TimeIndex | undefined;
-  const v_ArrayParts: m.DataArrayPart[] = [];
-  let v_PatchIndex: number | undefined;
-  let v_ReferencedElement: m.IndexableElement | undefined;
-  let v_ReferencedRepresentation: m.DataObjectReference | undefined;
-  let v_ArrayRole: string | undefined;
-  const v_AxisDefinition: m.AxisDefinition[] = [];
-  let v_Dimension: number | undefined;
-  let v_PositionUncertainty: m.PositionUncertainty | undefined;
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Count") v_Count = rt.parseInteger(x.leafText());
-    else if (x.name === "IndexableElement") v_IndexableElement = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
-    else if (x.name === "SupportingRepresentation") v_SupportingRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
-    else if (x.name === "PropertyKind") v_PropertyKind = DataObjectReference_fromXml(x);
-    else if (x.name === "Mnemonic") v_Mnemonic = x.leafText();
-    else if (x.name === "LogMetadata") v_LogMetadata = LogCurveMetadata_fromXml(x);
-    else if (x.name === "RealizationIndex") v_RealizationIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "Facet") v_Facet.push(PropertyFacet_fromXml(x));
-    else if (x.name === "GeologicTime") v_GeologicTime = x.leafText();
-    else if (x.name === "GeologicYearOffset") v_GeologicYearOffset = rt.parseInteger(x.leafText());
-    else if (x.name === "UseInterval") v_UseInterval = rt.parseBoolean(x.leafText());
-    else if (x.name === "LabelPerComponent") v_LabelPerComponent.push(x.leafText());
-    else if (x.name === "LocalCrs") v_LocalCrs = DataObjectReference_fromXml(x);
-    else if (x.name === "TimeStep") v_TimeStep = TimeIndex_fromXml(x);
-    else if (x.name === "ArrayParts") v_ArrayParts.push(DataArrayPart_fromXml(x));
-    else if (x.name === "PatchIndex") v_PatchIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "ReferencedElement") v_ReferencedElement = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
-    else if (x.name === "ReferencedRepresentation") v_ReferencedRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "ArrayRole") v_ArrayRole = x.leafText();
-    else if (x.name === "AxisDefinition") v_AxisDefinition.push(AxisDefinition_fromXml(x));
-    else if (x.name === "Dimension") v_Dimension = rt.parseInteger(x.leafText());
-    else if (x.name === "PositionUncertainty") v_PositionUncertainty = PositionUncertainty_fromXml(x);
-    else throw new CodecError(`PointsProperty: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "PointsProperty",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "PointsProperty.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Count: rt.req(v_Count, "PointsProperty.Count"),
-    IndexableElement: rt.req(v_IndexableElement, "PointsProperty.IndexableElement"),
-    SupportingRepresentation: rt.req(v_SupportingRepresentation, "PointsProperty.SupportingRepresentation"),
-    Context: v_Context,
-    PropertyKind: v_PropertyKind,
-    Mnemonic: v_Mnemonic,
-    LogMetadata: v_LogMetadata,
-    RealizationIndex: v_RealizationIndex,
-    Facet: v_Facet,
-    GeologicTime: v_GeologicTime,
-    GeologicYearOffset: v_GeologicYearOffset,
-    UseInterval: v_UseInterval,
-    LabelPerComponent: v_LabelPerComponent,
-    LocalCrs: v_LocalCrs,
-    TimeStep: v_TimeStep,
-    ArrayParts: v_ArrayParts,
-    PatchIndex: v_PatchIndex,
-    ReferencedElement: v_ReferencedElement,
-    ReferencedRepresentation: v_ReferencedRepresentation,
-    ArrayRole: v_ArrayRole,
-    AxisDefinition: v_AxisDefinition,
-    Dimension: v_Dimension,
-    PositionUncertainty: v_PositionUncertainty,
-  };
-}
-
 function GeometryProperty_toJson(o: m.GeometryProperty): Record<string, unknown> {
   const j: Record<string, unknown> = {};
   j.Uuid = rt.req(o.Uuid, "GeometryProperty.Uuid");
@@ -13655,6 +13513,7 @@ function RockVolumeFeature_toJson(o: m.RockVolumeFeature): Record<string, unknow
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   return j;
 }
@@ -13696,6 +13555,7 @@ function RockVolumeFeature_fromJson(j0: unknown): m.RockVolumeFeature {
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
   };
 }
@@ -13734,6 +13594,7 @@ function RockVolumeFeature_toXml(o: m.RockVolumeFeature, el: XmlElement): void {
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
 }
 
@@ -13772,6 +13633,7 @@ function RockVolumeFeature_fromXml(el: XmlElement): m.RockVolumeFeature {
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   for (const x of el.children) {
     if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
@@ -13804,6 +13666,7 @@ function RockVolumeFeature_fromXml(el: XmlElement): m.RockVolumeFeature {
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else throw new CodecError(`RockVolumeFeature: unexpected element ${x.name}`);
   }
@@ -13842,6 +13705,7 @@ function RockVolumeFeature_fromXml(el: XmlElement): m.RockVolumeFeature {
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
   };
 }
@@ -13881,6 +13745,7 @@ function Model_toJson(o: m.Model): Record<string, unknown> {
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   return j;
 }
@@ -13922,6 +13787,7 @@ function Model_fromJson(j0: unknown): m.Model {
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
   };
 }
@@ -13960,6 +13826,7 @@ function Model_toXml(o: m.Model, el: XmlElement): void {
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
 }
 
@@ -13998,6 +13865,7 @@ function Model_fromXml(el: XmlElement): m.Model {
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   for (const x of el.children) {
     if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
@@ -14030,6 +13898,7 @@ function Model_fromXml(el: XmlElement): m.Model {
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else throw new CodecError(`Model: unexpected element ${x.name}`);
   }
@@ -14068,6 +13937,7 @@ function Model_fromXml(el: XmlElement): m.Model {
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
   };
 }
@@ -14107,6 +13977,7 @@ function CulturalFeature_toJson(o: m.CulturalFeature): Record<string, unknown> {
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   if (rt.has(o.Kind)) j.Kind = o.Kind;
   return j;
@@ -14149,6 +14020,7 @@ function CulturalFeature_fromJson(j0: unknown): m.CulturalFeature {
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
     Kind: rt.has(j.Kind) ? rt.jsonEnum(j.Kind, E_CulturalKind, "CulturalKind") as m.CulturalKind : undefined,
   };
@@ -14188,6 +14060,7 @@ function CulturalFeature_toXml(o: m.CulturalFeature, el: XmlElement): void {
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
   if (rt.has(o.Kind)) { const x = o.Kind; el.child(NAMESPACES.resqml, "Kind").text = x; }
 }
@@ -14227,6 +14100,7 @@ function CulturalFeature_fromXml(el: XmlElement): m.CulturalFeature {
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
   let v_Kind: m.CulturalKind | undefined;
   for (const x of el.children) {
@@ -14260,6 +14134,7 @@ function CulturalFeature_fromXml(el: XmlElement): m.CulturalFeature {
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
     else if (x.name === "Kind") v_Kind = rt.textEnum(x.leafText(), E_CulturalKind, "CulturalKind") as m.CulturalKind;
     else throw new CodecError(`CulturalFeature: unexpected element ${x.name}`);
@@ -14299,6 +14174,7 @@ function CulturalFeature_fromXml(el: XmlElement): m.CulturalFeature {
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
     MasterFeature: v_MasterFeature,
+    DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
     Kind: v_Kind,
   };
@@ -14343,6 +14219,7 @@ function WellboreIntervalSet_toJson(o: m.WellboreIntervalSet): Record<string, un
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
   if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
   if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.VerticalReference)) j.VerticalReference = VerticalMeasurement_toJson(o.VerticalReference);
@@ -14395,6 +14272,7 @@ function WellboreIntervalSet_fromJson(j0: unknown): m.WellboreIntervalSet {
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
     SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
     SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     VerticalReference: rt.has(j.VerticalReference) ? VerticalMeasurement_fromJson(j.VerticalReference) : undefined,
@@ -14444,6 +14322,7 @@ function WellboreIntervalSet_toXml(o: m.WellboreIntervalSet, el: XmlElement): vo
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
   if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
   if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.VerticalReference)) { const x = o.VerticalReference; VerticalMeasurement_toXml(x, el.child(NAMESPACES.resqml, "VerticalReference")); }
@@ -14493,6 +14372,7 @@ function WellboreIntervalSet_fromXml(el: XmlElement): m.WellboreIntervalSet {
   let v_Crs: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
   let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_DefaultProperty: m.DataObjectReference | undefined;
   let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_VerticalReference: m.VerticalMeasurement | undefined;
@@ -14536,6 +14416,7 @@ function WellboreIntervalSet_fromXml(el: XmlElement): m.WellboreIntervalSet {
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "VerticalReference") v_VerticalReference = VerticalMeasurement_fromXml(x);
@@ -14585,6 +14466,7 @@ function WellboreIntervalSet_fromXml(el: XmlElement): m.WellboreIntervalSet {
     Crs: v_Crs,
     SeismicSupport: v_SeismicSupport,
     SeismicPickingKind: v_SeismicPickingKind,
+    DefaultProperty: v_DefaultProperty,
     SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     VerticalReference: v_VerticalReference,
@@ -19550,7 +19432,7 @@ function AbstractParameterKey_fromXml(el: XmlElement): m.AbstractParameterKey {
   return FROM_XML[name](el) as m.AbstractParameterKey;
 }
 
-const V_AbstractProjectedCrs: ReadonlySet<string> = new Set(["ProjectedEpsgCrs", "ProjectedLocalAuthorityCrs", "ProjectedUnknownCrs", "ProjectedWktCrs"]);
+const V_AbstractProjectedCrs: ReadonlySet<string> = new Set(["ProjectedBoundEpsgCrs", "ProjectedEpsgCrs", "ProjectedLocalAuthorityCrs", "ProjectedUnknownCrs", "ProjectedWktCrs"]);
 
 function AbstractProjectedCrs_toJson(o: m.AbstractProjectedCrs): Record<string, unknown> {
   if (!V_AbstractProjectedCrs.has(o.$type)) throw new CodecError(`AbstractProjectedCrs: ${o.$type} is not an alternative`);
@@ -19602,7 +19484,7 @@ function AbstractVerticalCrs_fromXml(el: XmlElement): m.AbstractVerticalCrs {
   return FROM_XML[name](el) as m.AbstractVerticalCrs;
 }
 
-const V_DataObject: ReadonlySet<string> = new Set(["Activity", "ActivityTemplate", "BlockedWellbore", "BoundaryFeature", "CategoricalProperty", "CollectionsToDataobjectsAssociationSet", "ColorMap", "CommentProperty", "ContinuousProperty", "CulturalFeature", "DataobjectCollection", "DeviationSurvey", "DiscreteProperty", "DisplayInformationSet", "ExternalDataset", "FluidBoundaryFeature", "GeneticBoundaryFeature", "GeobodyFeature", "GeologicUnitFeature", "GeometryProperty", "Grid2d", "Grid3d", "GridConnectionSet", "LocalEngineering2dCrs", "LocalEngineeringCompoundCrs", "Model", "ModelInterpretation", "NonSealedSurfaceFramework", "PointSet", "PointsProperty", "Polyline", "PolylineSet", "ProjectedCrs", "PropertyKind", "PropertySet", "ProvenanceActivity", "RepresentationSet", "RockFluidUnitFeature", "RockVolumeFeature", "SaturationFunctionSet", "SealedSurfaceFramework", "SealedVolumeFramework", "SeismicLatticeFeature", "SeismicLineFeature", "StratigraphicUnitFeature", "SubRepresentation", "Table", "TectonicBoundaryFeature", "TimeSeries", "TriangulatedSet", "VerticalCrs", "Wellbore", "WellboreFrame", "WellboreIntervalSet", "WellboreMarkerFrame", "WellboreTrajectory"]);
+const V_DataObject: ReadonlySet<string> = new Set(["Activity", "ActivityTemplate", "BlockedWellbore", "BoundaryFeature", "CategoricalProperty", "CollectionsToDataobjectsAssociationSet", "ColorMap", "CommentProperty", "ContinuousProperty", "CulturalFeature", "DataobjectCollection", "DeviationSurvey", "DiscreteProperty", "DisplayInformationSet", "ExternalDataset", "FluidBoundaryFeature", "GeneticBoundaryFeature", "GeobodyFeature", "GeologicUnitFeature", "GeometryProperty", "Grid2d", "Grid3d", "GridConnectionSet", "LocalEngineering2dCrs", "LocalEngineeringCompoundCrs", "Model", "ModelInterpretation", "NonSealedSurfaceFramework", "PointSet", "Polyline", "PolylineSet", "ProjectedCrs", "PropertyKind", "PropertySet", "ProvenanceActivity", "RepresentationSet", "RockFluidUnitFeature", "RockVolumeFeature", "SaturationFunctionSet", "SealedSurfaceFramework", "SealedVolumeFramework", "SeismicLatticeFeature", "SeismicLineFeature", "StratigraphicUnitFeature", "SubRepresentation", "Table", "TectonicBoundaryFeature", "TimeSeries", "TriangulatedSet", "VerticalCrs", "Wellbore", "WellboreFrame", "WellboreIntervalSet", "WellboreMarkerFrame", "WellboreTrajectory"]);
 
 function DataObject_toJson(o: m.DataObject): Record<string, unknown> {
   if (!V_DataObject.has(o.$type)) throw new CodecError(`DataObject: ${o.$type} is not an alternative`);
@@ -19704,10 +19586,10 @@ const TO_JSON: Readonly<Record<string, (o: AnyRecord) => Record<string, unknown>
   SealedVolumeFramework: SealedVolumeFramework_toJson,
   VolumeShell: VolumeShell_toJson,
   VolumeRegion: VolumeRegion_toJson,
+  ProjectedBoundEpsgCrs: ProjectedBoundEpsgCrs_toJson,
   DiscreteProperty: DiscreteProperty_toJson,
   CategoricalProperty: CategoricalProperty_toJson,
   CommentProperty: CommentProperty_toJson,
-  PointsProperty: PointsProperty_toJson,
   GeometryProperty: GeometryProperty_toJson,
   PropertySet: PropertySet_toJson,
   RockVolumeFeature: RockVolumeFeature_toJson,
@@ -19860,10 +19742,10 @@ const FROM_JSON: Readonly<Record<string, (j: unknown) => object>> = {
   SealedVolumeFramework: SealedVolumeFramework_fromJson,
   VolumeShell: VolumeShell_fromJson,
   VolumeRegion: VolumeRegion_fromJson,
+  ProjectedBoundEpsgCrs: ProjectedBoundEpsgCrs_fromJson,
   DiscreteProperty: DiscreteProperty_fromJson,
   CategoricalProperty: CategoricalProperty_fromJson,
   CommentProperty: CommentProperty_fromJson,
-  PointsProperty: PointsProperty_fromJson,
   GeometryProperty: GeometryProperty_fromJson,
   PropertySet: PropertySet_fromJson,
   RockVolumeFeature: RockVolumeFeature_fromJson,
@@ -20016,10 +19898,10 @@ const TO_XML: Readonly<Record<string, (o: AnyRecord, el: XmlElement) => void>> =
   SealedVolumeFramework: SealedVolumeFramework_toXml,
   VolumeShell: VolumeShell_toXml,
   VolumeRegion: VolumeRegion_toXml,
+  ProjectedBoundEpsgCrs: ProjectedBoundEpsgCrs_toXml,
   DiscreteProperty: DiscreteProperty_toXml,
   CategoricalProperty: CategoricalProperty_toXml,
   CommentProperty: CommentProperty_toXml,
-  PointsProperty: PointsProperty_toXml,
   GeometryProperty: GeometryProperty_toXml,
   PropertySet: PropertySet_toXml,
   RockVolumeFeature: RockVolumeFeature_toXml,
@@ -20172,10 +20054,10 @@ const FROM_XML: Readonly<Record<string, (el: XmlElement) => object>> = {
   SealedVolumeFramework: SealedVolumeFramework_fromXml,
   VolumeShell: VolumeShell_fromXml,
   VolumeRegion: VolumeRegion_fromXml,
+  ProjectedBoundEpsgCrs: ProjectedBoundEpsgCrs_fromXml,
   DiscreteProperty: DiscreteProperty_fromXml,
   CategoricalProperty: CategoricalProperty_fromXml,
   CommentProperty: CommentProperty_fromXml,
-  PointsProperty: PointsProperty_fromXml,
   GeometryProperty: GeometryProperty_fromXml,
   PropertySet: PropertySet_fromXml,
   RockVolumeFeature: RockVolumeFeature_fromXml,
@@ -20329,10 +20211,10 @@ const NS_OF: Readonly<Record<string, string>> = {
   SealedVolumeFramework: "resqml",
   VolumeShell: "resqml",
   VolumeRegion: "resqml",
+  ProjectedBoundEpsgCrs: "resqml",
   DiscreteProperty: "resqml",
   CategoricalProperty: "resqml",
   CommentProperty: "resqml",
-  PointsProperty: "resqml",
   GeometryProperty: "resqml",
   PropertySet: "resqml",
   RockVolumeFeature: "resqml",
@@ -20443,7 +20325,6 @@ export const ROOTS: ReadonlySet<string> = new Set([
   "ModelInterpretation",
   "NonSealedSurfaceFramework",
   "PointSet",
-  "PointsProperty",
   "Polyline",
   "PolylineSet",
   "ProjectedCrs",

@@ -73,6 +73,14 @@ import {
     buildIjkGrid,
 } from "../../sdk";
 import type { CornerPointGrid } from "../../sdk";
+import {
+    osduPersistableReference,
+    parseOsduCrsId,
+    parsePersistableReference,
+    transformationEpsgFromExtraMetadata,
+} from "../lib/common/boundCrs";
+import { OSDUContext } from "../lib/jsonTypes/OsduContext";
+import { ResqmlWorkProductComponent } from "../lib/jsonTypes/WorkProductComponent";
 
 describe("CRS builder", () => {
     const spec = {
@@ -117,7 +125,37 @@ describe("CRS builder", () => {
             "namespace:reference-data--CoordinateReferenceSystem:Vertical:EPSG::5714:"
         );
         expect(osdu.ProjectedCrsName).toBe("ED50 / UTM zone 31N");
-        expect(JSON.parse(osdu.PersistableReferenceProjectedCrs!).authCode.code).toBe("23031");
+        const ebc = JSON.parse(osdu.PersistableReferenceProjectedCrs!);
+        expect(ebc.type).toBe("EBC");
+        expect(ebc.lateBoundCRS.authCode.code).toBe("23031");
+        expect(ebc.lateBoundCRS.name).toBe("ED50 / UTM zone 31N");
+        expect(ebc.singleCT).toMatchObject({ authCode: { auth: "EPSG", code: "1612" }, type: "ST" });
+    });
+
+    it("writes the datum transform as ExtraMetadata and reads it back (bound CRS round trip)", async () => {
+        const { object } = buildLocalCrs({ ...spec, boundCtEpsg: 1612 });
+        expect((object as any).ExtraMetadata).toEqual([
+            { Name: "TransformationEpsgCode", Value: "1612", $type: "resqml20.NameValuePair" },
+        ]);
+        expect(transformationEpsgFromExtraMetadata((object as any).ExtraMetadata)).toBe(1612);
+        expect(transformationEpsgFromExtraMetadata(buildLocalCrs(spec).object as any)).toBeUndefined();
+        expect(parseOsduCrsId("ns:reference-data--CoordinateReferenceSystem:BoundProjected:EPSG::23031_EPSG::1612:"))
+            .toEqual({ epsgProjected: 23031, transformationEpsg: 1612 });
+        expect(parseOsduCrsId("Projected:EPSG::25832")).toEqual({ epsgProjected: 25832 });
+        expect(parsePersistableReference(osduPersistableReference(23031, 1612)))
+            .toEqual({ epsgProjected: 23031, transformationEpsg: 1612 });
+        expect(parsePersistableReference(osduPersistableReference(25832))).toEqual({ epsgProjected: 25832 });
+
+        // Manifest side: no catalog -> ids and EBC are built offline from the object itself.
+        const ctx = new OSDUContext("ns", "test");
+        ctx.findProjectedEPSGCrs = async () => undefined;
+        ctx.convertPointsWGS84 = async () => [[2.3345, 53.5511]];
+        const info = await ResqmlWorkProductComponent.createSpatialInfoFrom2dPoints(
+            {} as any, "eml:///dataspace('test')", [[0, 0]], object as any, ctx);
+        expect(info.FrameOfReferenceCRS.coordinateReferenceSystemID).toBe(
+            "ns:reference-data--CoordinateReferenceSystem:BoundProjected:EPSG::23031_EPSG::1612:");
+        expect(JSON.parse(info.FrameOfReferenceCRS.persistableReference).type).toBe("EBC");
+        expect(info.Wgs84Coordinates).toEqual([[2.3345, 53.5511]]);
     });
 
     it("emits a plain Projected id when no datum transform is needed", () => {

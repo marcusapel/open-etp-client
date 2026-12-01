@@ -102,7 +102,7 @@ export async function writeBuiltParts(
             m.groups.dataType ?? "",
             obj.Uuid
         ).uri;
-        const xml = xmlBuilder.JSONtoEnergistics(JSON.stringify(obj, bigIntToString));
+        const body = xmlBuilder.encodeBody(JSON.stringify(obj, bigIntToString));
         return {
             resource: {
                 uri,
@@ -116,8 +116,8 @@ export async function writeBuiltParts(
                 activeStatus: Energistics.Etp.v12.Datatypes.Object.ActiveStatusKind.Active,
                 customData: new Map()
             },
-            data: Buffer.from(xml),
-            format: "xml",
+            data: body.data,
+            format: body.format,
             blobId: null
         };
     });

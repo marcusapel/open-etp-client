@@ -5,6 +5,11 @@ import type { SimpleJson } from "../mlTypes/XmlJsonUtil";
 import { OSDUContext } from "./OsduContext";
 import { ResqmlWorkProductComponent } from "./WorkProductComponent";
 import { getKind } from "./MilestoneKinds";
+import {
+  osduPersistableReference,
+  osduProjectedCrsCode,
+  transformationEpsgFromExtraMetadata
+} from "../common/boundCrs";
 
 import {
   Data,
@@ -93,19 +98,22 @@ export class LocalModelCompoundCrsOSDU
   ): Promise<GeodeticIdentity> {
     const out: GeodeticIdentity = {};
     const projected = (xml as any).ProjectedCrs;
+    // Legacy-datum CRSs declare their datum transformation (CT) as
+    // ExtraMetadata[TransformationEpsgCode] -> BoundProjected id + EBC reference.
+    const ct = transformationEpsgFromExtraMetadata((xml as any).ExtraMetadata);
     if (projected?.$type === "eml20.ProjectedCrsEpsgCode" && projected.EpsgCode != null) {
       const code = Number(projected.EpsgCode);
       try {
-        const epsgCrs = await context.findProjectedEPSGCrs(code);
-        out.CoordinateReferenceSystemID = ResqmlWorkProductComponent.referenceSystemId(epsgCrs, code, context);
-        out.PersistableReferenceProjectedCrs = ResqmlWorkProductComponent.persistableReferenceSystem(epsgCrs, code);
+        const epsgCrs = await context.findProjectedEPSGCrs(code, ct);
+        out.CoordinateReferenceSystemID = ResqmlWorkProductComponent.referenceSystemId(epsgCrs, code, context, ct);
+        out.PersistableReferenceProjectedCrs = ResqmlWorkProductComponent.persistableReferenceSystem(epsgCrs, code, ct);
         if (epsgCrs?.data?.Name) out.ProjectedCrsName = epsgCrs.data.Name;
       } catch {
         out.CoordinateReferenceSystemID = context.addReferenceData(
           "CoordinateReferenceSystem",
-          `Projected:EPSG::${code}`
+          osduProjectedCrsCode(code, ct)
         );
-        out.PersistableReferenceProjectedCrs = JSON.stringify({ authCode: { auth: "EPSG", code } });
+        out.PersistableReferenceProjectedCrs = osduPersistableReference(code, ct);
       }
     } else if (projected?.$type === "eml20.ProjectedUnknownCrs" && typeof projected.Unknown === "string") {
       out.PersistableReferenceProjectedCrs = projected.Unknown;

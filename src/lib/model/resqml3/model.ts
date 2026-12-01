@@ -562,6 +562,7 @@ export interface BoundaryFeature {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
 }
 
@@ -601,6 +602,7 @@ export interface Wellbore {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
   WitsmlWellbore?: DataObjectReference;
   WitsmlWell?: DataObjectReference;
@@ -650,6 +652,7 @@ export interface SeismicLatticeFeature {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
   FirstInlineIndex?: number;
   InlineIndexIncrement?: number;
@@ -865,6 +868,7 @@ export interface TriangulatedSet {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   SurfaceRole?: SurfaceRole;
@@ -912,6 +916,7 @@ export interface WellboreFrame {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   VerticalReference?: VerticalMeasurement;
@@ -977,6 +982,7 @@ export interface WellboreTrajectory {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   VerticalReference?: VerticalMeasurement;
@@ -1179,6 +1185,7 @@ export interface GeneticBoundaryFeature {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
   GeneticKind?: GeneticBoundaryKind;
 }
@@ -1219,6 +1226,7 @@ export interface TectonicBoundaryFeature {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
   TectonicKind?: TectonicBoundaryKind;
 }
@@ -1259,6 +1267,7 @@ export interface FluidBoundaryFeature {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
   FluidContact: FluidContact;
 }
@@ -1299,6 +1308,7 @@ export interface GeobodyFeature {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
   GeobodyKind?: string;
 }
@@ -1339,6 +1349,7 @@ export interface GeologicUnitFeature {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
 }
 
@@ -1378,6 +1389,7 @@ export interface StratigraphicUnitFeature {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
 }
 
@@ -1417,6 +1429,7 @@ export interface RockFluidUnitFeature {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
   Phase?: RockFluidPhase;
 }
@@ -1457,6 +1470,7 @@ export interface SeismicLineFeature {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
   AcquisitionMethod?: SeismicAcquisitionMethod;
   TraceCount?: number;
@@ -1506,6 +1520,7 @@ export interface Grid3d {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   CellCount?: number;
@@ -1592,6 +1607,7 @@ export interface Grid2d {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   SurfaceRole?: SurfaceRole;
@@ -1641,6 +1657,7 @@ export interface PointSet {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   NodeCount: number;
@@ -1686,6 +1703,7 @@ export interface PolylineSet {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   PatchCount: number;
@@ -1738,6 +1756,7 @@ export interface Polyline {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   NodeCount: number;
@@ -1785,6 +1804,7 @@ export interface SubRepresentation {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   ElementCount: number;
@@ -1832,6 +1852,7 @@ export interface GridConnectionSet {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   ConnectionCount: number;
@@ -1879,6 +1900,7 @@ export interface RepresentationSet {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   Representation?: DataObjectReference[];
@@ -1926,6 +1948,7 @@ export interface WellboreMarkerFrame {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   VerticalReference?: VerticalMeasurement;
@@ -2024,6 +2047,7 @@ export interface BlockedWellbore {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   Trajectory?: DataObjectReference;
@@ -2078,6 +2102,7 @@ export interface DeviationSurvey {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   VerticalReference?: VerticalMeasurement;
@@ -2133,6 +2158,7 @@ export interface SealedSurfaceFramework {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   Representation?: DataObjectReference[];
@@ -2207,6 +2233,7 @@ export interface NonSealedSurfaceFramework {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   Representation?: DataObjectReference[];
@@ -2255,6 +2282,7 @@ export interface SealedVolumeFramework {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   Representation?: DataObjectReference[];
@@ -2282,6 +2310,14 @@ export interface VolumeRegion {
   Represents?: DataObjectReference;
   ExternalShell: VolumeShell;
   InternalShell?: VolumeShell[];
+}
+
+/** A projected CRS identified by EPSG code TOGETHER with the EPSG coordinate transformation that takes its (legacy) geodetic datum to the target geographic datum - the OGC WKT2 BOUNDCRS / OSDU `BoundProjected:EPSG::<EpsgCode>_EPSG::<TransformationEpsgCode>` (persistable reference type `EBC`). Member of the EML 2.3 `ProjectedCrs.AbstractProjectedCrs` choice next to `ProjectedEpsgCrs`; use it instead of `ProjectedEpsgCrs` whenever the datum has more than one published transformation to WGS84 (rule IC19), e.g. ED50 / UTM 31N = `EpsgCode` 23031 + `TransformationEpsgCode` 1612 (ED50 to WGS 84 (23), North Sea, 1 m). A consumer that ignores the transformation still has the plain EPSG code; one that honours it converts to WGS84 deterministically and offline (any EPSG-backed library - PROJ, GeoTools, Apache SIS - resolves both codes). */
+export interface ProjectedBoundEpsgCrs {
+  $type: "ProjectedBoundEpsgCrs";
+  EpsgCode: number;
+  TransformationEpsgCode: number;
+  TargetGeographicEpsgCode?: number;
 }
 
 /** Integer-valued property (facies codes, region ids). */
@@ -2465,67 +2501,7 @@ export interface CommentProperty {
   Statistics?: StringArrayStatistics;
 }
 
-/** Per-element XYZ points property (e.g. deformed geometry, vector field). */
-export interface PointsProperty {
-  $type: "PointsProperty";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Count: number;
-  IndexableElement: IndexableElement;
-  SupportingRepresentation: DataObjectReference;
-  Context?: DataObjectReference[];
-  PropertyKind?: DataObjectReference;
-  Mnemonic?: string;
-  LogMetadata?: LogCurveMetadata;
-  RealizationIndex?: number;
-  Facet?: PropertyFacet[];
-  GeologicTime?: string;
-  GeologicYearOffset?: number;
-  UseInterval?: boolean;
-  LabelPerComponent?: string[];
-  LocalCrs?: DataObjectReference;
-  TimeStep?: TimeIndex;
-  ArrayParts?: DataArrayPart[];
-  PatchIndex?: number;
-  ReferencedElement?: IndexableElement;
-  ReferencedRepresentation?: DataObjectReference;
-  ArrayRole?: string;
-  AxisDefinition?: AxisDefinition[];
-  Dimension?: number;
-  PositionUncertainty?: PositionUncertainty;
-}
-
-/** Geometry as a property. The node (XYZ) geometry of its SupportingRepresentation, carried like any other property: the coordinate bulk lives in the inherited `ArrayParts` (DataArrayPart), with the same ETP sub-array reads, realization and versioning as other properties. A representation keeps only topology/counts + CRS + envelope; its geometry is this property (IndexableElement = nodes). Supersedes special-cased geometry arrays. */
+/** Geometry as a property. The node (XYZ) geometry of its SupportingRepresentation, carried like any other property: the coordinate bulk lives in the inherited `ArrayParts` (DataArrayPart), with the same ETP sub-array reads, realization and versioning as other properties. A representation keeps only topology/counts + a default CRS + envelope; its geometry is this property (IndexableElement = nodes). Supersedes special-cased geometry arrays. Each geometry names the CRS its coordinates are expressed in through the inherited `LocalCrs` (D-55), falling back to the representation's `Crs` when absent - so one representation can carry geometries in several CRSs (depth and time domain, two projected frames) with the shared topology stated once. The ONE carrier of per-element POSITIONS (Point3d arrays) in 3.0.0, primary or not: the defining geometry (IsPrimaryGeometry = true), deformed / alternative-domain / time-stepped positions, additional grid points, pillar lines, supporting XY - all are GeometryProperty instances distinguished by `ArrayRole`, `IsPrimaryGeometry`, `LocalCrs` / `SeismicSupport` (D-54). Per-element 3-VECTORS that are not positions (tangents, normals, displacements) are a `ContinuousProperty` with `Count` = 3, `LabelPerComponent` and a `Uom` - a vector is a value, not a point. */
 export interface GeometryProperty {
   $type: "GeometryProperty";
   Uuid: string;
@@ -2666,6 +2642,7 @@ export interface RockVolumeFeature {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
 }
 
@@ -2705,6 +2682,7 @@ export interface Model {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
 }
 
@@ -2744,6 +2722,7 @@ export interface CulturalFeature {
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
   MasterFeature?: DataObjectReference;
+  DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
   Kind?: CulturalKind;
 }
@@ -2788,6 +2767,7 @@ export interface WellboreIntervalSet {
   Crs?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
   SeismicPickingKind?: SeismicPickingKind;
+  DefaultProperty?: DataObjectReference;
   SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   VerticalReference?: VerticalMeasurement;
@@ -3697,6 +3677,7 @@ export type AbstractParameterKey =
   | StringParameterKey
   | TimeIndexParameterKey;
 export type AbstractProjectedCrs =
+  | ProjectedBoundEpsgCrs
   | ProjectedEpsgCrs
   | ProjectedLocalAuthorityCrs
   | ProjectedUnknownCrs
@@ -3736,7 +3717,6 @@ export type DataObject =
   | ModelInterpretation
   | NonSealedSurfaceFramework
   | PointSet
-  | PointsProperty
   | Polyline
   | PolylineSet
   | ProjectedCrs

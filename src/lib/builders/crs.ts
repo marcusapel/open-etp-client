@@ -20,6 +20,7 @@
 
 import type { DataObject } from "./types";
 import { Domain, ResqmlVersion, citation, newUuid, rtype, schemaVersion } from "./core";
+import { TRANSFORMATION_EPSG_NAME, osduPersistableReference, osduProjectedCrsCode } from "../common/boundCrs";
 
 export interface LocalCrsSpec {
     uuid?: string;
@@ -48,7 +49,9 @@ export interface LocalCrsSpec {
     /**
      * EPSG code of the datum-transformation (CT) to WGS84. When present the OSDU
      * projected CRS id is emitted as `BoundProjected:EPSG::<code>_EPSG::<ct>`
-     * (legacy datums like ED50); when absent, plain `Projected:EPSG::<code>`.
+     * with an EBC persistable reference (legacy datums like ED50; RESQML 3.0.0
+     * `ProjectedBoundEpsgCrs`); when absent, plain `Projected:EPSG::<code>`.
+     * Written to the 2.0.1 object as `ExtraMetadata[TransformationEpsgCode]`.
      */
     boundCtEpsg?: number;
     /** Human-readable projected CRS name (e.g. "ED50 / UTM zone 31N"). */
@@ -91,6 +94,13 @@ export function buildLocalCrs(spec: LocalCrsSpec): { uuid: string; object: DataO
             : {}),
         ...(spec.epsgVertical !== undefined
             ? { VerticalCrs: { EpsgCode: spec.epsgVertical, $type: "eml20.VerticalCrsEpsgCode" } }
+            : {}),
+        ...(spec.boundCtEpsg !== undefined
+            ? {
+                ExtraMetadata: [
+                    { Name: TRANSFORMATION_EPSG_NAME, Value: String(spec.boundCtEpsg), $type: "resqml20.NameValuePair" },
+                ],
+            }
             : {}),
     };
 
@@ -182,9 +192,7 @@ export function toOsduCompoundCrs(spec: LocalCrsSpec): OsduCompoundCrs {
     const projectedId =
         spec.epsgProjected === undefined
             ? undefined
-            : spec.boundCtEpsg !== undefined
-                ? `BoundProjected:EPSG::${spec.epsgProjected}_EPSG::${spec.boundCtEpsg}`
-                : `Projected:EPSG::${spec.epsgProjected}`;
+            : osduProjectedCrsCode(spec.epsgProjected, spec.boundCtEpsg);
     const verticalId = spec.epsgVertical === undefined ? undefined : `Vertical:EPSG::${spec.epsgVertical}`;
     const persistable = (code?: number, name?: string) =>
         code === undefined
@@ -194,7 +202,10 @@ export function toOsduCompoundCrs(spec: LocalCrsSpec): OsduCompoundCrs {
         ...(projectedId ? { CoordinateReferenceSystemID: crsRef(projectedId) } : {}),
         ...(verticalId ? { VerticalCoordinateReferenceSystemID: crsRef(verticalId) } : {}),
         ...(spec.epsgProjected !== undefined
-            ? { PersistableReferenceProjectedCrs: persistable(spec.epsgProjected, spec.projectedCrsName) }
+            ? {
+                PersistableReferenceProjectedCrs: osduPersistableReference(
+                    spec.epsgProjected, spec.boundCtEpsg, spec.projectedCrsName),
+            }
             : {}),
         ...(spec.epsgVertical !== undefined
             ? { PersistableReferenceVerticalCrs: persistable(spec.epsgVertical, spec.verticalCrsName) }

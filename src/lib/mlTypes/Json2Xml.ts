@@ -10,6 +10,7 @@ import { BadRequestException } from "@nestjs/common";
 import { parseJSON } from "./XmlJsonUtil";
 
 import { EtpQualifiedType } from "../common/EtpQualifiedType";
+import { wireFormatOf, WireFormat } from "../builders/core";
 
 /**
  * SimpleType enumerations whose xsi:type must NOT be emitted on the element.
@@ -172,6 +173,23 @@ export class XMLBuilder {
           : qType.domainVersion === "2.0"
             ? eml20
             : eml23;
+  }
+
+  /**
+   * Encode a `$type` JSON object as an ETP data-object body in the wire
+   * format of its line: 2.x lines are serialised to Energistics XML, the
+   * RESQML 3.0.0 line is stored as `$type`-JSON (`format: "json"`). This is the
+   * one place that decides body format for every write path.
+   *
+   * @param json `$type` JSON object as a string (bigint-safe)
+   * @returns the body bytes and the matching `DataObject.format`
+   */
+  public encodeBody(json: string): { data: Buffer; format: WireFormat } {
+    const type = String(parseJSON(json)?.$type ?? "");
+    const format = wireFormatOf(type);
+    return format === "json"
+      ? { data: Buffer.from(json, "utf-8"), format }
+      : { data: Buffer.from(this.JSONtoEnergistics(json), "utf-8"), format };
   }
 
   /**

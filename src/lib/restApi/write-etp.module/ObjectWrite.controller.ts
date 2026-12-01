@@ -592,9 +592,7 @@ Each object must conform to the Energistics JSON schema for its type and include
           }
         }
 
-        const xml = builder.JSONtoEnergistics(
-          JSON.stringify(b, bigIntToString)
-        );
+        const body = builder.encodeBody(JSON.stringify(b, bigIntToString));
         return {
           resource: {
             uri,
@@ -609,8 +607,8 @@ Each object must conform to the Energistics JSON schema for its type and include
               Energistics.Etp.v12.Datatypes.Object.ActiveStatusKind.Active,
             customData
           },
-          data: Buffer.from(xml),
-          format: "xml",
+          data: body.data,
+          format: body.format,
           blobId: null
         };
       });
@@ -672,7 +670,9 @@ Each object must conform to the Energistics JSON schema for its type and include
       if (doValidate) {
         logger.info("Running RESQML validation on objects...");
         const validator = new ValidatorClient();
-        const xmlPayloads = dataObjects.map(d => {
+        // The XML validator only understands XML lines; `$type`-JSON bodies
+        // (RESQML 3.0.0) are validated by the store on PutDataObjects.
+        const xmlPayloads = dataObjects.filter(d => d.format !== "json").map(d => {
           // Extract content_type from URI: eml:///dataspace('...')/resqml20.obj_Foo(uuid)
           const uriMatch = d.resource.uri.match(
             /\/(?<qt>(?:resqml|eml|witsml|prodml)\d+\.(?:obj_)?\w+)\(/

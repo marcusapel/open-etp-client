@@ -32,6 +32,11 @@ import { AbstractWPCGroupType } from "./Generated/abstract/AbstractWPCGroupType.
 import { AbstractWorkProductComponent } from "./Generated/abstract/AbstractWorkProductComponent.1.1.0";
 import { CoordinateReferenceSystem } from "./Generated/reference-data/CoordinateReferenceSystem.1.1.0";
 import { context } from "../cxml/cxml";
+import {
+  osduPersistableReference,
+  osduProjectedCrsCode,
+  transformationEpsgFromExtraMetadata
+} from "../common/boundCrs";
 
 /**
  * Property-name segments that must never be used as a destination key when
@@ -1605,37 +1610,37 @@ export class ResqmlWorkProductComponent<
   public static referenceSystemId(
     crs: CoordinateReferenceSystem | undefined,
     code: number,
-    context: OSDUContext
+    context: OSDUContext,
+    transformationEpsg?: number
   ): string | undefined {
     return crs !== undefined
       ? crs.id + ":"
       : context.addReferenceData(
         "CoordinateReferenceSystem",
-        `Projected:EPSG::${code}`
+        osduProjectedCrsCode(code, transformationEpsg)
       );
   }
 
   /**
-   * Extract the persistence string for a coordinate system
+   * Extract the persistence string for a coordinate system. Without a catalog
+   * record the reference is built offline: LBC, or EBC (late-bound CRS +
+   * `singleCT`) when the CRS is bound to a datum transformation.
    *
    * @param {(CoordinateReferenceSystem | undefined)} crs
    * @param {number} code
+   * @param {number} [transformationEpsg] datum-transformation (CT) EPSG code
    * @returns {string | undefined}
    * @memberof ResqmlWorkProductComponent
    */
   public static persistableReferenceSystem(
     crs: CoordinateReferenceSystem | undefined,
-    code: number
+    code: number,
+    transformationEpsg?: number
   ): string | undefined {
     if (crs?.data?.PersistableReference !== undefined) {
       return crs.data.PersistableReference;
     } else {
-      return JSON.stringify({
-        authCode: {
-          auth: "EPSG",
-          code: code
-        }
-      });
+      return osduPersistableReference(code, transformationEpsg);
     }
   }
 
@@ -1693,6 +1698,7 @@ export class ResqmlWorkProductComponent<
     let SpatialPoint: AbstractSpatialLocation | undefined;
     let SpatialArea: AbstractSpatialLocation | undefined;
     let epsgCode = -1;
+    let transformationEpsg: number | undefined;
     let epsgCrs: CoordinateReferenceSystem | undefined = undefined;
 
     let XOffset = 0;
@@ -1708,7 +1714,10 @@ export class ResqmlWorkProductComponent<
     let verticalCrsId: string | undefined;
     let persistableRefVerticalCrs: string | undefined;
 
-    if (crs.$type === "eml23.LocalEngineeringCompoundCrs") {
+    // RESQML 3.0.0 typed JSON uses bare local names ("LocalEngineeringCompoundCrs",
+    // "ProjectedBoundEpsgCrs"); 2.2 / 2.3 objects carry the "eml23." prefix.
+    const localName = (t: unknown) => (typeof t === "string" ? t.replace(/^[a-z0-9]+\./, "") : "");
+    if (localName(crs.$type) === "LocalEngineeringCompoundCrs") {
       const crs23 = crs as SimpleJson<eml23.LocalEngineeringCompoundCrs>;
       crsVersion = "eml23";
       const projectedCrs = (await this.getObjectFromDor(
@@ -1718,14 +1727,18 @@ export class ResqmlWorkProductComponent<
         context
       )) as SimpleJson<eml23.LocalEngineering2dCrs>;
       if (projectedCrs) {
-        if (
-          projectedCrs.OriginProjectedCrs.AbstractProjectedCrs.$type ===
-          "eml23.ProjectedEpsgCrs"
-        ) {
-          epsgCode = (
-            projectedCrs.OriginProjectedCrs
-              .AbstractProjectedCrs as SimpleJson<eml23.ProjectedEpsgCrs>
-          ).EpsgCode;
+        const abstractProjected = projectedCrs.OriginProjectedCrs.AbstractProjectedCrs as any;
+        const projectedType = localName(abstractProjected?.$type);
+        if (projectedType === "ProjectedEpsgCrs" || projectedType === "ProjectedBoundEpsgCrs") {
+          epsgCode = Number(abstractProjected.EpsgCode);
+          // RESQML 3.0.0 ProjectedBoundEpsgCrs carries the CT inline; EML 2.3
+          // objects can only declare it through ExtensionNameValue.
+          const inlineCt = Number(abstractProjected.TransformationEpsgCode);
+          transformationEpsg =
+            Number.isInteger(inlineCt) && inlineCt > 0
+              ? inlineCt
+              : transformationEpsgFromExtraMetadata((projectedCrs as any).ExtensionNameValue) ??
+                transformationEpsgFromExtraMetadata((crs23 as any).ExtensionNameValue);
         }
         XOffset = projectedCrs.OriginProjectedCoordinate1;
         YOffset = projectedCrs.OriginProjectedCoordinate2;
@@ -1733,6 +1746,7 @@ export class ResqmlWorkProductComponent<
     } else {
       const crs20 = crs as SimpleJson<resqml20.AbstractLocal3dCrs>;
       crsVersion = "eml20";
+      transformationEpsg = transformationEpsgFromExtraMetadata((crs20 as any).ExtraMetadata);
       if (crs20.ProjectedCrs.$type === "eml20.ProjectedCrsEpsgCode") {
         epsgCode = (
           crs20.ProjectedCrs as SimpleJson<eml20.ProjectedCrsEpsgCode>
@@ -1777,19 +1791,21 @@ export class ResqmlWorkProductComponent<
     }
     if (epsgCode !== -1) {
       try {
-        epsgCrs = await context.findProjectedEPSGCrs(epsgCode);
+        epsgCrs = await context.findProjectedEPSGCrs(epsgCode, transformationEpsg);
 
         CoordinateReferenceSystemID = this.referenceSystemId(
           epsgCrs,
           epsgCode,
-          context
+          context,
+          transformationEpsg
         );
         persistableReferenceCrs =
-          this.persistableReferenceSystem(epsgCrs, epsgCode) ?? "";
+          this.persistableReferenceSystem(epsgCrs, epsgCode, transformationEpsg) ?? "";
         if (aMinX !== Number.POSITIVE_INFINITY) {
           Wgs84Coordinates = await context.convertPointsWGS84(
             pointCoordinates,
-            epsgCode
+            epsgCode,
+            transformationEpsg
           );
         }
       } catch (e) {

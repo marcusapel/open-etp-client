@@ -71,15 +71,35 @@ interface VersionDescriptor {
     emlSchema: string;
     /** Array-referencing model. */
     arrays: "hdf5" | "external";
+    /** ETP `DataObject.format` of the stored body: XML (2.x) or `$type`-JSON (3.0.0). */
+    wire: WireFormat;
 }
 
+/** ETP `DataObject.format` values the store accepts. */
+export type WireFormat = "xml" | "json";
+
 const VERSIONS: Record<ResqmlVersion, VersionDescriptor> = {
-    "2.0.1": { resqml: "resqml20", eml: "eml20", ct: "2.0", schema: "2.0.0.20140822", emlSchema: "2.0", arrays: "hdf5" },
-    "2.2.0": { resqml: "resqml22", eml: "eml23", ct: "2.2", schema: "2.2", emlSchema: "2.3", arrays: "external" },
+    "2.0.1": { resqml: "resqml20", eml: "eml20", ct: "2.0", schema: "2.0.0.20140822", emlSchema: "2.0", arrays: "hdf5", wire: "xml" },
+    "2.2.0": { resqml: "resqml22", eml: "eml23", ct: "2.2", schema: "2.2", emlSchema: "2.3", arrays: "external", wire: "xml" },
     // 3.0.0 uses JSON-$type bodies; common/EML stays EML 2.3 (eml23 token), arrays
     // are external (ExternalDataArray) as in 2.2. Wire prefix resqml30 per server.
-    "3.0.0": { resqml: "resqml30", eml: "eml23", ct: "3.0", schema: "3.0", emlSchema: "2.3", arrays: "external" },
+    "3.0.0": { resqml: "resqml30", eml: "eml23", ct: "3.0", schema: "3.0", emlSchema: "2.3", arrays: "external", wire: "json" },
 };
+
+/**
+ * Wire format of a `$type` by its namespace alias (`resqml30.X` -> json,
+ * everything else -> xml). Single source of truth is the `wire` column above;
+ * non-RESQML aliases (witsml21, prodml22, eml20, eml23...) are XML lines.
+ */
+export function wireFormatOf(type: string): WireFormat {
+    const alias = type.split(".")[0];
+    for (const v of RESQML_VERSIONS) {
+        if (VERSIONS[v].resqml === alias) {
+            return VERSIONS[v].wire;
+        }
+    }
+    return "xml";
+}
 
 /** Resolve a version descriptor (defaults to 2.0.1). */
 export function versionInfo(v: ResqmlVersion = DEFAULT_VERSION): VersionDescriptor {

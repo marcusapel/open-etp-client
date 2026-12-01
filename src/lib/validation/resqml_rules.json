@@ -4,7 +4,7 @@
   "rule_sets": {
     "topology": {
       "title": "FIRP topology (Feature - ModelInterpretation - Representation - Property)",
-      "description": "The rules that prove the 3.0.0 interpretation topology over a whole corpus: every reading names its feature (IC01), representations / properties / frames resolve their readings through Context + Feature and no owner realises a feature twice (IC04-IC07), ModelInterpretations are internally coherent for their Kind (IC08-IC11, S15), the realization axis has one home and one scope (IC12-IC14, D-04), a seismic lattice states its bin geometry exactly once (IC15, A-09), a MasterFeature stays in its family (IC16), indistinguishable surfaces of one reading are flagged (IC17, D-43, warning), and wellbore marker picks agree with the readings and interval sets they feed (S23-S25). Gate: tools/check_topology.py over every example family + the Drogon 3.0.0 fixture. Property tensor-shape rules (S20-S22) are OUT of this set: they are the array-profile scope (WP-3 D-31), not topology.",
+      "description": "The rules that prove the 3.0.0 interpretation topology over a whole corpus: every reading names its feature (IC01), representations / properties / frames resolve their readings through Context + Feature and no owner realises a feature twice (IC04-IC07), ModelInterpretations are internally coherent for their Kind (IC08-IC11, S15), the realization axis has one home and one scope (IC12-IC14, D-04), a seismic lattice states its bin geometry exactly once (IC15, A-09), a MasterFeature stays in its family (IC16), indistinguishable surfaces of one reading are flagged (IC17, D-43, warning), a default representation / property is a child of the object preferring it (IC18, D-55), and wellbore marker picks agree with the readings and interval sets they feed (S23-S27). Gate: tools/check_topology.py over every example family + the Drogon 3.0.0 fixture. Property tensor-shape rules (S20-S22) are OUT of this set: they are the array-profile scope (WP-3 D-31), not topology.",
       "rules": [
         "IC01",
         "IC04",
@@ -21,10 +21,20 @@
         "IC15",
         "IC16",
         "IC17",
+        "IC18",
         "S15",
         "S23",
         "S24",
-        "S25"
+        "S25",
+        "S26",
+        "S27"
+      ]
+    },
+    "governance": {
+      "title": "Per-object governance (OSDUIntegration ACL / legal) across the DOR graph",
+      "description": "Optional per-object ACL / legal tags ride `AbstractObject.OSDUIntegration`; when stated they must keep referential closure for every reader (D09, warning). Gate: tools/check_topology.py --rule-set governance over the examples that carry OSDUIntegration (examples/minimal picks).",
+      "rules": [
+        "D09"
       ]
     }
   },
@@ -225,9 +235,9 @@
     },
     {
       "id": "S19",
-      "title": "Surface/fault/point representations must reference a Feature",
+      "title": "Surface/fault/point representations should reference a Feature",
       "category": "resqml_business_rule",
-      "severity": "error",
+      "severity": "warning",
       "source": "Tech Ref / FESAPI (FRP completeness)",
       "applies_to": {
         "type_contains": [
@@ -244,7 +254,7 @@
         "field": "Feature",
         "op": "present"
       },
-      "message": "Surface/fault/point representation must reference a Feature (AbstractRepresentation.Feature)"
+      "message": "Surface/fault/point representation should reference a Feature (AbstractRepresentation.Feature)"
     },
     {
       "id": "IC01",
@@ -570,6 +580,184 @@
       "message": "surface {value}: same Feature, Context, CRS vertical kind, SurfaceRole and primary-geometry draw as another surface (one surface stored twice?)"
     },
     {
+      "id": "IC18",
+      "title": "A default (working) representation / property belongs to the object that names it",
+      "category": "cross_object",
+      "severity": "error",
+      "source": "D-55 (2026-11-30): working / preferred / default child is metadata on the parent",
+      "applies_to": {
+        "type_contains": [
+          "AbstractFeature",
+          "AbstractRepresentation"
+        ]
+      },
+      "handler": "default_child_belongs_to_owner",
+      "message": "{field} {value} is not a child of this object (its owner pointer names another object)"
+    },
+    {
+      "id": "IC19",
+      "title": "A projected CRS on a legacy datum states its datum transformation (bound CRS)",
+      "category": "cross_object",
+      "severity": "warning",
+      "source": "CRS review 2026-12 (OSDU BoundProjected / CRS converter, WKT2 BOUNDCRS): EML 2.3 has no slot for the transformation",
+      "applies_to": {
+        "type_contains": [
+          "AbstractRepresentation"
+        ]
+      },
+      "handler": "legacy_datum_binds_transformation",
+      "params": {
+        "legacy_datums": {
+          "ED50": {
+            "geographic": 4230,
+            "projected": [
+              [
+                23028,
+                23038
+              ],
+              [
+                23090,
+                23095
+              ],
+              [
+                2192,
+                2192
+              ]
+            ]
+          },
+          "NAD27": {
+            "geographic": 4267,
+            "projected": [
+              [
+                26703,
+                26722
+              ],
+              [
+                26729,
+                26799
+              ],
+              [
+                32001,
+                32060
+              ]
+            ]
+          },
+          "WGS72": {
+            "geographic": 4322,
+            "projected": [
+              [
+                32201,
+                32260
+              ],
+              [
+                32301,
+                32360
+              ]
+            ]
+          },
+          "WGS72BE": {
+            "geographic": 4324,
+            "projected": [
+              [
+                32401,
+                32460
+              ],
+              [
+                32501,
+                32560
+              ]
+            ]
+          },
+          "Pulkovo1942": {
+            "geographic": 4284,
+            "projected": [
+              [
+                28401,
+                28432
+              ],
+              [
+                28461,
+                28492
+              ]
+            ]
+          },
+          "Tokyo": {
+            "geographic": 4301,
+            "projected": [
+              [
+                30161,
+                30179
+              ]
+            ]
+          },
+          "Minna": {
+            "geographic": 4263,
+            "projected": [
+              [
+                26391,
+                26393
+              ]
+            ]
+          },
+          "NordSahara1959": {
+            "geographic": 4307,
+            "projected": [
+              [
+                30791,
+                30792
+              ]
+            ]
+          },
+          "Qatar1974": {
+            "geographic": 4285,
+            "projected": [
+              [
+                28600,
+                28600
+              ]
+            ]
+          },
+          "NahrwanOil1967": {
+            "geographic": 4270,
+            "projected": [
+              [
+                27038,
+                27040
+              ]
+            ]
+          },
+          "AinElAbd1970": {
+            "geographic": 4204,
+            "projected": [
+              [
+                20436,
+                20440
+              ]
+            ]
+          },
+          "Timbalai1948": {
+            "geographic": 4298,
+            "projected": [
+              [
+                29871,
+                29873
+              ]
+            ]
+          },
+          "Camacupa": {
+            "geographic": 4220,
+            "projected": [
+              [
+                22091,
+                22092
+              ]
+            ]
+          }
+        }
+      },
+      "message": "Crs {value}: projected EPSG {field} sits on a legacy datum - state the datum transformation (ProjectedBoundEpsgCrs.TransformationEpsgCode) so WGS84 placement is deterministic"
+    },
+    {
       "id": "IC09",
       "title": "ModelInterpretation attributes must be applicable to its Kind",
       "category": "resqml_business_rule",
@@ -777,6 +965,34 @@
       "message": "WellboreIntervalSet row copy must agree with the referenced WellboreMarker (MarkerBoundary descriptors / BoundaryFeature vs Marker; Interval StartMd / StopMd vs StartMarker / StopMarker MeasuredDepth): {value}"
     },
     {
+      "id": "S26",
+      "title": "A RowReference's Owner agrees with the sibling DOR naming the same owner",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml WellboreIntervalSet.Rank doc (\"same owner when both are stated\"); MarkerBoundary.MarkerSet / Marker",
+      "applies_to": {
+        "type_contains": [
+          "WellboreIntervalSet"
+        ]
+      },
+      "handler": "reference_agreement",
+      "message": "WellboreIntervalSet RowReference.Owner must equal the sibling owner DOR when both are stated: {value}"
+    },
+    {
+      "id": "S27",
+      "title": "Interval StartMd <= StopMd",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml WellboreInterval StartMd / StopMd doc",
+      "applies_to": {
+        "type_contains": [
+          "WellboreIntervalSet"
+        ]
+      },
+      "handler": "reference_agreement",
+      "message": "WellboreIntervalSet Interval StartMd must not exceed StopMd: {value}"
+    },
+    {
       "id": "D01",
       "title": "DOR UUID must reference an existing object in the EPC",
       "category": "dor_integrity",
@@ -847,6 +1063,15 @@
       "source": "PWLS dictionary",
       "handler": "property_kind_uuid_known",
       "message": "PropertyKind UUID not found in Energistics standard dictionary"
+    },
+    {
+      "id": "D09",
+      "title": "A DOR target must be visible to every reader of its source (ACL closure)",
+      "category": "dor_integrity",
+      "severity": "warning",
+      "source": "OSDU Storage ACL semantics / docs/ISSUES.md governance (2026-11-30)",
+      "handler": "dor_acl_closure",
+      "message": "DOR target '{value}' is not visible to every viewer of the referencing object (ViewerGroup closure)"
     },
     {
       "id": "X01",
@@ -1161,6 +1386,7 @@
       "NonSealedSurfaceFrameworkRepresentation": "NonSealedSurfaceFramework",
       "OrganizationFeature": "Model",
       "PointSetRepresentation": "PointSet",
+      "PointsProperty": "GeometryProperty",
       "PolylineRepresentation": "Polyline",
       "PolylineSetRepresentation": "PolylineSet",
       "PropertyKindDictionary": "DataobjectCollection",
@@ -2224,7 +2450,7 @@
         "required": false
       },
       "additional_grid_points": {
-        "carrier": "PointsProperty",
+        "carrier": "GeometryProperty",
         "element_type": "double",
         "indexable": "nodes",
         "dims": [
@@ -2618,7 +2844,7 @@
         "present_iff": "Ijk"
       },
       "pillar_lines": {
-        "carrier": "PointsProperty",
+        "carrier": "GeometryProperty",
         "element_type": "double",
         "indexable": "pillars",
         "dims": [
@@ -2648,7 +2874,7 @@
         "present_iff": "Ijk"
       },
       "pillar_tangent_vectors": {
-        "carrier": "PointsProperty",
+        "carrier": "ContinuousProperty",
         "element_type": "double",
         "indexable": "pillars",
         "dims": [

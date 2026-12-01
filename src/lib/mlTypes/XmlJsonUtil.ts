@@ -473,6 +473,35 @@ export const xml2typescript = async (
   }
 };
 
+/**
+ * Decode a store body into a `$type` JS object by its wire format: `$type`-JSON
+ * bodies (RESQML 3.0.0, ETP `format: "json"`) parse directly, XML bodies go
+ * through `xml2typescript`. Counterpart of `XMLBuilder.encodeBody`.
+ *
+ * @param body raw body bytes as a string
+ * @param format ETP `DataObject.format` ("xml" | "json"; empty = xml)
+ * @param dataObjectType qualified type from the resource URI
+ */
+export const body2typescript = async (
+  body: string,
+  format: string | undefined,
+  dataObjectType: string
+): Promise<
+  SimpleJson<eml20.AbstractCitedDataObject> | SimpleJson<eml23.AbstractObject>
+> => {
+  if (format === "json") {
+    const obj = parseJSON(body);
+    if (!obj || typeof obj !== "object") {
+      return Promise.reject("Empty object");
+    }
+    if (!obj.$type) {
+      obj.$type = dataObjectType;
+    }
+    return obj as SimpleJson<eml23.AbstractObject>;
+  }
+  return xml2typescript(body, dataObjectType);
+};
+
 const domainAndType = (emlType: string): [string, string] => {
   const dot = emlType.indexOf(".");
   if (dot !== -1 && dot < emlType.length - 1) {

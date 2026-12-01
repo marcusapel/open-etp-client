@@ -59,7 +59,7 @@ import {
   EtpUri,
   Resource
 } from "../../client/ResqmlClient";
-import { xml2typescript } from "../../mlTypes/XmlJsonUtil";
+import { body2typescript } from "../../mlTypes/XmlJsonUtil";
 
 import { ResourceGraph } from "../../common/ResponseHandlers";
 
@@ -512,11 +512,12 @@ export default class QueryController {
           const xml = o.data ? Buffer.from(o.data).toString("utf-8") : null;
           let data: unknown = xml;
           if (asJson && xml) {
-            data = await xml2typescript(
+            data = await body2typescript(
               xml,
+              o.format,
               new EtpUri(o.resource.uri).dataObjectType
             ).catch(err => {
-              logger.warn(`xml2typescript failed for ${o.resource.uri}: ${err}`);
+              logger.warn(`body2typescript failed for ${o.resource.uri}: ${err}`);
               return null;
             });
           }

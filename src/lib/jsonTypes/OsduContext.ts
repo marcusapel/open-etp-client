@@ -20,6 +20,7 @@ import {
 } from "./Generated/manifest/Manifest.1.0.0";
 
 import { osduUrl } from "../common/config";
+import { osduPersistableReference, osduProjectedCrsCode } from "../common/boundCrs";
 import {
   getPropertyTypeIDFromResqmlAlias,
   PropertyTypesIds
@@ -257,22 +258,27 @@ export class OSDUContext {
   }
 
   /**
-   * Find projected CRS with corresponding EPSG code
+   * Find the catalog record of a projected CRS by EPSG code. With a
+   * datum-transformation code the deterministic bound record
+   * `BoundProjected:EPSG::<p>_EPSG::<ct>` is fetched instead.
    *
    * @param {number} epsgCode
+   * @param {number} [transformationEpsg] CT EPSG code (bound CRS)
    * @return {(Promise<CoordinateReferenceSystem | undefined>)}
    * @memberof OSDUContext
    */
   public async findProjectedEPSGCrs(
-    epsgCode: number
+    epsgCode: number,
+    transformationEpsg?: number
   ): Promise<CoordinateReferenceSystem | undefined> {
-    const id = `${this.partition}:reference-data--CoordinateReferenceSystem:Projected:EPSG::${epsgCode}`;
-    const eCRS = this.projectedCRS.get(id);
+    const id = `${this.partition}:reference-data--CoordinateReferenceSystem:${osduProjectedCrsCode(epsgCode, transformationEpsg)}`;
+    const cache = transformationEpsg === undefined ? this.projectedCRS : this.boundedCRS;
+    const eCRS = cache.get(id);
     if (eCRS !== undefined) {
       return eCRS;
     }
 
-    // The record id is fully deterministic from the EPSG code, so fetch it
+    // The record id is fully deterministic from the EPSG code(s), so fetch it
     // directly from the authoritative Storage service instead of Elasticsearch.
     const crs = await this.fetchOSDU<CoordinateReferenceSystem>(
       `/api/storage/v2/records/${id}`
@@ -281,24 +287,32 @@ export class OSDUContext {
       crs !== undefined &&
       crs.id !== undefined &&
       crs.data !== undefined &&
-      crs.data.CodeAsNumber === epsgCode
+      (transformationEpsg !== undefined || crs.data.CodeAsNumber === epsgCode)
     ) {
-      this.projectedCRS.set(id, crs);
+      cache.set(id, crs);
       return crs;
     }
     return undefined;
   }
 
   /**
-   * Find bounded CRS with corresponding EPSG code
+   * Find a bound CRS for a projected EPSG code. With a known CT the
+   * deterministic `BoundProjected:EPSG::<p>_EPSG::<ct>` record is used;
+   * otherwise the catalog is searched for any bound CRS whose source is the
+   * projected CRS (first hit - the data did not state its transformation).
    *
    * @param {number} epsgCode
+   * @param {number} [transformationEpsg] CT EPSG code (bound CRS)
    * @return {(Promise<CoordinateReferenceSystem | undefined>)}
    * @memberof OSDUContext
    */
   public async findBoundedEPSGCrs(
-    epsgCode: number
+    epsgCode: number,
+    transformationEpsg?: number
   ): Promise<CoordinateReferenceSystem | undefined> {
+    if (transformationEpsg !== undefined) {
+      return this.findProjectedEPSGCrs(epsgCode, transformationEpsg);
+    }
     const id = `${this.partition}:reference-data--CoordinateReferenceSystem:Projected:EPSG::${epsgCode}`;
     const eCRS = this.boundedCRS.get(id);
     if (eCRS !== undefined) {
@@ -336,30 +350,38 @@ export class OSDUContext {
   }
 
   /**
-   * Convert points to current coordinate system to WSG84
+   * Convert points in the current coordinate system to WGS84 through the OSDU
+   * CRS converter. When the data states its datum transformation the
+   * `fromCRS` is the early-bound reference built from (p, ct) - no catalog
+   * record is needed and every consumer lands on the same WGS84 point.
    *
    * @param {[number, number][]} points
    * @param {number} epsgCode of the current system
+   * @param {number} [transformationEpsg] CT EPSG code (bound CRS)
    * @return {Promise<[number, number][]>}
    * @memberof OSDUContext
    */
   public async convertPointsWGS84(
     points: [number, number][],
-    epsgCode: number
+    epsgCode: number,
+    transformationEpsg?: number
   ): Promise<[number, number][]> {
-    const boundedCrs = await this.findBoundedEPSGCrs(epsgCode);
-    if (boundedCrs === undefined) {
-      return Promise.reject("Bounded CRS not found");
+    let fromCRS: string | undefined;
+    if (transformationEpsg !== undefined) {
+      fromCRS = osduPersistableReference(epsgCode, transformationEpsg);
+    } else {
+      const boundedCrs = await this.findBoundedEPSGCrs(epsgCode);
+      if (boundedCrs === undefined) {
+        return Promise.reject("Bounded CRS not found");
+      }
+      fromCRS = boundedCrs.data?.PersistableReference;
     }
 
     const w84persistableReference =
       '{"wkt":"GEOGCS[\\"GCS_WGS_1984\\",DATUM[\\"D_WGS_1984\\",SPHEROID[\\"WGS_1984\\",6378137.0,298.257223563]],PRIMEM[\\"Greenwich\\",0.0],UNIT[\\"Degree\\",0.0174532925199433],AUTHORITY[\\"EPSG\\",4326]]","ver":"PE_10_3_1","name":"GCS_WGS_1984","authCode":{"auth":"EPSG","code":"4326"},"type":"LBC"}';
 
     const body = {
-      fromCRS:
-        boundedCrs.data?.PersistableReference === undefined
-          ? undefined
-          : boundedCrs.data.PersistableReference,
+      fromCRS,
       toCRS: w84persistableReference,
       points: points.map(p => ({ x: p[0], y: p[1] }))
     };
