@@ -997,6 +997,13 @@ paths:
                       type: string
                       pattern: ^[a-zA-Z0-9 ]*$
                       maxLength: 2048
+                  Remote:
+                    description: >-
+                      Only for POST /dataspaces/{id}/clone: copy between this
+                      store and a remote open-etp-server instead of cloning
+                      locally
+                    allOf:
+                      - $ref: '#/components/schemas/RemoteCopyDto'
                 required:
                   - DataspaceId
                 additionalProperties: false
@@ -2575,6 +2582,25 @@ paths:
         /dataspaces/{id}/lock`) after the target has been deleted.
 
 
+        **Remote** (store-to-store copy): when the body carries a `Remote`
+        object the dataspace is copied between this store and the named remote
+        open-etp-server (`Remote.Store`, one of the gateway's
+        `RDMS_REMOTE_TARGETS`) with the store's
+        `DataspaceOSDU.CopyDataspaceFromRemote` protocol. `{dataspaceId}` is the
+        dataspace on *this* store and `DataspaceId` the dataspace on the remote
+        store; `Remote.Direction` `to` (default) exports, `from` imports. The
+        receiving store connects to the sending store itself and streams the
+        objects and arrays as a full copy (new storage, no shared arrays, no
+        lock left behind, UUIDs preserved). The target dataspace must be
+        **empty**; it is created when `Remote.CreateTarget=true`, otherwise a
+        missing target answers 412. The caller's bearer token is forwarded to
+        both stores, so the same identity must be entitled on each.
+        `reidentify`/`intoExisting` and `Path`/`CustomData` do not apply. With
+        `Remote.Async=true` the route answers **202** with a compute job (poll
+        `GET /compute/jobs/{id}`). A store that does not implement the message
+        answers 501.
+
+
         **Note**: This is a server-side deep copy via ETP - no object or array
         data is transferred through the REST layer (re-identification streams
         array bytes through the gateway).
@@ -2646,6 +2672,13 @@ paths:
                     type: string
                     pattern: ^[a-zA-Z0-9 ]*$
                     maxLength: 2048
+                Remote:
+                  description: >-
+                    Only for POST /dataspaces/{id}/clone: copy between this
+                    store and a remote open-etp-server instead of cloning
+                    locally
+                  allOf:
+                    - $ref: '#/components/schemas/RemoteCopyDto'
               required:
                 - DataspaceId
               additionalProperties: false
@@ -2665,11 +2698,27 @@ paths:
                       - US
                       - UK
                     key: value
+              Export to a remote store:
+                value:
+                  DataspaceId: projectA/Scenario1
+                  Remote:
+                    Store: backup
+                    Direction: to
+                    CreateTarget: true
+              Import from a remote store (background job):
+                value:
+                  DataspaceId: projectA/Scenario1
+                  Remote:
+                    Store: backup
+                    Direction: from
+                    CreateTarget: true
+                    TimeoutMs: 600000
+                    Async: true
       responses:
         '200':
           description: >-
-            Success: the new dataspace URI (string), or with intoExisting=true a
-            summary object
+            Success: the new dataspace URI (string), with intoExisting=true a
+            summary object, or with Remote a remote-copy summary
           content:
             application/json:
               schema:
@@ -2695,6 +2744,56 @@ paths:
                           Number of data objects in the target dataspace after
                           the copy
                         example: 346
+                  - type: object
+                    properties:
+                      status:
+                        type: string
+                        example: ok
+                      direction:
+                        type: string
+                        enum:
+                          - to
+                          - from
+                      remote:
+                        type: string
+                        example: backup
+                      sourceDataspace:
+                        type: string
+                        example: demo/drogon
+                      targetDataspace:
+                        type: string
+                        example: demo/drogon
+                      tables:
+                        type: array
+                        maxItems: 1000
+                        items:
+                          type: string
+                          maxLength: 256
+                        description: Store tables streamed by the receiving store
+                      recordCount:
+                        type: integer
+                        description: >-
+                          Number of data objects in the target dataspace after
+                          the copy
+                        example: 346
+        '202':
+          description: >-
+            Remote.Async=true: the copy runs as a background job; poll GET
+            /compute/jobs/{id}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  type:
+                    type: string
+                    example: dataspace-remote-copy
+                  status:
+                    type: string
+                    example: queued
         '403':
           description: Forbidden
           content:
@@ -2873,7 +2972,9 @@ paths:
                     maxLength: 2048
       security:
         - HTTPBearer: []
-      summary: Clone (duplicate) a dataspace, or copy its content into an existing one
+      summary: >-
+        Clone (duplicate) a dataspace, copy its content into an existing one, or
+        copy it to/from a remote store
       tags:
         - Dataspaces
   /api/reservoir-ddms/v2/dataspaces/{dataspaceId}:
@@ -16830,25 +16931,30 @@ paths:
               schema:
                 type: object
                 properties:
-                  name:
-                    type: string
-                    example: GR
-                  resampled:
+                  rows:
+                    type: integer
+                    description: Number of samples on the shared index axis.
+                    example: 1500
+                  aligned:
                     type: boolean
                     description: >-
-                      true when the curve was linearly interpolated onto the
-                      shared index (it was sampled on a different frame); false
-                      for a direct column-bind.
-                    example: false
-                  data:
+                      true when every curve shared the index frame (no
+                      resampling needed).
+                    example: true
+                  index:
                     type: array
-                    description: The curve values at each shared-index sample.
+                    description: The shared index values (one per row).
                     items:
                       type: number
+                  curves:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AlignedCurveDto'
                 required:
-                  - name
-                  - resampled
-                  - data
+                  - rows
+                  - aligned
+                  - index
+                  - curves
                 additionalProperties: false
       security:
         - bearer: []
@@ -17705,6 +17811,267 @@ paths:
       summary: Validate seismic property kinds
       tags:
         - Seismic
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/clone:
+    post:
+      description: >-
+        Clone a data object **inside its dataspace** together with the objects
+        that reference it (its *sources*), down to `sourcesDepth` levels. Every
+        copy receives a new UUID, references among the copies are rewritten and
+        the arrays are duplicated, so the clone is an independent subtree (e.g.
+        a trajectory with its frames and activities).
+
+
+        Backed by the open-etp-server `StoreOSDU.CopyDataObjectsByValue` (ETP
+        protocol 2404); 501 when the store did not negotiate it. Runs in the
+        given transaction, otherwise in a transaction of its own that is
+        committed on success (the copy is only durable inside a committed
+        transaction).
+      operationId: MutationsAPI_CloneDataObject
+      parameters:
+        - name: data-partition-id
+          in: header
+          description: Data partition id (ex. 'osdu')
+          schema:
+            type: string
+            example: data-partition-id
+            maxLength: 1048
+            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
+        - name: dataspaceId
+          required: true
+          in: path
+          description: Name of dataspace
+          schema:
+            maxLength: 2048
+            pattern: ^[^/]+(\/[^/]+)?$
+            example: demo/drogon
+            type: string
+        - name: dataObjectType
+          required: true
+          in: path
+          description: Energistics type of the object
+          schema:
+            maxLength: 2048
+            pattern: >-
+              ^(?<domainFamily>resqml|eml|witsml|prodml)(?<domainVersion>\d+).(?<dataType>(obj_)?\w+)$
+            example: resqml20.obj_ContinuousProperty
+            type: string
+        - name: guid
+          required: true
+          in: path
+          description: Unique Id of the object
+          schema:
+            maxLength: 2048
+            pattern: >-
+              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            example: 1615d8d2-2a2d-482c-885e-14225b89e90c
+            type: string
+        - name: transactionId
+          required: false
+          in: query
+          description: >-
+            Identify current transaction. Requires authenticated credentials for
+            the creating principal and data partition.
+          schema:
+            type: string
+            maxLength: 2048
+            pattern: >-
+              ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloneObjectDto'
+      responses:
+        '200':
+          description: URIs of the newly created copies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 403
+                    maximum: 403
+                    example: 403
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 404
+                    maximum: 404
+                    example: 404
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '406':
+          description: Not acceptable response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 406
+                    maximum: 406
+                    example: 406
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '410':
+          description: >-
+            The underlying ETP WebSocket session has been terminated by the ETP
+            server. The transaction is no longer usable and must not be retried;
+            clients should open a new transaction.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                    example: WEBSOCKET_SESSION_TERMINATED
+                    description: >-
+                      Stable machine-readable identifier for this error
+                      condition.
+                  description:
+                    type: string
+                    example: >-
+                      ETP WebSocket session terminated (code 1011, reason:
+                      Internal server error).
+                  transactionId:
+                    type: string
+                    format: uuid
+                    description: Transaction id that was terminated.
+                  closeCode:
+                    type: integer
+                    format: int32
+                    example: 1011
+                    description: WebSocket close code reported by the ETP server.
+                  closeReason:
+                    type: string
+                    description: WebSocket close reason reported by the ETP server.
+                  terminatedAt:
+                    type: string
+                    format: date-time
+                    description: ISO-8601 timestamp when the session was terminated.
+                  retryable:
+                    type: boolean
+                    example: false
+                    description: >-
+                      Always false. The transaction cannot be reused; open a new
+                      one.
+        '429':
+          description: Too many request
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 429
+                    maximum: 429
+                    example: 429
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '500':
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        default:
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+      security:
+        - HTTPBearer: []
+      summary: Clone a data object with its referencing sources
+      tags:
+        - Write
 info:
   title: Reservoir DMS
   description: REST API for OSDU Reservoir DMS (M28).
@@ -17778,6 +18145,30 @@ components:
       bearerFormat: JWT
       type: http
   schemas:
+    CloneObjectDto:
+      type: object
+      properties:
+        sourcesDepth:
+          type: number
+          description: >-
+            Number of levels of *sources* (objects referencing the root) cloned
+            together with the root; 0 clones the root only.
+          example: 1
+          default: 0
+          minimum: 0
+          maximum: 10
+        dataObjectTypes:
+          description: >-
+            Optional filter on the qualified types of the cloned objects; it
+            applies to the sources **and** the root (a root of another type is
+            skipped).
+          example:
+            - resqml20.obj_WellboreFrameRepresentation
+          type: array
+          items:
+            type: string
+            pattern: >-
+              ^(?<domainFamily>resqml|eml|witsml|prodml)(?<domainVersion>\d+).(?<dataType>(obj_)?\w+)$
     WitsmlArrayDto:
       type: object
       properties:

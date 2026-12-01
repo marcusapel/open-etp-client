@@ -521,10 +521,38 @@ export class RddmsClient {
         create: (input: DataspaceInput[]) => this.post<string[]>("/dataspaces", input),
         info: (ds: string) => this.get<unknown>(`/dataspaces/${enc(ds)}/info`),
         delete: (ds: string) => this.del<unknown>(`/dataspaces/${enc(ds)}`),
-        /** Duplicate a dataspace, or with `intoExisting` copy its content into an existing one. */
-        clone: (ds: string, body: { targetDataspaceId: string }, opts?: { reidentify?: boolean; intoExisting?: boolean }) =>
-            this.post<string | { status: string; sourceDataspace: string; targetDataspace: string; recordCount: number }>(
-                `/dataspaces/${enc(ds)}/clone${qs(opts ?? {})}`, body),
+        /**
+         * Duplicate a dataspace, with `intoExisting` copy its content into an existing one, or with
+         * `remote` copy it to (`direction: "to"`, default) / from a named remote store
+         * (`RDMS_REMOTE_TARGETS`); `remote.async` answers a compute job to poll instead.
+         */
+        clone: (
+            ds: string,
+            body: { targetDataspaceId: string },
+            opts?: {
+                reidentify?: boolean;
+                intoExisting?: boolean;
+                remote?: { store: string; direction?: "to" | "from"; createTarget?: boolean; timeoutMs?: number; async?: boolean };
+            }
+        ) => {
+            const { remote, ...query } = opts ?? {};
+            const payload: Record<string, unknown> = { DataspaceId: body.targetDataspaceId };
+            if (remote) {
+                payload.Remote = {
+                    Store: remote.store,
+                    Direction: remote.direction,
+                    CreateTarget: remote.createTarget,
+                    TimeoutMs: remote.timeoutMs,
+                    Async: remote.async
+                };
+            }
+            return this.post<
+                | string
+                | { status: string; sourceDataspace: string; targetDataspace: string; recordCount: number }
+                | { status: string; direction: "to" | "from"; remote: string; sourceDataspace: string; targetDataspace: string; tables: string[]; recordCount: number }
+                | { id: string; type: string; status: string }
+            >(`/dataspaces/${enc(ds)}/clone${qs(query)}`, payload);
+        },
         /**
          * Update the ACL / legal governance metadata of an existing dataspace.
          * Pass `reingest: "records" | "workflow"` to also propagate the new
@@ -566,6 +594,24 @@ export class RddmsClient {
         /** Delete an object */
         delete: (ds: string, type: string, guid: string, opts?: { transactionId?: string }) =>
             this.del<void>(`/dataspaces/${enc(ds)}/resources/${enc(type)}/${enc(guid)}${qs(opts ?? {})}`),
+
+        /**
+         * Clone an object inside its dataspace together with the objects referencing it
+         * (its sources, down to `sourcesDepth`); returns the URIs of the new copies.
+         * Requires a store serving ETP protocol 2404 (open-etp-server), else 501.
+         */
+        clone: (
+            ds: string,
+            type: string,
+            guid: string,
+            opts?: { sourcesDepth?: number; dataObjectTypes?: string[]; transactionId?: string },
+        ) => {
+            const { transactionId, ...body } = opts ?? {};
+            return this.post<string[]>(
+                `/dataspaces/${enc(ds)}/resources/${enc(type)}/${enc(guid)}/clone${qs({ transactionId })}`,
+                body,
+            );
+        },
 
         /** List targets (forward references) */
         targets: (ds: string, type: string, guid: string, opts?: { depth?: number }) =>

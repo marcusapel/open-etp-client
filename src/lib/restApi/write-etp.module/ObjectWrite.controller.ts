@@ -22,6 +22,7 @@ import {
   HttpCode,
   InternalServerErrorException,
   Param,
+  Post,
   Put,
   Query,
   Req,
@@ -57,6 +58,7 @@ import {
   IsInt,
   ArrayNotEmpty,
   IsIn,
+  Max,
   Min
 } from "class-validator";
 
@@ -90,7 +92,8 @@ import {
   swaggerServers,
   transactionIdQueryParam,
   uuidPattern,
-  webSocketSessionTerminatedSchema
+  webSocketSessionTerminatedSchema,
+  withTransaction
 } from "../ControllerUtils";
 
 import { AvroString, Integer32 } from "../../common/Etp12";
@@ -132,6 +135,37 @@ const logger = logging.getLogger("EtpClient");
 
 const base64Pattern =
   /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+
+/** Body of `POST /resources/{type}/{guid}/clone`. */
+export class CloneObjectDto {
+  @ApiProperty({
+    description:
+      "Number of levels of *sources* (objects referencing the root) cloned together with the root; 0 clones the root only.",
+    example: 1,
+    default: 0,
+    minimum: 0,
+    maximum: 10,
+    required: false
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  sourcesDepth?: number;
+
+  @ApiProperty({
+    description:
+      "Optional filter on the qualified types of the cloned objects; it applies to the sources **and** the root (a root of another type is skipped).",
+    example: ["resqml20.obj_WellboreFrameRepresentation"],
+    required: false,
+    type: [String],
+    pattern: patternString(dataObjectTypePattern)
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  dataObjectTypes?: string[];
+}
 
 export class DataArrayDto {
   @ApiProperty({
@@ -833,6 +867,68 @@ Each object must conform to the Energistics JSON schema for its type and include
       }
       throw httpErrorFromEtpError(err);
     }
+  }
+
+  @Post(":dataObjectType/:guid/clone")
+  @ApiQuery(transactionIdQueryParam)
+  @HttpCode(201)
+  @ApiOperation({
+    summary: "Clone a data object with its referencing sources",
+    description: `Clone a data object **inside its dataspace** together with the objects that reference it (its *sources*), down to \`sourcesDepth\` levels. Every copy receives a new UUID, references among the copies are rewritten and the arrays are duplicated, so the clone is an independent subtree (e.g. a trajectory with its frames and activities).\n\nBacked by the open-etp-server \`StoreOSDU.CopyDataObjectsByValue\` (ETP protocol 2404); 501 when the store did not negotiate it. Runs in the given transaction, otherwise in a transaction of its own that is committed on success (the copy is only durable inside a committed transaction).`,
+    servers: swaggerServers
+  })
+  @ApiBody({ type: CloneObjectDto })
+  @ApiOkResponse({
+    description: "URIs of the newly created copies",
+    schema: { type: "array", items: { type: "string" } }
+  })
+  public async CloneDataObject(
+    @Param() params: FindInObjectParams,
+    @Body() body: CloneObjectDto,
+    @Query("transactionId") transactionId?: string,
+    @Req() request?: express.Request
+  ): Promise<string[]> {
+    logger.info(
+      `Received request to clone data object in dataspace: ${params.dataspaceId}, type: ${params.dataObjectType}, guid: ${params.guid}, sourcesDepth: ${body.sourcesDepth ?? 0}`
+    );
+    const m = qualifiedTypeRegex.exec(params.dataObjectType);
+    const uri = EtpUri.createObjectUri(
+      params.dataspaceId,
+      m?.groups?.domainFamily ?? "",
+      m?.groups?.domainVersion ?? "",
+      m?.groups?.dataType ?? "",
+      params.guid
+    ).uri;
+    const caller = {
+      jwt: extractToken(request),
+      dataPartitionId: extractDataPartitionId(request),
+      userInfo: extractUserInfo(request)
+    };
+    return withTransaction(
+      caller,
+      params.dataspaceId,
+      transactionId,
+      async txId => {
+        const c = await createSession(
+          caller.jwt,
+          caller.dataPartitionId,
+          undefined,
+          txId,
+          caller.userInfo
+        );
+        try {
+          requireProtocol(c, Energistics.Etp.v12.Datatypes.Protocol.StoreOSDU);
+          return await c.copyDataObjectsByValue(
+            uri,
+            body.sourcesDepth ?? 0,
+            body.dataObjectTypes ?? []
+          );
+        } catch (err) {
+          logger.error(`Error occurred while cloning data object: ${err}`);
+          throw httpErrorFromEtpError(err);
+        }
+      }
+    );
   }
 
   /**

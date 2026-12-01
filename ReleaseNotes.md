@@ -75,9 +75,66 @@ id) — the client stores the WITSML object and derives the RESQML trajectory.
 | DiscoveryQuery   | 13  | `DiscoveryQueryCustomer`    | Context/scope resource enumeration                 |
 | GrowingObject    | 6   | `GrowingObjectCustomer`     | Parts metadata + range reads for growing objects   |
 | ChannelSubscribe | 21  | `ChannelSubscribeCustomer`  | Channel (curve) metadata discovery                 |
+| StoreOSDU        | 2404 | `StoreOSDUCustomer`        | `CopyDataObjectsByValue`: in-dataspace copy of an object with its sources (open-etp-server extension) |
+| DataspaceOSDU    | 2424 | `DataspaceOSDUCustomer`    | `CopyDataspaceFromRemote` (9/10): store-to-store dataspace copy, the receiving store pulls from the source store (open-etp-server extension) |
 
 Located in `src/lib/protocols/`. Each route negotiates its protocol via
 `requireProtocol()` and opens/closes a dedicated ETP session per request.
+
+## Object clone (`StoreOSDU.CopyDataObjectsByValue`)
+
+`POST /dataspaces/{id}/resources/{type}/{guid}/clone` with body
+`{ sourcesDepth?: 0..10, dataObjectTypes?: string[] }` copies the object and
+the objects that reference it (its *sources*, down to `sourcesDepth`) inside
+the same dataspace. Every copy gets a new UUID, references among the copies
+are rewritten and the arrays are duplicated, so the result is an independent
+subtree (e.g. a trajectory with its frames and activities). Answers `201` with
+the URIs of the copies; `501` when the store did not negotiate protocol 2404;
+`400` when the root does not exist.
+
+The copy always runs in an ETP transaction: the caller's `?transactionId=`, or
+one the gateway opens and commits itself (`withTransaction()` in
+`ControllerUtils`, also used by the WDMS import routes). SDK:
+`rddms.resources.clone(ds, type, guid, { sourcesDepth, dataObjectTypes, transactionId })`.
+Bruno: `Drogon/D81`, `D82`.
+
+## Store-to-store dataspace copy (`DataspaceOSDU.CopyDataspaceFromRemote`)
+
+`POST /dataspaces/{id}/clone` accepts an optional `Remote` object in the body
+to copy a dataspace between this store and a named remote open-etp-server
+instead of cloning locally:
+
+```json
+{ "DataspaceId": "demo/Drogon",
+  "Remote": { "Store": "backup", "Direction": "to", "CreateTarget": true,
+              "TimeoutMs": 600000, "Async": false } }
+```
+
+`{id}` is the dataspace on *this* store, `DataspaceId` the dataspace on the
+remote. `Direction` `to` (default) exports, `from` imports. The ETP message is
+pull-only, so the gateway triggers the *receiving* store (remote for `to`,
+local for `from`) with the sending store as `RemoteServer`; that store opens
+its own ETP session to the sender and streams the tables as a full copy
+(objects, arrays, relations; UUIDs preserved, nothing shared, no lock left
+behind). The target must exist and be empty (`412`, or `CreateTarget=true`);
+`reidentify`/`intoExisting`/`Path`/`CustomData` are rejected (`400`). The
+caller's bearer token is forwarded to both stores. Answers
+`{status, direction, remote, sourceDataspace, targetDataspace, tables,
+recordCount}`; with `Async=true` a `202` compute job (`GET /compute/jobs/{id}`).
+`501` when the triggered store does not negotiate 2424 or predates message 9,
+`504` on a store-side timeout.
+
+Configuration (`config.default.env`): `RDMS_REMOTE_TARGETS`, a JSON object of
+named remotes `{name: {url, storeUrl?, partition?}}` (`url` = gateway -> remote,
+`storeUrl` = local store -> remote, default `url`), and `RDMS_ETP_PEER_URL`, the
+URL under which remote stores reach the local store (default: the gateway's
+store URL). Unknown names answer `400`, no remotes configured `501`.
+Implementation: `RemoteDataspaceCopy.ts` (write-etp.module),
+`ResqmlClient.copyDataspaceFromRemote()`, `DataspaceOSDUCustomer`. SDK:
+`rddms.dataspaces.clone(ds, { targetDataspaceId }, { remote: { store, direction,
+createTarget, timeoutMs, async } })`. Bruno: `Drogon/D83` (real export when the
+env sets `remoteStore`, otherwise the `501` contract), `D84`. Unit tests:
+`TestDataspaceOSDUCopyFromRemote`, `TestRemoteDataspaceCopy`.
 
 ## New REST routes (query drill-down)
 

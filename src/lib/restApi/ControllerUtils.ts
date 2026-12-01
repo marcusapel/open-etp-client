@@ -1166,10 +1166,12 @@ export const getSchemasForType = (
 ): any => {
   const schemas: Record<string, SchemasObject> = {};
   schemaObjectFactory.exploreModelSchema(type, schemas);
-  const values = Object.values(schemas);
+  // Nested DTOs (@ValidateNested/@Type) are explored first, so pick the schema
+  // of the requested type by name rather than the first one registered.
+  const schema = schemas[type.name] ?? Object.values(schemas)[0];
   return additionalProperties
-    ? values[0]
-    : { ...values[0], additionalProperties: false };
+    ? schema
+    : { ...schema, additionalProperties: false };
 };
 
 const protocolNames: Record<number, string> = {
@@ -1179,7 +1181,8 @@ const protocolNames: Record<number, string> = {
   [Energistics.Etp.v12.Datatypes.Protocol.DiscoveryQuery]: "DiscoveryQuery (13)",
   [Energistics.Etp.v12.Datatypes.Protocol.StoreQuery]: "StoreQuery (14)",
   [Energistics.Etp.v12.Datatypes.Protocol.GrowingObject]: "GrowingObject (6)",
-  [Energistics.Etp.v12.Datatypes.Protocol.ChannelSubscribe]: "ChannelSubscribe (21)"
+  [Energistics.Etp.v12.Datatypes.Protocol.ChannelSubscribe]: "ChannelSubscribe (21)",
+  [Energistics.Etp.v12.Datatypes.Protocol.StoreOSDU]: "StoreOSDU (2404)"
 };
 
 /**
@@ -1259,7 +1262,7 @@ export const createSession = async (
   }
 };
 
-interface TransactionCaller {
+export interface TransactionCaller {
   jwt: string;
   dataPartitionId?: string;
   userInfo?: string;
@@ -1618,6 +1621,67 @@ export const rollbackTransaction = (
     dataPartitionId,
     userInfo: callerUserInfo
   });
+
+/**
+ * Run `work` inside the caller's transaction (`transactionId` given), or
+ * inside a fresh transaction on `dataspaceId` that is committed when `work`
+ * resolves and rolled back when it rejects.
+ *
+ * Use this for every write route that must be durable in auto-commit mode:
+ * open-etp-server runs a handler without a client transaction in a *local*
+ * transaction whose outcome is not visible to the client, so an explicit
+ * transaction is the only way to guarantee the write is committed.
+ *
+ * @param caller Bearer / partition / user-info of the HTTP caller
+ * @param dataspaceId Dataspace path (not URI) the transaction is opened on
+ * @param transactionId Caller-owned transaction, left open when given
+ * @param work Callback receiving the transaction id to pass to `createSession`
+ */
+export async function withTransaction<T>(
+  caller: TransactionCaller,
+  dataspaceId: string,
+  transactionId: string | undefined,
+  work: (txId: string) => Promise<T>
+): Promise<T> {
+  const own = !transactionId;
+  // createTransaction takes the dataspace URI (as POST /transactions does), not the path id.
+  const dataspaceUri = EtpUri.createDataSpaceUri(dataspaceId).uri;
+  const txId =
+    transactionId ??
+    (await createTransaction(
+      caller.jwt,
+      dataspaceUri,
+      undefined,
+      caller.dataPartitionId,
+      300,
+      6,
+      caller.userInfo
+    ).catch(err => {
+      throw httpErrorFromEtpError(err);
+    }));
+  try {
+    const result = await work(txId);
+    if (own) {
+      await commitTransaction(
+        txId,
+        caller.jwt,
+        caller.dataPartitionId,
+        caller.userInfo
+      );
+    }
+    return result;
+  } catch (err) {
+    if (own) {
+      await rollbackTransaction(
+        txId,
+        caller.jwt,
+        caller.dataPartitionId,
+        caller.userInfo
+      ).catch(() => undefined);
+    }
+    throw err;
+  }
+}
 
 /**
  * Validate that a transaction belongs to the given dataspace.
