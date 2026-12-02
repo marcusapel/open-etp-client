@@ -162,6 +162,11 @@ export default class VocabController {
     if (mnemonic !== undefined || propertyName !== undefined) {
       return pwls.resolve(mnemonic, propertyName, include);
     }
+    if (include !== undefined) {
+      throw new BadRequestException({
+        description: "`include` applies to a resolve: pass `mnemonic` or `property` with it"
+      });
+    }
     return pwls.getCatalog(format, mnemonics, request, response);
   }
 

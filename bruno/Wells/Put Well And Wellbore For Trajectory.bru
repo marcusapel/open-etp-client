@@ -5,7 +5,7 @@ meta {
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/import/witsml
+  url: {{host}}/dataspaces/{{wellsDataspaceId}}/import/witsml
   body: json
   auth: none
 }
@@ -29,7 +29,6 @@ script:pre-request {
     return { "$type": "eml23.Citation", "Title": title, "Originator": "RDDMS-CI", "Creation": createdAt, "Format": "rddms-sdk" };
   }
   req.setBody({
-    "dataspace": bru.getEnvVar("wellsDataspaceIdRaw"),
     "json": [
       {
         "$type": "witsml21.Well",

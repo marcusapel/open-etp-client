@@ -215,6 +215,13 @@ export default class DomainImportAPI {
         const scoped: FindInDataSpaceParams = { dataspaceId: params.dataspaceId };
         switch (params.kind) {
             case "witsml": {
+                // The path names the dataspace; a body `dataspace` is tolerated
+                // only when it agrees (legacy /witsml/store payloads).
+                if (body.dataspace !== undefined && body.dataspace !== params.dataspaceId) {
+                    throw new BadRequestException({
+                        description: `body.dataspace '${String(body.dataspace)}' contradicts the path dataspace '${params.dataspaceId}'`
+                    });
+                }
                 const dto = plainToInstance(WitsmlStoreDto, { ...body, dataspace: params.dataspaceId });
                 const errors = validateSync(dto, { whitelist: true, forbidNonWhitelisted: true });
                 if (errors.length > 0) {

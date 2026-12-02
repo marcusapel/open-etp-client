@@ -5,12 +5,15 @@ meta {
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/resources/eml20.obj_EpcExternalPartReference/{{ext_guid}}/arrays/{{empty_array_path_encoded}}?arrayType=Float32Array&dimensions=2&dimensions=2
+  url: {{host}}/dataspaces/{{testDataspaceId}}/resources/arrays?dataObjectType=eml20.obj_EpcExternalPartReference&guid={{ext_guid}}&pathInResource={{empty_array_path_encoded}}&arrayType=Float32Array&dimensions=2&dimensions=2
   body: none
   auth: none
 }
 
 params:query {
+  dataObjectType: eml20.obj_EpcExternalPartReference
+  guid: {{ext_guid}}
+  pathInResource: {{empty_array_path_encoded}}
   arrayType: Float32Array
   dimensions: 2
   dimensions: 2
@@ -23,7 +26,7 @@ headers {
 }
 
 docs {
-  An empty body on the binary PUT declares (pre-allocates) the array
+  An empty octet-stream body on `PUT …/resources/arrays` declares (pre-allocates) the array
   (ETP PutUninitializedDataArrays); values can be streamed later as subarrays.
 }
 
@@ -33,6 +36,6 @@ tests {
   });
 
   test("store accepted the uninitialized array", function () {
-    expect(res.getBody()).to.equal(true);
+    expect(res.getBody()).to.deep.equal([true]);
   });
 }
