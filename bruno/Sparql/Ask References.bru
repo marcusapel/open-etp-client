@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/sparql
+  url: {{host}}/query/graph
   body: json
   auth: none
 }
@@ -17,13 +17,14 @@ headers {
 
 body:json {
   {
+    "language": "sparql",
     "dataspaceUri": "eml:///dataspace('{{seededDataspaceIdRaw}}')",
     "query": "ASK { ?s rddms:references ?o }"
   }
 }
 
 docs {
-  Route coverage: POST /sparql — ASK form. True when any DataObjectReference
+  Route coverage: POST /query/graph (language=sparql) — ASK form. True when any DataObjectReference
   edge exists in the dataspace graph (the seeded PointSetRepresentation
   references its CRS and HDF proxy).
 }

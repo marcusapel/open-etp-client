@@ -277,7 +277,7 @@ export interface ArrayComputeTarget {
     pathInResource: string;
 }
 
-/** Body of `POST /dataspaces/{ds}/arrays/compute`; the fields used depend on `op`. */
+/** Body of `POST /query/arrays` (the SDK adds `dataspaceId`); the fields used depend on `op`. */
 export interface ArrayComputeRequest {
     op: ArrayComputeOp;
     target?: ArrayComputeTarget;
@@ -318,7 +318,7 @@ export interface SeismicGetResult<TOsdu = unknown> {
 
 export type RdfFormat = "turtle" | "jsonld" | "ntriples";
 
-/** Load counts returned in the `status` field of `GET /pwls/catalog` (JSON). */
+/** Load counts returned in the `status` field of `GET /vocab/pwls` (JSON). */
 export interface PwlsStatus {
     properties: number;
     mnemonics: number;
@@ -678,7 +678,7 @@ export class RddmsClient {
          * returns a job view to poll with `compute.job(id)`.
          */
         compute: (ds: string, body: ArrayComputeRequest, opts?: { transactionId?: string }) =>
-            this.post<unknown>(`/dataspaces/${enc(ds)}/arrays/compute${qs(opts ?? {})}`, body),
+            this.post<unknown>(`/query/arrays${qs(opts ?? {})}`, { dataspaceId: ds, ...body }),
     };
 
     // ── Jobs (every async operation) ─────────────────────────────────────────────────────────
@@ -775,7 +775,8 @@ export class RddmsClient {
             query: string,
             parameters?: Record<string, string | number | boolean | null>
         ) =>
-            this.post<CypherResult>("/cypher", {
+            this.post<CypherResult>("/query/graph", {
+                language: "cypher",
                 dataspaceUri: dataspace.startsWith("eml:")
                     ? dataspace
                     : `eml:///dataspace('${dataspace}')`,
@@ -827,7 +828,8 @@ export class RddmsClient {
             query: string,
             format: SparqlFormat = "json"
         ) =>
-            this.post<SparqlResult>("/sparql", {
+            this.post<SparqlResult>("/query/graph", {
+                language: "sparql",
                 dataspaceUri: dataspace.startsWith("eml:")
                     ? dataspace
                     : `eml:///dataspace('${dataspace}')`,
@@ -853,19 +855,19 @@ export class RddmsClient {
          * adds the property parent chain.
          */
         resolve: (mnemonic: string, opts?: { property?: string; include?: "hierarchy" }) =>
-            this.get<ResolvedMnemonic>(`/pwls/resolve${qs({ mnemonic, ...(opts ?? {}) })}`),
+            this.get<ResolvedMnemonic>(`/vocab/pwls${qs({ mnemonic, ...(opts ?? {}) })}`),
 
         /** Validate a set of curve mnemonics against the PWLS catalog */
         validate: (input: CurveValidationInput) =>
-            this.post<CurveValidationResult>("/pwls/validate", input),
+            this.post<CurveValidationResult>("/vocab/pwls/validate", input),
 
         /** Get the PWLS catalogue: JSON summary with load counts in `status`, or SKOS via format=turtle|jsonld|ntriples */
         catalog: (opts?: { format?: RdfFormat; mnemonics?: boolean }) =>
-            this.get<PwlsCatalog | string>(`/pwls/catalog${qs(opts ?? {})}`),
+            this.get<PwlsCatalog | string>(`/vocab/pwls${qs(opts ?? {})}`),
 
         /** Load an additional vendor curve catalog (PWLS v4 JSON) */
         loadCatalog: (body: unknown) =>
-            this.post<{ added: number; totalMnemonics: number; vendors: string[] }>("/pwls/catalog", body),
+            this.put<{ added: number; totalMnemonics: number; vendors: string[] }>("/vocab/pwls", body),
     };
 
     // ── RDF / linked-data ─────────────────────────────────────────
@@ -929,7 +931,7 @@ export class RddmsClient {
         /** Store WITSML 2.1 objects (XML or JSON); auto-transaction unless transactionId given */
         store: (input: WitsmlStoreInput, opts?: { transactionId?: string }) =>
             this.put<{ success: boolean; stored: Array<{ objectType: string; uuid: string; title: string }>; arraysStored: number }>(
-                `/witsml/store${qs(opts ?? {})}`, input),
+                `/dataspaces/${enc(input.dataspace)}/import/witsml${qs(opts ?? {})}`, input),
     };
 
     // ── Wells ───────────────────────────────────────────────

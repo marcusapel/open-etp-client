@@ -5,7 +5,7 @@ meta {
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/seismic/bingrid
+  url: {{host}}/dataspaces/{{testDataspaceId}}/import/bingrid
   body: json
   auth: none
 }
@@ -46,7 +46,7 @@ script:post-response {
 }
 
 docs {
-  Route coverage: PUT /dataspaces/:ds/seismic/bingrid — builds a
+  Route coverage: PUT /dataspaces/:ds/import/bingrid — builds a
   Grid2dRepresentation (lattice geometry) + SeismicLatticeFeature +
   GenericFeatureInterpretation from a P6/98 bin-grid definition and auto-commits
   them against the seeded CRS. No arrays are written (lattice geometry is

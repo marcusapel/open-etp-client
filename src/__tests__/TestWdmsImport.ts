@@ -22,7 +22,7 @@ import { wdmsPath } from "../lib/common/config";
 
 /**
  * Pure mapping tests for the Wellbore DDMS import
- * (`PUT /dataspaces/{id}/wells/logs`). No network: the WDMS record and
+ * (`PUT /dataspaces/{id}/import/logs`). No network: the WDMS record and
  * `orient=split` bulk are fixtures shaped like the real API responses.
  */
 

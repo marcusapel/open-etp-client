@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{host}}/pwls/resolve?include=hierarchy
+  url: {{host}}/vocab/pwls?include=hierarchy
   body: none
   auth: none
 }
@@ -16,7 +16,7 @@ headers {
 }
 
 docs {
-  Route coverage: GET /pwls/resolve without `mnemonic` or `property` is a
+  Route coverage: GET /vocab/pwls?mnemonic= without `mnemonic` or `property` is a
   400 Bad Request (one of the two selectors is required).
 }
 

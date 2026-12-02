@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
+  url: {{host}}/query/arrays
   body: json
   auth: none
 }
@@ -17,6 +17,7 @@ headers {
 
 body:json {
   {
+    "dataspaceId": "{{drogonDataspaceIdRaw}}",
     "op": "reduce",
     "target": {
       "dataObjectType": "{{drogonPropType}}",
@@ -28,7 +29,7 @@ body:json {
 }
 
 docs {
-  Array-compute coverage (5/31). POST .../arrays/compute (op=reduce) collapses the 3-D property
+  Array-compute coverage (5/31). POST .../query/arrays (op=reduce) collapses the 3-D property
   [Nk, Nj, Ni] down the K axis to a 2-D [Nj, Ni] column map. op=mean here;
   sum/min/max share the same shape, count/net additionally take rangeLo/rangeHi.
 

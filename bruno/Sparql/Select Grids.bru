@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/sparql
+  url: {{host}}/query/graph
   body: json
   auth: none
 }
@@ -17,13 +17,14 @@ headers {
 
 body:json {
   {
+    "language": "sparql",
     "dataspaceUri": "eml:///dataspace('{{seededDataspaceIdRaw}}')",
     "query": "SELECT ?g ?n WHERE { ?g a rddmst:resqml20.IjkGridRepresentation ; rdfs:label ?n } LIMIT 50"
   }
 }
 
 docs {
-  Route coverage: POST /sparql — SELECT over the RESQML/ETP graph as RDF using
+  Route coverage: POST /query/graph (language=sparql) — SELECT over the RESQML/ETP graph as RDF using
   the pre-declared prefixes (rddmst: for data-object types, rdfs:label for the
   citation title). Returns the W3C SPARQL 1.1 JSON results shape.
 }

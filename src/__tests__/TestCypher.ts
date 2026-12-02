@@ -15,7 +15,7 @@
 // ============================================================================
 //
 // Unit, engine and regression tests for the read-only openCypher endpoint
-// (POST /cypher). Covers:
+// (POST /query/graph, language cypher). Covers:
 //   1. Parser  - grammar, parameters, aliases, and rejection of writes/unsupported
 //      clauses with descriptive errors.
 //   2. Engine  - label/role matching, direction, variable-length paths, WHERE

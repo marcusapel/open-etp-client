@@ -14,34 +14,13 @@
 // limitations under the License.
 // ============================================================================
 
-import {
-  Body,
-  Controller,
-  HttpCode,
-  HttpException,
-  HttpStatus,
-  Post,
-  Req,
-  UseGuards
-} from "@nestjs/common";
+import { HttpException, HttpStatus } from "@nestjs/common";
 
 import {
-  ApiBearerAuth,
-  ApiBadRequestResponse,
-  ApiBody,
-  ApiDefaultResponse,
-  ApiForbiddenResponse,
-  ApiGoneResponse,
-  ApiHeader,
-  ApiInternalServerErrorResponse,
-  ApiNotAcceptableResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiProperty,
-  ApiPropertyOptional,
-  ApiTags,
-  ApiTooManyRequestsResponse,
-  ApiUnauthorizedResponse
+    ApiProperty,
+    ApiPropertyOptional,
+    ApiOperationOptions,
+  ApiResponseOptions
 } from "@nestjs/swagger";
 
 import { IsNotEmpty, IsObject, IsOptional, IsString } from "class-validator";
@@ -55,18 +34,12 @@ import {
 import { ResourceGraph } from "../../common/ResponseHandlers";
 
 import {
-  HasBearerGuard,
-  HasDataPartitionGuard,
   createSession,
-  errorMessageSchema,
   extractDataPartitionId,
   extractToken,
   httpErrorFromEtpError,
-  partitionPattern,
-  patternString,
-  requireProtocol,
-  webSocketSessionTerminatedSchema
-} from "../ControllerUtils";
+  requireProtocol
+  } from "../ControllerUtils";
 
 import Logging from "../../common/Logging";
 
@@ -77,7 +50,7 @@ const logger = Logging.getLogger("EtpClient");
 
 // ── DTOs ─────────────────────────────────────────────────────────────────────
 
-class CypherQueryDto {
+export class CypherQueryDto {
   @ApiProperty({
     description:
       "ETP URI of the dataspace to run the graph query against. The dataspace " +
@@ -122,42 +95,9 @@ const swaggerServers: any = undefined;
 
 // ── Controller ───────────────────────────────────────────────────────────────
 
-@Controller("cypher")
-@ApiTags("Query")
-@ApiBearerAuth("HTTPBearer")
-@UseGuards(HasBearerGuard("jwt"))
-@ApiHeader({
-  name: "data-partition-id",
-  description: "Data partition id (ex. 'osdu')",
-  required: true,
-  schema: {
-    type: "string",
-    example: "osdu",
-    pattern: patternString(partitionPattern)
-  }
-})
-@UseGuards(HasDataPartitionGuard())
-@ApiUnauthorizedResponse(errorMessageSchema("Unauthorized", 401))
-@ApiForbiddenResponse(errorMessageSchema("Forbidden", 403))
-@ApiNotAcceptableResponse(errorMessageSchema("Not acceptable response", 406))
-@ApiTooManyRequestsResponse(errorMessageSchema("Too many requests", 429))
-@ApiGoneResponse(webSocketSessionTerminatedSchema())
-@ApiInternalServerErrorResponse(errorMessageSchema("Unknown Error", 500))
-@ApiDefaultResponse(errorMessageSchema("Unknown Error", 500))
-export default class CypherController {
-  /**
-   * Execute a read-only openCypher query over a dataspace's RESQML graph.
-   *
-   * The whole dataspace subgraph (resources + DataObjectReference edges) is
-   * fetched once via the ETP Discovery protocol and matched in-memory, so deep
-   * traversals, variable-length paths and lineage walks resolve without the
-   * N+1 resolver fan-out that GraphQL incurs for the same questions.
-   */
-  @Post()
-  @HttpCode(200)
-  @ApiOperation({
-    summary: "Run an openCypher graph query over a dataspace (read-only subset)",
-    description: `Evaluate graph-pattern queries against the RESQML/ETP property graph. This is the relationship-centric companion to the field-selection \`/graphql\` endpoint: use **Cypher** for connectivity, lineage, provenance and topology ("what is connected to what?"), and **GraphQL** for record/field retrieval.
+export const cypherDoc: ApiOperationOptions = {
+  summary: "Run an openCypher graph query over a dataspace (read-only subset)",
+  description: `Evaluate graph-pattern queries against the RESQML/ETP property graph. This is the relationship-centric companion to the field-selection \`/graphql\` endpoint: use **Cypher** for connectivity, lineage, provenance and topology ("what is connected to what?"), and **GraphQL** for record/field retrieval.
 
 **Data model**
 - **Nodes** = RESQML resources (Features, Interpretations, Representations, Grids, Properties, Wellbores…).
@@ -191,45 +131,52 @@ RETURN f, i, r
 MATCH (g:Grid)-[:SupportingRepresentation]-(p:Property)
 RETURN g.name, p.name AS property
 \`\`\``,
-    servers: swaggerServers
-  })
-  @ApiBody({ type: CypherQueryDto })
-  @ApiOkResponse({
-    description:
-      "Tabular result set. `columns` lists the RETURN aliases; `data` holds one " +
-      "object per matched row keyed by alias (node values are expanded to " +
-      "`{uri,id,name,type,...}`). `stats` reports the scanned subgraph size.",
-    schema: {
-      type: "object",
-      properties: {
-        columns: {
-          type: "array",
-          items: { type: "string" },
-          example: ["g.name", "property"]
-        },
-        data: {
-          type: "array",
-          items: { type: "object", additionalProperties: true },
-          example: [{ "g.name": "Drogon Depth Ijk Grid", property: "Porosity" }]
-        },
-        stats: {
-          type: "object",
-          properties: {
-            nodesScanned: { type: "number", example: 128 },
-            edges: { type: "number", example: 214 },
-            rowsBeforeLimit: { type: "number", example: 7 },
-            graphDepth: { type: "number", example: 5 }
-          }
+  servers: swaggerServers
+};
+
+export const cypherOk: ApiResponseOptions = {
+  description:
+    "Tabular result set. `columns` lists the RETURN aliases; `data` holds one " +
+    "object per matched row keyed by alias (node values are expanded to " +
+    "`{uri,id,name,type,...}`). `stats` reports the scanned subgraph size.",
+  schema: {
+    type: "object",
+    properties: {
+      columns: {
+        type: "array",
+        items: { type: "string" },
+        example: ["g.name", "property"]
+      },
+      data: {
+        type: "array",
+        items: { type: "object", additionalProperties: true },
+        example: [{ "g.name": "Drogon Depth Ijk Grid", property: "Porosity" }]
+      },
+      stats: {
+        type: "object",
+        properties: {
+          nodesScanned: { type: "number", example: 128 },
+          edges: { type: "number", example: 214 },
+          rowsBeforeLimit: { type: "number", example: 7 },
+          graphDepth: { type: "number", example: 5 }
         }
       }
     }
-  })
-  @ApiBadRequestResponse(
-    errorMessageSchema("Cypher syntax error or unsupported construct", 400)
-  )
+  }
+};
+
+export default class CypherController {
+  /**
+   * Execute a read-only openCypher query over a dataspace's RESQML graph.
+   *
+   * The whole dataspace subgraph (resources + DataObjectReference edges) is
+   * fetched once via the ETP Discovery protocol and matched in-memory, so deep
+   * traversals, variable-length paths and lineage walks resolve without the
+   * N+1 resolver fan-out that GraphQL incurs for the same questions.
+   */
   public async runCypher(
-    @Body() body: CypherQueryDto,
-    @Req() request?: express.Request
+    body: CypherQueryDto,
+    request?: express.Request
   ) {
     // 1. Parse + validate the query up-front (no session on syntax errors).
     let parsed;

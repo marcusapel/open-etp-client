@@ -17,7 +17,7 @@
 /**
  * Well-log import from the OSDU Wellbore DDMS.
  *
- * `PUT /dataspaces/{dataspaceId}/wells/logs` copies one
+ * `PUT /dataspaces/{dataspaceId}/import/logs` copies one
  * `work-product-component--WellLog` (record + bulk) into the dataspace as a
  * WITSML 2.1 `ChannelSet` with channel arrays, anchored on `Wellbore` / `Well`
  * objects that carry the OSDU master-data ids as `osdu` aliases. The record
@@ -26,40 +26,15 @@
  * inside one transaction.
  */
 
-import {
-    BadRequestException,
-    Body,
-    Controller,
-    Param,
-    Put,
-    Query,
-    Req,
-    UseGuards
-} from "@nestjs/common";
-import {
-    ApiBearerAuth,
-    ApiBody,
-    ApiForbiddenResponse,
-    ApiHeader,
-    ApiInternalServerErrorResponse,
-    ApiNotFoundResponse,
-    ApiOperation,
-    ApiQuery,
-    ApiTags
-} from "@nestjs/swagger";
+import { BadRequestException } from "@nestjs/common";
+import { ApiBodyOptions, ApiOperationOptions } from "@nestjs/swagger";
 import express from "express";
 
 import {
     FindInDataSpaceParams,
-    HasBearerGuard,
-    HasDataPartitionGuard,
-    errorMessageSchema,
-    partitionPattern,
-    patternString,
-    swaggerServers,
-    transactionIdQueryParam
+    swaggerServers
 } from "../ControllerUtils";
-import WitsmlController from "../witsml.module/Witsml.controller";
+import WitsmlController from "../witsml.module/Witsml.handler";
 import { buildChannelSet } from "../../builders/channelSet";
 import { WdmsWellLogData, wdmsWellLogToChannelSetSpec } from "../../wellbore/wdms";
 import logging from "../../common/Logging";
@@ -73,7 +48,6 @@ import {
 } from "./WdmsImport";
 
 const logger = logging.getLogger("EtpClient");
-const partitionId = process.env.DATA_PARTITION_ID ?? "data-partition-id";
 
 /** `osdu:work-product-component--WellLog:...` record to import. */
 export type WellLogImportDto = WdmsImportDto;
@@ -84,67 +58,49 @@ export type WellLogImportDto = WdmsImportDto;
  * @export
  * @class WellLogImportAPI
  */
-@ApiBearerAuth("HTTPBearer")
-@UseGuards(HasBearerGuard("jwt"))
-@ApiHeader({
-    name: "data-partition-id",
-    description: "Data partition id (ex. 'osdu')",
+export const wellLogBody: ApiBodyOptions = {
+    description:
+        "Wellbore DDMS WellLog to copy. The record and its bulk are read from " +
+        "`{RDMS_OSDU_URL}{RDMS_WDMS_PATH}` with the caller's bearer and partition.",
     schema: {
-        type: "string",
-        example: partitionId,
-        maxLength: 1048,
-        pattern: patternString(partitionPattern)
+        type: "object",
+        required: ["id"],
+        properties: {
+            id: { type: "string", description: "WellLog record id." },
+            ...wdmsImportBodyProperties
+        },
+        example: {
+            id: "osdu:work-product-component--WellLog:8b1c2d3e-4f50-4a61-b728-9c0d1e2f3a4b",
+            wellboreUuid: "f8158c5d-1265-429b-89ce-ea60bee1274c"
+        }
     }
-})
-@UseGuards(HasDataPartitionGuard())
-@ApiTags("Well")
-@ApiForbiddenResponse(errorMessageSchema("Forbidden", 403))
-@ApiNotFoundResponse(errorMessageSchema("Not found", 404))
-@ApiInternalServerErrorResponse(errorMessageSchema(`Unknown Error`, 500))
-@Controller("dataspaces/:dataspaceId/wells/logs")
+};
+
+export const wellLogDoc: ApiOperationOptions = {
+    summary: "Put a well log from the Wellbore DDMS",
+    description:
+        "**Well workflow step 4 (logs).** Copy one OSDU Wellbore DDMS WellLog (record + bulk) into the dataspace as a WITSML 2.1 " +
+        "ChannelSet with one data array per curve (the reference curve becomes the `Index` and is stored as the first channel). " +
+        "Logs stay WITSML: no RESQML WellboreFrame is derived; to co-index curves onto a RESQML frame use `POST …/log-structure/align`.\n\n" +
+        "**Identity and provenance.** `ChannelSet.Uuid = uuidV5(record id)` with `Aliases[osdu]=record id`; the record's " +
+        "id/version/kind/legal tags/ACL and `WellboreID` are kept as `ExtensionNameValue` entries (`osdu:sourceId`, `osdu:sourceVersion`, ...). Anchors follow the same rule as the trajectory import: " +
+        "pass `wellboreUuid` to attach to a stored Wellbore, otherwise the master-data Wellbore (and Well) named by `WellboreID` (`id:` or `id:<version>`, identity = record id) are read from the Storage API and written " +
+        "as `witsml21.Wellbore`/`Well` with `Uuid = uuidV5(master-data id)` and `Aliases[osdu]`, so the catalog identity stays the master-data record " +
+        "and re-imports update rather than duplicate.\n\n" +
+        "**Direction.** One-way copy: the OSDU record is only read (bearer + `data-partition-id` of the caller), it is not modified and no " +
+        "second dataset is registered on it. Requires `RDMS_OSDU_URL`/`RDMS_WDMS_PATH`. For logs that are not in OSDU, write " +
+        "the ChannelSet with `PUT /dataspaces/{dataspaceId}/resources` or `PUT /dataspaces/{dataspaceId}/import/witsml` (1.4.1 `<logs>` and 2.1 ChannelSet data are extracted as arrays).",
+    servers: swaggerServers
+};
+
 export default class WellLogImportAPI {
     private readonly witsml = new WitsmlController();
 
-    @Put()
-    @ApiQuery(transactionIdQueryParam)
-    @ApiBody({
-        description:
-            "Wellbore DDMS WellLog to copy. The record and its bulk are read from " +
-            "`{RDMS_OSDU_URL}{RDMS_WDMS_PATH}` with the caller's bearer and partition.",
-        schema: {
-            type: "object",
-            required: ["id"],
-            properties: {
-                id: { type: "string", description: "WellLog record id." },
-                ...wdmsImportBodyProperties
-            },
-            example: {
-                id: "osdu:work-product-component--WellLog:8b1c2d3e-4f50-4a61-b728-9c0d1e2f3a4b",
-                wellboreUuid: "f8158c5d-1265-429b-89ce-ea60bee1274c"
-            }
-        }
-    })
-    @ApiOperation({
-        summary: "Put a well log from the Wellbore DDMS",
-        description:
-            "**Well workflow step 4 (logs).** Copy one OSDU Wellbore DDMS WellLog (record + bulk) into the dataspace as a WITSML 2.1 " +
-            "ChannelSet with one data array per curve (the reference curve becomes the `Index` and is stored as the first channel). " +
-            "Logs stay WITSML: no RESQML WellboreFrame is derived; to co-index curves onto a RESQML frame use `POST …/log-structure/align`.\n\n" +
-            "**Identity and provenance.** `ChannelSet.Uuid = uuidV5(record id)` with `Aliases[osdu]=record id`; the record's " +
-            "id/version/kind/legal tags/ACL and `WellboreID` are kept as `ExtensionNameValue` entries (`osdu:sourceId`, `osdu:sourceVersion`, ...). Anchors follow the same rule as the trajectory import: " +
-            "pass `wellboreUuid` to attach to a stored Wellbore, otherwise the master-data Wellbore (and Well) named by `WellboreID` (`id:` or `id:<version>`, identity = record id) are read from the Storage API and written " +
-            "as `witsml21.Wellbore`/`Well` with `Uuid = uuidV5(master-data id)` and `Aliases[osdu]`, so the catalog identity stays the master-data record " +
-            "and re-imports update rather than duplicate.\n\n" +
-            "**Direction.** One-way copy: the OSDU record is only read (bearer + `data-partition-id` of the caller), it is not modified and no " +
-            "second dataset is registered on it. Requires `RDMS_OSDU_URL`/`RDMS_WDMS_PATH`. For logs that are not in OSDU, write " +
-            "the ChannelSet with `PUT /dataspaces/{dataspaceId}/resources` or `PUT /witsml/store` (1.4.1 `<logs>` and 2.1 ChannelSet data are extracted as arrays).",
-        servers: swaggerServers
-    })
     public async importWellLog(
-        @Body() body: WellLogImportDto,
-        @Param() params: FindInDataSpaceParams,
-        @Query("transactionId") transactionId?: string,
-        @Req() request?: express.Request
+        body: WellLogImportDto,
+        params: FindInDataSpaceParams,
+        transactionId?: string,
+        request?: express.Request
     ): Promise<Record<string, unknown>> {
         const caller = importCaller(request, body.originator);
 

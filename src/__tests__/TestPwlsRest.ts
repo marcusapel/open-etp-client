@@ -15,10 +15,10 @@ describe("PWLS REST API", () => {
     nestAppServer = (await nestApp.init()).getHttpServer();
   });
 
-  describe("GET /pwls/catalog (status field)", () => {
+  describe("GET /vocab/pwls (status field)", () => {
     it("should return the load counts next to the property list", async () => {
       const response = await request(nestAppServer)
-        .get(`${restApiServerPath}/pwls/catalog`)
+        .get(`${restApiServerPath}/vocab/pwls`)
         .set("Accept", "application/json")
         .expect("Content-Type", /json/)
         .expect(200);
@@ -34,7 +34,7 @@ describe("PWLS REST API", () => {
     });
   });
 
-  describe("POST /pwls/catalog", () => {
+  describe("PUT /vocab/pwls", () => {
     const mockHalliburtonCatalog = {
       schemaVersion: "1.0.0",
       LastUpdated: "2025-06-01",
@@ -67,7 +67,7 @@ describe("PWLS REST API", () => {
 
     it("should load a vendor catalog and return added count", async () => {
       const response = await request(nestAppServer)
-        .post(`${restApiServerPath}/pwls/catalog`)
+        .put(`${restApiServerPath}/vocab/pwls`)
         .send(mockHalliburtonCatalog)
         .set("Content-Type", "application/json")
         .expect(200);
@@ -81,9 +81,9 @@ describe("PWLS REST API", () => {
       expect(response.body.vendors).toContain("Halliburton_Test");
     });
 
-    it("should show new vendor in GET /pwls/catalog status after loading", async () => {
+    it("should show new vendor in GET /vocab/pwls status after loading", async () => {
       const response = await request(nestAppServer)
-        .get(`${restApiServerPath}/pwls/catalog`)
+        .get(`${restApiServerPath}/vocab/pwls`)
         .set("Accept", "application/json")
         .expect(200);
 
@@ -93,7 +93,7 @@ describe("PWLS REST API", () => {
 
     it("should not add duplicate mnemonics on re-POST", async () => {
       const response = await request(nestAppServer)
-        .post(`${restApiServerPath}/pwls/catalog`)
+        .put(`${restApiServerPath}/vocab/pwls`)
         .send(mockHalliburtonCatalog)
         .set("Content-Type", "application/json")
         .expect(200);
@@ -112,7 +112,7 @@ describe("PWLS REST API", () => {
       };
 
       const response = await request(nestAppServer)
-        .post(`${restApiServerPath}/pwls/catalog`)
+        .put(`${restApiServerPath}/vocab/pwls`)
         .send(emptyCatalog)
         .set("Content-Type", "application/json")
         .expect(200);
@@ -137,7 +137,7 @@ describe("PWLS REST API", () => {
       };
 
       const response = await request(nestAppServer)
-        .post(`${restApiServerPath}/pwls/catalog`)
+        .put(`${restApiServerPath}/vocab/pwls`)
         .send(largeCatalog)
         .set("Content-Type", "application/json")
         .expect(200);

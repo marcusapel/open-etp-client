@@ -11,7 +11,7 @@ import { getPropertyTypeIDFromResqmlAlias } from "./PropertyTypes";
  *
  * Default: Schlumberger catalog (30,201 mnemonics) auto-loaded at startup.
  * Additional vendor catalogs can be loaded via `loadVendorCatalog()` or
- * the REST endpoint `POST /pwls/catalog`.
+ * the REST endpoint `PUT /vocab/pwls`.
  *
  * Hierarchy note: PWLS v4 replaces the legacy PWLS v2 two-tier
  * `LogCurveMainFamily -> LogCurveFamily` taxonomy with a single recursive
@@ -200,7 +200,7 @@ export function loadVendorCatalog(catalog: PwlsVendorCatalog): number {
  *
  * Covers common, unambiguous curve spellings that are NOT present in the vendor
  * mnemonic catalog but map 1:1 to a standard PWLS v4 property. Each target was
- * verified to resolve via `/pwls/resolve` (e.g. `INCL`→hole deviation,
+ * verified to resolve via `/vocab/pwls?mnemonic=` (e.g. `INCL`→hole deviation,
  * `x coordinate`→x coordinate). Keep this list conservative: only add aliases
  * with a single obvious canonical meaning.
  */

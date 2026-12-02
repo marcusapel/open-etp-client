@@ -17,7 +17,7 @@
 /**
  * Seismic property-kind validation choke-point.
  *
- * A public, store-free mirror of `/pwls/validate` for the seismic-interpretation
+ * A public, store-free mirror of `/vocab/pwls/validate` for the seismic-interpretation
  * domain (§10.4 / §10.6 #4). It canonicalises free-text seismic property kinds
  * against the SDK vocabulary (`src/lib/builders/vocabulary`, in lockstep with
  * `datadef/interpretation/vocab/seismic-property-kinds.*`) *before* they land as
@@ -25,35 +25,17 @@
  * kinds are surfaced (and, with `?strict=true`, rejected) at ingest instead of
  * polluting OSDU.
  *
- * This is deliberately the same shape as `/pwls/validate`: send a batch of
+ * This is deliberately the same shape as `/vocab/pwls/validate`: send a batch of
  * entries, get per-entry resolution + warnings and an aggregate summary.
  */
 
-import {
-    Body,
-    Controller,
-    HttpCode,
-    Post,
-    Query,
-    UnprocessableEntityException
-} from "@nestjs/common";
+import { UnprocessableEntityException } from "@nestjs/common";
 
-import {
-    ApiBody,
-    ApiDefaultResponse,
-    ApiOkResponse,
-    ApiOperation,
-    ApiProperty,
-    ApiPropertyOptional,
-    ApiQuery,
-    ApiTags,
-    ApiUnprocessableEntityResponse
-} from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 import { ArrayMaxSize, IsArray, IsOptional, IsString, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
 
-import { errorMessageSchema, swaggerServers } from "../ControllerUtils";
 import { resolveSeismicKind } from "../../builders";
 
 // --- DTOs ---
@@ -121,7 +103,7 @@ class SeismicValidationResultEntry {
     warnings?: string[];
 }
 
-class SeismicValidationResponseDto {
+export class SeismicValidationResponseDto {
     @ApiProperty({ example: 4 })
     total!: number;
 
@@ -143,38 +125,18 @@ class SeismicValidationResponseDto {
 /**
  * Seismic property-kind validation (store-free canonicalisation choke-point).
  */
-@ApiTags("Seismic")
-@ApiDefaultResponse(errorMessageSchema("Unknown Error", 500))
-@Controller("seismic")
+
 export default class SeismicValidateController {
     /**
      * Validate / canonicalise a batch of seismic property kinds.
      *
-     * Mirrors `POST /pwls/validate`. With `?strict=true`, any non-canonical kind
+     * Mirrors `POST /vocab/pwls/validate`. With `?strict=true`, any non-canonical kind
      * makes the whole request fail with `422 Unprocessable Entity` (reject at
      * ingest); otherwise the endpoint always returns `200` with per-entry warnings.
      */
-    @Post("validate")
-    @HttpCode(200)
-    @ApiOkResponse({ description: "Validation results", type: SeismicValidationResponseDto })
-    @ApiUnprocessableEntityResponse(errorMessageSchema("One or more kinds are non-canonical (strict mode)", 422))
-    @ApiBody({ type: SeismicValidationRequestDto })
-    @ApiQuery({
-        name: "strict",
-        required: false,
-        type: Boolean,
-        description: "When true, reject (422) if any kind is non-canonical instead of warning"
-    })
-    @ApiOperation({
-        summary: "Validate seismic property kinds",
-        description:
-            "Canonicalises each seismic property kind against the vocabulary (resolving common aliases such as 'AI', 'RMS', 'TWT') and checks any supplied UOM. Use as an ingest-time choke-point before seismic properties land as RESQML objects.",
-        security: [],
-        servers: swaggerServers
-    })
     public validate(
-        @Body() body: SeismicValidationRequestDto,
-        @Query("strict") strict?: string
+        body: SeismicValidationRequestDto,
+        strict?: string
     ): SeismicValidationResponseDto {
         const properties = body?.properties ?? [];
 

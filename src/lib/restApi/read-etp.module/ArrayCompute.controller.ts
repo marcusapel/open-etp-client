@@ -27,7 +27,6 @@ import {
   Controller,
   HttpCode,
   NotImplementedException,
-  Param,
   Post,
   Query,
   Req,
@@ -76,7 +75,6 @@ import { ResqmlClient } from "../../client/ResqmlClient";
 import { etpComputeUrl } from "../../common/config";
 import { EtpUri } from "../../common/EtpUri";
 import {
-  FindInDataSpaceParams,
   HasBearerGuard,
   HasDataPartitionGuard,
   createSession,
@@ -92,7 +90,8 @@ import {
   patternString,
   swaggerServers,
   transactionIdQueryParam,
-  webSocketSessionTerminatedSchema
+  webSocketSessionTerminatedSchema,
+  dataspaceNamePattern
 } from "../ControllerUtils";
 import {
   ComputeJobView,
@@ -167,6 +166,16 @@ export class ArrayComputeTargetDto {
  * | `arith`       | `arith`                                    |                                           |
  */
 export class ArrayComputeRequestDto {
+  @ApiProperty({
+    description: "Dataspace holding the arrays (`project/name`).",
+    example: "demo/drogon",
+    pattern: patternString(dataspaceNamePattern)
+  })
+  @IsString()
+  @IsNotEmpty()
+  @Matches(dataspaceNamePattern)
+  dataspaceId!: string;
+
   @ApiProperty({
     description: "Which computation to run inside the store.",
     enum: computeOps,
@@ -561,9 +570,9 @@ export function planCompute(
 @ApiGoneResponse(webSocketSessionTerminatedSchema())
 @ApiInternalServerErrorResponse(errorMessageSchema(`Unknown Error`, 500))
 @ApiDefaultResponse(errorMessageSchema(`Unknown Error`, 500))
-@Controller("/dataspaces/:dataspaceId/arrays")
+@Controller("query")
 export default class ArrayComputeAPI {
-  @Post("compute")
+  @Post("arrays")
   @HttpCode(200)
   @ApiOperation({
     summary: "Run a server-side array computation (stats, reduce, where, where-multi, arith)",
@@ -575,7 +584,7 @@ export default class ArrayComputeAPI {
 - \`where-multi\`: AND one predicate per property (\`predicates\`), or many predicate sets (\`batches\`, one result each); all arrays must share the grid shape.
 - \`arith\`: \`C = op(A[, B | scalar])\` written into the pre-declared writable array \`arith.result\` (see the \`arith\` schema for binary/scalar/unary forms).
 
-**async**: with \`async: true\` the request is queued and answered with 202 and a job view; poll \`GET /jobs/{id}\`, cancel with \`DELETE\`. Synchronous calls answer the result of the op directly (an array of results for \`batches\`).
+**async**: with \`async: true\` the request is queued and answered with 202 and a job view; poll \`GET /jobs/{id}\`, cancel with \`DELETE\`. Synchronous calls answer the result of the op directly (an array of results for \`batches\`). The dataspace is given in the body (\`dataspaceId\`).
 
 Returns 501 when the connected store does not implement the requested extension. The curl-friendly \`GET .../resources/{type}/{guid}/arrays/{path}/compute?op=stats|where\` route (under Resources) is a shortcut for the \`stats\`/\`where\` ops.`,
     servers: swaggerServers
@@ -599,13 +608,12 @@ Returns 501 when the connected store does not implement the requested extension.
     }
   })
   public async compute(
-    @Param() params: FindInDataSpaceParams,
     @Body() body: ArrayComputeRequestDto,
     @Query("transactionId") transactionId?: string,
     @Req() request?: express.Request,
     @Res({ passthrough: true }) response?: express.Response
   ): Promise<unknown> {
-    const plan = planCompute(params.dataspaceId, body);
+    const plan = planCompute(body.dataspaceId, body);
     const jwt = extractToken(request);
     const dataPartitionId = extractDataPartitionId(request);
 

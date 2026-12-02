@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/cypher
+  url: {{host}}/query/graph
   body: json
   auth: none
 }
@@ -17,6 +17,7 @@ headers {
 
 body:json {
   {
+    "language": "cypher",
     "dataspaceUri": "eml:///dataspace('{{seededDataspaceIdRaw}}')",
     "query": "MATCH p = (g {id: $gridId})-[*1..5]-(x) RETURN p LIMIT 25",
     "parameters": {
@@ -26,7 +27,7 @@ body:json {
 }
 
 docs {
-  Route coverage: POST /cypher — native variable-length path traversal
+  Route coverage: POST /query/graph (language=cypher) — native variable-length path traversal
   (*1..5), the query that is awkward to express in GraphQL (fixed resolver
   nesting). Returns connected objects within 5 hops of a seed grid as path
   rows. Demonstrates $-parameter binding.
