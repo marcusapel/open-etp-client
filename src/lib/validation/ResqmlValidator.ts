@@ -21,6 +21,67 @@
 import * as fs from "fs";
 import * as path from "path";
 import AdmZip from "adm-zip";
+import { XMLParser } from "fast-xml-parser";
+import Ajv2020, { ErrorObject, ValidateFunction } from "ajv/dist/2020.js";
+import { ArraySidecar } from "./rules300/common";
+import * as codec from "../model/resqml3/codec";
+import resqmlSchema from "./resqml.schema.json";
+
+// ─── HDF5 backend ────────────────────────────────────────────────────────────
+
+/** h5wasm's node build (ESM, async wasm init) once `loadHdf5Backend` resolved. */
+let h5wasmModule: any = null;
+
+/**
+ * Load h5wasm so the synchronous validators can open `h5Path` files. The
+ * package is ESM-only with an async wasm bootstrap, so callers that want
+ * dataset checks await this once (idempotent); false when h5wasm is absent.
+ */
+export async function loadHdf5Backend(): Promise<boolean> {
+    if (h5wasmModule) return true;
+    try {
+        const entry = path.join(path.dirname(require.resolve("h5wasm/package.json", { paths: [__dirname] })), "dist", "node", "hdf5_hl.js");
+        const mod = await (new Function("p", "return import(p)") as (p: string) => Promise<any>)(entry);
+        await mod.ready;
+        h5wasmModule = mod;
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/** `ArraySidecar` over an HDF5 file (metadata reads only); null when the backend is not loaded. */
+export function fileSidecar(h5Path: string): ArraySidecar | null {
+    if (!h5wasmModule || !fs.existsSync(h5Path)) return null;
+    const open = () => new h5wasmModule.File(h5Path, "r");
+    const withDataset = <T>(p: string, fn: (ds: any) => T): T | null => {
+        const f = open();
+        try {
+            const ds = f.get(p);
+            return ds && ds.type === "Dataset" ? fn(ds) : null;
+        } catch {
+            return null;
+        } finally {
+            f.close();
+        }
+    };
+    return {
+        has: p => withDataset(p, () => true) === true,
+        datasetMin: p => withDataset(p, ds => {
+            let min: number | null = null;
+            for (const v of ds.value as Iterable<number | bigint>) {
+                const n = Number(v);
+                if (Number.isFinite(n) && (min === null || n < min)) min = n;
+            }
+            return min;
+        }),
+    };
+}
+
+/** The sidecar an options object implies: explicit `sidecar`, else the `h5Path` file. */
+function sidecarOf(options: ValidationOptions, h5Path?: string): ArraySidecar | undefined {
+    return options.sidecar ?? (h5Path ? fileSidecar(h5Path) ?? undefined : undefined);
+}
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -43,6 +104,10 @@ export enum ValidationCategory {
     WITSML = "witsml",
     /** Object scalar counts vs the dimensions of the arrays it references (see ArrayContracts). */
     ARRAY_CONTRACT = "array_contract",
+    /** RESQML 3.0.0 `$type` JSON body vs the generated JSON Schema (draft 2020-12). */
+    JSON_SCHEMA = "json_schema",
+    /** Enum literal governance (seeded code or `namespace:value` extension, EN01). */
+    RESQML_230_REFERENCE_DATA = "resqml_230_reference_data",
 }
 
 export interface ValidationError {
@@ -53,6 +118,8 @@ export interface ValidationError {
     object_type?: string;
     xpath?: string;
     line?: number;
+    /** Registry rule id (`resqml_rules.json`), when the finding is one of its rules. */
+    rule_id?: string;
 }
 
 export interface ValidationReport {
@@ -66,6 +133,14 @@ export interface ValidationReport {
 }
 
 export interface ValidationOptions {
+    /**
+     * Array statistics backing the data-dependent rules (H02 dataset
+     * existence, S17 index sign). Defaults to the `h5Path` file through
+     * h5wasm when `loadHdf5Backend()` has been awaited, else those rules skip.
+     */
+    sidecar?: ArraySidecar;
+    /** UUIDs resolvable outside the batch (store contents) for 3.0.0 DOR rules. */
+    uuidIndex?: Set<string>;
     skip_xsd?: boolean;
     skip_dor?: boolean;
     skip_epc_structure?: boolean;
@@ -114,8 +189,10 @@ const VERSION_MAP: Record<string, string> = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const RESQML_CT_RE = /application\/x-resqml\+xml;\s*version=([^;]+);\s*type=(\w+)/;
-const EML_CT_RE = /application\/x-eml\+xml;\s*version=([^;]+);\s*type=(\w+)/;
+// `version=` is optional so a malformed content type (RC01) still yields an
+// object the other layers can report on.
+const RESQML_CT_RE = /application\/x-resqml\+xml;(?:\s*version=([^;]+);)?\s*type=(\w+)/;
+const EML_CT_RE = /application\/x-eml\+xml;(?:\s*version=([^;]+);)?\s*type=(\w+)/;
 
 const RESQML_NS = "http://www.energistics.org/energyml/data/resqmlv2";
 const EML20_NS = "http://www.energistics.org/energyml/data/commonv2";
@@ -238,11 +315,11 @@ function schemaVersionForObject(obj: EpcObject, pkgVersion: string | null): stri
     return obj.version;
 }
 
-function makeError(
+export function makeError(
     message: string,
     severity: Severity,
     category: ValidationCategory,
-    opts?: { uuid?: string; type?: string; xpath?: string; line?: number }
+    opts?: { uuid?: string; type?: string; xpath?: string; line?: number; ruleId?: string }
 ): ValidationError {
     return {
         message,
@@ -252,6 +329,7 @@ function makeError(
         object_type: opts?.type,
         xpath: opts?.xpath,
         line: opts?.line,
+        rule_id: opts?.ruleId,
     };
 }
 
@@ -265,7 +343,7 @@ function brError(
         `[${ruleId}] ${message}`,
         severity,
         ValidationCategory.RESQML_BUSINESS_RULE,
-        { uuid: obj.uuid, type: obj.objectType }
+        { uuid: obj.uuid, type: obj.objectType, ruleId }
     );
 }
 
@@ -310,27 +388,67 @@ function xmlRootAttr(xml: string, attrName: string): string | null {
     return m ? m[1] : null;
 }
 
-/** Find all UUID references (DataObjectReference patterns) in XML. */
-function findDorUuids(xml: string): Array<{ uuid: string; title: string | null; path: string }> {
-    const results: Array<{ uuid: string; title: string | null; path: string }> = [];
-    // Match UUID elements inside DOR-like contexts
-    // Pattern: <UUID>...</UUID> or <Uuid>...</Uuid> inside reference blocks
-    const dorBlockRe = /<(?:[\w-]+:)?(DataObjectReference|LocalCrs|SupportingRepresentation|RepresentedInterpretation|RepresentedObject|PropertyKind|HdfProxy|InterpretedFeature|MdDatum|TimeSeries|StratigraphicColumn)[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?\1>/gi;
-    let block: RegExpExecArray | null;
-    while ((block = dorBlockRe.exec(xml)) !== null) {
-        const blockXml = block[2];
-        const dorPath = block[1];
-        const uuidMatch = blockXml.match(/<(?:[\w-]+:)?(?:UUID|Uuid)[^>]*>([^<]+)<\//i);
-        const titleMatch = blockXml.match(/<(?:[\w-]+:)?Title[^>]*>([^<]+)<\//i);
-        if (uuidMatch) {
-            results.push({
-                uuid: uuidMatch[1].trim(),
-                title: titleMatch ? titleMatch[1].trim() : null,
-                path: dorPath,
-            });
-        }
+/** One DataObjectReference as serialised in XML (2.0.1 `UUID`/`ContentType`, 2.2 `Uuid`/`QualifiedType`). */
+export interface XmlDor {
+    uuid: string;
+    title: string | null;
+    contentType: string | null;
+    qualifiedType: string | null;
+    version: string | null;
+    /** Local name of the element holding the reference (e.g. `SupportingRepresentation`). */
+    path: string;
+}
+
+/**
+ * Find every DataObjectReference in an object: any element whose direct
+ * children include a `UUID`/`Uuid` AND a `Title`, `ContentType` or
+ * `QualifiedType` (the structural signature of a DOR in every RESQML 2.x line;
+ * a D07-defective DOR still carries Title), independent of the slot name it is
+ * stored under. Mirrors Python `search_attribute_matching_type("DataObjectReference")`.
+ */
+function findDors(xml: string): XmlDor[] {
+    const results: XmlDor[] = [];
+    let tree: any[];
+    try {
+        tree = new XMLParser({ preserveOrder: true, ignoreAttributes: true, removeNSPrefix: true, parseTagValue: false }).parse(xml);
+    } catch {
+        return results;
     }
+    const text = (node: any): string | null => {
+        const kids: any[] = Object.values(node).find(Array.isArray) as any[] ?? [];
+        const t = kids.find(k => "#text" in k);
+        return t ? String(t["#text"]).trim() : null;
+    };
+    const visit = (nodes: any[]): void => {
+        for (const node of nodes) {
+            const name = Object.keys(node).find(k => k !== ":@" && k !== "#text");
+            if (!name) continue;
+            const kids: any[] = Array.isArray(node[name]) ? node[name] : [];
+            const child = (n: string): string | null => {
+                const k = kids.find(x => n in x);
+                return k ? text(k) : null;
+            };
+            const uuid = child("UUID") ?? child("Uuid");
+            const ct = child("ContentType");
+            const qt = child("QualifiedType");
+            const title = child("Title");
+            if (uuid !== null && (ct !== null || qt !== null || title !== null)) {
+                results.push({
+                    uuid, title, contentType: ct, qualifiedType: qt,
+                    version: child("VersionString") ?? child("ObjectVersion"), path: name,
+                });
+                continue; // a DOR has no nested DORs
+            }
+            visit(kids);
+        }
+    };
+    visit(tree);
     return results;
+}
+
+/** Backwards-compatible shape used by the business-rule layer. */
+function findDorUuids(xml: string): Array<{ uuid: string; title: string | null; path: string }> {
+    return findDors(xml).map(d => ({ uuid: d.uuid, title: d.title, path: d.path }));
 }
 
 /** Find HDF5 dataset paths referenced in XML. */
@@ -412,14 +530,15 @@ export function validateEpcStructure(epcPath: string): ValidationError[] {
     }
 
     let zip: AdmZip;
+    let entries: AdmZip.IZipEntry[];
     try {
         zip = new AdmZip(epcPath);
+        entries = zip.getEntries();
     } catch {
-        errors.push(makeError("Not a valid ZIP file", Severity.ERROR, C));
+        errors.push(makeError("Not a valid ZIP file", Severity.ERROR, C, { ruleId: "E01" }));
         return errors;
     }
 
-    const entries = zip.getEntries();
     const names = new Set(entries.map(e => e.entryName));
 
     // [Content_Types].xml required
@@ -427,7 +546,7 @@ export function validateEpcStructure(epcPath: string): ValidationError[] {
         e => e.entryName.toLowerCase() === "[content_types].xml"
     );
     if (!ctEntry) {
-        errors.push(makeError("Missing [Content_Types].xml (required by OPC)", Severity.ERROR, C));
+        errors.push(makeError("Missing [Content_Types].xml (required by OPC)", Severity.ERROR, C, { ruleId: "E02" }));
     } else {
         try {
             const ctXml = ctEntry.getData().toString("utf-8");
@@ -439,28 +558,28 @@ export function validateEpcStructure(epcPath: string): ValidationError[] {
                 if (!partName.startsWith("/")) {
                     errors.push(makeError(
                         `PartName should start with '/' per OPC spec: ${partName}`,
-                        Severity.WARNING, C
+                        Severity.WARNING, C, { ruleId: "E04" }
                     ));
                 }
                 const zipName = partName.replace(/^\//, "");
                 if (zipName && !names.has(zipName)) {
                     errors.push(makeError(
                         `Part referenced in [Content_Types].xml not found in ZIP: ${partName}`,
-                        Severity.WARNING, C
+                        Severity.WARNING, C, { ruleId: "E05" }
                     ));
                 }
             }
         } catch (e: any) {
             errors.push(makeError(
                 `[Content_Types].xml is not well-formed XML: ${e.message}`,
-                Severity.ERROR, C
+                Severity.ERROR, C, { ruleId: "E02" }
             ));
         }
     }
 
     // _rels/.rels recommended
     if (!names.has("_rels/.rels")) {
-        errors.push(makeError("Missing _rels/.rels (recommended by OPC)", Severity.WARNING, C));
+        errors.push(makeError("Missing _rels/.rels (recommended by OPC)", Severity.WARNING, C, { ruleId: "E03" }));
     }
 
     return errors;
@@ -539,35 +658,79 @@ export function validateXmlAgainstXsd(
     return errors;
 }
 
-// ─── Layer 3: DOR Integrity ─────────────────────────────────────────────────
+// ─── Layer 3: DOR Integrity (D01-D08) ───────────────────────────────────────
 
 export function validateDorIntegrity(objects: EpcObject[]): ValidationError[] {
     const errors: ValidationError[] = [];
     const C = ValidationCategory.DOR_INTEGRITY;
 
-    // Build UUID index
-    const knownUuids = new Set(objects.map(o => o.uuid.toLowerCase()));
+    // D06: ambiguous resolution when a UUID is shared
+    const byUuid = new Map<string, EpcObject[]>();
+    for (const o of objects) {
+        const k = o.uuid.toLowerCase();
+        if (!byUuid.has(k)) byUuid.set(k, []);
+        byUuid.get(k)!.push(o);
+    }
+    for (const [uuid, members] of byUuid) {
+        if (members.length > 1) {
+            errors.push(makeError(
+                `Multiple objects share UUID '${uuid}' (${members.map(m => m.objectType).join(", ")}); DOR resolution is ambiguous`,
+                Severity.WARNING, C, { uuid, ruleId: "D06" }
+            ));
+        }
+    }
 
     for (const obj of objects) {
-        const dors = findDorUuids(obj.xmlString);
-        for (const dor of dors) {
+        const at = { uuid: obj.uuid, type: obj.objectType };
+        for (const dor of findDors(obj.xmlString)) {
+            const loc = { ...at, xpath: dor.path };
             if (!dor.uuid) {
-                errors.push(makeError(
-                    `DOR has no UUID at path '${dor.path}'`,
-                    Severity.ERROR, C,
-                    { uuid: obj.uuid, type: obj.objectType, xpath: dor.path }
-                ));
+                errors.push(makeError(`DOR has no UUID at path '${dor.path}'`, Severity.ERROR, C, { ...loc, ruleId: "D01" }));
                 continue;
             }
-
-            if (!knownUuids.has(dor.uuid.toLowerCase())) {
-                // Skip well-known Energistics property kind UUIDs (they're defined in the standard, not in the EPC)
+            if (dor.contentType === null && dor.qualifiedType === null) {
+                errors.push(makeError("DOR must have at least one of ContentType or QualifiedType", Severity.WARNING, C, { ...loc, ruleId: "D07" }));
+            }
+            const target = byUuid.get(dor.uuid.toLowerCase())?.[0];
+            if (!target) {
+                // Standard Energistics property kinds live in the dictionary, not the EPC
                 if (isStandardPropertyKindUuid(dor.uuid)) continue;
-
                 errors.push(makeError(
                     `Referenced object not found: uuid='${dor.uuid}' title='${dor.title ?? "?"}'`,
-                    Severity.ERROR, C,
-                    { uuid: obj.uuid, type: obj.objectType, xpath: dor.path }
+                    Severity.ERROR, C, { ...loc, ruleId: "D01" }
+                ));
+                if (/propertykind/i.test(dor.path)) {
+                    errors.push(makeError(
+                        `PropertyKind UUID '${dor.uuid}' not found in Energistics standard dictionary`,
+                        Severity.INFO, ValidationCategory.PWLS, { ...loc, ruleId: "D08" }
+                    ));
+                }
+                continue;
+            }
+            const targetTitle = xmlText(target.xmlString, "Title");
+            if (dor.title !== null && targetTitle !== null && dor.title !== targetTitle) {
+                errors.push(makeError(
+                    `DOR Title '${dor.title}' does not match referenced object's Citation.Title '${targetTitle}' (uuid='${dor.uuid}')`,
+                    Severity.WARNING, C, { ...loc, ruleId: "D02" }
+                ));
+            }
+            if (dor.contentType !== null && target.contentType && dor.contentType !== target.contentType) {
+                errors.push(makeError(
+                    `DOR ContentType '${dor.contentType}' does not match referenced object's content type '${target.contentType}' (uuid='${dor.uuid}')`,
+                    Severity.ERROR, C, { ...loc, ruleId: "D03" }
+                ));
+            }
+            if (dor.qualifiedType !== null && target.qualifiedType && dor.qualifiedType !== target.qualifiedType) {
+                errors.push(makeError(
+                    `DOR QualifiedType '${dor.qualifiedType}' does not match referenced object's qualified type '${target.qualifiedType}' (uuid='${dor.uuid}')`,
+                    Severity.ERROR, C, { ...loc, ruleId: "D04" }
+                ));
+            }
+            const targetVersion = xmlRootAttr(target.xmlString, "objectVersion") ?? xmlText(target.xmlString, "ObjectVersion");
+            if (dor.version !== null && targetVersion !== null && dor.version !== targetVersion) {
+                errors.push(makeError(
+                    `DOR ObjectVersion '${dor.version}' does not match referenced object's version '${targetVersion}' (uuid='${dor.uuid}')`,
+                    Severity.WARNING, C, { ...loc, ruleId: "D05" }
                 ));
             }
         }
@@ -606,7 +769,8 @@ export function isStandardPropertyKindUuid(uuid: string): boolean {
 
 export function validateHdf5References(
     objects: EpcObject[],
-    h5Path?: string
+    h5Path?: string,
+    sidecar: ArraySidecar | undefined = h5Path ? fileSidecar(h5Path) ?? undefined : undefined,
 ): ValidationError[] {
     const errors: ValidationError[] = [];
     const C = ValidationCategory.HDF5_REFERENCE;
@@ -621,47 +785,19 @@ export function validateHdf5References(
                 errors.push(makeError(
                     `HDF5 path should start with '/': '${p}'`,
                     Severity.WARNING, C,
-                    { uuid: obj.uuid, type: obj.objectType }
+                    { uuid: obj.uuid, type: obj.objectType, ruleId: "H01" }
                 ));
             }
         }
     }
 
-    // If H5 file is provided, verify datasets exist (metadata-only - no array reads)
-    if (h5Path && fs.existsSync(h5Path) && allPaths.size > 0) {
-        let h5wasm: any;
-        try {
-            h5wasm = require("h5wasm");
-        } catch {
-            // h5wasm not installed - skip dataset existence checks silently
-            return errors;
-        }
-        try {
-            const f = new h5wasm.File(h5Path, "r");
-            for (const dsPath of allPaths) {
-                try {
-                    const item = f.get(dsPath);
-                    if (!item) {
-                        errors.push(makeError(
-                            `HDF5 dataset not found: '${dsPath}'`,
-                            Severity.ERROR, C
-                        ));
-                    }
-                } catch {
-                    errors.push(makeError(
-                        `HDF5 dataset not found: '${dsPath}'`,
-                        Severity.ERROR, C
-                    ));
-                }
-            }
-            f.close();
-        } catch (e: any) {
-            if (e.message?.includes("not found")) {
-                // h5wasm dataset-level error - already reported
-            } else {
+    // H02: dataset existence against the sidecar (metadata-only - no array reads)
+    if (sidecar) {
+        for (const dsPath of allPaths) {
+            if (!sidecar.has(dsPath)) {
                 errors.push(makeError(
-                    `Error reading HDF5 file: ${e.message}`,
-                    Severity.WARNING, C
+                    `HDF5 dataset not found: '${dsPath}'`,
+                    Severity.ERROR, C, { ruleId: "H02" }
                 ));
             }
         }
@@ -691,7 +827,7 @@ export function validateCrossObjectConsistency(
             errors.push(makeError(
                 `Duplicate UUID '${uuid}' used by: ${types.join(", ")}`,
                 Severity.ERROR, C,
-                { uuid }
+                { uuid, ruleId: "X01" }
             ));
         }
     }
@@ -1097,7 +1233,7 @@ export function validateFesapiCompat(
                 errors.push(makeError(
                     `Missing xsi:type on root element. fesapi can read this locally, but RDDMS ETP import requires xsi:type for server-side deserialization. Expected xsi:type containing 'obj_${obj.objectType}'`,
                     Severity.WARNING, C,
-                    { uuid: obj.uuid, type: obj.objectType }
+                    { uuid: obj.uuid, type: obj.objectType, ruleId: "F01" }
                 ));
             }
         }
@@ -1111,7 +1247,7 @@ export function validateFesapiCompat(
                 errors.push(makeError(
                     `Root element uses obj_ prefix in tag name (<${rootLocal}>). ${isV22 ? "v2.2 must not use obj_ prefix." : "fesapi expects the tag without obj_ prefix."}`,
                     sev, C,
-                    { uuid: obj.uuid, type: obj.objectType }
+                    { uuid: obj.uuid, type: obj.objectType, ruleId: "F02" }
                 ));
             }
         }
@@ -1151,28 +1287,23 @@ export function validateFesapiCompat(
                     if (!isSelfClose) depth++;
                 }
             }
-            let firstEmIdx = -1;
-            let lastNonEmIdx = -1;
-            const trailingAfterEm: string[] = [];
-            for (let i = 0; i < topLevelChildren.length; i++) {
-                if (topLevelChildren[i] === "ExtraMetadata") {
-                    if (firstEmIdx === -1) firstEmIdx = i;
-                } else {
-                    lastNonEmIdx = i;
-                    if (firstEmIdx !== -1) trailingAfterEm.push(topLevelChildren[i]);
-                }
+            // F03: ExtraMetadata sits where the XSD sequence puts it, i.e. no
+            // type-specific element precedes it (uniform for every class -
+            // obj_StringTableLookup's Value* follows ExtraMetadata like any other
+            // type-specific element). fesapi reads either order; byte-level XSD
+            // validators reject ExtraMetadata after type-specific elements.
+            const leading = new Set(["Citation", "ExtraMetadata"]);
+            let seenSpecific = false;
+            let misplaced = false;
+            for (const child of topLevelChildren) {
+                if (!leading.has(child)) { seenSpecific = true; continue; }
+                if (child === "ExtraMetadata" && seenSpecific) { misplaced = true; break; }
             }
-            // obj_StringTableLookup extends AbstractPropertyLookup and appends its
-            // <Value> (DoubleLookup) sequence AFTER the base-defined <ExtraMetadata>,
-            // so the XSD-correct order is Citation, ExtraMetadata*, Value*. Here
-            // ExtraMetadata legitimately precedes Value and must NOT be flagged.
-            const isLookup = obj.objectType.includes("StringTableLookup");
-            const lookupOk = isLookup && trailingAfterEm.every(t => t === "Value");
-            if (firstEmIdx !== -1 && lastNonEmIdx > firstEmIdx && !lookupOk) {
+            if (misplaced) {
                 errors.push(makeError(
-                    "ExtraMetadata appears before other elements. fesapi requires ExtraMetadata to be the last child elements.",
+                    "ExtraMetadata follows type-specific elements. The 2.0.1 XSD sequence (and fesapi's own writer) places it right after Citation; fesapi reads either order but byte-level XSD validators reject this one.",
                     Severity.WARNING, C,
-                    { uuid: obj.uuid, type: obj.objectType }
+                    { uuid: obj.uuid, type: obj.objectType, ruleId: "F03" }
                 ));
             }
         }
@@ -1227,23 +1358,26 @@ export function validateRddmsCompat(
     const ctEntry = entries.find(e => e.entryName.toLowerCase() === "[content_types].xml");
     if (ctEntry) {
         const ctXml = ctEntry.getData().toString("utf-8");
-        const overrideRe = /ContentType\s*=\s*"([^"]+)"[\s\S]*?PartName\s*=\s*"([^"]+)"|PartName\s*=\s*"([^"]+)"[\s\S]*?ContentType\s*=\s*"([^"]+)"/g;
-        let om: RegExpExecArray | null;
-        while ((om = overrideRe.exec(ctXml)) !== null) {
-            const ct = om[1] || om[4];
-            const pn = om[2] || om[3];
+        // One <Override> per part (attribute order free); <Default> entries carry no PartName.
+        const overrides: Array<{ ct: string; pn: string }> = [];
+        for (const om of ctXml.matchAll(/<(?:[\w-]+:)?Override\b([^>]*)>/g)) {
+            const ct = /ContentType\s*=\s*"([^"]*)"/.exec(om[1])?.[1] ?? "";
+            const pn = /PartName\s*=\s*"([^"]*)"/.exec(om[1])?.[1] ?? "";
+            overrides.push({ ct, pn });
+        }
+        for (const { ct, pn } of overrides) {
             if (ct && ct.includes("x-resqml+xml")) {
                 if (has201) {
                     if (!ct.includes("version=2.0")) {
                         errors.push(makeError(
                             `ContentType missing version=2.0: '${ct}' for ${pn}`,
-                            Severity.WARNING, C
+                            Severity.WARNING, C, { ruleId: "RC01" }
                         ));
                     }
                     if (!ct.includes("type=obj_")) {
                         errors.push(makeError(
                             `ContentType missing type=obj_ prefix: '${ct}' for ${pn}`,
-                            Severity.WARNING, C
+                            Severity.WARNING, C, { ruleId: "RC01" }
                         ));
                     }
                 }
@@ -1309,19 +1443,22 @@ export function validateRddmsCompat(
             if (!names.has(relsPath)) {
                 errors.push(makeError(
                     `Missing .rels for EpcExternalPartReference: ${relsPath}`,
-                    Severity.ERROR, C
+                    Severity.ERROR, C, { ruleId: "RC02" }
                 ));
                 continue;
             }
 
             const relsXml = zip.getEntry(relsPath)?.getData().toString("utf-8") ?? "";
-            if (relsXml.includes(EXT_RESOURCE_TYPE)) {
-                if (!relsXml.includes('TargetMode="External"')) {
-                    errors.push(makeError(
-                        `EPR .rels externalResource should have TargetMode="External"`,
-                        Severity.WARNING, C
-                    ));
-                }
+            if (!relsXml.includes(EXT_RESOURCE_TYPE)) {
+                errors.push(makeError(
+                    `EPR .rels lacks the externalResource relationship to the HDF5 file: ${relsPath}`,
+                    Severity.ERROR, C, { ruleId: "RC02" }
+                ));
+            } else if (!relsXml.includes('TargetMode="External"')) {
+                errors.push(makeError(
+                    `EPR .rels externalResource should have TargetMode="External"`,
+                    Severity.WARNING, C, { ruleId: "RC02" }
+                ));
             }
         }
     }
@@ -1339,23 +1476,224 @@ export function validateRddmsCompat(
         }
     }
 
-    // Validate .rels relationship graph (both versions)
-    for (const obj of objects) {
-        if (obj.objectType === "EpcExternalPartReference" || obj.objectType === "obj_EpcExternalPartReference") continue;
-        const objRelsPath = `_rels/${obj.entryName ?? ""}.rels`;
-        const objRelsAlt = `_rels/${(obj.entryName ?? "").replace(/^\//, "")}.rels`;
-        if (obj.entryName && !names.has(objRelsPath) && !names.has(objRelsAlt)) {
-            const hasDorRef = /<(?:[\w-]+:)?(?:Uuid|UUID)[^>]*>[0-9a-fA-F-]{36}<\//.test(obj.xmlString);
-            if (hasDorRef) {
-                errors.push(makeError(
-                    `Object references other objects via DOR but has no .rels file: ${obj.entryName}`,
-                    Severity.WARNING, C,
-                    { uuid: obj.uuid, type: obj.objectType }
-                ));
-            }
+    // Per-part XML shape the RDDMS ETP importer depends on (2.0.1 parts, the
+    // RDDMS focus - same gate as the Python layer).
+    for (const obj of objects.filter(o => is201Family(o.version))) {
+        const xml = obj.xmlString;
+        const at = { uuid: obj.uuid, type: obj.objectType };
+        const openM = /<(?:resqml2?|eml):(\w+)\s/.exec(xml);
+        const closeM = /<\/(?:resqml2?|eml):(\w+)>\s*$/.exec(xml);
+        if (openM && closeM && openM[1] !== closeM[1]) {
+            errors.push(makeError(
+                `Root element tag mismatch: opening <${openM[1]}> vs closing </${closeM[1]}>. This will cause fesapi parse failure.`,
+                Severity.ERROR, C, { ...at, ruleId: "RC04" }
+            ));
+        }
+        const prologEnd = xml.includes("?>") ? xml.indexOf("?>") + 2 : 0;
+        const rootStart = xml.indexOf("<", prologEnd);
+        const rootEnd = rootStart >= 0 ? xml.indexOf(">", rootStart) : -1;
+        const rootTag = rootEnd !== -1 ? xml.slice(rootStart, rootEnd) : xml;
+        if (!rootTag.includes("xsi:type=")) {
+            errors.push(makeError(
+                "Missing xsi:type on root element. RDDMS ETP import requires xsi:type for server-side object deserialization (e.g. xsi:type=\"resqml2:obj_TypeName\").",
+                Severity.ERROR, C, { ...at, ruleId: "RC03" }
+            ));
         }
     }
 
+    // The .rels relationship graph itself is gated by validateRelsGraph (E06 / E07).
+
+    return errors;
+}
+
+// ─── Layer 10: OPC relationship graph (E06 / E07) ───────────────────────────────
+
+const REL_BASE = "http://schemas.energistics.org/package/2012/relationships/";
+const REL = {
+    destination: `${REL_BASE}destinationObject`,
+    source: `${REL_BASE}sourceObject`,
+    mlToExternal: `${REL_BASE}mlToExternalPartProxy`,
+    externalToMl: `${REL_BASE}externalPartProxyToMl`,
+    externalResource: `${REL_BASE}externalResource`,
+} as const;
+
+interface Relationship { type: string; target: string; external: boolean }
+
+/** `_rels/<base>.rels` next to a part (same folder, OPC convention). */
+function relsPartName(entryName: string): string {
+    const name = entryName.replace(/^\//, "");
+    const slash = name.lastIndexOf("/");
+    return slash === -1 ? `_rels/${name}.rels` : `${name.slice(0, slash)}/_rels/${name.slice(slash + 1)}.rels`;
+}
+
+function parseRels(xml: string): Relationship[] {
+    const out: Relationship[] = [];
+    const re = /<Relationship\b([^>]*)\/?>/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(xml)) !== null) {
+        const attr = (n: string) => new RegExp(`\\b${n}\\s*=\\s*"([^"]*)"`).exec(m![1])?.[1] ?? "";
+        out.push({ type: attr("Type"), target: attr("Target"), external: attr("TargetMode") === "External" });
+    }
+    return out;
+}
+
+/** The part a relationship Target resolves to (relative to the source part's folder). */
+function resolveTarget(sourceEntry: string, target: string): string {
+    if (target.startsWith("/")) return target.slice(1);
+    const folder = sourceEntry.replace(/^\//, "").split("/").slice(0, -1);
+    const segs = [...folder];
+    for (const s of target.split("/")) {
+        if (s === "..") segs.pop(); else if (s !== "." && s !== "") segs.push(s);
+    }
+    return segs.join("/");
+}
+
+const EXTERNAL_PROXY_CLASSES = new Set(["EpcExternalPartReference"]);
+const RESOURCE_OWNER_CLASSES = new Set([...EXTERNAL_PROXY_CLASSES, "ExternalDataset"]);
+const ARRAY_PATH_TAGS = new Set(["PathInResource", "PathInHdfFile", "PathInExternalFile"]);
+const OBJECT_REL_TYPES = new Set<string>([REL.destination, REL.source, REL.mlToExternal, REL.externalToMl]);
+const FORWARD_REL_TYPES = new Set<string>([REL.destination, REL.mlToExternal]);
+
+function bareClass(obj: EpcObject): string {
+    return obj.objectType.replace(/^obj_/, "");
+}
+
+/** Bare class a DOR names (`eml23.X` / `...;type=obj_X`). */
+function dorClass(d: XmlDor): string {
+    const t = d.contentType?.includes(";type=") ? d.contentType.split(";type=").pop()! : (d.qualifiedType ?? d.contentType ?? "");
+    return t.split(".").pop()!.replace(/^obj_/, "");
+}
+
+/**
+ * `(owner uuids named by array parts, part states an unowned external path)`:
+ * each array path is owned by the nearest enclosing resource-owner DOR
+ * (HdfProxy -> EpcExternalPartReference), else by the part itself.
+ */
+function arrayOwnerUuids(xml: string): { owners: Set<string>; unowned: boolean } {
+    const owners = new Set<string>();
+    let unowned = false;
+    let tree: any[];
+    try {
+        tree = new XMLParser({ preserveOrder: true, ignoreAttributes: true, removeNSPrefix: true, parseTagValue: false }).parse(xml);
+    } catch {
+        return { owners, unowned };
+    }
+    const nameOf = (node: any) => Object.keys(node).find(k => k !== ":@" && k !== "#text");
+    const kidsOf = (node: any): any[] => { const n = nameOf(node); return n && Array.isArray(node[n]) ? node[n] : []; };
+    const textOf = (node: any): string | null => { const t = kidsOf(node).find(k => "#text" in k); return t ? String(t["#text"]).trim() : null; };
+    const childText = (node: any, names: string[]): string | null => {
+        for (const k of kidsOf(node)) { const n = nameOf(k); if (n && names.includes(n)) { const t = textOf(k); if (t) return t; } }
+        return null;
+    };
+    const isDor = (node: any) => childText(node, ["Uuid", "UUID"]) !== null && childText(node, ["QualifiedType", "ContentType"]) !== null;
+    const ownerDorUuid = (node: any): string | null => {
+        for (const k of kidsOf(node)) {
+            if (!isDor(k)) continue;
+            const t = childText(k, ["QualifiedType", "ContentType"]) ?? "";
+            const cls = (t.includes(";type=") ? t.split(";type=").pop()! : t).split(".").pop()!.replace(/^obj_/, "");
+            if (RESOURCE_OWNER_CLASSES.has(cls)) return childText(k, ["Uuid", "UUID"]);
+        }
+        return null;
+    };
+    const visit = (node: any, ancestors: any[]): void => {
+        const n = nameOf(node);
+        if (!n) return;
+        if (ARRAY_PATH_TAGS.has(n) && textOf(node)) {
+            let found: string | null = null;
+            for (let i = ancestors.length - 1; i >= 0 && found === null; i--) found = ownerDorUuid(ancestors[i]);
+            if (found) owners.add(found); else unowned = true;
+        }
+        for (const k of kidsOf(node)) visit(k, [...ancestors, node]);
+    };
+    for (const root of tree) visit(root, []);
+    return { owners, unowned };
+}
+
+interface WantRel { type: string; target: string; external: boolean }
+
+/**
+ * Object relationships every part must carry, keyed by part name
+ * (port of Python `rels_rules.expected_rels`, the writer + checker SSOT).
+ */
+function expectedRels(objects: EpcObject[]): Map<string, WantRel[]> {
+    const part = (o: EpcObject) => o.entryName.replace(/^\//, "");
+    const byUuid = new Map<string, EpcObject>();
+    for (const o of objects) if (!byUuid.has(o.uuid.toLowerCase())) byUuid.set(o.uuid.toLowerCase(), o);
+    const out = new Map<string, WantRel[]>(objects.map(o => [part(o), []]));
+    const add = (p: string, r: WantRel) => {
+        const list = out.get(p)!;
+        if (!list.some(x => x.type === r.type && x.target === r.target && x.external === r.external)) list.push(r);
+    };
+    const resourceOwners = new Set<string>();
+    for (const src of objects) {
+        for (const d of findDors(src.xmlString)) {
+            const dst = byUuid.get(d.uuid.toLowerCase());
+            if (!dst) continue;
+            const [fwd, back] = EXTERNAL_PROXY_CLASSES.has(bareClass(dst))
+                ? [REL.mlToExternal, REL.externalToMl] : [REL.destination, REL.source];
+            add(part(src), { type: fwd, target: part(dst), external: false });
+            add(part(dst), { type: back, target: part(src), external: false });
+        }
+        const { owners, unowned } = arrayOwnerUuids(src.xmlString);
+        for (const u of owners) {
+            const dst = byUuid.get(u.toLowerCase());
+            resourceOwners.add(dst ? part(dst) : part(src));
+        }
+        if (unowned) resourceOwners.add(part(src));
+    }
+    for (const p of [...resourceOwners].sort()) add(p, { type: REL.externalResource, target: "", external: true });
+    return out;
+}
+
+const shortRel = (t: string) => (t.startsWith(REL_BASE) ? t.slice(REL_BASE.length) : t);
+
+/**
+ * E06 (error) / E07 (warning): the OPC relationship graph must equal the
+ * DataObjectReference graph. Forward edges a reader resolves
+ * (destinationObject / mlToExternalPartProxy) and the externalResource of a
+ * part owning external arrays are E06; the reverse index (sourceObject /
+ * externalPartProxyToMl) and orphan relationships are E07. Port of Python
+ * `resqml_common.rels_rules`.
+ */
+export function validateRelsGraph(epcPath: string, objects: EpcObject[]): ValidationError[] {
+    const errors: ValidationError[] = [];
+    if (!objects.length) return errors;
+    const C = ValidationCategory.EPC_STRUCTURE;
+    let zip: AdmZip;
+    try { zip = new AdmZip(epcPath); } catch { return errors; }
+    const members = new Set(zip.getEntries().filter(e => !e.isDirectory).map(e => e.entryName.replace(/^\//, "")));
+    const expected = expectedRels(objects);
+    const at = (o: EpcObject) => ({ uuid: o.uuid, type: o.objectType });
+    const push = (o: EpcObject, rid: "E06" | "E07", msg: string) =>
+        errors.push(makeError(`${o.entryName}: ${msg}`, rid === "E06" ? Severity.ERROR : Severity.WARNING, C, { ...at(o), ruleId: rid }));
+
+    for (const o of objects) {
+        const partName = o.entryName.replace(/^\//, "");
+        const want = expected.get(partName) ?? [];
+        const relsEntry = zip.getEntry(relsPartName(partName));
+        if (!relsEntry) {
+            if (want.length) push(o, "E06", `no relationships part, expected ${want.length} object relationship(s)`);
+            continue;
+        }
+        const have = parseRels(relsEntry.getData().toString("utf-8"))
+            .map(r => ({ ...r, target: r.external ? r.target : resolveTarget(partName, r.target) }));
+        const key = (r: { type: string; target: string }) => `${r.type}\u0000${r.target}`;
+        const haveObj = new Map(have.filter(r => OBJECT_REL_TYPES.has(r.type)).map(r => [key(r), r]));
+        const wantObj = new Map(want.filter(r => OBJECT_REL_TYPES.has(r.type)).map(r => [key(r), r]));
+        for (const k of [...wantObj.keys()].filter(k => !haveObj.has(k)).sort()) {
+            const r = wantObj.get(k)!;
+            push(o, FORWARD_REL_TYPES.has(r.type) ? "E06" : "E07", `missing ${shortRel(r.type)} -> ${r.target}`);
+        }
+        for (const k of [...haveObj.keys()].filter(k => !wantObj.has(k)).sort()) {
+            const r = haveObj.get(k)!;
+            const why = members.has(r.target) ? "no DataObjectReference edge" : "no such part";
+            push(o, "E07", `orphan ${shortRel(r.type)} -> ${r.target} (${why})`);
+        }
+        const needsExternal = want.some(r => r.type === REL.externalResource);
+        if (needsExternal && !have.some(r => r.type === REL.externalResource && r.external)) {
+            push(o, "E06", 'owns external arrays but has no externalResource relationship with TargetMode="External"');
+        }
+    }
     return errors;
 }
 
@@ -1389,14 +1727,16 @@ export function parseEpcObjects(epcPath: string): EpcObject[] {
 
         const versionRaw = ctMatch[1];
         const typeName = ctMatch[2];
-        const version = normalizeVersion(versionRaw);
-        if (!version) continue;
 
         // Read XML from ZIP
         const entry = entries.find(e => e.entryName === partName);
         if (!entry || entry.isDirectory) continue;
 
         const xmlString = entry.getData().toString("utf-8");
+        // A content type without `version=` (RC01) still yields an object so the
+        // other layers can report on it; the XML decides the line then.
+        const version = normalizeVersion(versionRaw ?? null) ?? detectVersionFromXml(xmlString);
+        if (!version) continue;
         const uuid = xmlRootAttr(xmlString, "uuid") ?? xmlText(xmlString, "Uuid") ?? "";
 
         const objType = typeName.startsWith("obj_") ? typeName.slice(4) : typeName;
@@ -1455,6 +1795,11 @@ export function validateEpc(
             ValidationCategory.EPC_STRUCTURE
         ));
         return finalizeReport(report);
+    }
+
+    // 1b. OPC relationship graph (E06/E07)
+    if (!options.skip_epc_structure) {
+        report.errors.push(...validateRelsGraph(epcPath, objects));
     }
 
     report.object_count = objects.length;
@@ -1516,7 +1861,7 @@ export function validateEpc(
 
     // 4. HDF5 references
     if (!options.skip_hdf5) {
-        report.errors.push(...validateHdf5References(objects, h5Path));
+        report.errors.push(...validateHdf5References(objects, h5Path, sidecarOf(options, h5Path)));
     }
 
     // 5. Cross-object consistency
@@ -1548,14 +1893,119 @@ export function validateEpc(
     return finalizeReport(report);
 }
 
+// ─── RESQML 3.0.0: JSON Schema + corpus rules ────────────────────────────────────────
+
+/** RESQML 3.0.0 XML: resqmlv3 namespace or a 3.x schemaVersion. */
+export function isResqml300Xml(xml: string): boolean {
+    return xml.includes("energyml/data/resqmlv3") || /^3\./.test(xmlRootAttr(xml, "schemaVersion") ?? "");
+}
+
+const SCHEMA_DEFS: Record<string, any> = (resqmlSchema as any).$defs ?? {};
+const ajv2020 = new Ajv2020({ allErrors: true, strict: false, validateFormats: false });
+const jsonValidators = new Map<string, ValidateFunction | null>();
+
+/** Draft 2020-12 validator rooted at `$defs/<typeName>` (compiled once; null when unknown). */
+function jsonValidator(typeName: string): ValidateFunction | null {
+    let v = jsonValidators.get(typeName);
+    if (v === undefined) {
+        v = typeName in SCHEMA_DEFS
+            ? ajv2020.compile({ $ref: `#/$defs/${typeName}`, $defs: SCHEMA_DEFS })
+            : null;
+        jsonValidators.set(typeName, v);
+    }
+    return v;
+}
+
+const jsonPointerToList = (p: string) =>
+    `[${p.split("/").slice(1).map(s => s.replace(/~1/g, "/").replace(/~0/g, "~")).map(s => (/^\d+$/.test(s) ? s : `'${s}'`)).join(", ")}]`;
+
+/**
+ * Validate 3.0.0 `$type` JSON bodies: each against the generated JSON Schema
+ * (`resqml.schema.json`, draft 2020-12, mirrors `resqml_common.validate`),
+ * then the registry rules through the `RuleEngine` (per-object predicates and
+ * corpus engines). Pass `options.sidecar` for the data-dependent rules and
+ * `options.uuidIndex` when references may resolve outside the batch.
+ */
+export function validateJsonObjects(
+    objects: Array<Record<string, any>>,
+    options: ValidationOptions = {},
+): ValidationReport {
+    const report: ValidationReport = {
+        is_valid: true,
+        version: "3.0.0",
+        object_count: objects.length,
+        validated_count: 0,
+        error_count: 0,
+        warning_count: 0,
+        errors: [],
+    };
+    const C = ValidationCategory.JSON_SCHEMA;
+    if (!options.skip_xsd) {
+        for (const o of objects) {
+            const tname = typeof o.$type === "string" ? o.$type : undefined;
+            const at = { uuid: typeof o.Uuid === "string" ? o.Uuid : undefined, type: tname };
+            if (!tname) {
+                report.errors.push(makeError('no object type: add a "$type" field', Severity.ERROR, C, at));
+                continue;
+            }
+            const v = jsonValidator(tname);
+            if (!v) {
+                report.errors.push(makeError(`unknown type "${tname}" (not in JSON schema $defs)`, Severity.ERROR, C, at));
+                continue;
+            }
+            if (v(o)) {
+                report.validated_count++;
+                continue;
+            }
+            for (const e of (v.errors ?? []) as ErrorObject[]) {
+                report.errors.push(makeError(
+                    `${jsonPointerToList(e.instancePath)}: ${e.message ?? e.keyword}`,
+                    Severity.ERROR, C, { ...at, xpath: e.instancePath || undefined },
+                ));
+            }
+        }
+    } else {
+        report.validated_count = objects.length;
+    }
+    if (!options.skip_business_rules) {
+        // Lazy require: RuleEngine imports this module's enums (import cycle).
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const { RuleEngine } = require("./RuleEngine") as typeof import("./RuleEngine");
+        report.errors.push(...new RuleEngine().evaluateJson(objects, {
+            sidecar: options.sidecar,
+            uuidIndex: options.uuidIndex,
+        }));
+    }
+    return finalizeReport(report);
+}
+
 /**
  * Validate in-memory XML objects (e.g. from ETP GetDataObjects response).
- * No EPC file needed - builds a virtual EPC from the object list.
+ * No EPC file needed - builds a virtual EPC from the object list. RESQML
+ * 3.0.0 documents are decoded through the generated codec and validated as
+ * `$type` JSON (`validateJsonObjects`); a document the codec rejects is a
+ * schema error.
  */
 export function validateObjects(
     xmlObjects: Array<{ content_type: string; uuid: string; xml: string }>,
     options: ValidationOptions = {},
 ): ValidationReport {
+    if (xmlObjects.length && xmlObjects.every(o => isResqml300Xml(o.xml))) {
+        const decoded: Array<Record<string, any>> = [];
+        const errors: ValidationError[] = [];
+        for (const o of xmlObjects) {
+            try {
+                decoded.push(codec.toJson(codec.fromXml(o.xml)));
+            } catch (e: any) {
+                errors.push(makeError(`RESQML 3.0.0 codec rejected document: ${e.message}`,
+                    Severity.ERROR, ValidationCategory.XSD_SCHEMA, { uuid: o.uuid }));
+            }
+        }
+        const report = validateJsonObjects(decoded, options);
+        report.object_count = xmlObjects.length;
+        report.errors.unshift(...errors);
+        return finalizeReport(report);
+    }
     const report: ValidationReport = {
         is_valid: true,
         version: null,
@@ -1632,9 +2082,9 @@ export function validateObjects(
         report.errors.push(...validateDorIntegrity(objects));
     }
 
-    // 4. HDF5 references (no file - just path format checks)
+    // 4. HDF5 references (path format; dataset existence when a sidecar is given)
     if (!options.skip_hdf5) {
-        report.errors.push(...validateHdf5References(objects));
+        report.errors.push(...validateHdf5References(objects, undefined, options.sidecar));
     }
 
     // 5. Cross-object consistency

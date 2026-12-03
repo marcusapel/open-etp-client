@@ -1,0 +1,8 @@
+rule: E02
+kind: package
+expect:
+  pass: []
+  fail:
+  - E02
+version: 2.0.1
+note: '[Content_Types].xml is mandatory'

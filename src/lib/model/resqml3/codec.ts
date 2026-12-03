@@ -20,91 +20,93 @@ export const NAMESPACES: Readonly<Record<string, string>> = {
 };
 export const SCHEMA_VERSION: Readonly<Record<string, string>> = { resqml: "3.0.0", eml: "2.3" };
 
-// -- enum code sets (of the enums some record member carries) -------------
-const E_GeneticBoundaryKind: ReadonlySet<string> = new Set(["horizon", "geobody boundary"]);
-const E_TectonicBoundaryKind: ReadonlySet<string> = new Set(["fault", "fracture"]);
-const E_BoundaryKind: ReadonlySet<string> = new Set(["horizon", "geobody boundary", "fault", "fracture"]);
-const E_SealState: ReadonlySet<string> = new Set(["sealed", "leaking", "partially sealed", "open", "unknown"]);
-const E_SaturationFunctionKind: ReadonlySet<string> = new Set(["relative permeability", "capillary pressure"]);
-const E_SaturationProcess: ReadonlySet<string> = new Set(["drainage", "imbibition"]);
-const E_TableType: ReadonlySet<string> = new Set(["Facies", "SaturationFunction", "PVT", "Equilibration", "RockCompressibility", "Aquifer", "SummaryVector", "Volumetrics", "DesignMatrix"]);
-const E_FluidPhase: ReadonlySet<string> = new Set(["gas", "oil", "water"]);
-const E_SeismicAcquisitionMethod: ReadonlySet<string> = new Set(["marine towed streamer", "ocean bottom cable", "ocean bottom node", "land vibroseis", "land dynamite", "vertical seismic profile", "crosswell"]);
-const E_SeismicPickingKind: ReadonlySet<string> = new Set(["manual", "automatic", "mixed"]);
-const E_SeismicHorizonKind: ReadonlySet<string> = new Set(["peak", "trough", "zero down", "zero up", "envelope", "first arrival"]);
-const E_LifecycleStage: ReadonlySet<string> = new Set(["proposed", "active", "superseded", "archived", "deprecated"]);
-const E_IdentityKind: ReadonlySet<string> = new Set(["collocation", "previous collocation", "equivalence", "previous equivalence"]);
-const E_ContactVerb: ReadonlySet<string> = new Set(["stops", "splits", "crosses"]);
-const E_ContactSide: ReadonlySet<string> = new Set(["footwall", "hanging wall", "north", "south", "east", "west", "younger", "older", "both"]);
-const E_ContactMode: ReadonlySet<string> = new Set(["conformable", "extended", "unconformable"]);
-const E_CulturalKind: ReadonlySet<string> = new Set(["fieldblock", "licenses", "pipeline", "project boundaries", "model frontier"]);
-const E_StreamlineFlux: ReadonlySet<string> = new Set(["oil", "gas", "water", "total", "other"]);
-const E_DataMaturity: ReadonlySet<string> = new Set(["raw", "edited", "corrected", "interpreted", "derived"]);
-const E_ArrayElementType: ReadonlySet<string> = new Set(["double", "float", "int64", "int32", "int16", "int8", "uint8", "boolean", "complex128", "complex64", "string"]);
-const E_ArrayEncoding: ReadonlySet<string> = new Set(["external", "constant", "lattice", "jagged", "inline"]);
-const E_ArrayStorageFormat: ReadonlySet<string> = new Set(["hdf5", "parquet", "zarr", "jsonb"]);
-const E_ExternalResourceKind: ReadonlySet<string> = new Set(["epc-hdf5", "epca", "zarr", "parquet", "simulation-deck", "osdu-dataset", "etp-dataobject"]);
-const E_ChannelIndexKind: ReadonlySet<string> = new Set(["measured depth", "true vertical depth", "pass indexed depth", "time", "elapsed time", "date time", "temperature", "pressure", "scalar"]);
-const E_TimeSetKind: ReadonlySet<string> = new Set(["single time", "time series", "equivalent times", "unordered"]);
-const E_StatisticRole: ReadonlySet<string> = new Set(["p10", "p50", "p90", "average", "standard deviation"]);
-const E_GeologicRole: ReadonlySet<string> = new Set(["facies", "lithology", "depositional environment", "stratigraphic unit"]);
-const E_RegionRole: ReadonlySet<string> = new Set(["saturation", "pvt", "equilibration", "fluid in place", "rock", "aquifer"]);
-const E_SensitivityRole: ReadonlySet<string> = new Set(["base case", "low case", "high case", "one-at-a-time variant"]);
-const E_DistributionFamily: ReadonlySet<string> = new Set(["uniform", "loguniform", "triangular", "normal", "lognormal", "truncated normal", "discrete", "beta", "constant"]);
-const E_UncertaintyDomain: ReadonlySet<string> = new Set(["measured depth", "true vertical depth", "easting", "northing", "elevation", "radial"]);
-const E_CorrelationMethod: ReadonlySet<string> = new Set(["pearson linear", "spearman rank", "copula"]);
-const E_StratigraphicRole: ReadonlySet<string> = new Set(["Chronostratigraphic", "Lithostratigraphic", "Biostratigraphic", "Chemostratigraphic", "Magnetostratigraphic", "Seismicstratigraphic", "Sequencestratigraphic"]);
-const E_StratigraphicRankKind: ReadonlySet<string> = new Set(["Chronostratigraphic.Eonothem", "Chronostratigraphic.Erathem", "Chronostratigraphic.System", "Chronostratigraphic.Series", "Chronostratigraphic.Stage", "Chronostratigraphic.Chronozone", "Lithostratigraphic.Group", "Lithostratigraphic.Formation", "Lithostratigraphic.Member", "Biostratigraphic.Biozone", "Biostratigraphic.Biosubzone", "Chemostratigraphic.Chemozone", "Magnetostratigraphic.Magnetochron", "Sequencestratigraphic.SuperSequence", "Sequencestratigraphic.CompositeSequenceSet", "Sequencestratigraphic.CompositeSequence", "Sequencestratigraphic.SequenceSet", "Sequencestratigraphic.Sequence", "Sequencestratigraphic.LowstandSystemsTract", "Sequencestratigraphic.TransgressiveSystemsTract", "Sequencestratigraphic.HighstandSystemsTract", "Sequencestratigraphic.Parasequence", "Sequencestratigraphic.ComplexSet", "Sequencestratigraphic.Complex", "Sequencestratigraphic.Channel", "Sequencestratigraphic.StoreySet", "Sequencestratigraphic.Storey", "Sequencestratigraphic.Bedset", "Sequencestratigraphic.Bed", "Sequencestratigraphic.LaminaeSet", "Sequencestratigraphic.Laminae"]);
-const E_PropertyFacetKind: ReadonlySet<string> = new Set(["conditions", "side", "direction", "netgross", "qualifier", "statistics", "what", "geology", "region"]);
-const E_ThrowKind: ReadonlySet<string> = new Set(["reverse", "strike-slip", "normal", "thrust", "scissor", "variable"]);
-const E_SequenceSurfaceKind: ReadonlySet<string> = new Set(["flooding", "maximum flooding", "regressive", "maximum regressive", "transgressive", "maximum transgressive", "abandonment", "correlative conformity", "ravinement", "sequence boundary"]);
-const E_BiostratigraphicEvent: ReadonlySet<string> = new Set(["FDO", "TOP", "BASE", "LDO", "FCO", "LCO", "FAO", "LAO", "LSAO"]);
-const E_DepositionMode: ReadonlySet<string> = new Set(["proportional between top and bottom", "parallel to bottom", "parallel to top", "parallel to another boundary", "natural", "relative geologic time"]);
-const E_DepositionalEnvironment: ReadonlySet<string> = new Set(["Alluvial", "Erg", "Lacustrine", "GlacigenicUndiff", "Delta", "Estuary", "TideDominatedCoast", "BarrierIsland", "Shoreface", "Shelf", "UpperSlope", "LowerSlope", "BasinFloor", "CarbonatePlatformUndifferentiated", "RampUndifferentiated", "Basinal", "EvaporiteUndifferentiated"]);
-const E_DepositionalSubEnvironment: ReadonlySet<string> = new Set(["AlluvialFan", "Fluvial", "Overbank", "DuneComplex", "DeltaFront", "DeltaTop", "Prodelta", "Lagoon", "Foreshore", "Shoreface", "Offshore", "ChannelComplex", "LobeComplex", "Hemipelagic", "Pelagic"]);
-const E_DepositionalSystemType: ReadonlySet<string> = new Set(["Clastic", "Carbonate", "Evaporite", "Volcanic", "Intrusive", "Metamorphic", "Mixed"]);
-const E_LithologyType: ReadonlySet<string> = new Set(["Sedimentite.Clastic.Sandstone", "Sedimentite.Clastic.Siltstone", "Sedimentite.Clastic.Shale", "Sedimentite.Clastic.Claystone", "Sedimentite.Clastic.Mudstone", "Sedimentite.Clastic.Conglomerate", "Sedimentite.Carbonate.Limestone", "Sedimentite.Carbonate.Dolostone", "Sedimentite.Carbonate.Marl", "Sedimentite.Evaporite.Salt", "Sedimentite.Evaporite.Anhydrite", "Sedimentite.Coal", "Magmatite.Extrusive.Basalt", "Magmatite.Intrusive.Granite", "Metamorphite.Gneiss"]);
-const E_LithologyQualifier: ReadonlySet<string> = new Set(["Composition.Argillaceous", "Composition.Calcaerous", "Texture.Bioturbated", "Texture.Carbonate.Grainstone", "Cement.Calcite", "Genesis.Marine", "Mineral.Glauconite", "Sorting.Well", "Grain-Type.Bioclastic", "Sample.Unconsolidated"]);
-const E_GrainSizeClass: ReadonlySet<string> = new Set(["Grain-Size.Clay", "Grain-Size.Silt", "Grain-Size.VeryFineSand", "Grain-Size.Fine", "Grain-Size.Medium", "Grain-Size.Coarse", "Grain-Size.VeryCoarseSand", "Grain-Size.Granule", "Grain-Size.Pebble", "Grain-Size.Cobble", "Grain-Size.Boulder"]);
-const E_GrainSizeTrend: ReadonlySet<string> = new Set(["fining upward", "coarsening upward", "uniform", "symmetric", "irregular"]);
-const E_DiageneticProcess: ReadonlySet<string> = new Set(["Diagenesis.Compaction", "Diagenesis.Cementation", "Diagenesis.Dissolution", "Diagenesis.Dolomitisation", "Diagenesis.Dedolomitisation", "Diagenesis.Recrystallisation", "Diagenesis.Silicification", "Diagenesis.Pyritisation", "Diagenesis.Kaolinitisation", "Diagenesis.Illitisation", "Diagenesis.Chloritisation", "Diagenesis.Albitisation", "Diagenesis.Stylolitisation", "Diagenesis.Fracturing"]);
-const E_MaterialEmplacement: ReadonlySet<string> = new Set(["intrusive", "non-intrusive"]);
-const E_Shape3d: ReadonlySet<string> = new Set(["sheet", "dyke", "dome", "mushroom", "channel", "delta", "dune", "fan", "reef", "wedge"]);
-const E_LineRole: ReadonlySet<string> = new Set(["fault center line", "pick", "inner ring", "outer ring", "trajectory", "interpretation line", "contact", "depositional line", "erosion line", "contour", "pillar", "break line", "structural closure", "culture"]);
-const E_SurfaceRole: ReadonlySet<string> = new Set(["map", "pick"]);
-const E_CellShape: ReadonlySet<string> = new Set(["tetrahedral", "pyramidal", "prism", "hexahedral", "polyhedral"]);
-const E_MdDomain: ReadonlySet<string> = new Set(["driller", "logger"]);
-const E_VerticalMeasurementPath: ReadonlySet<string> = new Set(["elevation", "measured depth", "true vertical depth", "true vertical height"]);
-const E_FluidMarker: ReadonlySet<string> = new Set(["gas down to", "gas up to", "oil down to", "oil up to", "water down to", "water up to"]);
-const E_MarkerKind: ReadonlySet<string> = new Set(["Lithostratigraphy", "Chronostratigraphy", "Biostratigraphy", "SequenceStratigraphy", "FluidStratigraphy", "Magnetostratigraphy", "Unspecified"]);
-const E_SurveyToolKind: ReadonlySet<string> = new Set(["MWD+SRGM_A001Mc", "MWD+HRGM_B001Mc", "MWD+IFR1_A005Mc", "MWD+IFR1+SAG+MS_A010Mc", "EMS+SRGM_A014Mc", "GYRO-MWD_A019Gb", "GYRO-NS_A020Gb", "GYRO-NS-CT_A021Gc", "DIPMETER_A018Mb", "INC-ONLY_A027Ub", "BLIND_A026Ua", "UNKNOWN_A029Ub", "ZERO-ERROR_A030Ua"]);
-const E_BoundaryRelation: ReadonlySet<string> = new Set(["conformable", "unconformable", "erosion", "baselap"]);
-const E_FluidContact: ReadonlySet<string> = new Set(["free water contact", "gas oil contact", "gas water contact", "water oil contact", "seal"]);
-const E_InterpretationDomain: ReadonlySet<string> = new Set(["depth", "time", "mixed"]);
-const E_ColumnShape: ReadonlySet<string> = new Set(["triangular", "quadrilateral", "polygonal"]);
-const E_PillarShape: ReadonlySet<string> = new Set(["vertical", "straight", "curved"]);
-const E_KDirection: ReadonlySet<string> = new Set(["down", "up", "not monotonic"]);
-const E_RockFluidPhase: ReadonlySet<string> = new Set(["aquifer", "gas cap", "oil column", "seal"]);
-const E_WellboreOpeningState: ReadonlySet<string> = new Set(["Open", "Closed", "Squeeze"]);
-const E_LoggingMethod: ReadonlySet<string> = new Set(["LWD", "MWD", "wireline", "slickline", "coiled tubing", "mud logging", "production logging", "computed"]);
-const E_AxisRole: ReadonlySet<string> = new Set(["tvd offset", "normal offset", "lateral offset", "along-hole offset", "tvdss", "radial distance", "toolface azimuth", "azimuth", "transmitter spacing", "frequency", "layer index", "component", "realization", "time"]);
-const E_WellboreTrajectoryType: ReadonlySet<string> = new Set(["Vertical", "Inclined", "Directional", "Horizontal", "Inclined.DeepInclined", "Inclined.SType", "Inclined.SlantHole", "Horizontal.Level", "Horizontal.ToeDown", "Horizontal.ToeUp", "Horizontal.Undulating"]);
-const E_WellActivityPhase: ReadonlySet<string> = new Set(["Location/Site Prep", "Conductor", "Surface", "Intermediate", "Production", "Completion", "Lower Completion", "Upper Completion", "Well Test", "Intervention/Workover", "Tieback", "Subsea", "Wellhead/Tree", "Clean/Displace", "Suspend", "Resume", "Temporary Abandonment", "Permanent Abandonment", "Rig Move", "Mobilisation", "Demobilise", "Prepare", "Non-Well"]);
-const E_ModelKind: ReadonlySet<string> = new Set(["structural", "stratigraphic", "stratigraphic-occurrence", "rock-fluid", "earth-model"]);
-const E_OrderingCriteria: ReadonlySet<string> = new Set(["age", "apparent depth", "measured depth"]);
-const E_ColorMapKind: ReadonlySet<string> = new Set(["continuous", "discrete"]);
-const E_ColorInterpolationDomain: ReadonlySet<string> = new Set(["rgb", "hsv"]);
-const E_ColorInterpolationMethod: ReadonlySet<string> = new Set(["linear", "logarithmic"]);
-const E_ActivityParameterKind: ReadonlySet<string> = new Set(["dataObject", "double", "integer", "string", "timestamp", "subActivity"]);
-const E_AxisDirectionKind: ReadonlySet<string> = new Set(["aft", "away-from", "clockwise", "column-negative", "column-positive", "counter-clockwise", "display-down", "display-left", "display-right", "display-up", "down", "east", "east-north-east", "east-south-east", "forward", "future", "geocentric x", "geocentric y", "geocentric z", "north", "north-east", "north-north-east", "north-north-west", "north-west", "past", "port", "row-negative", "row-positive", "south", "south-east", "south-south-east", "south-south-west", "south-west", "starboard", "towards", "up", "west", "west-north-west", "west-south-west"]);
-const E_AxisOrder2d: ReadonlySet<string> = new Set(["easting northing", "easting southing", "southing easting", "northing easting", "westing southing", "southing westing", "northing westing", "westing northing"]);
-const E_IndexableElement: ReadonlySet<string> = new Set(["cells", "intervals from datum", "column edges", "columns", "contacts", "coordinate lines", "edges", "edges per column", "enumerated elements", "faces", "faces per cell", "interval edges", "intervals", "I0", "I0 edges", "J0", "J0 edges", "layers", "lines", "nodes", "nodes per cell", "nodes per edge", "nodes per face", "patches", "pillars", "regions", "representation", "subnodes", "triangles"]);
-const E_IntegerType: ReadonlySet<string> = new Set(["arrayOfInt8", "arrayOfUInt8", "arrayOfInt16LE", "arrayOfInt32LE", "arrayOfInt64LE", "arrayOfUInt16LE", "arrayOfUInt32LE", "arrayOfUInt64LE", "arrayOfInt16BE", "arrayOfInt32BE", "arrayOfInt64BE", "arrayOfUInt16BE", "arrayOfUInt32BE", "arrayOfUInt64BE"]);
-const E_MeasureClass: ReadonlySet<string> = new Set(["absorbed dose", "activity of radioactivity", "activity of radioactivity per volume", "amount of substance", "amount of substance per amount of substance", "amount of substance per area", "amount of substance per time", "amount of substance per time per area", "amount of substance per volume", "angle per length", "angle per volume", "angular acceleration", "angular velocity", "api gamma ray", "api gravity", "api neutron", "area", "area per amount of substance", "area per area", "area per count", "area per mass", "area per time", "area per volume", "attenuation per frequency interval", "capacitance", "cation exchange capacity", "data transfer speed", "diffusion coefficient", "diffusive time of flight", "digital storage", "dimensionless", "dipole moment", "dose equivalent", "dynamic viscosity", "electric charge", "electric charge per area", "electric charge per mass", "electric charge per volume", "electric conductance", "electric conductivity", "electric current", "electric current density", "electric field strength", "electric potential difference", "electric resistance", "electric resistance per length", "electrical resistivity", "electromagnetic moment", "energy", "energy length per area", "energy length per time area temperature", "energy per area", "energy per length", "energy per mass", "energy per mass per time", "energy per volume", "force", "force area", "force length per length", "force per force", "force per length", "force per volume", "frequency", "frequency interval", "heat capacity", "heat flow rate", "heat transfer coefficient", "illuminance", "inductance", "isothermal compressibility", "kinematic viscosity", "length", "length per angle", "length per length", "length per mass", "length per pressure", "length per temperature", "length per time", "length per volume", "light exposure", "linear acceleration", "linear thermal expansion", "logarithmic power ratio", "logarithmic power ratio per length", "luminance", "luminous efficacy", "luminous flux", "luminous intensity", "magnetic dipole moment", "magnetic field strength", "magnetic flux", "magnetic flux density", "magnetic flux density per length", "magnetic permeability", "magnetic vector potential", "mass", "mass length", "mass per area", "mass per energy", "mass per length", "mass per mass", "mass per time", "mass per time per area", "mass per time per length", "mass per volume", "mass per volume per length", "mass per volume per pressure", "mass per volume per temperature", "mobility", "molar energy", "molar heat capacity", "molar volume", "molecular weight", "moment of force", "moment of inertia", "momentum", "normalized power", "permeability length", "permeability rock", "permittivity", "plane angle", "potential difference per power drop", "power", "power per area", "power per power", "power per volume", "pressure", "pressure per flowrate", "pressure per flowrate squared", "pressure per pressure", "pressure per time", "pressure per volume", "pressure squared", "pressure squared per force time per area", "pressure time per volume", "quantity of light", "radiance", "radiant intensity", "reciprocal area", "reciprocal electric potential difference", "reciprocal force", "reciprocal length", "reciprocal mass", "reciprocal mass time", "reciprocal pressure", "reciprocal time", "reciprocal volume", "reluctance", "second moment of area", "signaling event per time", "solid angle", "specific heat capacity", "temperature interval", "temperature interval per length", "temperature interval per pressure", "temperature interval per time", "thermal conductance", "thermal conductivity", "thermal diffusivity", "thermal insulance", "thermal resistance", "thermodynamic temperature", "thermodynamic temperature per thermodynamic temperature", "time", "time per length", "time per mass", "time per time", "time per volume", "vertical coordinate", "volume", "volume flow rate per volume flow rate", "volume per area", "volume per length", "volume per mass", "volume per pressure", "volume per rotation", "volume per time", "volume per time length", "volume per time per area", "volume per time per length", "volume per time per pressure", "volume per time per pressure length", "volume per time per time", "volume per time per volume", "volume per volume", "volumetric heat transfer coefficient", "volumetric thermal expansion", "unitless"]);
-const E_NorthReferenceKind: ReadonlySet<string> = new Set(["astronomic north", "compass north", "grid north", "magnetic north", "plant north", "true north"]);
-const E_OSDULineageRelationshipKind: ReadonlySet<string> = new Set(["direct", "indirect", "reference"]);
-const E_VerticalDirection: ReadonlySet<string> = new Set(["up", "down"]);
-const E_WellStatus: ReadonlySet<string> = new Set(["abandoned", "active", "active -- injecting", "active -- producing", "completed", "drilling", "partially plugged", "permitted", "plugged and abandoned", "proposed", "sold", "suspended", "temporarily abandoned", "testing", "tight", "working over", "unknown"]);
+// -- enum code sets (of the enums some record member carries) -----------
+/** extension-literal shape every OPEN enum admits besides its codes */
+const EXTENSION_LITERAL = new RegExp("^(?:.*:.*)$");
+const E_GeneticBoundaryKind = rt.enumCodes(EXTENSION_LITERAL, ["horizon", "geobody boundary"]);
+const E_TectonicBoundaryKind = rt.enumCodes(EXTENSION_LITERAL, ["fault", "fracture"]);
+const E_BoundaryKind = rt.enumCodes(EXTENSION_LITERAL, ["horizon", "geobody boundary", "fault", "fracture"]);
+const E_SealState = rt.enumCodes(EXTENSION_LITERAL, ["sealed", "leaking", "partially sealed", "open", "unknown"]);
+const E_SaturationFunctionKind = rt.enumCodes(EXTENSION_LITERAL, ["relative permeability", "capillary pressure"]);
+const E_SaturationProcess = rt.enumCodes(EXTENSION_LITERAL, ["drainage", "imbibition"]);
+const E_TableType = rt.enumCodes(EXTENSION_LITERAL, ["Facies", "SaturationFunction", "PVT", "Equilibration", "RockCompressibility", "Aquifer", "SummaryVector", "Volumetrics", "DesignMatrix"]);
+const E_FluidPhase = rt.enumCodes(null, ["gas", "oil", "water"]);
+const E_SeismicAcquisitionMethod = rt.enumCodes(EXTENSION_LITERAL, ["marine towed streamer", "ocean bottom cable", "ocean bottom node", "land vibroseis", "land dynamite", "vertical seismic profile", "crosswell"]);
+const E_SeismicPickingKind = rt.enumCodes(EXTENSION_LITERAL, ["manual", "automatic", "mixed"]);
+const E_SeismicHorizonKind = rt.enumCodes(EXTENSION_LITERAL, ["peak", "trough", "zero down", "zero up", "envelope", "first arrival"]);
+const E_LifecycleStage = rt.enumCodes(EXTENSION_LITERAL, ["proposed", "active", "superseded", "archived", "deprecated"]);
+const E_IdentityKind = rt.enumCodes(null, ["collocation", "previous collocation", "equivalence", "previous equivalence"]);
+const E_ContactVerb = rt.enumCodes(null, ["stops", "splits", "crosses"]);
+const E_ContactSide = rt.enumCodes(null, ["footwall", "hanging wall", "north", "south", "east", "west", "younger", "older", "both"]);
+const E_ContactMode = rt.enumCodes(null, ["conformable", "extended", "unconformable"]);
+const E_CulturalKind = rt.enumCodes(EXTENSION_LITERAL, ["fieldblock", "licenses", "pipeline", "project boundaries", "model frontier"]);
+const E_StreamlineFlux = rt.enumCodes(EXTENSION_LITERAL, ["oil", "gas", "water", "total", "other"]);
+const E_DataMaturity = rt.enumCodes(EXTENSION_LITERAL, ["raw", "edited", "corrected", "interpreted", "derived"]);
+const E_ArrayElementType = rt.enumCodes(null, ["double", "float", "int64", "int32", "int16", "int8", "uint8", "boolean", "complex128", "complex64", "string"]);
+const E_ArrayEncoding = rt.enumCodes(null, ["external", "constant", "lattice", "jagged", "inline"]);
+const E_ArrayStorageFormat = rt.enumCodes(null, ["hdf5", "parquet", "zarr", "jsonb"]);
+const E_ExternalResourceKind = rt.enumCodes(EXTENSION_LITERAL, ["epc-hdf5", "epca", "zarr", "parquet", "simulation-deck", "osdu-dataset", "etp-dataobject"]);
+const E_ChannelIndexKind = rt.enumCodes(null, ["measured depth", "true vertical depth", "pass indexed depth", "time", "elapsed time", "date time", "temperature", "pressure", "scalar"]);
+const E_TimeSetKind = rt.enumCodes(null, ["single time", "time series", "equivalent times", "unordered"]);
+const E_StatisticRole = rt.enumCodes(EXTENSION_LITERAL, ["p10", "p50", "p90", "average", "standard deviation"]);
+const E_GeologicRole = rt.enumCodes(EXTENSION_LITERAL, ["facies", "lithology", "depositional environment", "stratigraphic unit"]);
+const E_RegionRole = rt.enumCodes(EXTENSION_LITERAL, ["saturation", "pvt", "equilibration", "fluid in place", "rock", "aquifer"]);
+const E_SensitivityRole = rt.enumCodes(EXTENSION_LITERAL, ["base case", "low case", "high case", "one-at-a-time variant"]);
+const E_DistributionFamily = rt.enumCodes(EXTENSION_LITERAL, ["uniform", "loguniform", "triangular", "normal", "lognormal", "truncated normal", "discrete", "beta", "constant", "empirical", "histogram"]);
+const E_UncertaintyDomain = rt.enumCodes(EXTENSION_LITERAL, ["measured depth", "true vertical depth", "easting", "northing", "elevation", "radial"]);
+const E_CorrelationMethod = rt.enumCodes(null, ["pearson linear", "spearman rank", "copula"]);
+const E_StratigraphicRole = rt.enumCodes(EXTENSION_LITERAL, ["Chronostratigraphic", "Lithostratigraphic", "Biostratigraphic", "Chemostratigraphic", "Magnetostratigraphic", "Seismicstratigraphic", "Sequencestratigraphic"]);
+const E_StratigraphicRankKind = rt.enumCodes(EXTENSION_LITERAL, ["Chronostratigraphic.Eonothem", "Chronostratigraphic.Erathem", "Chronostratigraphic.System", "Chronostratigraphic.Series", "Chronostratigraphic.Stage", "Chronostratigraphic.Chronozone", "Lithostratigraphic.Group", "Lithostratigraphic.Formation", "Lithostratigraphic.Member", "Biostratigraphic.Biozone", "Biostratigraphic.Biosubzone", "Chemostratigraphic.Chemozone", "Magnetostratigraphic.Magnetochron", "Sequencestratigraphic.SuperSequence", "Sequencestratigraphic.CompositeSequenceSet", "Sequencestratigraphic.CompositeSequence", "Sequencestratigraphic.SequenceSet", "Sequencestratigraphic.Sequence", "Sequencestratigraphic.LowstandSystemsTract", "Sequencestratigraphic.TransgressiveSystemsTract", "Sequencestratigraphic.HighstandSystemsTract", "Sequencestratigraphic.Parasequence", "Sequencestratigraphic.ComplexSet", "Sequencestratigraphic.Complex", "Sequencestratigraphic.Channel", "Sequencestratigraphic.StoreySet", "Sequencestratigraphic.Storey", "Sequencestratigraphic.Bedset", "Sequencestratigraphic.Bed", "Sequencestratigraphic.LaminaeSet", "Sequencestratigraphic.Laminae"]);
+const E_PropertyFacetKind = rt.enumCodes(null, ["conditions", "side", "direction", "netgross", "qualifier", "statistics", "what", "geology", "region"]);
+const E_ThrowKind = rt.enumCodes(EXTENSION_LITERAL, ["reverse", "strike-slip", "normal", "thrust", "scissor", "variable"]);
+const E_SequenceSurfaceKind = rt.enumCodes(EXTENSION_LITERAL, ["flooding", "maximum flooding", "regressive", "maximum regressive", "transgressive", "maximum transgressive", "abandonment", "correlative conformity", "ravinement", "sequence boundary"]);
+const E_BiostratigraphicEvent = rt.enumCodes(EXTENSION_LITERAL, ["FDO", "TOP", "BASE", "LDO", "FCO", "LCO", "FAO", "LAO", "LSAO"]);
+const E_DepositionMode = rt.enumCodes(EXTENSION_LITERAL, ["proportional between top and bottom", "parallel to bottom", "parallel to top", "parallel to another boundary", "natural", "relative geologic time"]);
+const E_DepositionalEnvironment = rt.enumCodes(EXTENSION_LITERAL, ["Alluvial", "Erg", "Lacustrine", "GlacigenicUndiff", "Delta", "Estuary", "TideDominatedCoast", "BarrierIsland", "Shoreface", "Shelf", "UpperSlope", "LowerSlope", "BasinFloor", "CarbonatePlatformUndifferentiated", "RampUndifferentiated", "Basinal", "EvaporiteUndifferentiated"]);
+const E_DepositionalSubEnvironment = rt.enumCodes(EXTENSION_LITERAL, ["AlluvialFan", "Fluvial", "Overbank", "DuneComplex", "DeltaFront", "DeltaTop", "Prodelta", "Lagoon", "Foreshore", "Shoreface", "Offshore", "ChannelComplex", "LobeComplex", "Hemipelagic", "Pelagic"]);
+const E_DepositionalSystemType = rt.enumCodes(EXTENSION_LITERAL, ["Clastic", "Carbonate", "Evaporite", "Volcanic", "Intrusive", "Metamorphic", "Mixed"]);
+const E_LithologyType = rt.enumCodes(EXTENSION_LITERAL, ["Sedimentite.Clastic.Sandstone", "Sedimentite.Clastic.Siltstone", "Sedimentite.Clastic.Shale", "Sedimentite.Clastic.Claystone", "Sedimentite.Clastic.Mudstone", "Sedimentite.Clastic.Conglomerate", "Sedimentite.Carbonate.Limestone", "Sedimentite.Carbonate.Dolostone", "Sedimentite.Carbonate.Marl", "Sedimentite.Evaporite.Salt", "Sedimentite.Evaporite.Anhydrite", "Sedimentite.Coal", "Magmatite.Extrusive.Basalt", "Magmatite.Intrusive.Granite", "Metamorphite.Gneiss"]);
+const E_LithologyQualifier = rt.enumCodes(EXTENSION_LITERAL, ["Composition.Argillaceous", "Composition.Calcaerous", "Texture.Bioturbated", "Texture.Carbonate.Grainstone", "Cement.Calcite", "Genesis.Marine", "Mineral.Glauconite", "Sorting.Well", "Grain-Type.Bioclastic", "Sample.Unconsolidated"]);
+const E_GrainSizeClass = rt.enumCodes(EXTENSION_LITERAL, ["Grain-Size.Clay", "Grain-Size.Silt", "Grain-Size.VeryFineSand", "Grain-Size.Fine", "Grain-Size.Medium", "Grain-Size.Coarse", "Grain-Size.VeryCoarseSand", "Grain-Size.Granule", "Grain-Size.Pebble", "Grain-Size.Cobble", "Grain-Size.Boulder"]);
+const E_GrainSizeTrend = rt.enumCodes(null, ["fining upward", "coarsening upward", "uniform", "symmetric", "irregular"]);
+const E_DiageneticProcess = rt.enumCodes(EXTENSION_LITERAL, ["Diagenesis.Compaction", "Diagenesis.Cementation", "Diagenesis.Dissolution", "Diagenesis.Dolomitisation", "Diagenesis.Dedolomitisation", "Diagenesis.Recrystallisation", "Diagenesis.Silicification", "Diagenesis.Pyritisation", "Diagenesis.Kaolinitisation", "Diagenesis.Illitisation", "Diagenesis.Chloritisation", "Diagenesis.Albitisation", "Diagenesis.Stylolitisation", "Diagenesis.Fracturing"]);
+const E_MaterialEmplacement = rt.enumCodes(EXTENSION_LITERAL, ["intrusive", "non-intrusive"]);
+const E_Shape3d = rt.enumCodes(EXTENSION_LITERAL, ["sheet", "dyke", "dome", "mushroom", "channel", "delta", "dune", "fan", "reef", "wedge"]);
+const E_LineRole = rt.enumCodes(EXTENSION_LITERAL, ["fault center line", "pick", "inner ring", "outer ring", "trajectory", "interpretation line", "contact", "depositional line", "erosion line", "contour", "pillar", "break line", "structural closure", "culture"]);
+const E_SurfaceRole = rt.enumCodes(EXTENSION_LITERAL, ["map", "pick"]);
+const E_CellShape = rt.enumCodes(EXTENSION_LITERAL, ["tetrahedral", "pyramidal", "prism", "hexahedral", "polyhedral"]);
+const E_MdDomain = rt.enumCodes(EXTENSION_LITERAL, ["driller", "logger"]);
+const E_VerticalMeasurementPath = rt.enumCodes(EXTENSION_LITERAL, ["elevation", "measured depth", "true vertical depth", "true vertical height"]);
+const E_FluidMarker = rt.enumCodes(EXTENSION_LITERAL, ["gas down to", "gas up to", "oil down to", "oil up to", "water down to", "water up to"]);
+const E_MarkerKind = rt.enumCodes(EXTENSION_LITERAL, ["Lithostratigraphy", "Chronostratigraphy", "Biostratigraphy", "SequenceStratigraphy", "FluidStratigraphy", "Magnetostratigraphy", "Unspecified"]);
+const E_SurveyToolKind = rt.enumCodes(EXTENSION_LITERAL, ["MWD+SRGM_A001Mc", "MWD+HRGM_B001Mc", "MWD+IFR1_A005Mc", "MWD+IFR1+SAG+MS_A010Mc", "EMS+SRGM_A014Mc", "GYRO-MWD_A019Gb", "GYRO-NS_A020Gb", "GYRO-NS-CT_A021Gc", "DIPMETER_A018Mb", "INC-ONLY_A027Ub", "BLIND_A026Ua", "UNKNOWN_A029Ub", "ZERO-ERROR_A030Ua"]);
+const E_BoundaryRelation = rt.enumCodes(EXTENSION_LITERAL, ["conformable", "unconformable", "erosion", "baselap"]);
+const E_FluidContact = rt.enumCodes(EXTENSION_LITERAL, ["free water contact", "gas oil contact", "gas water contact", "water oil contact", "seal"]);
+const E_InterpretationDomain = rt.enumCodes(EXTENSION_LITERAL, ["depth", "time", "mixed"]);
+const E_ColumnShape = rt.enumCodes(null, ["triangular", "quadrilateral", "polygonal"]);
+const E_PillarShape = rt.enumCodes(null, ["vertical", "straight", "curved"]);
+const E_KDirection = rt.enumCodes(EXTENSION_LITERAL, ["down", "up", "not monotonic"]);
+const E_RockFluidPhase = rt.enumCodes(EXTENSION_LITERAL, ["aquifer", "gas cap", "oil column", "seal"]);
+const E_WellboreOpeningState = rt.enumCodes(EXTENSION_LITERAL, ["Open", "Closed", "Squeeze"]);
+const E_LoggingMethod = rt.enumCodes(EXTENSION_LITERAL, ["LWD", "MWD", "wireline", "slickline", "coiled tubing", "mud logging", "production logging", "computed"]);
+const E_AxisRole = rt.enumCodes(EXTENSION_LITERAL, ["tvd offset", "normal offset", "lateral offset", "along-hole offset", "tvdss", "radial distance", "toolface azimuth", "azimuth", "transmitter spacing", "frequency", "layer index", "component", "realization", "time"]);
+const E_WellboreTrajectoryType = rt.enumCodes(EXTENSION_LITERAL, ["Vertical", "Inclined", "Directional", "Horizontal", "Inclined.DeepInclined", "Inclined.SType", "Inclined.SlantHole", "Horizontal.Level", "Horizontal.ToeDown", "Horizontal.ToeUp", "Horizontal.Undulating"]);
+const E_WellActivityPhase = rt.enumCodes(EXTENSION_LITERAL, ["Location/Site Prep", "Conductor", "Surface", "Intermediate", "Production", "Completion", "Lower Completion", "Upper Completion", "Well Test", "Intervention/Workover", "Tieback", "Subsea", "Wellhead/Tree", "Clean/Displace", "Suspend", "Resume", "Temporary Abandonment", "Permanent Abandonment", "Rig Move", "Mobilisation", "Demobilise", "Prepare", "Non-Well"]);
+const E_ModelKind = rt.enumCodes(EXTENSION_LITERAL, ["structural", "stratigraphic", "stratigraphic-occurrence", "rock-fluid", "earth-model"]);
+const E_OrderingCriteria = rt.enumCodes(null, ["age", "apparent depth", "measured depth"]);
+const E_ColorMapKind = rt.enumCodes(null, ["continuous", "discrete"]);
+const E_ColorInterpolationDomain = rt.enumCodes(null, ["rgb", "hsv"]);
+const E_ColorInterpolationMethod = rt.enumCodes(null, ["linear", "logarithmic"]);
+const E_ActivityParameterKind = rt.enumCodes(null, ["dataObject", "double", "integer", "string", "timestamp", "subActivity"]);
+const E_AxisDirectionKind = rt.enumCodes(null, ["aft", "away-from", "clockwise", "column-negative", "column-positive", "counter-clockwise", "display-down", "display-left", "display-right", "display-up", "down", "east", "east-north-east", "east-south-east", "forward", "future", "geocentric x", "geocentric y", "geocentric z", "north", "north-east", "north-north-east", "north-north-west", "north-west", "past", "port", "row-negative", "row-positive", "south", "south-east", "south-south-east", "south-south-west", "south-west", "starboard", "towards", "up", "west", "west-north-west", "west-south-west"]);
+const E_AxisOrder2d = rt.enumCodes(null, ["easting northing", "easting southing", "southing easting", "northing easting", "westing southing", "southing westing", "northing westing", "westing northing"]);
+const E_IndexableElement = rt.enumCodes(null, ["cells", "intervals from datum", "column edges", "columns", "contacts", "coordinate lines", "edges", "edges per column", "enumerated elements", "faces", "faces per cell", "interval edges", "intervals", "I0", "I0 edges", "J0", "J0 edges", "layers", "lines", "nodes", "nodes per cell", "nodes per edge", "nodes per face", "patches", "pillars", "regions", "representation", "subnodes", "triangles"]);
+const E_IntegerType = rt.enumCodes(null, ["arrayOfInt8", "arrayOfUInt8", "arrayOfInt16LE", "arrayOfInt32LE", "arrayOfInt64LE", "arrayOfUInt16LE", "arrayOfUInt32LE", "arrayOfUInt64LE", "arrayOfInt16BE", "arrayOfInt32BE", "arrayOfInt64BE", "arrayOfUInt16BE", "arrayOfUInt32BE", "arrayOfUInt64BE"]);
+const E_MeasureClass = rt.enumCodes(null, ["absorbed dose", "activity of radioactivity", "activity of radioactivity per volume", "amount of substance", "amount of substance per amount of substance", "amount of substance per area", "amount of substance per time", "amount of substance per time per area", "amount of substance per volume", "angle per length", "angle per volume", "angular acceleration", "angular velocity", "api gamma ray", "api gravity", "api neutron", "area", "area per amount of substance", "area per area", "area per count", "area per mass", "area per time", "area per volume", "attenuation per frequency interval", "capacitance", "cation exchange capacity", "data transfer speed", "diffusion coefficient", "diffusive time of flight", "digital storage", "dimensionless", "dipole moment", "dose equivalent", "dynamic viscosity", "electric charge", "electric charge per area", "electric charge per mass", "electric charge per volume", "electric conductance", "electric conductivity", "electric current", "electric current density", "electric field strength", "electric potential difference", "electric resistance", "electric resistance per length", "electrical resistivity", "electromagnetic moment", "energy", "energy length per area", "energy length per time area temperature", "energy per area", "energy per length", "energy per mass", "energy per mass per time", "energy per volume", "force", "force area", "force length per length", "force per force", "force per length", "force per volume", "frequency", "frequency interval", "heat capacity", "heat flow rate", "heat transfer coefficient", "illuminance", "inductance", "isothermal compressibility", "kinematic viscosity", "length", "length per angle", "length per length", "length per mass", "length per pressure", "length per temperature", "length per time", "length per volume", "light exposure", "linear acceleration", "linear thermal expansion", "logarithmic power ratio", "logarithmic power ratio per length", "luminance", "luminous efficacy", "luminous flux", "luminous intensity", "magnetic dipole moment", "magnetic field strength", "magnetic flux", "magnetic flux density", "magnetic flux density per length", "magnetic permeability", "magnetic vector potential", "mass", "mass length", "mass per area", "mass per energy", "mass per length", "mass per mass", "mass per time", "mass per time per area", "mass per time per length", "mass per volume", "mass per volume per length", "mass per volume per pressure", "mass per volume per temperature", "mobility", "molar energy", "molar heat capacity", "molar volume", "molecular weight", "moment of force", "moment of inertia", "momentum", "normalized power", "permeability length", "permeability rock", "permittivity", "plane angle", "potential difference per power drop", "power", "power per area", "power per power", "power per volume", "pressure", "pressure per flowrate", "pressure per flowrate squared", "pressure per pressure", "pressure per time", "pressure per volume", "pressure squared", "pressure squared per force time per area", "pressure time per volume", "quantity of light", "radiance", "radiant intensity", "reciprocal area", "reciprocal electric potential difference", "reciprocal force", "reciprocal length", "reciprocal mass", "reciprocal mass time", "reciprocal pressure", "reciprocal time", "reciprocal volume", "reluctance", "second moment of area", "signaling event per time", "solid angle", "specific heat capacity", "temperature interval", "temperature interval per length", "temperature interval per pressure", "temperature interval per time", "thermal conductance", "thermal conductivity", "thermal diffusivity", "thermal insulance", "thermal resistance", "thermodynamic temperature", "thermodynamic temperature per thermodynamic temperature", "time", "time per length", "time per mass", "time per time", "time per volume", "vertical coordinate", "volume", "volume flow rate per volume flow rate", "volume per area", "volume per length", "volume per mass", "volume per pressure", "volume per rotation", "volume per time", "volume per time length", "volume per time per area", "volume per time per length", "volume per time per pressure", "volume per time per pressure length", "volume per time per time", "volume per time per volume", "volume per volume", "volumetric heat transfer coefficient", "volumetric thermal expansion", "unitless"]);
+const E_NorthReferenceKind = rt.enumCodes(null, ["astronomic north", "compass north", "grid north", "magnetic north", "plant north", "true north"]);
+const E_OSDULineageRelationshipKind = rt.enumCodes(null, ["direct", "indirect", "reference"]);
+const E_VerticalDirection = rt.enumCodes(null, ["up", "down"]);
+const E_WellStatus = rt.enumCodes(null, ["abandoned", "active", "active -- injecting", "active -- producing", "completed", "drilling", "partially plugged", "permitted", "plugged and abandoned", "proposed", "sold", "suspended", "temporarily abandoned", "testing", "tight", "working over", "unknown"]);
 
 function measureToJson(v: m.Measure): Record<string, unknown> {
   return { value: v.value, uom: v.uom };
@@ -991,6 +993,9 @@ function Distribution_toJson(o: m.Distribution): Record<string, unknown> {
   if (rt.has(o.LowerBound)) j.LowerBound = o.LowerBound;
   if (rt.has(o.UpperBound)) j.UpperBound = o.UpperBound;
   if (rt.has(o.Uom)) j.Uom = o.Uom;
+  if (rt.has(o.Values)) j.Values = DataArrayPart_toJson(o.Values);
+  if (rt.has(o.Weights)) j.Weights = DataArrayPart_toJson(o.Weights);
+  if (rt.has(o.CumulativeProbability)) j.CumulativeProbability = DataArrayPart_toJson(o.CumulativeProbability);
   return j;
 }
 
@@ -1005,6 +1010,9 @@ function Distribution_fromJson(j0: unknown): m.Distribution {
     LowerBound: rt.has(j.LowerBound) ? rt.jsonDouble(j.LowerBound) : undefined,
     UpperBound: rt.has(j.UpperBound) ? rt.jsonDouble(j.UpperBound) : undefined,
     Uom: rt.has(j.Uom) ? rt.jsonText(j.Uom) : undefined,
+    Values: rt.has(j.Values) ? DataArrayPart_fromJson(j.Values) : undefined,
+    Weights: rt.has(j.Weights) ? DataArrayPart_fromJson(j.Weights) : undefined,
+    CumulativeProbability: rt.has(j.CumulativeProbability) ? DataArrayPart_fromJson(j.CumulativeProbability) : undefined,
   };
 }
 
@@ -1016,6 +1024,9 @@ function Distribution_toXml(o: m.Distribution, el: XmlElement): void {
   if (rt.has(o.LowerBound)) { const x = o.LowerBound; el.child(NAMESPACES.resqml, "LowerBound").text = rt.formatDouble(x); }
   if (rt.has(o.UpperBound)) { const x = o.UpperBound; el.child(NAMESPACES.resqml, "UpperBound").text = rt.formatDouble(x); }
   if (rt.has(o.Uom)) { const x = o.Uom; el.child(NAMESPACES.resqml, "Uom").text = x; }
+  if (rt.has(o.Values)) { const x = o.Values; DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "Values")); }
+  if (rt.has(o.Weights)) { const x = o.Weights; DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "Weights")); }
+  if (rt.has(o.CumulativeProbability)) { const x = o.CumulativeProbability; DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "CumulativeProbability")); }
 }
 
 function Distribution_fromXml(el: XmlElement): m.Distribution {
@@ -1026,6 +1037,9 @@ function Distribution_fromXml(el: XmlElement): m.Distribution {
   let v_LowerBound: number | undefined;
   let v_UpperBound: number | undefined;
   let v_Uom: string | undefined;
+  let v_Values: m.DataArrayPart | undefined;
+  let v_Weights: m.DataArrayPart | undefined;
+  let v_CumulativeProbability: m.DataArrayPart | undefined;
   for (const x of el.children) {
     if (x.name === "Family") v_Family = rt.textEnum(x.leafText(), E_DistributionFamily, "DistributionFamily") as m.DistributionFamily;
     else if (x.name === "Parameter") v_Parameter.push(DistributionParameter_fromXml(x));
@@ -1034,6 +1048,9 @@ function Distribution_fromXml(el: XmlElement): m.Distribution {
     else if (x.name === "LowerBound") v_LowerBound = rt.parseDouble(x.leafText());
     else if (x.name === "UpperBound") v_UpperBound = rt.parseDouble(x.leafText());
     else if (x.name === "Uom") v_Uom = x.leafText();
+    else if (x.name === "Values") v_Values = DataArrayPart_fromXml(x);
+    else if (x.name === "Weights") v_Weights = DataArrayPart_fromXml(x);
+    else if (x.name === "CumulativeProbability") v_CumulativeProbability = DataArrayPart_fromXml(x);
     else throw new CodecError(`Distribution: unexpected element ${x.name}`);
   }
   return {
@@ -1045,6 +1062,9 @@ function Distribution_fromXml(el: XmlElement): m.Distribution {
     LowerBound: v_LowerBound,
     UpperBound: v_UpperBound,
     Uom: v_Uom,
+    Values: v_Values,
+    Weights: v_Weights,
+    CumulativeProbability: v_CumulativeProbability,
   };
 }
 

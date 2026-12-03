@@ -1,0 +1,7 @@
+rule: IC04
+kind: objects
+expect:
+  pass: []
+  fail:
+  - IC04
+note: representation CRS domain must match the model Domain

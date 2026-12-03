@@ -167,14 +167,29 @@ export function parseJson(text: string): unknown {
       : v);
 }
 
-export function jsonEnum(value: unknown, codes: ReadonlySet<string>, name: string): string {
+/** The admitted values of one enum: its seeded codes and, for an OPEN
+ * (extensible) enum, the extension-literal pattern (`namespace:value`). */
+export interface EnumCodes {
+  readonly codes: ReadonlySet<string>;
+  readonly extension: RegExp | null;
+}
+
+export function enumCodes(extension: RegExp | null, codes: readonly string[]): EnumCodes {
+  return { codes: new Set(codes), extension };
+}
+
+function admits(e: EnumCodes, s: string): boolean {
+  return e.codes.has(s) || (e.extension !== null && e.extension.test(s));
+}
+
+export function jsonEnum(value: unknown, e: EnumCodes, name: string): string {
   const s = jsonText(value);
-  if (!codes.has(s)) throw new CodecError(`${name}: unknown code ${JSON.stringify(s)}`);
+  if (!admits(e, s)) throw new CodecError(`${name}: ${JSON.stringify(s)} is neither a code nor an extension literal`);
   return s;
 }
 
-export function textEnum(value: string, codes: ReadonlySet<string>, name: string): string {
-  if (!codes.has(value)) throw new CodecError(`${name}: unknown code ${JSON.stringify(value)}`);
+export function textEnum(value: string, e: EnumCodes, name: string): string {
+  if (!admits(e, value)) throw new CodecError(`${name}: ${JSON.stringify(value)} is neither a code nor an extension literal`);
   return value;
 }
 
@@ -474,7 +489,7 @@ export function writeXml(root: XmlElement, namespaces: Record<string, string>): 
 // --------------------------------------------------------------------------- //
 
 export function clarkKey(ns: string, name: string): string {
-  return ns ? `{${ns}}${name}` : name;
+  return `{${ns}}${name}`; // no namespace -> `{}local`
 }
 
 function splitClark(key: string): [string, string] {

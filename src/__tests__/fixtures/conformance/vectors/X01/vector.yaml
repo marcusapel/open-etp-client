@@ -1,0 +1,8 @@
+rule: X01
+kind: package
+expect:
+  pass: []
+  fail:
+  - X01
+version: 2.0.1
+note: uuid must be unique across the package

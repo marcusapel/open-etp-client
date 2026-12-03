@@ -1,0 +1,64 @@
+[
+  {
+    "$type": "ModelInterpretation",
+    "Uuid": "89d72460-9364-5ec1-b7c7-4452782b6679",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "column",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "Kind": "stratigraphic",
+    "Domain": "depth",
+    "Feature": {
+      "Uuid": "9c1d8c5b-c52b-53a9-9a26-667ff25c1a93",
+      "QualifiedType": "resqml30.Model",
+      "Title": "ref"
+    },
+    "OrderingCriteria": "age",
+    "Rank": [
+      {
+        "Uuid": "d860edca-e91d-5c6a-a840-4bf533dfaa13",
+        "RankIndex": 0
+      },
+      {
+        "Uuid": "bbd35e28-4220-5db1-b4a6-f9a54c662da0",
+        "RankIndex": 1
+      },
+      {
+        "Uuid": "d0141df6-0748-5363-907f-1eacd23f0b69",
+        "RankIndex": 2
+      }
+    ],
+    "Unit": [
+      {
+        "Uuid": "7a038b01-982b-5cbb-b4d5-19b1962c227e",
+        "RankIndex": 0,
+        "Feature": {
+          "Uuid": "1809406d-76e7-5a13-8f94-cdf7b76edf2a",
+          "QualifiedType": "resqml30.StratigraphicUnitFeature",
+          "Title": "ref"
+        }
+      },
+      {
+        "Uuid": "20c09e9e-9997-5582-8013-517181dbd093",
+        "RankIndex": 1,
+        "Feature": {
+          "Uuid": "042bf024-0eff-5b6f-9b7c-110ff009a651",
+          "QualifiedType": "resqml30.StratigraphicUnitFeature",
+          "Title": "ref"
+        }
+      },
+      {
+        "Uuid": "878cc371-a128-5fc2-b4fe-47c7197ef5b3",
+        "RankIndex": 2,
+        "Feature": {
+          "Uuid": "0cb715c2-65c6-5757-ae46-6d670b674208",
+          "QualifiedType": "resqml30.StratigraphicUnitFeature",
+          "Title": "ref"
+        }
+      }
+    ]
+  }
+]

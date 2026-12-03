@@ -138,6 +138,10 @@
       "applies_to": {
         "type_contains": [
           "Property"
+        ],
+        "type_excludes": [
+          "PropertyKind",
+          "PropertySet"
         ]
       },
       "check": {
@@ -156,6 +160,10 @@
       "applies_to": {
         "type_contains": [
           "Property"
+        ],
+        "type_excludes": [
+          "PropertyKind",
+          "PropertySet"
         ]
       },
       "check": {
@@ -993,6 +1001,23 @@
       "message": "WellboreIntervalSet Interval StartMd must not exceed StopMd: {value}"
     },
     {
+      "id": "S28",
+      "title": "Distribution arrays match the Family contract",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml Distribution Values / Weights / CumulativeProbability docs; DistributionFamily empirical / histogram",
+      "applies_to": {
+        "type_contains": [
+          "Property",
+          "Table",
+          "ProvenanceActivity",
+          "WellboreMarkerFrame"
+        ]
+      },
+      "handler": "distribution_shape",
+      "message": "Distribution arrays must match the Family contract (empirical: Values[N]; histogram: Values[N+1] + Weights[N]; parametric: none): {value}"
+    },
+    {
       "id": "D01",
       "title": "DOR UUID must reference an existing object in the EPC",
       "category": "dor_integrity",
@@ -1128,6 +1153,24 @@
       "message": "Content_Types references a part not present in the archive"
     },
     {
+      "id": "E06",
+      "title": "Object relationships mirror the DataObjectReference graph",
+      "category": "epc_structure",
+      "severity": "error",
+      "source": "Energistics packaging conventions (fesapi); OPC spec",
+      "handler": "epc_rels_graph",
+      "message": "a DataObjectReference edge A->B (B in package) requires a destinationObject relationship in A.rels (mlToExternalPartProxy when B is an external-part proxy); the part owning external arrays carries an externalResource relationship with TargetMode=External"
+    },
+    {
+      "id": "E07",
+      "title": "Object relationship index is consistent",
+      "category": "epc_structure",
+      "severity": "warning",
+      "source": "Energistics packaging conventions (fesapi); OPC spec",
+      "handler": "epc_rels_graph",
+      "message": "a DataObjectReference edge A->B lacks its sourceObject (externalPartProxyToMl) back-link in B.rels, or a sourceObject / destinationObject / proxy relationship has no DataObjectReference edge behind it or targets a part that does not exist"
+    },
+    {
       "id": "H01",
       "title": "HDF5 dataset paths should start with '/'",
       "category": "hdf5_reference",
@@ -1209,142 +1252,13 @@
       "message": "Opening/closing tag mismatch (obj_ prefix inconsistency)"
     },
     {
-      "id": "RD01",
-      "title": "FaultReading.SealState must be a valid SealStateKind",
+      "id": "EN01",
+      "title": "Enum literals honour the enum's governance (seeded code, or namespace:value when OPEN)",
       "category": "resqml_230_reference_data",
       "severity": "error",
-      "source": "RESQML 2.3.0 draft2",
-      "applies_to": {
-        "type_contains": [
-          "ModelInterpretation"
-        ]
-      },
-      "check": {
-        "for_each": "Fault",
-        "satisfy": {
-          "field": "SealState",
-          "op": "in",
-          "value": [
-            "sealed",
-            "leaking",
-            "partially sealed",
-            "open",
-            "unknown"
-          ]
-        }
-      },
-      "message": "FaultReading.SealState '{value}' is not a valid SealStateKind"
-    },
-    {
-      "id": "RD02",
-      "title": "SaturationFunction.FunctionKind must be a valid SaturationFunctionKind",
-      "category": "resqml_230_reference_data",
-      "severity": "error",
-      "source": "RESQML 2.3.0 draft2",
-      "applies_to": {
-        "type_contains": [
-          "SaturationFunctionSet"
-        ]
-      },
-      "check": {
-        "for_each": "Function",
-        "satisfy": {
-          "field": "FunctionKind",
-          "op": "in",
-          "value": [
-            "relative permeability",
-            "capillary pressure"
-          ]
-        }
-      },
-      "message": "SaturationFunction.FunctionKind '{value}' is not a valid SaturationFunctionKind"
-    },
-    {
-      "id": "RD03",
-      "title": "SaturationFunction fluid phases must be a valid FluidPhase",
-      "category": "resqml_230_reference_data",
-      "severity": "error",
-      "source": "RESQML 2.3.0 draft2",
-      "applies_to": {
-        "type_contains": [
-          "SaturationFunctionSet"
-        ]
-      },
-      "check": {
-        "for_each": "Function",
-        "satisfy": {
-          "all_of": [
-            {
-              "field": "WettingPhase",
-              "op": "in",
-              "value": [
-                "gas",
-                "oil",
-                "water"
-              ]
-            },
-            {
-              "field": "NonWettingPhase",
-              "op": "in",
-              "value": [
-                "gas",
-                "oil",
-                "water"
-              ]
-            }
-          ]
-        }
-      },
-      "message": "SaturationFunction fluid phase '{value}' is not a valid FluidPhase"
-    },
-    {
-      "id": "RD05",
-      "title": "SeismicLatticeFeature.AcquisitionMethod must be valid",
-      "category": "resqml_230_reference_data",
-      "severity": "error",
-      "source": "RESQML 2.3.0 draft2",
-      "applies_to": {
-        "type_contains": [
-          "SeismicLatticeFeature"
-        ]
-      },
-      "check": {
-        "field": "AcquisitionMethod",
-        "op": "in",
-        "value": [
-          "marine towed streamer",
-          "ocean bottom cable",
-          "ocean bottom node",
-          "land vibroseis",
-          "land dynamite",
-          "vertical seismic profile",
-          "crosswell"
-        ]
-      },
-      "message": "SeismicLatticeFeature.AcquisitionMethod '{value}' is not a valid SeismicAcquisitionMethod"
-    },
-    {
-      "id": "RD06",
-      "title": "PropertySet.TimeSetKind must be a valid TimeSetKind",
-      "category": "resqml_230_reference_data",
-      "severity": "error",
-      "source": "RESQML 2.3.0 draft2",
-      "applies_to": {
-        "type_contains": [
-          "PropertySet"
-        ]
-      },
-      "check": {
-        "field": "TimeSetKind",
-        "op": "in",
-        "value": [
-          "single time",
-          "time series",
-          "equivalent times",
-          "unordered"
-        ]
-      },
-      "message": "PropertySet.TimeSetKind '{value}' is not a valid TimeSetKind"
+      "source": "model.yaml enum `governance` (rum.meta-schema.json); EML 2.3 EnumExtensionPattern",
+      "handler": "enum_governance",
+      "message": "enum literal violates governance: {value}"
     }
   ],
   "lineage": {

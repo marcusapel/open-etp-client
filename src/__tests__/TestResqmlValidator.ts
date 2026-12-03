@@ -15,6 +15,7 @@ import {
     validateBusinessRules,
     validateFesapiCompat,
     validateRddmsCompat,
+    validateRelsGraph,
     validateEpc,
     validateObjects,
     validateXml,
@@ -369,13 +370,21 @@ describe("fesapi Compatibility", () => {
         expect(errors.some(e => e.message.includes("obj_ prefix"))).toBe(true);
     });
 
-    it("errors when ExtraMetadata is not last", () => {
+    it("warns when ExtraMetadata follows a type-specific element (F03)", () => {
+        const uuid = "11111111-1111-1111-1111-111111111111";
+        const xml = `<?xml version="1.0" encoding="UTF-8"?><IjkGridRepresentation xmlns="${RESQML_NS}" uuid="${uuid}" schemaVersion="2.0"><Citation><Title>G</Title><Originator>t</Originator><Creation>2026-01-01T00:00:00Z</Creation><Format>t</Format></Citation><Ni>10</Ni><ExtraMetadata><Name>key</Name><Value>val</Value></ExtraMetadata></IjkGridRepresentation>`;
+        const obj = makeEpcObj("IjkGridRepresentation", uuid, xml, "2.0.1");
+        obj.qualifiedType = "resqml20.obj_IjkGridRepresentation";
+        const errors = validateFesapiCompat([obj]);
+        expect(errors.some(e => e.severity === Severity.WARNING && e.rule_id === "F03")).toBe(true);
+    });
+
+    it("accepts ExtraMetadata right after Citation (XSD position)", () => {
         const uuid = "11111111-1111-1111-1111-111111111111";
         const xml = `<?xml version="1.0" encoding="UTF-8"?><IjkGridRepresentation xmlns="${RESQML_NS}" uuid="${uuid}" schemaVersion="2.0"><Citation><Title>G</Title><Originator>t</Originator><Creation>2026-01-01T00:00:00Z</Creation><Format>t</Format></Citation><ExtraMetadata><Name>key</Name><Value>val</Value></ExtraMetadata><Ni>10</Ni></IjkGridRepresentation>`;
         const obj = makeEpcObj("IjkGridRepresentation", uuid, xml, "2.0.1");
         obj.qualifiedType = "resqml20.obj_IjkGridRepresentation";
-        const errors = validateFesapiCompat([obj]);
-        expect(errors.some(e => e.severity === Severity.WARNING && e.message.includes("ExtraMetadata"))).toBe(true);
+        expect(validateFesapiCompat([obj]).some(e => e.rule_id === "F03")).toBe(false);
     });
 
     it("does NOT flag ExtraMetadata-before-Value for StringTableLookup (XSD-correct)", () => {
@@ -384,16 +393,16 @@ describe("fesapi Compatibility", () => {
         const obj = makeEpcObj("StringTableLookup", uuid, xml, "2.0.1");
         obj.qualifiedType = "resqml20.obj_StringTableLookup";
         const errors = validateFesapiCompat([obj]);
-        expect(errors.some(e => e.message.includes("ExtraMetadata appears before"))).toBe(false);
+        expect(errors.some(e => e.rule_id === "F03")).toBe(false);
     });
 
-    it("still flags a StringTableLookup with a non-Value element after ExtraMetadata", () => {
+    it("flags a StringTableLookup whose ExtraMetadata trails its Value elements", () => {
         const uuid = "33333333-3333-3333-3333-333333333333";
-        const xml = `<?xml version="1.0" encoding="UTF-8"?><StringTableLookup xmlns="${RESQML_NS}" uuid="${uuid}" schemaVersion="2.0"><Citation><Title>L</Title><Originator>t</Originator><Creation>2026-01-01T00:00:00Z</Creation><Format>t</Format></Citation><ExtraMetadata><Name>k</Name><Value>v</Value></ExtraMetadata><Value><Key>0</Key><Value>a</Value></Value><Bogus>x</Bogus></StringTableLookup>`;
+        const xml = `<?xml version="1.0" encoding="UTF-8"?><StringTableLookup xmlns="${RESQML_NS}" uuid="${uuid}" schemaVersion="2.0"><Citation><Title>L</Title><Originator>t</Originator><Creation>2026-01-01T00:00:00Z</Creation><Format>t</Format></Citation><Value><Key>0</Key><Value>a</Value></Value><ExtraMetadata><Name>k</Name><Value>v</Value></ExtraMetadata></StringTableLookup>`;
         const obj = makeEpcObj("StringTableLookup", uuid, xml, "2.0.1");
         obj.qualifiedType = "resqml20.obj_StringTableLookup";
         const errors = validateFesapiCompat([obj]);
-        expect(errors.some(e => e.message.includes("ExtraMetadata appears before"))).toBe(true);
+        expect(errors.some(e => e.rule_id === "F03")).toBe(true);
     });
 
     it("skips checks for version 2.2", () => {
@@ -423,9 +432,12 @@ describe("validateEpc (end-to-end)", () => {
             const report = validateEpc(epcPath, { skip_xsd: true });
             expect(report.object_count).toBe(2);
             expect(report.version).toBe("2.0.1");
-            // May have warnings (xsi:type, fesapi, rddms etc.) but no structural/business/DOR errors
+            // The fixture carries no per-part .rels, so the relationship graph
+            // (E06) is expected to complain; nothing else may error.
+            expect(report.errors.filter(e => e.rule_id === "E06").length).toBe(2);
             const structErrors = report.errors.filter(
                 e => e.severity === Severity.ERROR &&
+                    e.rule_id !== "E06" &&
                     e.category !== ValidationCategory.FESAPI_COMPAT &&
                     e.category !== ValidationCategory.RDDMS_COMPAT
             );
@@ -837,12 +849,13 @@ describe("RESQML 2.2: RDDMS Compatibility", () => {
         }
     });
 
-    it("warns about missing .rels for objects with DOR refs", () => {
+    it("E06: objects referencing each other without .rels parts", () => {
         const uuid = "11111111-1111-1111-1111-111111111111";
         const refUuid = "22222222-2222-2222-2222-222222222222";
         const xml = makeResqml22Xml("FaultInterpretation", uuid, "Interp",
             `<resqml2:InterpretedFeature><eml:Uuid>${refUuid}</eml:Uuid><eml:QualifiedType>resqml22.BoundaryFeature</eml:QualifiedType><eml:Title>Fault</eml:Title></resqml2:InterpretedFeature>`
         );
+        const refXml = makeResqml22Xml("BoundaryFeature", refUuid, "Fault");
         // Build EPC WITHOUT per-object .rels
         const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rddms-test-"));
         const epcPath = path.join(tmpDir, "no-rels.epc");
@@ -851,15 +864,24 @@ describe("RESQML 2.2: RDDMS Compatibility", () => {
             '<?xml version="1.0" encoding="UTF-8"?>',
             '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
             `  <Override PartName="/FaultInterpretation_${uuid}.xml" ContentType="application/x-resqml+xml;version=2.2;type=FaultInterpretation" />`,
+            `  <Override PartName="/BoundaryFeature_${refUuid}.xml" ContentType="application/x-resqml+xml;version=2.2;type=BoundaryFeature" />`,
             "</Types>",
         ].join("\n")));
         zip.addFile("_rels/.rels", Buffer.from('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>'));
         zip.addFile(`FaultInterpretation_${uuid}.xml`, Buffer.from(xml));
+        zip.addFile(`BoundaryFeature_${refUuid}.xml`, Buffer.from(refXml));
         zip.writeZip(epcPath);
         try {
-            const obj = makeEpcObj22("FaultInterpretation", uuid, xml);
-            const errors = validateRddmsCompat(epcPath, [obj]);
-            expect(errors.some(e => e.message.includes(".rels"))).toBe(true);
+            const objs = [makeEpcObj22("FaultInterpretation", uuid, xml), makeEpcObj22("BoundaryFeature", refUuid, refXml)];
+            objs[0].entryName = `FaultInterpretation_${uuid}.xml`;
+            objs[1].entryName = `BoundaryFeature_${refUuid}.xml`;
+            const errors = validateRelsGraph(epcPath, objs);
+            // A missing .rels part is E06 on both ends (forward edge on the
+            // source, back-link on the target), like the Python checker.
+            expect(errors.map(e => [e.rule_id, e.message])).toEqual([
+                ["E06", `FaultInterpretation_${uuid}.xml: no relationships part, expected 1 object relationship(s)`],
+                ["E06", `BoundaryFeature_${refUuid}.xml: no relationships part, expected 1 object relationship(s)`],
+            ]);
         } finally {
             fs.rmSync(tmpDir, { recursive: true, force: true });
         }

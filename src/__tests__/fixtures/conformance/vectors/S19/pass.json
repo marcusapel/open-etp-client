@@ -1,0 +1,32 @@
+[
+  {
+    "$type": "Grid2d",
+    "Uuid": "fad5b264-d3d8-4402-a283-39e717927191",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "TopVolantis depth map (92 x 146, 50 m lattice)",
+      "Originator": "Drogon FMU",
+      "Creation": "2026-11-20T12:00:00Z",
+      "Format": "Saga Petroleum:Hekla:2.1/RESQML 3.0.0"
+    },
+    "Feature": {
+      "Uuid": "9b3eaf49-3d57-4afe-b790-470e61d4f5b7",
+      "QualifiedType": "resqml30.GeneticBoundaryFeature",
+      "Title": "TopVolantis"
+    },
+    "FastAxisCount": 92,
+    "SlowAxisCount": 146
+  },
+  {
+    "$type": "GeneticBoundaryFeature",
+    "Uuid": "9b3eaf49-3d57-4afe-b790-470e61d4f5b7",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "TopVolantis",
+      "Originator": "Drogon FMU",
+      "Creation": "2026-11-20T12:00:00Z",
+      "Format": "Saga Petroleum:Hekla:2.1/RESQML 3.0.0"
+    },
+    "GeneticKind": "horizon"
+  }
+]

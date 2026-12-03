@@ -1,0 +1,8 @@
+rule: D05
+kind: package
+expect:
+  pass: []
+  fail:
+  - D05
+version: 2.0.1
+note: DOR VersionString differs from the target objectVersion

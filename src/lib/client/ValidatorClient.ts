@@ -188,6 +188,17 @@ export class ValidatorClient {
   }
 
   /**
+   * Validate RESQML 3.0.0 `$type` JSON bodies (JSON Schema + registry rules).
+   * Local only: the remote validator service has no JSON endpoint.
+   */
+  validateJsonObjects(
+    objects: Array<Record<string, any>>,
+    options?: ValidationOptions
+  ): ValidationReport {
+    return LocalValidator.validateJsonObjects(objects, options ?? {});
+  }
+
+  /**
    * Roundtrip validation: compare what was sent (PutDataObjects)
    * against what was received back (GetDataObjects).
    *

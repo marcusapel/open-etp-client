@@ -1,0 +1,7 @@
+rule: S21
+kind: objects
+expect:
+  pass: []
+  fail:
+  - S21
+note: axis Count must equal the matching array dimension

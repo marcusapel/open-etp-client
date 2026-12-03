@@ -1,0 +1,8 @@
+rule: D08
+kind: package
+expect:
+  pass: []
+  fail:
+  - D08
+version: 2.0.1
+note: local PropertyKind uuid absent from the package and from PWLS

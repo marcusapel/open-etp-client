@@ -1,0 +1,8 @@
+rule: D01
+kind: package
+expect:
+  pass: []
+  fail:
+  - D01
+version: 2.0.1
+note: DOR target absent from the package

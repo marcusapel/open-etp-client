@@ -1,0 +1,8 @@
+rule: D02
+kind: package
+expect:
+  pass: []
+  fail:
+  - D02
+version: 2.0.1
+note: DOR Title differs from the target Citation/Title

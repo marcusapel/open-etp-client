@@ -1,0 +1,7 @@
+rule: S11
+kind: objects
+expect:
+  pass: []
+  fail:
+  - S11
+note: derived from predicate; seed CategoricalProperty d669d91f-b8f1-4af3-8cb6-96ec5f7ce71f

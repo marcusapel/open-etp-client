@@ -35,7 +35,10 @@ describe("RuleEngine: AxisDefinition tensor rules (S20-S22) on 3.0.0 JSON", () =
             .filter((r: any) => typeof r.handler === "string" && r.handler.startsWith("axis_definition_"))
             .map((r: any) => r.handler);
         expect(declared.sort()).toEqual(Object.keys(HANDLERS).sort());
-        expect(engine.unboundHandlers()).not.toEqual(expect.arrayContaining(declared));
+    });
+
+    it("binds every registry handler (per-view, corpus engine or package layer)", () => {
+        expect(engine.unboundHandlers()).toEqual([]);
     });
 
     it("scalar-per-element property passes", () => {

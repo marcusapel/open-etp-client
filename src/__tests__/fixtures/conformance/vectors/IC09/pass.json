@@ -1,0 +1,43 @@
+[
+  {
+    "$type": "TectonicBoundaryFeature",
+    "Uuid": "cf4eab09-ccd2-587a-890d-2eb8ca9a3b70",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "F1",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "TectonicKind": "fault"
+  },
+  {
+    "$type": "ModelInterpretation",
+    "Uuid": "cc38ff97-b655-5792-8fc7-acdae1c2a134",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "structural framework",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "Kind": "structural",
+    "Domain": "depth",
+    "Feature": {
+      "Uuid": "cea79174-cb3b-5ee6-9b1f-c6e49238b03f",
+      "QualifiedType": "resqml30.Model",
+      "Title": "ref"
+    },
+    "TectonicSetting": "extensional",
+    "Fault": [
+      {
+        "Uuid": "79c4c269-530a-5e01-b943-fa40cb9717d4",
+        "Feature": {
+          "Uuid": "cf4eab09-ccd2-587a-890d-2eb8ca9a3b70",
+          "QualifiedType": "resqml30.TectonicBoundaryFeature",
+          "Title": "ref"
+        }
+      }
+    ]
+  }
+]

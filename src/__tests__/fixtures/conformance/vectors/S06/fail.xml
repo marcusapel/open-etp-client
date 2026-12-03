@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConformanceVector xmlns="urn:energistics:resqml300:conformance">
+  <resqml:TriangulatedSet xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="b80382a8-5833-5552-876b-96e16b477547" schemaVersion="3.0.0">
+    <eml:Citation>
+      <eml:Title>Main Boundary Fault F1 - depth surface (triangulated)</eml:Title>
+      <eml:Originator>Drogon FMU</eml:Originator>
+      <eml:Creation>2026-11-20T12:00:00Z</eml:Creation>
+      <eml:Format>Saga Petroleum:Hekla:2.1/RESQML 3.0.0</eml:Format>
+      <eml:Description>The fault panel in depth (SurfaceRole pick: interpreter input, built from the time sticks in ../seismic by the depth-conversion Activity). Seal state etc. live on the TectonicBoundaryFeature, not here.</eml:Description>
+    </eml:Citation>
+    <eml:OSDUIntegration>
+      <eml:LegalTags>drogon-open-data</eml:LegalTags>
+    </eml:OSDUIntegration>
+    <resqml:Field>Drogon</resqml:Field>
+    <resqml:IsDiscoverable>true</resqml:IsDiscoverable>
+    <resqml:Feature>
+      <eml:Uuid>b4088ae6-da49-46d4-b5fc-251db766db49</eml:Uuid>
+      <eml:QualifiedType>resqml30.TectonicBoundaryFeature</eml:QualifiedType>
+      <eml:Title>Main Boundary Fault F1</eml:Title>
+    </resqml:Feature>
+    <resqml:Context>
+      <eml:Uuid>5f800a96-bb48-4f59-a0df-2b0250d42404</eml:Uuid>
+      <eml:QualifiedType>resqml30.ModelInterpretation</eml:QualifiedType>
+      <eml:Title>Drogon base-case structural framework (depth)</eml:Title>
+    </resqml:Context>
+    <resqml:Crs>
+      <eml:Uuid>230c565a-5c64-47df-af07-c827cdcfe754</eml:Uuid>
+      <eml:QualifiedType>eml23.LocalEngineeringCompoundCrs</eml:QualifiedType>
+      <eml:Title>Drogon CRS - ED50 / UTM zone 31N + MSL depth</eml:Title>
+    </resqml:Crs>
+    <resqml:SurfaceRole>pick</resqml:SurfaceRole>
+    <resqml:PatchCount>0</resqml:PatchCount>
+  </resqml:TriangulatedSet>
+  <resqml:TectonicBoundaryFeature xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="b4088ae6-da49-46d4-b5fc-251db766db49" schemaVersion="3.0.0">
+    <eml:Citation>
+      <eml:Title>Main Boundary Fault F1</eml:Title>
+      <eml:Originator>Drogon FMU</eml:Originator>
+      <eml:Creation>2026-09-06T12:00:00Z</eml:Creation>
+      <eml:Format>Saga Petroleum:Hekla:2.1/RESQML 3.0.0</eml:Format>
+      <eml:Description>Sealing fault in the Drogon-style geomodel example. The feature carries identity + facts only (TectonicKind); its reading (SealState, TransmissibilityMultiplier, SealMechanism, ThrowKind) is the Fault row of the structural ModelInterpretation fir/interpretation_structural_depth.json (FIRP).</eml:Description>
+    </eml:Citation>
+    <eml:OSDUIntegration>
+      <eml:OwnerGroup>data.default.owners@drogon.example</eml:OwnerGroup>
+      <eml:LegalTags>drogon-open-data</eml:LegalTags>
+    </eml:OSDUIntegration>
+    <eml:ExtensionNameValue>
+      <eml:Name>osdu:Basin</eml:Name>
+      <eml:Value>Norwegian Continental Shelf</eml:Value>
+    </eml:ExtensionNameValue>
+    <resqml:Field>Drogon</resqml:Field>
+    <resqml:Country>Norway</resqml:Country>
+    <resqml:Source>StructuralModeller 2026.1 export pipeline</resqml:Source>
+    <resqml:CurationStatus>CURATED</resqml:CurationStatus>
+    <resqml:SecurityClassification>CONFIDENTIAL</resqml:SecurityClassification>
+    <resqml:IsDiscoverable>true</resqml:IsDiscoverable>
+    <resqml:Tags>play:Jurassic</resqml:Tags>
+    <resqml:LifecycleStage>active</resqml:LifecycleStage>
+    <resqml:MasterFeature>
+      <eml:Uuid>dec66853-57e4-5962-9bc1-254bb00fcda1</eml:Uuid>
+      <eml:QualifiedType>resqml30.TectonicBoundaryFeature</eml:QualifiedType>
+      <eml:Title>Main Boundary Fault F1</eml:Title>
+    </resqml:MasterFeature>
+    <resqml:TectonicKind>fault</resqml:TectonicKind>
+  </resqml:TectonicBoundaryFeature>
+  <resqml:ModelInterpretation xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="5f800a96-bb48-4f59-a0df-2b0250d42404" schemaVersion="3.0.0">
+    <eml:Citation>
+      <eml:Title>Drogon base-case structural framework (depth)</eml:Title>
+      <eml:Originator>Drogon FMU</eml:Originator>
+      <eml:Creation>2026-11-20T12:00:00Z</eml:Creation>
+      <eml:Format>Saga Petroleum:Hekla:2.1/RESQML 3.0.0</eml:Format>
+      <eml:Description>FIRP: the ONE interpretation object. Every reading of a feature in this depth framework is a typed row here (Boundary / Fault) pointing child-&gt;master at the stable feature; the row Uuid is the addressable reading identity (2.x interpretation uuid). Representations situate themselves by Context -&gt; this ModelInterpretation; the fault seal metadata lives on the Fault row, never on the feature or on a surface.</eml:Description>
+    </eml:Citation>
+    <resqml:Kind>structural</resqml:Kind>
+    <resqml:Domain>depth</resqml:Domain>
+    <resqml:OrderingCriteria>age</resqml:OrderingCriteria>
+    <resqml:TectonicSetting>extensional</resqml:TectonicSetting>
+    <resqml:Fault>
+      <resqml:Uuid>7c1d8e0e-2f7a-4c7e-9a7b-1b0e6a1f3c03</resqml:Uuid>
+      <resqml:Feature>
+        <eml:Uuid>b4088ae6-da49-46d4-b5fc-251db766db49</eml:Uuid>
+        <eml:QualifiedType>resqml30.TectonicBoundaryFeature</eml:QualifiedType>
+        <eml:Title>Main Boundary Fault F1</eml:Title>
+      </resqml:Feature>
+      <resqml:IsSealed>true</resqml:IsSealed>
+      <resqml:SealState>partially sealed</resqml:SealState>
+      <resqml:TransmissibilityMultiplier>0.05</resqml:TransmissibilityMultiplier>
+      <resqml:SealMechanism>shale smear (clay smear potential &gt; 0.7)</resqml:SealMechanism>
+      <resqml:ThrowKind>normal</resqml:ThrowKind>
+    </resqml:Fault>
+    <resqml:Boundary>
+      <resqml:Uuid>7c1d8e0e-2f7a-4c7e-9a7b-1b0e6a1f3c01</resqml:Uuid>
+      <resqml:Feature>
+        <eml:Uuid>9b3eaf49-3d57-4afe-b790-470e61d4f5b7</eml:Uuid>
+        <eml:QualifiedType>resqml30.GeneticBoundaryFeature</eml:QualifiedType>
+        <eml:Title>TopVolantis</eml:Title>
+      </resqml:Feature>
+      <resqml:IsConformableAbove>false</resqml:IsConformableAbove>
+      <resqml:IsConformableBelow>true</resqml:IsConformableBelow>
+      <resqml:StratigraphicRole>Lithostratigraphic</resqml:StratigraphicRole>
+    </resqml:Boundary>
+    <resqml:Boundary>
+      <resqml:Uuid>7c1d8e0e-2f7a-4c7e-9a7b-1b0e6a1f3c02</resqml:Uuid>
+      <resqml:Feature>
+        <eml:Uuid>488a51bc-bd4d-5932-941e-1c0f8becf0c8</eml:Uuid>
+        <eml:QualifiedType>resqml30.FluidBoundaryFeature</eml:QualifiedType>
+        <eml:Title>Volantis OWC</eml:Title>
+      </resqml:Feature>
+    </resqml:Boundary>
+  </resqml:ModelInterpretation>
+  <eml:LocalEngineeringCompoundCrs xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="230c565a-5c64-47df-af07-c827cdcfe754" schemaVersion="2.3">
+    <eml:Citation>
+      <eml:Title>Drogon CRS - ED50 / UTM zone 31N + MSL depth</eml:Title>
+      <eml:Originator>Drogon FMU</eml:Originator>
+      <eml:Creation>2026-09-06T12:00:00Z</eml:Creation>
+      <eml:Format>Saga Petroleum:Hekla:2.1/RESQML 3.0.0</eml:Format>
+      <eml:Description>Local depth CRS for the Drogon well geomodel: projected ED50/UTM31N (EPSG 23031) with a mean-sea-level depth axis increasing downward.</eml:Description>
+    </eml:Citation>
+    <eml:VerticalCrs>
+      <eml:Uuid>96fefa47-c46e-5ee7-a771-a1059f30fa03</eml:Uuid>
+      <eml:QualifiedType>eml23.VerticalCrs</eml:QualifiedType>
+      <eml:Title>Drogon CRS - ED50 / UTM zone 31N + MSL depth (Vertical)</eml:Title>
+    </eml:VerticalCrs>
+    <eml:OriginVerticalCoordinate>0.0</eml:OriginVerticalCoordinate>
+    <eml:VerticalAxis>
+      <eml:Direction>down</eml:Direction>
+      <eml:Uom>m</eml:Uom>
+      <eml:IsTime>false</eml:IsTime>
+    </eml:VerticalAxis>
+    <eml:LocalEngineering2dCrs>
+      <eml:Uuid>cc00622f-8030-5be5-8849-37246abab203</eml:Uuid>
+      <eml:QualifiedType>eml23.LocalEngineering2dCrs</eml:QualifiedType>
+      <eml:Title>Drogon CRS - ED50 / UTM zone 31N + MSL depth (2D)</eml:Title>
+    </eml:LocalEngineering2dCrs>
+  </eml:LocalEngineeringCompoundCrs>
+</ConformanceVector>

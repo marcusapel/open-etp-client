@@ -1,0 +1,8 @@
+rule: E01
+kind: package
+expect:
+  pass: []
+  fail:
+  - E01
+version: 2.0.1
+note: EPC must be a ZIP container

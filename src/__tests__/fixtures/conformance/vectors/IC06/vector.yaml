@@ -1,0 +1,7 @@
+rule: IC06
+kind: objects
+expect:
+  pass: []
+  fail:
+  - IC06
+note: marker BoundaryFeature must be read by the Context model

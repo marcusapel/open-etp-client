@@ -1,0 +1,112 @@
+[
+  {
+    "$type": "GeneticBoundaryFeature",
+    "Uuid": "07d2ba72-caf1-5205-a2c8-d65109f23acd",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "Top",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "GeneticKind": "horizon"
+  },
+  {
+    "$type": "TectonicBoundaryFeature",
+    "Uuid": "e1e4d240-ec9d-5816-a834-bb71eaf6839f",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "F1",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "TectonicKind": "fault"
+  },
+  {
+    "$type": "ModelInterpretation",
+    "Uuid": "46b68d3e-0290-5f1e-9484-3b22507bdab6",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "structural framework",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "Kind": "structural",
+    "Domain": "depth",
+    "Feature": {
+      "Uuid": "cea79174-cb3b-5ee6-9b1f-c6e49238b03f",
+      "QualifiedType": "resqml30.Model",
+      "Title": "ref"
+    },
+    "Boundary": [
+      {
+        "Uuid": "5e53f319-9214-5aab-a9d6-ceaa19cfe793",
+        "Feature": {
+          "Uuid": "07d2ba72-caf1-5205-a2c8-d65109f23acd",
+          "QualifiedType": "resqml30.GeneticBoundaryFeature",
+          "Title": "ref"
+        }
+      }
+    ]
+  },
+  {
+    "$type": "LocalEngineeringCompoundCrs",
+    "Uuid": "1aa6753a-b12a-5b86-bdc8-62c44e9251ba",
+    "SchemaVersion": "2.3",
+    "Citation": {
+      "Title": "local depth frame",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "VerticalCrs": {
+      "Uuid": "8c294523-e2ba-50da-b4d3-b3bc0ac66602",
+      "QualifiedType": "eml23.VerticalCrs",
+      "Title": "ref"
+    },
+    "OriginVerticalCoordinate": 0.0,
+    "VerticalAxis": {
+      "Direction": "down",
+      "Uom": "m",
+      "IsTime": false
+    },
+    "LocalEngineering2dCrs": {
+      "Uuid": "2ef01601-5881-5b75-bdc5-07265d6c30a4",
+      "QualifiedType": "eml23.LocalEngineering2dCrs",
+      "Title": "ref"
+    }
+  },
+  {
+    "$type": "Grid2d",
+    "Uuid": "78877667-a1be-57fb-b95d-7924cf7ab1ff",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "map",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "Feature": {
+      "Uuid": "e1e4d240-ec9d-5816-a834-bb71eaf6839f",
+      "QualifiedType": "resqml30.TectonicBoundaryFeature",
+      "Title": "ref"
+    },
+    "Context": [
+      {
+        "Uuid": "46b68d3e-0290-5f1e-9484-3b22507bdab6",
+        "QualifiedType": "resqml30.ModelInterpretation",
+        "Title": "ref"
+      }
+    ],
+    "Crs": {
+      "Uuid": "1aa6753a-b12a-5b86-bdc8-62c44e9251ba",
+      "QualifiedType": "eml23.LocalEngineeringCompoundCrs",
+      "Title": "ref"
+    },
+    "FastAxisCount": 2,
+    "SlowAxisCount": 2,
+    "SurfaceRole": "map"
+  }
+]

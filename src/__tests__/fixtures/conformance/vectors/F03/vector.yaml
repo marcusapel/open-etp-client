@@ -1,0 +1,8 @@
+rule: F03
+kind: package
+expect:
+  pass: []
+  fail:
+  - F03
+version: 2.0.1
+note: ExtraMetadata follows Citation directly

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConformanceVector xmlns="urn:energistics:resqml300:conformance">
+  <eml:LocalEngineeringCompoundCrs xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="ddb9ae2f-7e51-56e0-a07d-a93c48bf9f6f" schemaVersion="2.3">
+    <eml:Citation>
+      <eml:Title>local depth frame</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml300-tools:3.0.0/RESQML 3.0.0</eml:Format>
+    </eml:Citation>
+    <eml:OSDUIntegration>
+      <eml:ViewerGroup>g.a</eml:ViewerGroup>
+    </eml:OSDUIntegration>
+    <eml:VerticalCrs>
+      <eml:Uuid>8c294523-e2ba-50da-b4d3-b3bc0ac66602</eml:Uuid>
+      <eml:QualifiedType>eml23.VerticalCrs</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </eml:VerticalCrs>
+    <eml:OriginVerticalCoordinate>0.0</eml:OriginVerticalCoordinate>
+    <eml:VerticalAxis>
+      <eml:Direction>down</eml:Direction>
+      <eml:Uom>m</eml:Uom>
+      <eml:IsTime>false</eml:IsTime>
+    </eml:VerticalAxis>
+    <eml:LocalEngineering2dCrs>
+      <eml:Uuid>2ef01601-5881-5b75-bdc5-07265d6c30a4</eml:Uuid>
+      <eml:QualifiedType>eml23.LocalEngineering2dCrs</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </eml:LocalEngineering2dCrs>
+  </eml:LocalEngineeringCompoundCrs>
+  <resqml:PointSet xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="d221ca5a-4d4e-5314-b33e-951c2b921e49" schemaVersion="3.0.0">
+    <eml:Citation>
+      <eml:Title>points</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml300-tools:3.0.0/RESQML 3.0.0</eml:Format>
+    </eml:Citation>
+    <eml:OSDUIntegration>
+      <eml:ViewerGroup>g.a</eml:ViewerGroup>
+      <eml:ViewerGroup>g.b</eml:ViewerGroup>
+    </eml:OSDUIntegration>
+    <resqml:Crs>
+      <eml:Uuid>ddb9ae2f-7e51-56e0-a07d-a93c48bf9f6f</eml:Uuid>
+      <eml:QualifiedType>eml23.LocalEngineeringCompoundCrs</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:Crs>
+    <resqml:NodeCount>1</resqml:NodeCount>
+  </resqml:PointSet>
+</ConformanceVector>

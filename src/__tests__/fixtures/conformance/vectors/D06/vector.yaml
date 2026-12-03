@@ -1,0 +1,8 @@
+rule: D06
+kind: package
+expect:
+  pass: []
+  fail:
+  - D06
+version: 2.0.1
+note: 'two parts share one uuid: DOR resolution is ambiguous'

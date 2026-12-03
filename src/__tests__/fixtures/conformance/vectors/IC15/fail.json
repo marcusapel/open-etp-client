@@ -1,0 +1,19 @@
+[
+  {
+    "$type": "SeismicLatticeFeature",
+    "Uuid": "16eac7c6-0266-54bf-b375-4ef4b3ae7318",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "survey",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "IsWellKnown": false,
+    "FirstInlineIndex": 100,
+    "InlineCount": 276,
+    "FirstCrosslineIndex": 1000,
+    "CrosslineIndexIncrement": 1,
+    "CrosslineCount": 436
+  }
+]

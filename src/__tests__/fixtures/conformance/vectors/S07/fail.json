@@ -1,0 +1,316 @@
+[
+  {
+    "$type": "CategoricalProperty",
+    "Uuid": "d669d91f-b8f1-4af3-8cb6-96ec5f7ce71f",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "Drogon sector facies codes (72 cells, inline) -> Valysar facies legend",
+      "Originator": "Drogon FMU",
+      "Creation": "2026-11-20T12:00:00Z",
+      "Format": "Saga Petroleum:Hekla:2.1/RESQML 3.0.0",
+      "Description": "Integer facies code per cell (0 Floodplain, 1 Channel, 2 Crevasse, 3 Coal); labels and OSDU LithologyType / DepositionalSubEnvironment codes are resolved through Lookup (the shared facies legend Table), never stored per cell. The `geology` facet (Role facies, GeologicReference -> the legend Table, Geology = fluvial clastic context) is identical to the one on the 55/33-A-4 FACIES curve, which is what makes well and grid facies one queryable classification."
+    },
+    "IndexableElement": "cells",
+    "Count": -1,
+    "SupportingRepresentation": {
+      "Uuid": "6561fe68-eff0-4ff5-8df1-d7ce8b91d37c",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "Drogon sector corner-point grid (6 x 4 x 3, 100 m cells)"
+    },
+    "PropertyKind": {
+      "Uuid": "838b1a9b-2fca-4e2e-aae3-323ef1bc59c7",
+      "QualifiedType": "eml23.PropertyKind",
+      "Title": "facies type"
+    },
+    "Lookup": {
+      "Uuid": "5392dc00-772b-5ed1-9bc7-d8926b2f766c",
+      "QualifiedType": "resqml30.Table",
+      "Title": "Drogon Valysar facies legend (code -> name, OSDU LithologyType, OSDU DepositionalSubEnvironment + parent DepositionalEnvironment)"
+    },
+    "Facet": [
+      {
+        "Kind": "what",
+        "Role": "facies"
+      },
+      {
+        "Kind": "geology",
+        "Role": "facies",
+        "GeologicRole": "facies",
+        "Geology": {
+          "DepositionalSystemType": "Clastic",
+          "DepositionalEnvironment": "Alluvial",
+          "DepositionalSubEnvironment": "Fluvial"
+        },
+        "GeologicReference": {
+          "Uuid": "5392dc00-772b-5ed1-9bc7-d8926b2f766c",
+          "QualifiedType": "resqml30.Table",
+          "Title": "Drogon Valysar facies legend (code -> name, OSDU LithologyType, OSDU DepositionalSubEnvironment + parent DepositionalEnvironment)"
+        }
+      }
+    ],
+    "ArrayParts": [
+      {
+        "Encoding": "inline",
+        "ElementType": "int8",
+        "Dimensions": [
+          72
+        ],
+        "Count": 72,
+        "InlineValues": [
+          0,
+          0,
+          3,
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          0,
+          1,
+          2,
+          2,
+          1,
+          1,
+          1,
+          2,
+          0,
+          0,
+          0,
+          2,
+          2,
+          0,
+          3,
+          2,
+          0,
+          2,
+          0,
+          2,
+          0,
+          0,
+          2,
+          0,
+          2,
+          0,
+          2,
+          2,
+          0,
+          2,
+          0,
+          2,
+          0,
+          0,
+          2,
+          0,
+          2,
+          0,
+          2,
+          0,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "$type": "Grid3d",
+    "Uuid": "6561fe68-eff0-4ff5-8df1-d7ce8b91d37c",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "Drogon sector corner-point grid (6 x 4 x 3, 100 m cells)",
+      "Originator": "Drogon FMU",
+      "Creation": "2026-11-20T12:00:00Z",
+      "Format": "Saga Petroleum:Hekla:2.1/RESQML 3.0.0"
+    },
+    "Feature": {
+      "Uuid": "fd91ba19-b89d-4df9-87fb-b05b5fe428b2",
+      "QualifiedType": "resqml30.RockVolumeFeature",
+      "Title": "Volantis Gp reservoir rock volume"
+    },
+    "CellCount": 72,
+    "NodeCount": 140,
+    "FaceCount": 270,
+    "Ijk": {
+      "Ni": 6,
+      "Nj": 4,
+      "Nk": 3
+    }
+  },
+  {
+    "$type": "PropertyKind",
+    "Uuid": "838b1a9b-2fca-4e2e-aae3-323ef1bc59c7",
+    "SchemaVersion": "2.3",
+    "Citation": {
+      "Title": "facies type",
+      "Originator": "Energistics",
+      "Creation": "2016-12-09T17:30:47Z",
+      "Format": "Energistics:generate_property_kinds_xml_from_excel.py:4.0"
+    },
+    "IsAbstract": false,
+    "QuantityClass": "unitless",
+    "Parent": {
+      "Uuid": "1cc7cf34-4eaf-4ad3-b440-5a74b443cc73",
+      "QualifiedType": "eml23.PropertyKind",
+      "Title": "type"
+    },
+    "Aliases": [
+      {
+        "Authority": "Energistics:PWLS v2",
+        "Identifier": "Facies_Type"
+      }
+    ]
+  },
+  {
+    "$type": "Table",
+    "Uuid": "5392dc00-772b-5ed1-9bc7-d8926b2f766c",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "Drogon Valysar facies legend (code -> name, OSDU LithologyType, OSDU DepositionalSubEnvironment + parent DepositionalEnvironment)",
+      "Originator": "Drogon FMU",
+      "Creation": "2026-11-20T12:00:00Z",
+      "Format": "Saga Petroleum:Hekla:2.1/RESQML 3.0.0",
+      "Description": "Dictionary table shared by every categorical facies property (grid cells, well-log samples, maps): integer facies code -> human label + official OSDU reference-data codes (reference-data--LithologyType / reference-data--DepositionalSubEnvironment / reference-data--DepositionalEnvironment, OSDU M27 OPEN manifests; codes unchanged in the M28 1.1.0 supersets, which only add the SubEnvironment -> Environment -> SystemType x Setting links). Strings live only here; bulk arrays carry the int codes."
+    },
+    "TableType": "Facies",
+    "KeyColumn": [
+      {
+        "Title": "FaciesCode",
+        "ArrayParts": [
+          {
+            "Encoding": "inline",
+            "ElementType": "int32",
+            "Dimensions": [
+              4
+            ],
+            "Count": 4,
+            "InlineValues": [
+              0,
+              1,
+              2,
+              3
+            ]
+          }
+        ]
+      }
+    ],
+    "Column": [
+      {
+        "Title": "FaciesName",
+        "ArrayParts": [
+          {
+            "Encoding": "inline",
+            "ElementType": "string",
+            "Dimensions": [
+              4
+            ],
+            "Count": 4,
+            "InlineStrings": [
+              "Floodplain",
+              "Channel",
+              "Crevasse",
+              "Coal"
+            ]
+          }
+        ]
+      },
+      {
+        "Title": "LithologyType",
+        "ArrayParts": [
+          {
+            "Encoding": "inline",
+            "ElementType": "string",
+            "Dimensions": [
+              4
+            ],
+            "Count": 4,
+            "InlineStrings": [
+              "Sedimentite.Clastic.Shale",
+              "Sedimentite.Clastic.Sandstone",
+              "Sedimentite.Clastic.Sandstone.Silty",
+              "Sedimentite.Coal"
+            ]
+          }
+        ]
+      },
+      {
+        "Title": "DepositionalSubEnvironment",
+        "ArrayParts": [
+          {
+            "Encoding": "inline",
+            "ElementType": "string",
+            "Dimensions": [
+              4
+            ],
+            "Count": 4,
+            "InlineStrings": [
+              "Overbank",
+              "Fluvial",
+              "Overbank",
+              "Overbank"
+            ]
+          }
+        ]
+      },
+      {
+        "Title": "DepositionalEnvironment",
+        "ArrayParts": [
+          {
+            "Encoding": "inline",
+            "ElementType": "string",
+            "Dimensions": [
+              4
+            ],
+            "Count": 4,
+            "InlineStrings": [
+              "Alluvial",
+              "Alluvial",
+              "Alluvial",
+              "Alluvial"
+            ]
+          }
+        ]
+      }
+    ],
+    "ExtensionNameValue": [
+      {
+        "Name": "osdu:LithologyType",
+        "Value": {
+          "Value": "reference-data--LithologyType:1.0.0"
+        }
+      },
+      {
+        "Name": "osdu:DepositionalSubEnvironment",
+        "Value": {
+          "Value": "reference-data--DepositionalSubEnvironment:1.0.0"
+        }
+      },
+      {
+        "Name": "osdu:DepositionalEnvironment",
+        "Value": {
+          "Value": "reference-data--DepositionalEnvironment:1.0.0"
+        }
+      }
+    ]
+  }
+]

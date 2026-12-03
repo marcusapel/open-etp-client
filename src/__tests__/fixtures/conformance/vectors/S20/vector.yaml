@@ -1,0 +1,7 @@
+rule: S20
+kind: objects
+expect:
+  pass: []
+  fail:
+  - S20
+note: AxisDefinition rows must match the trailing array dimensions

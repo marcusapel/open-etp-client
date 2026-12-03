@@ -1,0 +1,7 @@
+rule: IC09
+kind: objects
+expect:
+  pass: []
+  fail:
+  - IC09
+note: fault readings belong to structural models

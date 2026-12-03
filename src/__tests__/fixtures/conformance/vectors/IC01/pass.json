@@ -1,0 +1,140 @@
+[
+  {
+    "$type": "ModelInterpretation",
+    "Uuid": "5f800a96-bb48-4f59-a0df-2b0250d42404",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "Drogon base-case structural framework (depth)",
+      "Originator": "Drogon FMU",
+      "Creation": "2026-11-20T12:00:00Z",
+      "Format": "Saga Petroleum:Hekla:2.1/RESQML 3.0.0",
+      "Description": "FIRP: the ONE interpretation object. Every reading of a feature in this depth framework is a typed row here (Boundary / Fault) pointing child->master at the stable feature; the row Uuid is the addressable reading identity (2.x interpretation uuid). Representations situate themselves by Context -> this ModelInterpretation; the fault seal metadata lives on the Fault row, never on the feature or on a surface."
+    },
+    "Kind": "structural",
+    "Domain": "depth",
+    "OrderingCriteria": "age",
+    "TectonicSetting": "extensional",
+    "Boundary": [
+      {
+        "Uuid": "7c1d8e0e-2f7a-4c7e-9a7b-1b0e6a1f3c01",
+        "Feature": {
+          "Uuid": "9b3eaf49-3d57-4afe-b790-470e61d4f5b7",
+          "QualifiedType": "resqml30.GeneticBoundaryFeature",
+          "Title": "TopVolantis"
+        },
+        "StratigraphicRole": [
+          "Lithostratigraphic"
+        ],
+        "IsConformableAbove": false,
+        "IsConformableBelow": true
+      },
+      {
+        "Uuid": "7c1d8e0e-2f7a-4c7e-9a7b-1b0e6a1f3c02",
+        "Feature": {
+          "Uuid": "488a51bc-bd4d-5932-941e-1c0f8becf0c8",
+          "QualifiedType": "resqml30.FluidBoundaryFeature",
+          "Title": "Volantis OWC"
+        }
+      }
+    ],
+    "Fault": [
+      {
+        "Uuid": "7c1d8e0e-2f7a-4c7e-9a7b-1b0e6a1f3c03",
+        "Feature": {
+          "Uuid": "b4088ae6-da49-46d4-b5fc-251db766db49",
+          "QualifiedType": "resqml30.TectonicBoundaryFeature",
+          "Title": "Main Boundary Fault F1"
+        },
+        "IsSealed": true,
+        "SealState": "partially sealed",
+        "TransmissibilityMultiplier": 0.05,
+        "SealMechanism": "shale smear (clay smear potential > 0.7)",
+        "ThrowKind": [
+          "normal"
+        ]
+      }
+    ]
+  },
+  {
+    "$type": "GeneticBoundaryFeature",
+    "Uuid": "9b3eaf49-3d57-4afe-b790-470e61d4f5b7",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "TopVolantis",
+      "Originator": "Drogon FMU",
+      "Creation": "2026-11-20T12:00:00Z",
+      "Format": "Saga Petroleum:Hekla:2.1/RESQML 3.0.0"
+    },
+    "GeneticKind": "horizon"
+  },
+  {
+    "$type": "FluidBoundaryFeature",
+    "SchemaVersion": "3.0.0",
+    "Uuid": "488a51bc-bd4d-5932-941e-1c0f8becf0c8",
+    "Field": [
+      "Drogon"
+    ],
+    "IsDiscoverable": true,
+    "Citation": {
+      "Title": "Volantis OWC",
+      "Originator": "Drogon FMU",
+      "Creation": "2026-11-20T12:00:00Z",
+      "Format": "Saga Petroleum:Hekla:2.1/RESQML 3.0.0",
+      "Description": "The water-oil contact as a boundary feature (FluidContact is mandatory). Represented by trisurf_owc; its depth is the Equilibration table's OWC datum in ../grid."
+    },
+    "OSDUIntegration": {
+      "LegalTags": [
+        "drogon-open-data"
+      ]
+    },
+    "FluidContact": "water oil contact"
+  },
+  {
+    "$type": "TectonicBoundaryFeature",
+    "SchemaVersion": "3.0.0",
+    "Uuid": "b4088ae6-da49-46d4-b5fc-251db766db49",
+    "Field": [
+      "Drogon"
+    ],
+    "Country": [
+      "Norway"
+    ],
+    "Source": "StructuralModeller 2026.1 export pipeline",
+    "CurationStatus": "CURATED",
+    "SecurityClassification": "CONFIDENTIAL",
+    "IsDiscoverable": true,
+    "Tags": [
+      "play:Jurassic"
+    ],
+    "LifecycleStage": "active",
+    "Citation": {
+      "Title": "Main Boundary Fault F1",
+      "Originator": "Drogon FMU",
+      "Creation": "2026-09-06T12:00:00Z",
+      "Format": "Saga Petroleum:Hekla:2.1/RESQML 3.0.0",
+      "Description": "Sealing fault in the Drogon-style geomodel example. The feature carries identity + facts only (TectonicKind); its reading (SealState, TransmissibilityMultiplier, SealMechanism, ThrowKind) is the Fault row of the structural ModelInterpretation fir/interpretation_structural_depth.json (FIRP)."
+    },
+    "OSDUIntegration": {
+      "OwnerGroup": [
+        "data.default.owners@drogon.example"
+      ],
+      "LegalTags": [
+        "drogon-open-data"
+      ]
+    },
+    "TectonicKind": "fault",
+    "MasterFeature": {
+      "Uuid": "dec66853-57e4-5962-9bc1-254bb00fcda1",
+      "QualifiedType": "resqml30.TectonicBoundaryFeature",
+      "Title": "Main Boundary Fault F1"
+    },
+    "ExtensionNameValue": [
+      {
+        "Name": "osdu:Basin",
+        "Value": {
+          "Value": "Norwegian Continental Shelf"
+        }
+      }
+    ]
+  }
+]

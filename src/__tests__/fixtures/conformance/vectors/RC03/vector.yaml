@@ -1,0 +1,8 @@
+rule: RC03
+kind: package
+expect:
+  pass: []
+  fail:
+  - RC03
+version: 2.0.1
+note: RDDMS ETP import needs xsi:type on the root

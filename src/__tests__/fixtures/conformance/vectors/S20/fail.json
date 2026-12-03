@@ -1,0 +1,40 @@
+[
+  {
+    "$type": "ContinuousProperty",
+    "Uuid": "c40e9561-806f-5dfb-b21d-c280dd40d7aa",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "axis-ordered values",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "IndexableElement": "cells",
+    "Count": 9600,
+    "Uom": "m",
+    "SupportingRepresentation": {
+      "Uuid": "f80aad6d-ff52-52a6-977a-42fb8e199c2d",
+      "QualifiedType": "resqml30.IjkGridRepresentation",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1200,
+          4,
+          2
+        ],
+        "Count": 9600,
+        "ConstantValue": 1.0
+      }
+    ],
+    "AxisDefinition": [
+      {
+        "Order": 1,
+        "Count": 4
+      }
+    ]
+  }
+]

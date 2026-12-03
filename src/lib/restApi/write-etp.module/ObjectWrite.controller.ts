@@ -670,8 +670,8 @@ Each object must conform to the Energistics JSON schema for its type and include
       if (doValidate) {
         logger.info("Running RESQML validation on objects...");
         const validator = new ValidatorClient();
-        // The XML validator only understands XML lines; `$type`-JSON bodies
-        // (RESQML 3.0.0) are validated by the store on PutDataObjects.
+        // XML bodies go through the XML validator; `$type`-JSON bodies
+        // (RESQML 3.0.0) through the JSON Schema + registry-rule path.
         const xmlPayloads = dataObjects.filter(d => d.format !== "json").map(d => {
           // Extract content_type from URI: eml:///dataspace('...')/resqml20.obj_Foo(uuid)
           const uriMatch = d.resource.uri.match(
@@ -698,6 +698,16 @@ Each object must conform to the Energistics JSON schema for its type and include
           };
         });
         validationReport = await validator.validateObjects(xmlPayloads);
+        const jsonBodies = dataObjects
+          .map((d, i) => (d.format === "json" ? requestBody[i] as unknown as Record<string, unknown> : null))
+          .filter((b): b is Record<string, unknown> => b !== null);
+        if (jsonBodies.length > 0) {
+          const jsonReport = validator.validateJsonObjects(jsonBodies);
+          validationReport.object_count += jsonReport.object_count;
+          validationReport.validated_count += jsonReport.validated_count;
+          validationReport.errors.push(...jsonReport.errors);
+          finalizeReport(validationReport);
+        }
         // Array contracts: the representation's counts against the arrays it
         // references, as the store sees them right now (same session, so
         // arrays already put in this transaction count). Missing arrays are

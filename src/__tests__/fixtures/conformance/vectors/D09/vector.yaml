@@ -1,0 +1,7 @@
+rule: D09
+kind: objects
+expect:
+  pass: []
+  fail:
+  - D09
+note: referenced objects must be at least as visible as the referrer

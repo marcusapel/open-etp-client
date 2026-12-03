@@ -1,0 +1,7 @@
+rule: EN01
+kind: objects
+expect:
+  pass: []
+  fail:
+  - EN01
+note: open enum literal outside the published vocabulary

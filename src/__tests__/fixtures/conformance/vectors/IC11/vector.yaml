@@ -1,0 +1,7 @@
+rule: IC11
+kind: objects
+expect:
+  pass: []
+  fail:
+  - IC11
+note: unit ages must sit within the bounding boundary ages

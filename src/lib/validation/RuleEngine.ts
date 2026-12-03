@@ -31,6 +31,12 @@ import {
 import registryJson from "./resqml_rules.json";
 import { EMPTY_LINEAGE, FieldAlias, Lineage, canonicalType } from "../model/resqml3/lineage";
 import { ResqmlVersion, lineOfSchemaVersion } from "../builders/core";
+import {
+    ArraySidecar, BoundRule, Corpus, ENGINES, Engine300, Finding300, PACKAGE_LAYER_HANDLERS,
+    bindRegistry, bindStandardPropertyKinds, modelIndex,
+} from "./rules300";
+
+bindStandardPropertyKinds(isStandardPropertyKindUuid);
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -46,7 +52,16 @@ interface Rule {
     check?: Predicate;
     checks?: Predicate[];
     handler?: string;
+    params?: Record<string, any>;
     message: string;
+}
+
+/** Options for 3.0.0 corpus evaluation. */
+export interface EvaluateJsonOptions {
+    /** UUIDs resolvable outside the batch (store contents); defaults to the batch. */
+    uuidIndex?: Set<string>;
+    /** Array statistics for data-dependent rules (S17); omitted = those rules skip. */
+    sidecar?: ArraySidecar;
 }
 
 interface Predicate {
@@ -496,19 +511,48 @@ export const HANDLERS: Record<string, RuleHandler> = {
 // ─── Engine ──────────────────────────────────────────────────────────────────
 
 export class RuleEngine {
-    /** Declarative rules plus handler rules bound in HANDLERS. */
+    /** Declarative rules plus per-view handler rules bound in `handlers`. */
     private executable: Rule[];
+    /** Corpus-level engines (3.0.0 JSON object sets), grouped by handler name. */
+    private corpusRules = new Map<string, BoundRule[]>();
+    private byId = new Map<string, Rule>();
 
-    constructor(private registry: Registry = REGISTRY, private handlers: Record<string, RuleHandler> = HANDLERS) {
+    constructor(
+        private registry: Registry = REGISTRY,
+        private handlers: Record<string, RuleHandler> = HANDLERS,
+        private engines: Record<string, Engine300> = ENGINES,
+    ) {
         this.executable = registry.rules.filter(
             r => r.check || r.checks || (r.handler !== undefined && r.handler in handlers)
         );
+        for (const r of registry.rules) {
+            this.byId.set(r.id, r);
+            if (r.handler !== undefined && r.handler in engines && !(r.handler in handlers)) {
+                if (!this.corpusRules.has(r.handler)) this.corpusRules.set(r.handler, []);
+                this.corpusRules.get(r.handler)!.push(r);
+            }
+        }
+        bindRegistry(registry.rules);
     }
 
-    /** Handler names declared in the registry that this engine does not bind. */
+    /**
+     * Handler names declared in the registry that nothing binds: neither a
+     * per-view handler, nor a corpus engine, nor a package-layer check of the
+     * imperative validator. Must be empty (asserted by tests).
+     */
     unboundHandlers(): string[] {
+        return [...new Set(this.registry.rules
+            .filter(r => r.handler !== undefined
+                && !(r.handler in this.handlers)
+                && !(r.handler in this.engines)
+                && !(r.handler in PACKAGE_LAYER_HANDLERS))
+            .map(r => r.handler as string))];
+    }
+
+    /** Handler names served by `ResqmlValidator` package layers (EPC / HDF5 / XML). */
+    packageLayerHandlers(): string[] {
         return this.registry.rules
-            .filter(r => r.handler !== undefined && !(r.handler in this.handlers))
+            .filter(r => r.handler !== undefined && r.handler in PACKAGE_LAYER_HANDLERS)
             .map(r => r.handler as string);
     }
 
@@ -528,17 +572,38 @@ export class RuleEngine {
         return true;
     }
 
+    private message(rule: Rule, value: unknown, field?: string): string {
+        const text = (v: unknown) => (v === null || v === undefined ? "" : String(v));
+        let msg = rule.message.split("{value}").join(text(value));
+        if (field !== undefined) msg = msg.split("{field}").join(field);
+        return `[${rule.id}] ${msg}`;
+    }
+
     private finding(rule: Rule, view: ObjectView, value: any): ValidationError {
-        let msg = rule.message;
-        if (msg.includes("{value}")) {
-            msg = msg.replace("{value}", value === null || value === undefined ? "" : String(value));
-        }
         return {
-            message: `[${rule.id}] ${msg}`,
+            message: this.message(rule, value),
             severity: rule.severity as Severity,
             category: rule.category as ValidationCategory,
             object_uuid: view.uuid,
             object_type: view.objectType,
+            rule_id: rule.id,
+        };
+    }
+
+    private corpusFinding(f: Finding300): ValidationError | null {
+        const rule = this.byId.get(f.ruleId);
+        if (!rule) return null;
+        // Engines report a detail even for rules whose message has no `{value}`
+        // slot (S15, S17, D02...); keep it so the feedback stays actionable.
+        const detail = rule.message.includes("{value}") || !f.value ? "" : `: ${f.value}`;
+        return {
+            message: this.message(rule, f.value, f.field) + detail,
+            severity: rule.severity as Severity,
+            category: rule.category as ValidationCategory,
+            object_uuid: f.uuid ?? undefined,
+            object_type: f.objectType ?? undefined,
+            xpath: f.xpath,
+            rule_id: rule.id,
         };
     }
 
@@ -578,8 +643,21 @@ export class RuleEngine {
         );
     }
 
-    /** RESQML 3.0.0 JSON `$type` objects. */
-    evaluateJson(objects: Array<Record<string, any>>, uuidIndex?: Set<string>): ValidationError[] {
-        return this.evaluateViews(objects.map(o => new JsonView(o)), uuidIndex);
+    /**
+     * RESQML 3.0.0 JSON `$type` objects: declarative + per-view rules on each
+     * object, then every corpus engine once over the whole batch (mirrors
+     * Python `evaluate_rule_set` + `RULE_HANDLERS`).
+     */
+    evaluateJson(objects: Array<Record<string, any>>, options: EvaluateJsonOptions | Set<string> = {}): ValidationError[] {
+        const opts: EvaluateJsonOptions = options instanceof Set ? { uuidIndex: options } : options;
+        const errors = this.evaluateViews(objects.map(o => new JsonView(o)), opts.uuidIndex);
+        const corpus: Corpus = { objects, index: modelIndex(), sidecar: opts.sidecar, knownUuids: opts.uuidIndex };
+        for (const [handler, rules] of this.corpusRules) {
+            for (const f of this.engines[handler](corpus, rules)) {
+                const e = this.corpusFinding(f);
+                if (e) errors.push(e);
+            }
+        }
+        return errors;
     }
 }

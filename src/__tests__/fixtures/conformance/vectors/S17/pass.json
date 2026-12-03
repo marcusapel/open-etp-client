@@ -1,0 +1,50 @@
+[
+  {
+    "$type": "SubRepresentation",
+    "Uuid": "9546235a-31d3-5ee0-a72e-b0e928d86d5b",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "subset",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "ElementCount": 3,
+    "IndexableElement": "cells",
+    "SupportingRepresentation": {
+      "Uuid": "8345587b-ea47-5fa1-b4da-d2055457faf5",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    }
+  },
+  {
+    "$type": "DiscreteProperty",
+    "Uuid": "ea0c20a7-a5cb-5238-af80-f8a8590fb350",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "selected cells",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "ArrayRole": "element_indices",
+    "IndexableElement": "cells",
+    "Count": 3,
+    "SupportingRepresentation": {
+      "Uuid": "9546235a-31d3-5ee0-a72e-b0e928d86d5b",
+      "QualifiedType": "resqml30.SubRepresentation",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "external",
+        "ElementType": "int64",
+        "Dimensions": [
+          3
+        ],
+        "Count": 3,
+        "PathInResource": "/RESQML/sub/ok"
+      }
+    ]
+  }
+]

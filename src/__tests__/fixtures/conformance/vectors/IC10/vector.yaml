@@ -1,0 +1,7 @@
+rule: IC10
+kind: objects
+expect:
+  pass: []
+  fail:
+  - IC10
+note: unit StratigraphicRole must be within its rank's roles

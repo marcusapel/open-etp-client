@@ -1,0 +1,7 @@
+rule: S15
+kind: objects
+expect:
+  pass: []
+  fail:
+  - S15
+note: unit RankIndex outside the declared Rank rows

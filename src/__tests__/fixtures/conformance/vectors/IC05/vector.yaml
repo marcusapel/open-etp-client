@@ -1,0 +1,7 @@
+rule: IC05
+kind: objects
+expect:
+  pass: []
+  fail:
+  - IC05
+note: the Context model must read the represented feature

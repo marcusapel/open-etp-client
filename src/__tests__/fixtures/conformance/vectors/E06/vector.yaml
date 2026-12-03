@@ -1,0 +1,8 @@
+rule: E06
+kind: package
+expect:
+  pass: []
+  fail:
+  - E06
+version: 2.0.1
+note: DOR edge without its destinationObject relationship

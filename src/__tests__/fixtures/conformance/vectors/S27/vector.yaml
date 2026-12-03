@@ -1,0 +1,7 @@
+rule: S27
+kind: objects
+expect:
+  pass: []
+  fail:
+  - S27
+note: StartMd < StopMd

@@ -1,0 +1,7 @@
+rule: D04
+kind: objects
+expect:
+  pass: []
+  fail:
+  - D04
+note: DOR QualifiedType differs from the target type

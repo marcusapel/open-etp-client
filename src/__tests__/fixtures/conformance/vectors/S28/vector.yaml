@@ -1,0 +1,7 @@
+rule: S28
+kind: objects
+expect:
+  pass: []
+  fail:
+  - S28
+note: 'histogram: n bin edges carry n-1 weights'

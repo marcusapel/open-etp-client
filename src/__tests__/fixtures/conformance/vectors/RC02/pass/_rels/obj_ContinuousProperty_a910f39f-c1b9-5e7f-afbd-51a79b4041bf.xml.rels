@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.energistics.org/package/2012/relationships/mlToExternalPartProxy" Target="obj_EpcExternalPartReference_7b1be8f8-611c-519c-b1bb-2ed38a09a2b1.xml"/></Relationships>

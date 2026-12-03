@@ -1,0 +1,83 @@
+[
+  {
+    "$type": "GeneticBoundaryFeature",
+    "Uuid": "0e89ebb9-1a48-5992-a81f-5ff11146bb9f",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "Top",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "GeneticKind": "horizon",
+    "DefaultRepresentation": {
+      "Uuid": "cb1506a0-cca5-56e7-a843-035076f7b5c3",
+      "QualifiedType": "resqml30.TriangulatedSet",
+      "Title": "ref"
+    }
+  },
+  {
+    "$type": "GeneticBoundaryFeature",
+    "Uuid": "51b6ab73-2b67-5878-a547-015cd75a8f58",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "Other",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "GeneticKind": "horizon"
+  },
+  {
+    "$type": "TriangulatedSet",
+    "Uuid": "cb1506a0-cca5-56e7-a843-035076f7b5c3",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "mesh",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "PatchCount": 1,
+    "Feature": {
+      "Uuid": "0e89ebb9-1a48-5992-a81f-5ff11146bb9f",
+      "QualifiedType": "resqml30.GeneticBoundaryFeature",
+      "Title": "ref"
+    },
+    "DefaultProperty": {
+      "Uuid": "7b9dc2d1-4d28-503f-b9b1-915502a70b68",
+      "QualifiedType": "resqml30.ContinuousProperty",
+      "Title": "ref"
+    }
+  },
+  {
+    "$type": "ContinuousProperty",
+    "Uuid": "7b9dc2d1-4d28-503f-b9b1-915502a70b68",
+    "SchemaVersion": "3.0.0",
+    "Citation": {
+      "Title": "depth",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml300-tools:3.0.0/RESQML 3.0.0"
+    },
+    "IndexableElement": "nodes",
+    "Count": 1,
+    "Uom": "m",
+    "SupportingRepresentation": {
+      "Uuid": "cb1506a0-cca5-56e7-a843-035076f7b5c3",
+      "QualifiedType": "resqml30.TriangulatedSet",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1
+        ],
+        "Count": 1,
+        "ConstantValue": 1.0
+      }
+    ]
+  }
+]
