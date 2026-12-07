@@ -21,6 +21,7 @@ const DATASPACE_SUBRESOURCES = new Set<string>([
     "info",
     "lock",
     "clone",
+    "collaboration",
     "deleted",
     "resources",
     "graph",

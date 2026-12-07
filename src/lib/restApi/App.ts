@@ -298,6 +298,7 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/lock": ["post", "delete"],
       "/dataspaces/{dataspaceId}/validate": ["post"],
       "/dataspaces/{dataspaceId}/clone": ["post"],
+      "/dataspaces/{dataspaceId}/collaboration": ["get", "post"],
       "/dataspaces/{dataspaceId}": ["delete"]
     };
     for (const [p, methods] of Object.entries(dataspaceOps)) {
@@ -401,6 +402,7 @@ export default async function app(): Promise<NestExpressApplication> {
       "/dataspaces/{dataspaceId}/lock",                                           // lock / unlock
       "/dataspaces/{dataspaceId}/validate",                                       // validate content
       "/dataspaces/{dataspaceId}/clone",                                          // clone (new dataspace, or ?intoExisting)
+      "/dataspaces/{dataspaceId}/collaboration",                                  // OSDU collaboration project (bind / inspect)
       "/dataspaces/{dataspaceId}",                                                // delete
       // ── Resources: drill-down (dataspace → type → object → references → arrays → array content) ──
       "/dataspaces/{dataspaceId}/resources/all",                                  // all resources
