@@ -76,6 +76,7 @@ import {
     createSession,
     errorMessageSchema,
     extractDataPartitionId,
+    extractCollaboration,
     extractToken,
     extractUserInfo,
     httpErrorFromEtpError,
@@ -1625,7 +1626,7 @@ export default class EpcUploadAPI {
                     {
                         bearer: extractToken(request),
                         partition: extractDataPartitionId(request),
-                        collaboration: request?.headers?.["x-collaboration"] as string | undefined
+                        collaboration: extractCollaboration(request)
                     },
                     registerMissingSchemas === "true" || registerMissingSchemas === "1",
                     {

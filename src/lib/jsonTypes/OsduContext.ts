@@ -27,6 +27,7 @@ import {
 
 import fetch, { HeadersInit, RequestInit } from "node-fetch";
 import { assertSafeOutboundUrl } from "../common/SafeFetch";
+import { OsduRecordScope, scopeOfRecordId } from "./CollaborationScope";
 
 export type OSDUResourceType = {
   acl: AccessControlList;
@@ -166,6 +167,12 @@ export class OSDUContext {
   public schemaCompat?: boolean;
   public useDataArrayForManifest: boolean = false;
   public bearer?: string;
+  /**
+   * Normalised `x-collaboration` value (`id=<uuid>,application=<name>`), set
+   * only when the caller explicitly works inside an OSDU collaboration
+   * project. Sent on `collaboration`-scoped requests only — see
+   * {@link fetchOSDUResponse} and CollaborationScope.ts for the rule.
+   */
   public collaboration?: string;
   public generateLineageActivity: boolean = true;
 
@@ -560,19 +567,28 @@ export class OSDUContext {
     const result = new Map<string, number>();
     if (ids.length === 0) return result;
     const clean = ids.map(i => (i.endsWith(":") ? i.slice(0, -1) : i));
-    const chunks = this.divideIntoChunks(clean, 20);
+    // Reference data is always resolved from the shared catalog; the records
+    // the build emits itself may be WIP of the collaboration project, so
+    // their existence is checked under that scope.
+    const byScope = new Map<OsduRecordScope, string[]>();
+    for (const id of clean) {
+      const scope = scopeOfRecordId(id);
+      byScope.set(scope, [...(byScope.get(scope) ?? []), id]);
+    }
     await Promise.all(
-      chunks.map(async chunk => {
-        const found = await this.pushOSDU<
-          { records: string[] },
-          { records: { id: string; version: number }[] }
-        >(`/api/storage/v2/query/records`, { records: chunk });
-        found?.records?.forEach(r => {
-          if (r?.id !== undefined) {
-            result.set(r.id, r.version);
-          }
-        });
-      })
+      [...byScope.entries()].flatMap(([scope, scoped]) =>
+        this.divideIntoChunks(scoped, 20).map(async chunk => {
+          const found = await this.pushOSDU<
+            { records: string[] },
+            { records: { id: string; version: number }[] }
+          >(`/api/storage/v2/query/records`, { records: chunk }, scope);
+          found?.records?.forEach(r => {
+            if (r?.id !== undefined) {
+              result.set(r.id, r.version);
+            }
+          });
+        })
+      )
     );
     return result;
   }
@@ -722,10 +738,27 @@ export class OSDUContext {
    */
   public async fetchOSDU<T>(
     path: string,
-    init?: RequestInit
+    init?: RequestInit,
+    scope: OsduRecordScope = "shared"
   ): Promise<T | undefined> {
-    const r = await this.fetchOSDUResponse<T>(path, init);
+    const r = await this.fetchOSDUResponse<T>(path, init, scope);
     return r.status >= 200 && r.status < 300 ? r.body : undefined;
+  }
+
+  /**
+   * Request headers for an OSDU call. The `x-collaboration` header is added
+   * for `collaboration`-scoped requests only (records this build emits);
+   * `shared` requests (reference data, referenced master-data, registries)
+   * always address the system of record.
+   */
+  public osduHeaders(scope: OsduRecordScope = "shared"): Record<string, string> {
+    return {
+      Authorization: `Bearer ${this.bearer}`,
+      "data-partition-id": this.partition,
+      ...(scope === "collaboration" && this.collaboration
+        ? { "x-collaboration": this.collaboration }
+        : {})
+    };
   }
 
   /**
@@ -737,18 +770,16 @@ export class OSDUContext {
    * @template T
    * @param {string} path
    * @param {RequestInit} [init] additional information
+   * @param {OsduRecordScope} [scope] `shared` (default) or `collaboration`
    * @return {Promise<{ status: number; body?: T }>}
    * @memberof OSDUContext
    */
   public async fetchOSDUResponse<T>(
     path: string,
-    init?: RequestInit
+    init?: RequestInit,
+    scope: OsduRecordScope = "shared"
   ): Promise<{ status: number; body?: T }> {
-    const headers: HeadersInit = {
-      Authorization: `Bearer ${this.bearer}`,
-      "data-partition-id": this.partition,
-      ...(this.collaboration ? { "x-collaboration": this.collaboration } : {})
-    };
+    const headers: HeadersInit = this.osduHeaders(scope);
     if (init === undefined) {
       init = { headers };
     } else {
@@ -781,20 +812,29 @@ export class OSDUContext {
    * @template R
    * @param {string} url to post at
    * @param {T} body payload
+   * @param {OsduRecordScope} [scope] `shared` (default) or `collaboration`
    * @return {Promise<boolean>}
    * @memberof OSDUContext
    */
-  public async pushOSDU<T, R>(url: string, body: T): Promise<R | undefined> {
+  public async pushOSDU<T, R>(
+    url: string,
+    body: T,
+    scope: OsduRecordScope = "shared"
+  ): Promise<R | undefined> {
     try {
       const bodyString = JSON.stringify(body);
-      return await this.fetchOSDU<R>(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": `application/json`,
-          "Content-Length": `${bodyString.length}`
+      return await this.fetchOSDU<R>(
+        url,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": `application/json`,
+            "Content-Length": `${bodyString.length}`
+          },
+          body: bodyString
         },
-        body: bodyString
-      });
+        scope
+      );
     } catch (e) {
       return undefined;
     }

@@ -21,10 +21,6 @@ import {
 import ResqmlOSDU, { EtpDataspaceManifest } from "./ResqmlOsdu";
 import { WorkProductManifest } from "./WorkProduct";
 import {
-  CollaborationProjectManifest,
-  deriveCollaborationId
-} from "./CollaborationProject";
-import {
   getPropertyTypeIDFromResqmlAlias,
   PropertyTypesIds
 } from "./PropertyTypes";
@@ -34,11 +30,10 @@ import { ErrorCode, EtpError } from "../common/EtpTypes";
 import { concurrency } from "../common/Util";
 
 /**
- * S4: Namespace UUID for deterministic dataspace → collaboration UUID mapping.
- * Uses a well-known namespace so that the same dataspace always maps to the
- * same collaboration UUID regardless of which client instance generates it.
+ * Namespace UUID for the deterministic (uuid v5) ids RDDMS mints for records
+ * it derives from a build, e.g. the lineage Activity.
  */
-const RDDMS_COLLABORATION_NAMESPACE = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
+const RDDMS_DERIVED_ID_NAMESPACE = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
 
 import {
   GenericMasterData,
@@ -88,7 +83,7 @@ const registerDMS = async (context: OSDUContext) => {
  * @param dataspace
  * @returns
  */
-const getACLForDataspace = (
+export const getACLForDataspace = (
   dataspace: Energistics.Etp.v12.Datatypes.Object.Dataspace
 ): DataspaceLegalACL => {
   const legalACL: DataspaceLegalACL = {
@@ -737,65 +732,16 @@ export const createManifest = async (
       throw new Error(`Manifest Data is missing for ${uris.length} input URIs`);
     }
 
-    // S4: Auto-map dataspace UUID → x-collaboration header when not explicitly provided.
-    // Derives a deterministic collaboration UUID from the first dataspace being processed,
-    // enabling automatic OSDU collaboration project association without caller intervention.
-    if (!context.collaboration && allUris.size > 0) {
-      const firstUri = allUris.values().next().value;
-      if (firstUri) {
-        const firstEtpUri = new EtpUri(firstUri);
-        if (firstEtpUri.dataSpace) {
-          const collaborationId = uuidNameSpace(
-            firstEtpUri.dataSpace,
-            RDDMS_COLLABORATION_NAMESPACE
-          );
-          context.collaboration = JSON.stringify({ id: collaborationId });
-          logger.info(
-            `S4: Auto-mapped dataspace '${firstEtpUri.dataSpace}' → collaboration ${collaborationId}`
-          );
-        }
-      }
-    }
+    // Collaboration is explicit: the build never derives an `x-collaboration`
+    // context from the dataspace nor emits a CollaborationProject record. The
+    // project is owned by the OSDU Project-and-Workflow service and bound to a
+    // dataspace through POST /dataspaces/{id}/collaboration; a build opts in
+    // with the `x-collaboration` header (OSDUContext.collaboration).
 
     manifests.Data.WorkProductComponents = [];
     manifests.MasterData = [];
 
     stage = "assembling dataspace manifests";
-    // S5: Emit a CollaborationProject master-data record per dataspace.
-    // Maps each ETP dataspace to an OSDU CollaborationProject (SOE namespace).
-    // Uses idempotent upsert: checks existing version in OSDU and bumps version
-    // to ensure consistency across multiple manifest builds.
-    for (const dataspaceUri of context.dataspaceACLs.keys()) {
-      const dsEtpUri = new EtpUri(dataspaceUri);
-      const collabId = deriveCollaborationId(dsEtpUri.dataSpace);
-      const dsInfo = await client.getDataspaceInfo([dataspaceUri]).then(
-        ds => (ds.length === 1 ? ds[0] : undefined),
-        () => undefined
-      );
-      if (dsInfo) {
-        const cpRecord = CollaborationProjectManifest(
-          dsInfo,
-          context,
-          collabId
-        ) as any;
-
-        // Check if CP already exists in OSDU - version bump for consistency
-        const existingVersion = await context
-          .getOSDUResourceVersion(cpRecord.id)
-          .catch(() => undefined);
-        if (existingVersion !== undefined) {
-          cpRecord.version = existingVersion + 1;
-          logger.info(
-            `S5: Updating existing CollaborationProject v${existingVersion} → v${cpRecord.version}`
-          );
-        }
-
-        manifests.MasterData.push(cpRecord);
-        logger.info(
-          `S5: CollaborationProject '${dsEtpUri.dataSpace}' → ${cpRecord.id}`
-        );
-      }
-    }
 
     const dataspaceObjects: Record<string, string[]> = {};
 
@@ -1294,7 +1240,7 @@ export const createManifest = async (
       if (outputIds.length > 0) {
         const activityUuid = uuidNameSpace(
           outputIds.sort().join("|"),
-          RDDMS_COLLABORATION_NAMESPACE
+          RDDMS_DERIVED_ID_NAMESPACE
         );
         const activityId = `${context.partition}:work-product-component--Activity:${activityUuid}`;
         const now = new Date().toISOString();
