@@ -73,6 +73,7 @@ Interactive Swagger UI at the configured root path. Includes full endpoint descr
 | **Transactions** | Start, commit, rollback                                                   |
 | **EPC Upload**   | Upload EPC + H5 file pair with auto-transaction and diagnostics           |
 | **Manifest**     | OSDU manifest generation from ETP dataspaces                              |
+| **Collaboration**| Bind a dataspace to an OSDU (PWS) collaboration project; add objects as trusted or WIP members |
 | **Wells**        | Cross-dataspace well search with hierarchy resolution                     |
 | **WITSML**       | Store/query WITSML 2.1 and 1.4.1 XML objects                              |
 | **PWLS**         | Curve mnemonic resolution and validation                                  |
@@ -288,6 +289,19 @@ Manifest builder resolves OSDU kind versions at startup:
 2. **Static fallback** - built-in `FALLBACK_KINDS` map (aligned with [data-definitions master](https://community.opengroup.org/osdu/data/data-definitions/-/tree/master/E-R)) if service unavailable
 
 No configuration needed - adapts automatically to the target platform.
+
+### Collaboration projects (OSDU PWS)
+
+Nothing is tagged with a collaboration implicitly. `POST /dataspaces/{id}/collaboration`
+`{project?, uris?, membership: "trusted" | "wip"}` resolves or creates the
+`master-data--CollaborationProject` of a dataspace in the Project-and-Workflow
+service (`RDMS_OSDU_URL` + `/api/pws/v1`) and either assigns already-catalogued
+records to it (`trusted`) or ingests the objects under the project namespace
+(`wip`, Storage `x-collaboration: id=<Namespace>,application=rddms`).
+`GET /dataspaces/{id}/collaboration` lists the project with its trusted and WIP
+members. `x-collaboration` can also be passed explicitly on `POST /manifests/build`
+and EPC upload auto-ingest; it is only forwarded on collaboration-scoped calls
+(own-record writes/lookups), never on reference-data reads.
 
 ---
 

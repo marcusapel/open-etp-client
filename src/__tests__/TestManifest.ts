@@ -192,24 +192,82 @@ describe("R4: Converter Registry", () => {
   });
 });
 
-describe("S4: Auto-collaboration from dataspace", () => {
-  it("derives deterministic UUID from dataspace name", () => {
-    const { v5: uuidNameSpace } = require("uuid");
-    const RDDMS_COLLABORATION_NAMESPACE =
-      "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
+describe("Collaboration scope (explicit x-collaboration, no implicit project)", () => {
+  const {
+    formatCollaborationHeader,
+    normalizeCollaborationHeader,
+    parseCollaborationHeader,
+    scopeOfRecordId
+  } = require("../lib/jsonTypes/CollaborationScope");
+  const { deriveCollaborationId } = require("../lib/jsonTypes/CollaborationProject");
+  const uuid = "4f9c2c7a-5a1e-5f3c-9d2a-6e4b1c2d3e4f";
 
-    const id1 = uuidNameSpace("demo/Volve", RDDMS_COLLABORATION_NAMESPACE);
-    const id2 = uuidNameSpace("demo/Volve", RDDMS_COLLABORATION_NAMESPACE);
-    const id3 = uuidNameSpace("demo/Drogon", RDDMS_COLLABORATION_NAMESPACE);
-
-    // Same input → same output (deterministic)
-    expect(id1).toEqual(id2);
-    // Different input → different output
-    expect(id1).not.toEqual(id3);
-    // Valid UUID format
-    expect(id1).toMatch(
+  it("derives a deterministic v5 uuid from the dataspace name", () => {
+    expect(deriveCollaborationId("demo/Volve")).toEqual(deriveCollaborationId("demo/Volve"));
+    expect(deriveCollaborationId("demo/Volve")).not.toEqual(deriveCollaborationId("demo/Drogon"));
+    expect(deriveCollaborationId("demo/Volve")).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
     );
+  });
+
+  it("normalises every accepted inbound form to the OSDU key=value list", () => {
+    const expected = `id=${uuid},application=rddms`;
+    expect(formatCollaborationHeader(uuid)).toEqual(expected);
+    expect(normalizeCollaborationHeader(uuid)).toEqual(expected);
+    expect(normalizeCollaborationHeader(`{"id":"${uuid}"}`)).toEqual(expected);
+    expect(normalizeCollaborationHeader(` id=${uuid.toUpperCase()}, application=petrel `)).toEqual(
+      `id=${uuid},application=petrel`
+    );
+    expect(normalizeCollaborationHeader(undefined)).toBeUndefined();
+    expect(normalizeCollaborationHeader("  ")).toBeUndefined();
+    expect(parseCollaborationHeader(`id=${uuid},application=x,run=7`)).toMatchObject({ run: "7" });
+  });
+
+  it("rejects malformed values instead of forwarding them", () => {
+    expect(() => parseCollaborationHeader("not-a-uuid")).toThrow(/x-collaboration/);
+    expect(() => parseCollaborationHeader("id=abc,application=rddms")).toThrow(/uuid/);
+    expect(() => parseCollaborationHeader('{"application":"rddms"}')).toThrow(/uuid/);
+    expect(() => parseCollaborationHeader("{bad json")).toThrow(/JSON/);
+  });
+
+  it("scopes reference data to the shared catalog, own records to the collaboration", () => {
+    expect(scopeOfRecordId("osdu:reference-data--UnitOfMeasure:m:")).toEqual("shared");
+    expect(scopeOfRecordId("osdu:work-product-component--SeismicHorizon:abc")).toEqual("collaboration");
+    expect(scopeOfRecordId("osdu:master-data--Wellbore:abc:")).toEqual("collaboration");
+  });
+
+  it("OSDUContext sends x-collaboration only in collaboration scope", () => {
+    const context = new OSDUContext("osdu", "tester");
+    context.bearer = "t";
+    context.collaboration = formatCollaborationHeader(uuid);
+    expect(context.osduHeaders("shared")["x-collaboration"]).toBeUndefined();
+    expect(context.osduHeaders("collaboration")["x-collaboration"]).toEqual(
+      `id=${uuid},application=rddms`
+    );
+    context.collaboration = undefined;
+    expect(context.osduHeaders("collaboration")["x-collaboration"]).toBeUndefined();
+  });
+
+  it("batchOsduRecordVersions queries each scope group separately", async () => {
+    const context = new OSDUContext("osdu", "tester");
+    context.bearer = "t";
+    context.collaboration = formatCollaborationHeader(uuid);
+    const seen: Array<{ ids: string[]; scope: string }> = [];
+    (context as unknown as { pushOSDU: unknown }).pushOSDU = async (
+      _url: string,
+      body: { records: string[] },
+      scope: string
+    ) => {
+      seen.push({ ids: body.records, scope });
+      return { records: body.records.map(id => ({ id, version: 1 })) };
+    };
+    const found = await context.batchOsduRecordVersions([
+      "osdu:reference-data--UnitOfMeasure:m:",
+      "osdu:work-product-component--SeismicHorizon:abc"
+    ]);
+    expect(found.size).toEqual(2);
+    expect(seen.map(s => s.scope).sort()).toEqual(["collaboration", "shared"]);
+    expect(seen.find(s => s.scope === "shared")?.ids).toEqual(["osdu:reference-data--UnitOfMeasure:m"]);
   });
 });
 

@@ -553,9 +553,13 @@ paths:
         custom data, and timestamps for each.
 
 
-        **Pagination**: Use `$skip` and `$top` for client-side pagination.
-        `storeLastWriteFilter` returns only dataspaces modified after the given
-        ISO timestamp.
+        **Pagination**: Use `$skip` and `$top` for client-side pagination
+        (applied after the store listing). `storeLastWriteFilter` returns only
+        dataspaces modified after the given ISO timestamp and is evaluated by
+        the store. `dataspace` (comma-separated ids) scopes the lookup to those
+        dataspaces only - the store then authorizes just the requested
+        dataspaces instead of every dataspace of the tenant, which is the fast
+        path on large tenants.
       operationId: ResourcesReadAPI_ListDataspaces
       parameters:
         - name: data-partition-id
@@ -596,6 +600,16 @@ paths:
             maxLength: 2048
             pattern: >-
               ^((?:(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2}(?:.\d+)?))(Z|[+-]\d{2}:\d{2})?)$
+        - name: dataspace
+          required: false
+          in: query
+          description: >-
+            Comma-separated dataspace ids (e.g. `demo/drogon,demo/volve`). When
+            present, only those dataspaces are looked up; unknown or unreadable
+            ones are omitted.
+          schema:
+            type: string
+            maxLength: 8192
       responses:
         '200':
           description: Success
@@ -2577,6 +2591,568 @@ paths:
       summary: >-
         Clone (duplicate) a dataspace, copy its content into an existing one, or
         copy it to/from a remote store
+      tags:
+        - Dataspaces
+  /Reservoir/v2/dataspaces/{dataspaceId}/collaboration:
+    get:
+      description: >-
+        Return the `master-data--CollaborationProject` bound to the dataspace
+        (explicit binding or deterministic project), its trusted members (`GET
+        /api/pws/v1/projects/{id}/resources`) and its WIP members
+        (`…/wip-resources`). 404 when the dataspace has not been bound with
+        `POST /dataspaces/{id}/collaboration`.
+      operationId: DataspaceMutationsAPI_GetCollaboration
+      parameters:
+        - name: data-partition-id
+          in: header
+          description: Data partition id (ex. 'osdu')
+          schema:
+            type: string
+            example: data-partition-id
+            maxLength: 1048
+            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
+        - name: dataspaceId
+          required: true
+          in: path
+          description: Name of dataspace
+          schema:
+            maxLength: 2048
+            pattern: ^[^/]+(\/[^/]+)?$
+            example: demo/drogon
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  project:
+                    type: string
+                  collaborationId:
+                    type: string
+                    format: uuid
+                  collaboration:
+                    type: string
+                  resources:
+                    type: array
+                    items:
+                      type: string
+                  wipResources:
+                    type: array
+                    items:
+                      type: string
+                  record:
+                    type: object
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 403
+                    maximum: 403
+                    example: 403
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '404':
+          description: Not bound
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 404
+                    maximum: 404
+                    example: 404
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '406':
+          description: Not acceptable response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 406
+                    maximum: 406
+                    example: 406
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '410':
+          description: >-
+            The underlying ETP WebSocket session has been terminated by the ETP
+            server. The transaction is no longer usable and must not be retried;
+            clients should open a new transaction.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                    example: WEBSOCKET_SESSION_TERMINATED
+                    description: >-
+                      Stable machine-readable identifier for this error
+                      condition.
+                  description:
+                    type: string
+                    example: >-
+                      ETP WebSocket session terminated (code 1011, reason:
+                      Internal server error).
+                  transactionId:
+                    type: string
+                    format: uuid
+                    description: Transaction id that was terminated.
+                  closeCode:
+                    type: integer
+                    format: int32
+                    example: 1011
+                    description: WebSocket close code reported by the ETP server.
+                  closeReason:
+                    type: string
+                    description: WebSocket close reason reported by the ETP server.
+                  terminatedAt:
+                    type: string
+                    format: date-time
+                    description: ISO-8601 timestamp when the session was terminated.
+                  retryable:
+                    type: boolean
+                    example: false
+                    description: >-
+                      Always false. The transaction cannot be reused; open a new
+                      one.
+        '429':
+          description: Too many request
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 429
+                    maximum: 429
+                    example: 429
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '500':
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        default:
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+      security:
+        - HTTPBearer: []
+      summary: >-
+        Collaboration project bound to a dataspace with its trusted and WIP
+        members
+      tags:
+        - Dataspaces
+    post:
+      description: >-
+        Resolve (or create) the `master-data--CollaborationProject` of this
+        dataspace in the OSDU Project-and-Workflow service (PWS, `/api/pws/v1`)
+        and add the selected objects to it.
+
+
+        **Project resolution** - `project` (existing CP record id) > the project
+        already bound to the dataspace (`CustomData.collaborationProject`) > a
+        deterministic project derived from the dataspace name, created in PWS
+        when missing (ACL/legal from the dataspace CustomData, `Namespace` =
+        collaboration uuid). The binding is stored on the dataspace, so repeated
+        calls are idempotent.
+
+
+        **membership=trusted** - the records derived from `uris` (the objects
+        and their reference closure, reference data excluded) must already exist
+        in the OSDU catalog (checked in the shared scope); they are *assigned*
+        to the project. Missing records answer 412 with the missing ids - ingest
+        them first (`POST /dataspaces/{id}/osdu`) or use `wip`.
+
+
+        **membership=wip** - the objects are ingested into Storage **under the
+        project namespace** (`x-collaboration:
+        id=<Namespace>,application=rddms`) and become WIP resources of the
+        project until published with PWS (`POST
+        /projects/{id}/wip-resources/publishing`). Reference data is always
+        resolved from the shared catalog.
+
+
+        No other route adds a collaboration header implicitly; pass
+        `x-collaboration` yourself on `POST /manifest` / EPC upload to target a
+        project directly. Requires `RDMS_OSDU_URL`; a PWS that is unreachable or
+        fails answers 424.
+      operationId: DataspaceMutationsAPI_BindCollaboration
+      parameters:
+        - name: data-partition-id
+          in: header
+          description: Data partition id (ex. 'osdu')
+          schema:
+            type: string
+            example: data-partition-id
+            maxLength: 1048
+            pattern: ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$
+        - name: dataspaceId
+          required: true
+          in: path
+          description: Name of dataspace
+          schema:
+            maxLength: 2048
+            pattern: ^[^/]+(\/[^/]+)?$
+            example: demo/drogon
+            type: string
+      requestBody:
+        required: true
+        description: Project, objects and membership
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                project:
+                  type: string
+                  description: >-
+                    Id of an existing `master-data--CollaborationProject` record
+                    (PWS). Omitted: the project bound to the dataspace, or a
+                    deterministic project derived from the dataspace name is
+                    resolved / created.
+                  example: >-
+                    osdu:master-data--CollaborationProject:4f9c2c7a-5a1e-5f3c-9d2a-6e4b1c2d3e4f
+                  maxLength: 1024
+                uris:
+                  type: array
+                  description: >-
+                    ETP object URIs of the dataspace to add to the project
+                    (default: every object of the dataspace).
+                  items:
+                    type: string
+                    maxLength: 2048
+                  maxItems: 10000
+                membership:
+                  type: string
+                  description: >-
+                    `trusted`: the objects must already be in the OSDU catalog;
+                    their records are *assigned* to the project (`POST
+                    /api/pws/v1/projects/{id}/resources`), nothing is written.
+                    `wip`: the objects are ingested into Storage under the
+                    project namespace (`x-collaboration:
+                    id=<Namespace>,application=rddms`) and show up as WIP
+                    resources until published through PWS.
+                  enum:
+                    - trusted
+                    - wip
+                  example: wip
+              required:
+                - membership
+              additionalProperties: false
+            examples:
+              'WIP: whole dataspace into its own project':
+                value:
+                  membership: wip
+              'Trusted: assign two catalogued objects to an existing project':
+                value:
+                  project: >-
+                    osdu:master-data--CollaborationProject:4f9c2c7a-5a1e-5f3c-9d2a-6e4b1c2d3e4f
+                  uris:
+                    - >-
+                      eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(1f3a…)
+                    - >-
+                      eml:///dataspace('demo/drogon')/resqml20.obj_ContinuousProperty(2b4c…)
+                  membership: trusted
+      responses:
+        '200':
+          description: >-
+            Binding: CP record id, collaboration uuid, the `x-collaboration`
+            header value, whether the project was created, and the assigned ids
+            (trusted) or ingest result (wip)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  project:
+                    type: string
+                  collaborationId:
+                    type: string
+                    format: uuid
+                  collaboration:
+                    type: string
+                  created:
+                    type: boolean
+                  membership:
+                    type: string
+                    enum:
+                      - trusted
+                      - wip
+                  assigned:
+                    type: array
+                    items:
+                      type: string
+                  ingestion:
+                    type: object
+                  record:
+                    type: object
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 403
+                    maximum: 403
+                    example: 403
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 404
+                    maximum: 404
+                    example: 404
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '406':
+          description: Not acceptable response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 406
+                    maximum: 406
+                    example: 406
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '410':
+          description: >-
+            The underlying ETP WebSocket session has been terminated by the ETP
+            server. The transaction is no longer usable and must not be retried;
+            clients should open a new transaction.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                    example: WEBSOCKET_SESSION_TERMINATED
+                    description: >-
+                      Stable machine-readable identifier for this error
+                      condition.
+                  description:
+                    type: string
+                    example: >-
+                      ETP WebSocket session terminated (code 1011, reason:
+                      Internal server error).
+                  transactionId:
+                    type: string
+                    format: uuid
+                    description: Transaction id that was terminated.
+                  closeCode:
+                    type: integer
+                    format: int32
+                    example: 1011
+                    description: WebSocket close code reported by the ETP server.
+                  closeReason:
+                    type: string
+                    description: WebSocket close reason reported by the ETP server.
+                  terminatedAt:
+                    type: string
+                    format: date-time
+                    description: ISO-8601 timestamp when the session was terminated.
+                  retryable:
+                    type: boolean
+                    example: false
+                    description: >-
+                      Always false. The transaction cannot be reused; open a new
+                      one.
+        '429':
+          description: Too many request
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 429
+                    maximum: 429
+                    example: 429
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        '500':
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+        default:
+          description: Unknown Error
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  statusCode:
+                    type: integer
+                    format: int32
+                    minimum: 500
+                    maximum: 500
+                    example: 500
+                  message:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+                  error:
+                    type: string
+                    pattern: ^[a-zA-Z0-9 ]*$
+                    maxLength: 2048
+      security:
+        - HTTPBearer: []
+      summary: >-
+        Bind a dataspace to an OSDU collaboration project and add objects as
+        trusted or WIP members
       tags:
         - Dataspaces
   /Reservoir/v2/dataspaces/{dataspaceId}:
@@ -8832,8 +9408,9 @@ paths:
         - Best-effort mode - partial results returned on converter errors (check
         `errors[]` in response)
 
-        - Auto-generates deterministic collaboration UUID (v5 from dataspace
-        name)
+        - No implicit collaboration: records are addressed to the shared catalog
+        unless the `x-collaboration` header names a collaboration project (see
+        `POST /dataspaces/{dataspaceId}/collaboration`)
 
         - Uses `OSDU_MILESTONE` env var (default M27) for OSDU schema versions
 
@@ -8859,11 +9436,17 @@ paths:
         - name: x-collaboration
           in: header
           description: >-
-            Optional collaboration context forwarded to OSDU storage services
-            (JSON string).
+            Optional OSDU collaboration context, `id=<uuid>,application=<name>`
+            (a bare project uuid is accepted). Records emitted by the call are
+            written as work-in-progress of that collaboration project; shared
+            catalog reads (reference data, referenced master-data) are never
+            tagged. Bind a project to the dataspace first with `POST
+            /dataspaces/{dataspaceId}/collaboration`.
           required: false
           schema:
             type: string
+            maxLength: 512
+            example: id=4f9c2c7a-1b4e-5c3d-9a2b-7e6f5d4c3b2a,application=rddms
         - name: data-partition-id
           in: header
           description: Data partition id
@@ -12506,8 +13089,9 @@ paths:
           required: false
           in: query
           description: >-
-            Restrict search to a single dataspace path (e.g., 'demo/drogon').
-            Omit to search all dataspaces.
+            Restrict the search to these dataspaces (comma-separated ids, e.g.
+            'demo/drogon,demo/volve'). Unknown or unreadable dataspaces are
+            skipped. Omit to search all dataspaces.
           schema:
             example: demo/drogon
             type: string

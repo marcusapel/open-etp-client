@@ -36,6 +36,14 @@
  *                                                  (manifest dedup; ids marked
  *                                                  "existing" through the admin API)
  *   GET  /api/storage/v2/records/versions/{id}  -> { recordId, versions }
+ *   PUT  /api/storage/v2/records                -> stores the ids; records sent
+ *                                                  with `x-collaboration` land in
+ *                                                  the project's WIP set instead
+ *   GET  /api/schema-service/v1/schema[/{kind}] -> every kind is "registered"
+ * Project-and-Workflow service (collaboration routes):
+ *   GET/POST /api/pws/v1/projects, GET /projects/{id} (409 on duplicate Namespace)
+ *   GET/POST /api/pws/v1/projects/{id}/resources   (trusted members)
+ *   GET      /api/pws/v1/projects/{id}/wip-resources (ids PUT under its namespace)
  * References inside records use the OSDU relationship forms seen in real
  * partitions: `id:` (any version) on logX/logZ/trajectory, `id:<version>` on
  * logY, so the gateway's identity rule (record id) is exercised on both.
@@ -44,7 +52,8 @@
  *   DELETE /_stub/calls        reset the call log
  *   POST /_stub/storage        body { ids: [...] } marks ids as existing in Storage
  *   DELETE /_stub/storage      forget all marked ids
- *   DELETE /_stub/state        reset both (call log + Storage inventory)
+ *   DELETE /_stub/state        reset everything (call log, Storage, PWS projects)
+ *   GET  /_stub/pws            projects with their resources / wipResources
  *   GET  /_stub/fixtures       the fixture ids and shapes (self-describing)
  *
  * Every record id below is fixed so the gateway's deterministic identities
@@ -223,16 +232,36 @@ function wpc(collection, id, version) {
     return undefined;
 }
 
+// PWS: project id -> { record, resources: Set, wip: Set }
+const projects = new Map();
+const PWS_PATH = "/api/pws/v1";
+const stripVersion = i => (i.endsWith(":") ? i.slice(0, -1) : i);
+const collaborationIdOf = header => {
+    const m = typeof header === "string" ? header.match(/(?:^|,)\s*id=([^,\s]+)/) : null;
+    return m ? m[1] : undefined;
+};
+const projectByNamespace = ns => [...projects.values()].find(p => p.record.data?.Namespace === ns);
+const pwsView = () => [...projects.values()].map(p => ({
+    id: p.record.id, namespace: p.record.data?.Namespace, resources: [...p.resources], wipResources: [...p.wip]
+}));
+
 async function handle(req, res) {
     const url = new URL(req.url, "http://stub");
     const { pathname } = url;
     if (!pathname.startsWith("/_stub/")) {
-        calls.push({ method: req.method, path: pathname + url.search, partition: req.headers["data-partition-id"], auth: !!req.headers.authorization });
+        calls.push({
+            method: req.method, path: pathname + url.search, partition: req.headers["data-partition-id"],
+            auth: !!req.headers.authorization, collaboration: req.headers["x-collaboration"]
+        });
     }
 
     // admin
     if (pathname === "/_stub/state" && req.method === "DELETE") {
-        calls.length = 0; storage.clear(); return json(res, 204);
+        calls.length = 0; storage.clear(); projects.clear(); return json(res, 204);
+    }
+    if (pathname === "/_stub/pws") {
+        if (req.method === "DELETE") { projects.clear(); return json(res, 204); }
+        return json(res, 200, pwsView());
     }
     if (pathname === "/_stub/calls") {
         if (req.method === "DELETE") { calls.length = 0; return json(res, 204); }
@@ -270,6 +299,56 @@ async function handle(req, res) {
     if (versions && req.method === "GET") {
         const id = decodeURIComponent(versions[1]);
         return storage.has(id) ? json(res, 200, { recordId: id, versions: [1] }) : json(res, 404, { message: "record not found" });
+    }
+
+    if (pathname === "/api/storage/v2/records" && req.method === "PUT") {
+        const body = await readBody(req);
+        const ids = (Array.isArray(body) ? body : []).map(r => r && r.id).filter(i => typeof i === "string").map(stripVersion);
+        const project = projectByNamespace(collaborationIdOf(req.headers["x-collaboration"]));
+        if (req.headers["x-collaboration"] && !project) {
+            return json(res, 400, { message: "unknown collaboration namespace" });
+        }
+        ids.forEach(i => (project ? project.wip.add(i) : storage.add(i)));
+        return json(res, 201, { recordCount: ids.length, recordIds: ids, skippedRecordIds: [] });
+    }
+    if (pathname.startsWith("/api/schema-service/v1/schema") && req.method === "GET") {
+        return pathname === "/api/schema-service/v1/schema"
+            ? json(res, 200, { schemaInfos: [], count: 0, totalCount: 0 })
+            : json(res, 200, { schemaInfo: { schemaIdentity: { id: decodeURIComponent(pathname.split("/").pop()) }, status: "PUBLISHED" } });
+    }
+
+    // Project-and-Workflow service
+    if (pathname === `${PWS_PATH}/projects`) {
+        if (req.method === "GET") { return json(res, 200, [...projects.values()].map(p => p.record)); }
+        if (req.method === "POST") {
+            const record = await readBody(req);
+            if (!record || typeof record.id !== "string" || !record.data) { return json(res, 400, { message: "invalid project record" }); }
+            if (projects.has(record.id) || projectByNamespace(record.data.Namespace)) {
+                return json(res, 409, { message: "Namespace Not Unique" });
+            }
+            projects.set(record.id, { record: { ...record, version: 1 }, resources: new Set(), wip: new Set() });
+            return json(res, 201, projects.get(record.id).record);
+        }
+    }
+    const pws = pathname.match(/^\/api\/pws\/v1\/projects\/([^/]+)(?:\/(resources|wip-resources))?$/);
+    if (pws) {
+        const project = projects.get(decodeURIComponent(pws[1]));
+        if (!project) { return json(res, 404, { message: "project not found" }); }
+        if (!pws[2] && req.method === "GET") { return json(res, 200, project.record); }
+        if (pws[2] === "resources") {
+            if (req.method === "GET") { return json(res, 200, [...project.resources]); }
+            if (req.method === "POST") {
+                const ids = await readBody(req);
+                (Array.isArray(ids) ? ids : []).forEach(i => project.resources.add(stripVersion(i)));
+                return json(res, 201, [...project.resources]);
+            }
+            if (req.method === "DELETE") {
+                const ids = await readBody(req);
+                (Array.isArray(ids) ? ids : []).forEach(i => project.resources.delete(stripVersion(i)));
+                return json(res, 204);
+            }
+        }
+        if (pws[2] === "wip-resources" && req.method === "GET") { return json(res, 200, [...project.wip]); }
     }
 
     // Wellbore DDMS
