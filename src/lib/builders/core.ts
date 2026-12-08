@@ -25,7 +25,7 @@
  * existing behaviour is unchanged.
  */
 
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 
 import type { DataObject, DataArrayInput } from "./types";
 
@@ -123,14 +123,7 @@ export function bareTypeName(bare: string, v: ResqmlVersion = DEFAULT_VERSION): 
 
 /** Generate an RFC-4122 v4 UUID, preferring the platform crypto when present. */
 export function newUuid(): string {
-    const g = globalThis as { crypto?: { randomUUID?: () => string } };
-    if (g.crypto?.randomUUID) return g.crypto.randomUUID();
-    // Fallback (non-crypto) — sufficient for object identity in tests.
-    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-        const r = (Math.random() * 16) | 0;
-        const val = c === "x" ? r : (r & 0x3) | 0x8;
-        return val.toString(16);
-    });
+    return randomUUID();
 }
 
 /**

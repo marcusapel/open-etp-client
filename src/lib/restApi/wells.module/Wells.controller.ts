@@ -6,6 +6,7 @@ import {
   Req,
   UseGuards
 } from "@nestjs/common";
+import { escapeRegExp } from "../../common/SafeRegex";
 
 import {
   ApiBearerAuth,
@@ -143,9 +144,7 @@ export default class WellsController {
       if (namePattern.length > 1024) {
         throw new BadRequestException("name filter is too long (max 1024 chars)");
       }
-      const escapedPattern = namePattern
-        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-        .replace(/\\\*/g, ".*");
+      const escapedPattern = escapeRegExp(namePattern).replace(/\\\*/g, ".*");
       let nameRegex: RegExp;
       try {
         nameRegex = new RegExp("^" + escapedPattern + "$", "i");

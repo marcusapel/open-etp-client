@@ -27,6 +27,7 @@
  * on request, Turtle / JSON-LD via the shared RDF document writer).
  */
 import { ResourceGraph } from "../../common/ResponseHandlers";
+import { compileUserRegex } from "../../common/SafeRegex";
 import { Energistics } from "../../client/ResqmlClient";
 import { MAX_GRAPH_HOPS } from "../../common/GraphCore";
 import {
@@ -528,11 +529,7 @@ function evalFn(name: string, args: Term[], sol: Solution): boolean {
             return str(vals[0]).endsWith(str(vals[1]));
         case "regex": {
             const flags = vals[2] ? str(vals[2]) : "";
-            try {
-                return new RegExp(str(vals[1]), flags).test(str(vals[0]));
-            } catch {
-                return false;
-            }
+            return compileUserRegex(str(vals[1]), flags)?.test(str(vals[0])) ?? false;
         }
         default:
             return false;
