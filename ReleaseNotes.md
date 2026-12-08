@@ -924,6 +924,61 @@ catalog still resolve to one unambiguous canonical property: `INC` → *hole dev
 fallback. `/vocab/pwls?mnemonic=` therefore returns `property` + `quantityClass` +
 `propertyTypeId` for these intuitive spellings end-to-end.
 
+## PWLS ingest-time validation & multi-vendor resolution (M28, #170/#307/#308)
+
+Follow-up to the Kansas KGS LAS study on #170 (4,575 files, 516 distinct curve
+names, 11 unit conflicts between vendor catalogs): the PWLS lookup now works per
+vendor, reports ambiguity instead of silently picking a winner, and can guard
+WITSML ingest.
+
+**Catalogs are per vendor.** `PUT /vocab/pwls` keeps one map per `Company Name`
+(re-load is additive/idempotent, `added` counts new mnemonics). Both column
+spellings seen in the Energistics PWLS repository are accepted: `Property` /
+`Curve Unit Quantity Class` (Schlumberger) and `Property Kind` / `Quantity
+Class` (Halliburton, Baker Hughes). **Only the Schlumberger catalog is bundled**;
+nothing else ships in the image — other vendors are loaded by the deployment.
+
+**Resolution rule** (`getMnemonicMatch(mnemonic, {vendor?, uom?})`), applied
+identically by `GET /vocab/pwls`, `POST /vocab/pwls/validate` and the ingest
+guard:
+
+| Situation | Result |
+|---|---|
+| One vendor maps the mnemonic, or all loaded vendors agree on the property | `matchedVia: vendor` (`vendor-ci` on case-insensitive hit) |
+| Vendors disagree and a `vendor` hint names one of them | that vendor's row, `disambiguatedBy: vendor` |
+| Vendors disagree and a `uom` hint is dimensionally compatible with exactly one candidate class | that row, `disambiguatedBy: uom` |
+| Vendors still disagree | `matchedVia: ambiguous`, `candidates[]` listed, `property` = common PWLS ancestor (or none) |
+
+`GET /vocab/pwls` takes `vendor=` and `uom=` query hints; `POST
+/vocab/pwls/validate` takes a top-level `vendor`. Every result may now carry
+`vendor`, `candidates`, `disambiguatedBy`. Unit checks cover the dimensions the
+KGS corpus exercises (electric current/potential/conductivity, frequency,
+volume, neutron API, reciprocal pressure, pressure per time, temperature per
+length) so e.g. `MI` in `OHM-M` against a Baker Hughes *electric current* row is
+reported `unitCompatible: false` with both classes named.
+
+**Ingest guard** on `PUT /dataspaces/{id}/import/witsml`
+(`guardCurvesForIngest`, `src/lib/validation/PwlsCurveValidation.ts`): curve
+mnemonics and units are extracted from the WITSML XML (`logCurveInfo`,
+`Channel`), the vendor hint is `pwlsVendor` from the body or the document's
+`serviceCompany`, and the verdict is echoed in the response as `pwls: {mode,
+vendor, unknownMnemonics, ambiguousMnemonics, warnings}`.
+
+| Change | What default deployments see | Why |
+|---|---|---|
+| `RDMS_PWLS_VALIDATION=off\|warn\|reject` (default `off`), body override `pwlsValidation` | No change: `off` stores exactly as before, no lookup, no `pwls` block | Validation must be opt-in per deployment; mnemonic catalogs are deployment-specific |
+| `warn` logs a `pwls.curve_validation` event per unknown/ambiguous curve and stores | Nothing unless enabled | Lets operators measure catalog coverage before enforcing |
+| `reject` returns HTTP 422 `{unknownMnemonics, ambiguousMnemonics, results}` for unknown mnemonics only | Nothing unless enabled | Ambiguity is a catalog-coverage question, not a data error — it warns but never rejects |
+| Multi-vendor collisions resolve to *ambiguous* instead of first-loaded vendor | Identical with the bundled SLB catalog alone (no collisions) | The old first-wins map hid the SLB/Halliburton/Baker overlaps the study measured |
+
+**Tests.** `src/__tests__/TestPwlsIngestValidation.ts` locks the resolution
+tiers of the 516 KGS curve names against the bundled catalog
+(`vendor 167, vendor-ci 5, alias 1, property 1, unknown 342`) using the fixture
+`src/__tests__/fixtures/pwls/kansas-curves.json` (names/units/counts only,
+derived from Petroniq's #170 data pack over the Kansas Geological Survey LAS
+archive — no LAS files are bundled), and exercises ambiguity/unit conflicts with
+small Halliburton and Baker Hughes samples that are loaded by the test only.
+
 ## SDK, builders & OSDU converters (M28)
 
 > These shipped as SDK / converter deltas over M27 (the REST routes above are their

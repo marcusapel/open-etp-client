@@ -116,6 +116,19 @@ export default class VocabController {
     description: "pwls resolve: add the PWLS v4 ancestry chain (`hierarchy`, `depth`)"
   })
   @ApiQuery({
+    name: "vendor",
+    required: false,
+    description:
+      "pwls resolve: vendor hint (`Company Name`, `Company Code` or a prefix such as `Halliburton`) that settles a " +
+      "mnemonic several loaded vendor catalogs map differently"
+  })
+  @ApiQuery({
+    name: "uom",
+    required: false,
+    description:
+      "pwls resolve: declared unit of the curve; candidates whose quantity class is dimensionally incompatible are dropped"
+  })
+  @ApiQuery({
     name: "format",
     required: false,
     enum: ["turtle", "jsonld", "ntriples"],
@@ -140,7 +153,9 @@ export default class VocabController {
       "their QuantityClass and the load counts in `status` (properties, mnemonics, vendors); content-negotiate " +
       "(Accept or `format`) for a SKOS concept scheme in Turtle, JSON-LD or N-Triples.\n\n" +
       "With `mnemonic` (or `property`): resolves a vendor curve mnemonic to its PWLS property, QuantityClass and " +
-      "OSDU PropertyType UUID; `include=hierarchy` adds the vendor-neutral ancestry chain (variable depth, PWLS v4 is a tree).\n\n" +
+      "OSDU PropertyType UUID; `include=hierarchy` adds the vendor-neutral ancestry chain (variable depth, PWLS v4 is a tree). " +
+      "When several vendor catalogs are loaded and disagree, `matchedVia` is `ambiguous` with the `candidates`; pass " +
+      "`vendor` and/or `uom` to settle it (`disambiguatedBy` tells which hint did).\n\n" +
       "### seismic\n" +
       "Returns the canonical seismic property kinds accepted by `POST /vocab/seismic/validate`.",
     security: [],
@@ -151,6 +166,8 @@ export default class VocabController {
     @Query("mnemonic") mnemonic?: string,
     @Query("property") propertyName?: string,
     @Query("include") include?: string,
+    @Query("vendor") vendor?: string,
+    @Query("uom") uom?: string,
     @Query("format") format?: string,
     @Query("mnemonics") mnemonics?: string,
     @Req() request?: express.Request,
@@ -160,7 +177,7 @@ export default class VocabController {
       return { schemaVersion: "seismic-property-kinds", kinds: [...SEISMIC_PROPERTY_KINDS] };
     }
     if (mnemonic !== undefined || propertyName !== undefined) {
-      return pwls.resolve(mnemonic, propertyName, include);
+      return pwls.resolve(mnemonic, propertyName, include, { vendor, uom });
     }
     if (include !== undefined) {
       throw new BadRequestException({
@@ -187,9 +204,11 @@ export default class VocabController {
   @ApiOperation({
     summary: "Load a vendor curve catalogue into the PWLS vocabulary",
     description:
-      "**Process-wide helper (no dataspace, no auth).** Loads an additional PWLS v4 vendor curve catalog JSON. " +
-      "Mnemonics accumulate; first-loaded entry wins on collision. The Schlumberger catalog is auto-loaded at startup. " +
-      "Only `pwls` is writable.",
+      "**Process-wide helper (no dataspace, no auth).** Loads a PWLS v4 vendor curve catalog JSON (pwls-curve-catalog " +
+      "`curve_mappings.json`, either column spelling). Catalogs are kept per vendor: a second vendor never shadows the first, " +
+      "re-loading the same `Company Name` replaces its rows, and a mnemonic the vendors map differently resolves as " +
+      "`ambiguous` unless a `vendor` / `uom` hint settles it. Only the Schlumberger catalog is bundled and auto-loaded; " +
+      "no other vendor catalog ships with the client. Only `pwls` is writable.",
     security: [],
     servers: swaggerServers
   })
@@ -228,8 +247,10 @@ export default class VocabController {
     description:
       "**Stateless helper (no dataspace, no auth).**\n\n" +
       "### pwls\n" +
-      "Body `{ curves: [{ mnemonic, uom? }] }`. Checks each mnemonic against the PWLS catalog and loaded vendor catalogs; " +
-      "returns the standard property, QuantityClass, PropertyType UUID and UOM warnings per curve.\n\n" +
+      "Body `{ curves: [{ mnemonic, uom? }], vendor? }`. Checks each mnemonic against the PWLS catalog and loaded vendor catalogs; " +
+      "returns the standard property, QuantityClass, PropertyType UUID and UOM warnings per curve. Multi-vendor collisions come " +
+      "back `ambiguous` with `candidates` unless `vendor` or the curve `uom` settles them. The same function guards " +
+      "`PUT /dataspaces/{id}/import/witsml` when `pwlsValidation` is `warn` or `reject`.\n\n" +
       "### seismic\n" +
       "Body `{ properties: [{ name?, kind, uom? }] }`. Canonicalises each seismic property kind against the vocabulary " +
       "(resolving aliases such as 'AI', 'RMS', 'TWT') and checks any supplied UOM. `?strict=true` rejects with 422.",

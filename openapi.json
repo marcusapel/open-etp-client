@@ -15090,7 +15090,7 @@
     },
     "/Reservoir/v2/dataspaces/{dataspaceId}/import/{kind}": {
       "put": {
-        "description": "Single write route for the well and seismic lanes. The `kind` segment picks the handler; the body is that kind's contract. Every kind writes in one transaction (the caller's `transactionId` or an internal one) and answers 200 with the UUIDs it produced.\n\n**Well workflow order**: `witsml` (Well + Wellbore) → `trajectory` → `logs` → `markers`; `POST …/log-structure/align` co-indexes curves afterwards. `bingrid` is independent and only needs a CRS.\n\n### `witsml` — Store WITSML 2.1 objects (XML or JSON)\n\n**Well workflow step 2 (anchors).** Store WITSML 2.1 (or 1.4.1 container) objects as ETP data objects. This is where a well starts in the dataspace: write the `Well` and the `Wellbore` (referencing its Well) here, then hang trajectories, logs and markers off the Wellbore UUID. Provide the payload as `xml` or as a `json` array of Energistics objects (each with `$type` and `Uuid`). If no transactionId is provided, the write is wrapped in a transaction (start → put → commit).\n\n**Identity.** WITSML is the identity spine of the Well lane. Objects that mirror OSDU records should carry the record id as `Aliases[{Authority:\"osdu\", Identifier:<record id>}]` and use `uuidV5(<record id>)` as `Uuid`; the Wellbore DDMS import routes do exactly that, so a Well/Wellbore written here with the same convention is reused instead of duplicated. The RESQML side (WellboreFeature/Interpretation, WellboreTrajectoryRepresentation) is not written here; `PUT /dataspaces/{dataspaceId}/import/trajectory` derives it.\n\n**Key features**:\n- **XML or JSON input**: Send raw WITSML/EnergyML XML in `xml`, or an array of parsed objects in `json` (converted to XML server-side)\n- **WITSML 1.4.1 support**: Detects plural container wrappers (`<wells>`, `<logs>`, etc.) and splits into individual WITSML 2.1 objects with deterministic UUID v5 from uid\n- **Channel data extraction**: Automatically extracts `<logData><data>` rows (1.4.1) or ChannelSet data (2.1) as separate ETP data arrays\n- **Trajectory support**: Extracts MD/Inclination/Azimuth from `<trajectoryStation>` elements as arrays (stations only; for the RESQML representation use the trajectory route)\n- **Auto-transaction**: If no `transactionId` is provided, the write is wrapped in an internal transaction. If provided, the caller manages commit/rollback.\n\n### `trajectory` — Put a wellbore trajectory\n\n**Well workflow step 3 (survey).** Store a WITSML 2.1 Trajectory and derive its RESQML representation in one transaction: the WellboreTrajectoryRepresentation (parametric line, control points + MDs), on 2.0.1 the MdDatum, and the WellboreFeature + WellboreInterpretation bridge when no interpretation is given. The representation references the WITSML trajectory, the wellbore interpretation and the depth CRS.\n\n**Why both standards.** WITSML holds the survey as the industry exchanges it (stations, uom, azimuth reference); RESQML holds the geometry geology needs (control points in a LocalDepth3dCrs) so marker frames, blocked wells and grids can reference it. The gateway keeps the WITSML object unchanged and owns the derivation.\n\n**Identity.** All derived UUIDs are deterministic from the WITSML trajectory UUID (override with `resqml.uuid`, `resqml.hdfUuid`, `resqml.mdDatumUuid`, `resqml.interpretationUuid`), so sending the same trajectory again updates the same objects. The trajectory's `Wellbore` reference must point at a stored `witsml21.Wellbore` (step 2).\n\n**Prerequisites.** The LocalDepth3dCrs (`resqml.crsUuid`) exists in the dataspace (write it with `PUT /dataspaces/{dataspaceId}/resources` or an EPC upload); the Wellbore exists (`PUT /dataspaces/{dataspaceId}/import/witsml`). Next: `PUT …/import/markers` picks tops along the returned `uuid`. Use the generic `PUT /resources` only for a trajectory shape the derivation does not cover.\n\n**OSDU-sourced (body `id`).** Copy one OSDU Wellbore DDMS WellboreTrajectory (record + bulk) into the dataspace instead of sending the WITSML inline. Station columns are matched by TrajectoryStationPropertyType (MD, Inclination, Azimuth required; TVD and north/east offsets used when present). `Trajectory.Uuid = uuidV5(record id)` with `Aliases[osdu]=record id` and the record's id/version/kind/legal/ACL as ExtensionNameValue. The anchors are resolved from the record's `WellboreID`: pass `wellboreUuid` to attach to a stored Wellbore, otherwise the master-data Wellbore (and its Well) named by `WellboreID` (`id:` or `id:<version>`, identity = record id) are read from the Storage API and written as `witsml21.Wellbore`/`Well` with `Uuid = uuidV5(master-data id)` and `Aliases[osdu]`. Re-importing is idempotent. One-way copy: the OSDU record is only read (bearer + `data-partition-id` of the caller), never modified. Requires `RDMS_OSDU_URL`/`RDMS_WDMS_PATH`. The response adds `wellboreUuid`, `wellUuid` and `source` (record id/version/kind, wellbore/well ids).\n\n### `logs` — Put a well log from the Wellbore DDMS\n\n**Well workflow step 4 (logs).** Copy one OSDU Wellbore DDMS WellLog (record + bulk) into the dataspace as a WITSML 2.1 ChannelSet with one data array per curve (the reference curve becomes the `Index` and is stored as the first channel). Logs stay WITSML: no RESQML WellboreFrame is derived; to co-index curves onto a RESQML frame use `POST …/log-structure/align`.\n\n**Identity and provenance.** `ChannelSet.Uuid = uuidV5(record id)` with `Aliases[osdu]=record id`; the record's id/version/kind/legal tags/ACL and `WellboreID` are kept as `ExtensionNameValue` entries (`osdu:sourceId`, `osdu:sourceVersion`, ...). Anchors follow the same rule as the trajectory import: pass `wellboreUuid` to attach to a stored Wellbore, otherwise the master-data Wellbore (and Well) named by `WellboreID` (`id:` or `id:<version>`, identity = record id) are read from the Storage API and written as `witsml21.Wellbore`/`Well` with `Uuid = uuidV5(master-data id)` and `Aliases[osdu]`, so the catalog identity stays the master-data record and re-imports update rather than duplicate.\n\n**Direction.** One-way copy: the OSDU record is only read (bearer + `data-partition-id` of the caller), it is not modified and no second dataset is registered on it. Requires `RDMS_OSDU_URL`/`RDMS_WDMS_PATH`. For logs that are not in OSDU, write the ChannelSet with `PUT /dataspaces/{dataspaceId}/resources` or `PUT /dataspaces/{dataspaceId}/import/witsml` (1.4.1 `<logs>` and 2.1 ChannelSet data are extracted as arrays).\n\n### `markers` — Put a wellbore marker frame\n\n**Well workflow step 5 (tops).** Build and write a RESQML WellboreMarkerFrameRepresentation (markers + measured depths) on an existing WellboreTrajectoryRepresentation (the `uuid` returned by step 3). Each marker can be linked to a horizon or fault interpretation in three ways: reuse an existing interpretation UUID, resolve an OSDU master-data SRN to a deterministic UUID, or let the gateway create the feature + interpretation pair. The frame, its MD array and any auto-created objects are written in one transaction. Returns the representation UUID and the referenced interpretation UUIDs.\n\n**RESQML only.** Marker frames have no WITSML counterpart; they live on the RESQML side of the well so that well tops / formation picks join the stratigraphic column and the seismic horizons in the knowledge graph. Use the generic `PUT /resources` only when you need a marker frame shape the builder does not cover.\n\n### `bingrid` — Put a seismic bin grid (OSDU P6/98 SeismicBinGrid -> RESQML lattice)\n\nWrites the RESQML survey lattice a dataspace needs before it can hold seismic interpretation: `SeismicLatticeFeature -> GenericFeatureInterpretation -> Grid2dRepresentation` with an analytic `Point3dLatticeArray` (origin + two offset vectors + counts), so no numerical array is involved. The forward converter (`GET /info?include=converters`) re-projects the written grid to the same P6 record, which `POST /vocab/seismic/validate` checks.\n\n**Input**: the OSDU `SeismicBinGrid` work-product-component fields (P6BinGridOrigin*, P6BinWidthOn*, P6MapGridBearingOfBinGridJaxis, P6BinNodeIncrementOn*), i.e. a P6 load sheet. Nothing gateway-specific.\n\n**Not here**: horizons, faults, picks, velocity models and checkshots are RESQML representations with external arrays. Write them as RESQML objects through `PUT /resources` + `PUT /resources/arrays` (or EPC + HDF5 upload) and reference this lattice via `SeismicSupport`; the generic lane checks the array contract (dimensions, dtype, resolvable references) before commit.\n\n**Prerequisites**: a `LocalDepth3dCrs`/`LocalTime3dCrs` must already exist (the route never creates a CRS).\n\n**Response**: `binGridUuid`, `interpretationUuid`, `featureUuid` plus the `objects`/`arrays` counts committed.",
+        "description": "Single write route for the well and seismic lanes. The `kind` segment picks the handler; the body is that kind's contract. Every kind writes in one transaction (the caller's `transactionId` or an internal one) and answers 200 with the UUIDs it produced.\n\n**Well workflow order**: `witsml` (Well + Wellbore) → `trajectory` → `logs` → `markers`; `POST …/log-structure/align` co-indexes curves afterwards. `bingrid` is independent and only needs a CRS.\n\n### `witsml` — Store WITSML 2.1 objects (XML or JSON)\n\n**Well workflow step 2 (anchors).** Store WITSML 2.1 (or 1.4.1 container) objects as ETP data objects. This is where a well starts in the dataspace: write the `Well` and the `Wellbore` (referencing its Well) here, then hang trajectories, logs and markers off the Wellbore UUID. Provide the payload as `xml` or as a `json` array of Energistics objects (each with `$type` and `Uuid`). If no transactionId is provided, the write is wrapped in a transaction (start → put → commit).\n\n**Identity.** WITSML is the identity spine of the Well lane. Objects that mirror OSDU records should carry the record id as `Aliases[{Authority:\"osdu\", Identifier:<record id>}]` and use `uuidV5(<record id>)` as `Uuid`; the Wellbore DDMS import routes do exactly that, so a Well/Wellbore written here with the same convention is reused instead of duplicated. The RESQML side (WellboreFeature/Interpretation, WellboreTrajectoryRepresentation) is not written here; `PUT /dataspaces/{dataspaceId}/import/trajectory` derives it.\n\n**Key features**:\n- **XML or JSON input**: Send raw WITSML/EnergyML XML in `xml`, or an array of parsed objects in `json` (converted to XML server-side)\n- **WITSML 1.4.1 support**: Detects plural container wrappers (`<wells>`, `<logs>`, etc.) and splits into individual WITSML 2.1 objects with deterministic UUID v5 from uid\n- **Channel data extraction**: Automatically extracts `<logData><data>` rows (1.4.1) or ChannelSet data (2.1) as separate ETP data arrays\n- **Trajectory support**: Extracts MD/Inclination/Azimuth from `<trajectoryStation>` elements as arrays (stations only; for the RESQML representation use the trajectory route)\n- **PWLS curve validation** (opt-in): `pwlsValidation: warn|reject` (or `RDMS_PWLS_VALIDATION`) checks every declared curve mnemonic + unit against the PWLS catalog and the loaded vendor catalogs before writing. `warn` stores and returns `pwls.{unknownMnemonics, ambiguousMnemonics, warnings}`; `reject` answers **422** listing `unknownMnemonics` (nothing written). Ambiguous mnemonics (several vendors disagree) and unit conflicts only warn; a `pwlsVendor` hint or the document's `<serviceCompany>` settles vendor collisions. Same rules as `POST /vocab/pwls/validate`.\n- **Auto-transaction**: If no `transactionId` is provided, the write is wrapped in an internal transaction. If provided, the caller manages commit/rollback.\n\n### `trajectory` — Put a wellbore trajectory\n\n**Well workflow step 3 (survey).** Store a WITSML 2.1 Trajectory and derive its RESQML representation in one transaction: the WellboreTrajectoryRepresentation (parametric line, control points + MDs), on 2.0.1 the MdDatum, and the WellboreFeature + WellboreInterpretation bridge when no interpretation is given. The representation references the WITSML trajectory, the wellbore interpretation and the depth CRS.\n\n**Why both standards.** WITSML holds the survey as the industry exchanges it (stations, uom, azimuth reference); RESQML holds the geometry geology needs (control points in a LocalDepth3dCrs) so marker frames, blocked wells and grids can reference it. The gateway keeps the WITSML object unchanged and owns the derivation.\n\n**Identity.** All derived UUIDs are deterministic from the WITSML trajectory UUID (override with `resqml.uuid`, `resqml.hdfUuid`, `resqml.mdDatumUuid`, `resqml.interpretationUuid`), so sending the same trajectory again updates the same objects. The trajectory's `Wellbore` reference must point at a stored `witsml21.Wellbore` (step 2).\n\n**Prerequisites.** The LocalDepth3dCrs (`resqml.crsUuid`) exists in the dataspace (write it with `PUT /dataspaces/{dataspaceId}/resources` or an EPC upload); the Wellbore exists (`PUT /dataspaces/{dataspaceId}/import/witsml`). Next: `PUT …/import/markers` picks tops along the returned `uuid`. Use the generic `PUT /resources` only for a trajectory shape the derivation does not cover.\n\n**OSDU-sourced (body `id`).** Copy one OSDU Wellbore DDMS WellboreTrajectory (record + bulk) into the dataspace instead of sending the WITSML inline. Station columns are matched by TrajectoryStationPropertyType (MD, Inclination, Azimuth required; TVD and north/east offsets used when present). `Trajectory.Uuid = uuidV5(record id)` with `Aliases[osdu]=record id` and the record's id/version/kind/legal/ACL as ExtensionNameValue. The anchors are resolved from the record's `WellboreID`: pass `wellboreUuid` to attach to a stored Wellbore, otherwise the master-data Wellbore (and its Well) named by `WellboreID` (`id:` or `id:<version>`, identity = record id) are read from the Storage API and written as `witsml21.Wellbore`/`Well` with `Uuid = uuidV5(master-data id)` and `Aliases[osdu]`. Re-importing is idempotent. One-way copy: the OSDU record is only read (bearer + `data-partition-id` of the caller), never modified. Requires `RDMS_OSDU_URL`/`RDMS_WDMS_PATH`. The response adds `wellboreUuid`, `wellUuid` and `source` (record id/version/kind, wellbore/well ids).\n\n### `logs` — Put a well log from the Wellbore DDMS\n\n**Well workflow step 4 (logs).** Copy one OSDU Wellbore DDMS WellLog (record + bulk) into the dataspace as a WITSML 2.1 ChannelSet with one data array per curve (the reference curve becomes the `Index` and is stored as the first channel). Logs stay WITSML: no RESQML WellboreFrame is derived; to co-index curves onto a RESQML frame use `POST …/log-structure/align`.\n\n**Identity and provenance.** `ChannelSet.Uuid = uuidV5(record id)` with `Aliases[osdu]=record id`; the record's id/version/kind/legal tags/ACL and `WellboreID` are kept as `ExtensionNameValue` entries (`osdu:sourceId`, `osdu:sourceVersion`, ...). Anchors follow the same rule as the trajectory import: pass `wellboreUuid` to attach to a stored Wellbore, otherwise the master-data Wellbore (and Well) named by `WellboreID` (`id:` or `id:<version>`, identity = record id) are read from the Storage API and written as `witsml21.Wellbore`/`Well` with `Uuid = uuidV5(master-data id)` and `Aliases[osdu]`, so the catalog identity stays the master-data record and re-imports update rather than duplicate.\n\n**Direction.** One-way copy: the OSDU record is only read (bearer + `data-partition-id` of the caller), it is not modified and no second dataset is registered on it. Requires `RDMS_OSDU_URL`/`RDMS_WDMS_PATH`. For logs that are not in OSDU, write the ChannelSet with `PUT /dataspaces/{dataspaceId}/resources` or `PUT /dataspaces/{dataspaceId}/import/witsml` (1.4.1 `<logs>` and 2.1 ChannelSet data are extracted as arrays).\n\n### `markers` — Put a wellbore marker frame\n\n**Well workflow step 5 (tops).** Build and write a RESQML WellboreMarkerFrameRepresentation (markers + measured depths) on an existing WellboreTrajectoryRepresentation (the `uuid` returned by step 3). Each marker can be linked to a horizon or fault interpretation in three ways: reuse an existing interpretation UUID, resolve an OSDU master-data SRN to a deterministic UUID, or let the gateway create the feature + interpretation pair. The frame, its MD array and any auto-created objects are written in one transaction. Returns the representation UUID and the referenced interpretation UUIDs.\n\n**RESQML only.** Marker frames have no WITSML counterpart; they live on the RESQML side of the well so that well tops / formation picks join the stratigraphic column and the seismic horizons in the knowledge graph. Use the generic `PUT /resources` only when you need a marker frame shape the builder does not cover.\n\n### `bingrid` — Put a seismic bin grid (OSDU P6/98 SeismicBinGrid -> RESQML lattice)\n\nWrites the RESQML survey lattice a dataspace needs before it can hold seismic interpretation: `SeismicLatticeFeature -> GenericFeatureInterpretation -> Grid2dRepresentation` with an analytic `Point3dLatticeArray` (origin + two offset vectors + counts), so no numerical array is involved. The forward converter (`GET /info?include=converters`) re-projects the written grid to the same P6 record, which `POST /vocab/seismic/validate` checks.\n\n**Input**: the OSDU `SeismicBinGrid` work-product-component fields (P6BinGridOrigin*, P6BinWidthOn*, P6MapGridBearingOfBinGridJaxis, P6BinNodeIncrementOn*), i.e. a P6 load sheet. Nothing gateway-specific.\n\n**Not here**: horizons, faults, picks, velocity models and checkshots are RESQML representations with external arrays. Write them as RESQML objects through `PUT /resources` + `PUT /resources/arrays` (or EPC + HDF5 upload) and reference this lattice via `SeismicSupport`; the generic lane checks the array contract (dimensions, dtype, resolvable references) before commit.\n\n**Prerequisites**: a `LocalDepth3dCrs`/`LocalTime3dCrs` must already exist (the route never creates a CRS).\n\n**Response**: `binGridUuid`, `interpretationUuid`, `featureUuid` plus the `objects`/`arrays` counts committed.",
         "operationId": "DomainImportAPI_put",
         "parameters": [
           {
@@ -15898,6 +15898,53 @@
               }
             }
           },
+          "422": {
+            "description": "`witsml` with `pwlsValidation: reject` (or `RDMS_PWLS_VALIDATION=reject`): one or more declared curve mnemonics are unknown to the PWLS catalog and the loaded vendor catalogs; nothing was written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "number",
+                      "example": 422
+                    },
+                    "error": {
+                      "type": "string",
+                      "example": "Unprocessable Entity"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "PWLS validation rejected 2 unknown mnemonic(s): POR(DEN), RES(DI)"
+                    },
+                    "unknownMnemonics": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "POR(DEN)",
+                        "RES(DI)"
+                      ]
+                    },
+                    "ambiguousMnemonics": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CurveValidationResultEntry"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           "500": {
             "description": "Unknown Error",
             "content": {
@@ -16047,7 +16094,7 @@
     },
     "/Reservoir/v2/vocab/{vocabulary}": {
       "get": {
-        "description": "**Stateless helper (no dataspace, no auth).**\n\n### pwls\nWithout `mnemonic`/`property`: returns the PWLS v4 catalogue - JSON lists the standard properties, their QuantityClass and the load counts in `status` (properties, mnemonics, vendors); content-negotiate (Accept or `format`) for a SKOS concept scheme in Turtle, JSON-LD or N-Triples.\n\nWith `mnemonic` (or `property`): resolves a vendor curve mnemonic to its PWLS property, QuantityClass and OSDU PropertyType UUID; `include=hierarchy` adds the vendor-neutral ancestry chain (variable depth, PWLS v4 is a tree).\n\n### seismic\nReturns the canonical seismic property kinds accepted by `POST /vocab/seismic/validate`.",
+        "description": "**Stateless helper (no dataspace, no auth).**\n\n### pwls\nWithout `mnemonic`/`property`: returns the PWLS v4 catalogue - JSON lists the standard properties, their QuantityClass and the load counts in `status` (properties, mnemonics, vendors); content-negotiate (Accept or `format`) for a SKOS concept scheme in Turtle, JSON-LD or N-Triples.\n\nWith `mnemonic` (or `property`): resolves a vendor curve mnemonic to its PWLS property, QuantityClass and OSDU PropertyType UUID; `include=hierarchy` adds the vendor-neutral ancestry chain (variable depth, PWLS v4 is a tree). When several vendor catalogs are loaded and disagree, `matchedVia` is `ambiguous` with the `candidates`; pass `vendor` and/or `uom` to settle it (`disambiguatedBy` tells which hint did).\n\n### seismic\nReturns the canonical seismic property kinds accepted by `POST /vocab/seismic/validate`.",
         "operationId": "VocabController_get",
         "parameters": [
           {
@@ -16077,6 +16124,24 @@
               "enum": [
                 "hierarchy"
               ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "vendor",
+            "required": false,
+            "in": "query",
+            "description": "pwls resolve: vendor hint (`Company Name`, `Company Code` or a prefix such as `Halliburton`) that settles a mnemonic several loaded vendor catalogs map differently",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uom",
+            "required": false,
+            "in": "query",
+            "description": "pwls resolve: declared unit of the curve; candidates whose quantity class is dimensionally incompatible are dropped",
+            "schema": {
               "type": "string"
             }
           },
@@ -16208,7 +16273,7 @@
         ]
       },
       "put": {
-        "description": "**Process-wide helper (no dataspace, no auth).** Loads an additional PWLS v4 vendor curve catalog JSON. Mnemonics accumulate; first-loaded entry wins on collision. The Schlumberger catalog is auto-loaded at startup. Only `pwls` is writable.",
+        "description": "**Process-wide helper (no dataspace, no auth).** Loads a PWLS v4 vendor curve catalog JSON (pwls-curve-catalog `curve_mappings.json`, either column spelling). Catalogs are kept per vendor: a second vendor never shadows the first, re-loading the same `Company Name` replaces its rows, and a mnemonic the vendors map differently resolves as `ambiguous` unless a `vendor` / `uom` hint settles it. Only the Schlumberger catalog is bundled and auto-loaded; no other vendor catalog ships with the client. Only `pwls` is writable.",
         "operationId": "VocabController_load",
         "parameters": [
           {
@@ -16304,7 +16369,7 @@
     },
     "/Reservoir/v2/vocab/{vocabulary}/validate": {
       "post": {
-        "description": "**Stateless helper (no dataspace, no auth).**\n\n### pwls\nBody `{ curves: [{ mnemonic, uom? }] }`. Checks each mnemonic against the PWLS catalog and loaded vendor catalogs; returns the standard property, QuantityClass, PropertyType UUID and UOM warnings per curve.\n\n### seismic\nBody `{ properties: [{ name?, kind, uom? }] }`. Canonicalises each seismic property kind against the vocabulary (resolving aliases such as 'AI', 'RMS', 'TWT') and checks any supplied UOM. `?strict=true` rejects with 422.",
+        "description": "**Stateless helper (no dataspace, no auth).**\n\n### pwls\nBody `{ curves: [{ mnemonic, uom? }], vendor? }`. Checks each mnemonic against the PWLS catalog and loaded vendor catalogs; returns the standard property, QuantityClass, PropertyType UUID and UOM warnings per curve. Multi-vendor collisions come back `ambiguous` with `candidates` unless `vendor` or the curve `uom` settles them. The same function guards `PUT /dataspaces/{id}/import/witsml` when `pwlsValidation` is `warn` or `reject`.\n\n### seismic\nBody `{ properties: [{ name?, kind, uom? }] }`. Canonicalises each seismic property kind against the vocabulary (resolving aliases such as 'AI', 'RMS', 'TWT') and checks any supplied UOM. `?strict=true` rejects with 422.",
         "operationId": "VocabController_validate",
         "parameters": [
           {
@@ -18919,10 +18984,152 @@
             "items": {
               "$ref": "#/components/schemas/WitsmlArrayDto"
             }
+          },
+          "pwlsValidation": {
+            "type": "string",
+            "description": "PWLS curve validation applied to every declared curve (`<logCurveInfo>` / `<Channel>` mnemonic + unit) before anything is written. `off` (default) stores as before; `warn` stores and echoes unknown / ambiguous mnemonics and unit conflicts in `pwls`; `reject` answers 422 with the unknown mnemonic(s) and writes nothing. Overrides the deployment default `RDMS_PWLS_VALIDATION`. Ambiguous (multi-vendor) and unit-incompatible curves only ever warn.",
+            "enum": [
+              "off",
+              "warn",
+              "reject"
+            ],
+            "example": "warn"
+          },
+          "pwlsVendor": {
+            "type": "string",
+            "description": "Vendor hint for PWLS resolution when several vendor catalogs are loaded (`Company Name`, `Company Code` or a prefix such as `Halliburton`). Defaults to the document's `<serviceCompany>` / `<LoggingCompanyName>` when present.",
+            "example": "Schlumberger"
           }
         },
         "required": [
           "dataspace"
+        ]
+      },
+      "PwlsVendorCandidateDto": {
+        "type": "object",
+        "properties": {
+          "vendor": {
+            "type": "string",
+            "example": "Halliburton Logging"
+          },
+          "mnemonic": {
+            "type": "string",
+            "example": "CCL"
+          },
+          "property": {
+            "type": "string",
+            "example": "electric potential"
+          },
+          "quantityClass": {
+            "type": "string",
+            "example": "electric potential difference",
+            "description": "Quantity class declared by the vendor row"
+          }
+        },
+        "required": [
+          "vendor",
+          "mnemonic",
+          "property"
+        ]
+      },
+      "CurveValidationResultEntry": {
+        "type": "object",
+        "properties": {
+          "mnemonic": {
+            "type": "string",
+            "example": "GR"
+          },
+          "property": {
+            "type": "string",
+            "example": "gamma ray"
+          },
+          "quantityClass": {
+            "type": "string",
+            "example": "API gamma ray"
+          },
+          "propertyTypeId": {
+            "type": "string",
+            "example": "26c54ec7-76a0-4fae-966a-c3bae13c81e0",
+            "description": "OSDU PropertyType UUID of the resolved property"
+          },
+          "knownProperty": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether the mnemonic resolved to a known PWLS property"
+          },
+          "mnemonicResolved": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether the mnemonic resolved via vendor catalog"
+          },
+          "matchedVia": {
+            "type": "string",
+            "example": "vendor",
+            "enum": [
+              "vendor",
+              "vendor-ci",
+              "alias",
+              "property",
+              "ambiguous",
+              "none"
+            ],
+            "description": "Which lookup tier produced the match (audit trail for §6.4 alias coverage). `ambiguous` = several loaded vendor catalogs map the mnemonic to different properties and neither a vendor nor a unit hint settled it; `property` is then the closest common PWLS ancestor (absent when there is none) and `candidates` lists the alternatives."
+          },
+          "alias": {
+            "type": "string",
+            "example": "INC",
+            "description": "The intuitive-alias key that matched (only when matchedVia === 'alias'; e.g. INC → hole deviation)"
+          },
+          "vendor": {
+            "type": "string",
+            "example": "Schlumberger",
+            "description": "Vendor catalog whose row produced the match (vendor tiers only)"
+          },
+          "candidates": {
+            "description": "Alternatives when several vendors disagree (ambiguous, or settled by a hint)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PwlsVendorCandidateDto"
+            }
+          },
+          "disambiguatedBy": {
+            "type": "string",
+            "enum": [
+              "vendor",
+              "uom"
+            ],
+            "description": "Which hint settled a multi-vendor collision"
+          },
+          "canonicalUom": {
+            "type": "string",
+            "example": "gAPI",
+            "description": "Canonical Energistics UoM for the resolved QuantityClass"
+          },
+          "unitCompatible": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether the supplied UoM is dimensionally compatible with the QuantityClass"
+          },
+          "conversionFactor": {
+            "type": "number",
+            "example": 1,
+            "description": "Linear factor to convert the supplied UoM to canonical (value*factor + offset); 1 when the UoM is already canonical, e.g. 0.3048 for ft → m"
+          },
+          "warnings": {
+            "example": [
+              "Unit 'gAPI' is already canonical for API gamma ray."
+            ],
+            "description": "Validation warnings",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "mnemonic",
+          "knownProperty",
+          "mnemonicResolved"
         ]
       },
       "CurveValidationEntry": {
@@ -18964,89 +19171,15 @@
             "items": {
               "$ref": "#/components/schemas/CurveValidationEntry"
             }
+          },
+          "vendor": {
+            "type": "string",
+            "example": "Schlumberger",
+            "description": "Vendor hint (logging service company: `Company Name`, `Company Code` or a prefix) applied to every curve. Settles mnemonics that several loaded vendor catalogs map differently; without it such curves come back `ambiguous` unless their `uom` rules out all but one candidate."
           }
         },
         "required": [
           "curves"
-        ]
-      },
-      "CurveValidationResultEntry": {
-        "type": "object",
-        "properties": {
-          "mnemonic": {
-            "type": "string",
-            "example": "GR"
-          },
-          "property": {
-            "type": "string",
-            "example": "gamma ray"
-          },
-          "quantityClass": {
-            "type": "string",
-            "example": "API gamma ray"
-          },
-          "propertyTypeId": {
-            "type": "string",
-            "example": "26c54ec7-76a0-4fae-966a-c3bae13c81e0",
-            "description": "OSDU PropertyType UUID of the resolved property"
-          },
-          "knownProperty": {
-            "type": "boolean",
-            "example": true,
-            "description": "Whether the mnemonic resolved to a known PWLS property"
-          },
-          "mnemonicResolved": {
-            "type": "boolean",
-            "example": true,
-            "description": "Whether the mnemonic resolved via vendor catalog"
-          },
-          "matchedVia": {
-            "type": "string",
-            "example": "vendor",
-            "enum": [
-              "vendor",
-              "vendor-ci",
-              "alias",
-              "property",
-              "none"
-            ],
-            "description": "Which lookup tier produced the match"
-          },
-          "alias": {
-            "type": "string",
-            "example": "INC",
-            "description": "The intuitive-alias key that matched (only when matchedVia === 'alias'; e.g. INC → hole deviation)"
-          },
-          "canonicalUom": {
-            "type": "string",
-            "example": "gAPI",
-            "description": "Canonical Energistics UoM for the resolved QuantityClass"
-          },
-          "unitCompatible": {
-            "type": "boolean",
-            "example": true,
-            "description": "Whether the supplied UoM is dimensionally compatible with the QuantityClass"
-          },
-          "conversionFactor": {
-            "type": "number",
-            "example": 1,
-            "description": "Linear factor to convert the supplied UoM to canonical (value*factor + offset); 1 when the UoM is already canonical, e.g. 0.3048 for ft → m"
-          },
-          "warnings": {
-            "example": [
-              "Unit 'gAPI' is already canonical for API gamma ray."
-            ],
-            "description": "Validation warnings",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "mnemonic",
-          "knownProperty",
-          "mnemonicResolved"
         ]
       },
       "CurveValidationResponseDto": {
@@ -19292,14 +19425,35 @@
               "vendor-ci",
               "alias",
               "property",
+              "ambiguous",
               "none"
             ],
-            "description": "Which lookup tier produced the match (audit trail for §6.4 alias coverage)"
+            "description": "Which lookup tier produced the match (audit trail for §6.4 alias coverage). `ambiguous` = several loaded vendor catalogs map the mnemonic to different properties and neither a vendor nor a unit hint settled it; `property` is then the closest common PWLS ancestor (absent when there is none) and `candidates` lists the alternatives."
           },
           "alias": {
             "type": "string",
             "example": "INC",
             "description": "The intuitive-alias key that matched (only when matchedVia === 'alias'; e.g. INC → hole deviation)"
+          },
+          "vendor": {
+            "type": "string",
+            "example": "Schlumberger",
+            "description": "Vendor catalog whose row produced the match (vendor tiers only)"
+          },
+          "candidates": {
+            "description": "Alternatives when several vendors disagree (ambiguous, or settled by a hint)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PwlsVendorCandidateDto"
+            }
+          },
+          "disambiguatedBy": {
+            "type": "string",
+            "enum": [
+              "vendor",
+              "uom"
+            ],
+            "description": "Which hint settled a multi-vendor collision"
           },
           "resolved": {
             "type": "boolean",
@@ -19344,8 +19498,12 @@
           },
           "data": {
             "type": "array",
+            "description": "Rows of the pwls-curve-catalog `curve_mappings.json`. Both column spellings are accepted: `Property` / `Curve Unit Quantity Class` (2025 exports) and `Property Kind` / `Quantity Class` (2026 catalogs).",
             "items": {
               "type": "object",
+              "required": [
+                "Curve Mnemonic"
+              ],
               "properties": {
                 "Curve Mnemonic": {
                   "type": "string",
@@ -19355,14 +19513,26 @@
                   "type": "string",
                   "example": "gamma ray"
                 },
+                "Property Kind": {
+                  "type": "string",
+                  "example": "gamma ray"
+                },
                 "Curve Unit Quantity Class": {
                   "type": "string",
                   "example": "API gamma ray"
+                },
+                "Quantity Class": {
+                  "type": "string",
+                  "example": "api gamma ray"
                 },
                 "LIS Curve Mnemonic": {
                   "type": "string",
                   "nullable": true,
                   "example": null
+                },
+                "Curve Description": {
+                  "type": "string",
+                  "example": "Gamma Ray"
                 }
               }
             }
