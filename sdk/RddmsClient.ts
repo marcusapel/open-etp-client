@@ -277,7 +277,7 @@ export interface ArrayComputeTarget {
     pathInResource: string;
 }
 
-/** Body of `POST /dataspaces/{ds}/arrays/compute`; the fields used depend on `op`. */
+/** Body of `POST /query/arrays` (the SDK adds `dataspaceId`); the fields used depend on `op`. */
 export interface ArrayComputeRequest {
     op: ArrayComputeOp;
     target?: ArrayComputeTarget;
@@ -318,7 +318,7 @@ export interface SeismicGetResult<TOsdu = unknown> {
 
 export type RdfFormat = "turtle" | "jsonld" | "ntriples";
 
-/** Load counts returned in the `status` field of `GET /pwls/catalog` (JSON). */
+/** Load counts returned in the `status` field of `GET /vocab/pwls` (JSON). */
 export interface PwlsStatus {
     properties: number;
     mnemonics: number;
@@ -484,10 +484,10 @@ export class RddmsClient {
     /** Multipart POST (e.g. EPC upload). Lets fetch set the boundary. */
     private async upload<T>(path: string, form: FormData): Promise<T> {
         const h = await this.headers();
-        const res = await fetch(`${this.base}${path}`, { method: "POST", headers: h, body: form });
+        const res = await fetch(`${this.base}${path}`, { method: "PUT", headers: h, body: form });
         if (!res.ok) {
             const text = await res.text();
-            throw new Error(`RDDMS POST ${path} \u2192 ${res.status}: ${text}`);
+            throw new Error(`RDDMS PUT ${path} \u2192 ${res.status}: ${text}`);
         }
         const ct = res.headers.get("content-type") ?? "";
         if (ct.includes("json")) return res.json() as Promise<T>;
@@ -511,7 +511,8 @@ export class RddmsClient {
         readiness: () => this.get<boolean>("/health/readiness"),
         liveness: () => this.get<boolean>("/health/liveness"),
         info: () => this.get<Record<string, unknown>>("/info"),
-        converters: () => this.get<unknown[]>("/health/converters"),
+        converters: () => this.get<Record<string, unknown>>("/info?include=converters"),
+        capabilities: () => this.get<Record<string, unknown>>("/info?include=capabilities"),
     };
 
     // ── Dataspaces ──────────────────────────────────────────────────────────
@@ -521,10 +522,38 @@ export class RddmsClient {
         create: (input: DataspaceInput[]) => this.post<string[]>("/dataspaces", input),
         info: (ds: string) => this.get<unknown>(`/dataspaces/${enc(ds)}/info`),
         delete: (ds: string) => this.del<unknown>(`/dataspaces/${enc(ds)}`),
-        /** Duplicate a dataspace, or with `intoExisting` copy its content into an existing one. */
-        clone: (ds: string, body: { targetDataspaceId: string }, opts?: { reidentify?: boolean; intoExisting?: boolean }) =>
-            this.post<string | { status: string; sourceDataspace: string; targetDataspace: string; recordCount: number }>(
-                `/dataspaces/${enc(ds)}/clone${qs(opts ?? {})}`, body),
+        /**
+         * Duplicate a dataspace, with `intoExisting` copy its content into an existing one, or with
+         * `remote` copy it to (`direction: "to"`, default) / from a named remote store
+         * (`RDMS_REMOTE_TARGETS`); `remote.async` answers a compute job to poll instead.
+         */
+        clone: (
+            ds: string,
+            body: { targetDataspaceId: string },
+            opts?: {
+                reidentify?: boolean;
+                intoExisting?: boolean;
+                remote?: { store: string; direction?: "to" | "from"; createTarget?: boolean; timeoutMs?: number; async?: boolean };
+            }
+        ) => {
+            const { remote, ...query } = opts ?? {};
+            const payload: Record<string, unknown> = { DataspaceId: body.targetDataspaceId };
+            if (remote) {
+                payload.Remote = {
+                    Store: remote.store,
+                    Direction: remote.direction,
+                    CreateTarget: remote.createTarget,
+                    TimeoutMs: remote.timeoutMs,
+                    Async: remote.async
+                };
+            }
+            return this.post<
+                | string
+                | { status: string; sourceDataspace: string; targetDataspace: string; recordCount: number }
+                | { status: string; direction: "to" | "from"; remote: string; sourceDataspace: string; targetDataspace: string; tables: string[]; recordCount: number }
+                | { id: string; type: string; status: string }
+            >(`/dataspaces/${enc(ds)}/clone${qs(query)}`, payload);
+        },
         /**
          * Update the ACL / legal governance metadata of an existing dataspace.
          * Pass `reingest: "records" | "workflow"` to also propagate the new
@@ -567,6 +596,24 @@ export class RddmsClient {
         delete: (ds: string, type: string, guid: string, opts?: { transactionId?: string }) =>
             this.del<void>(`/dataspaces/${enc(ds)}/resources/${enc(type)}/${enc(guid)}${qs(opts ?? {})}`),
 
+        /**
+         * Clone an object inside its dataspace together with the objects referencing it
+         * (its sources, down to `sourcesDepth`); returns the URIs of the new copies.
+         * Requires a store serving ETP protocol 2404 (open-etp-server), else 501.
+         */
+        clone: (
+            ds: string,
+            type: string,
+            guid: string,
+            opts?: { sourcesDepth?: number; dataObjectTypes?: string[]; transactionId?: string },
+        ) => {
+            const { transactionId, ...body } = opts ?? {};
+            return this.post<string[]>(
+                `/dataspaces/${enc(ds)}/resources/${enc(type)}/${enc(guid)}/clone${qs({ transactionId })}`,
+                body,
+            );
+        },
+
         /** List targets (forward references) */
         targets: (ds: string, type: string, guid: string, opts?: { depth?: number }) =>
             this.get<ResourceSummary[]>(`/dataspaces/${enc(ds)}/resources/${enc(type)}/${enc(guid)}/targets${qs(opts ?? {})}`),
@@ -579,13 +626,15 @@ export class RddmsClient {
         validate: (ds: string) =>
             this.post<unknown>(`/dataspaces/${enc(ds)}/validate`),
 
-        /** List deleted resources with deletion timestamps */
+        /** List deleted resources with deletion timestamps (`GET …/resources/all?deleted=true`) */
         deleted: (ds: string, opts?: { storeLastWriteFilter?: string; dataObjectTypes?: string; transactionId?: string }) =>
-            this.get<DeletedResource[]>(`/dataspaces/${enc(ds)}/deleted${qs(opts ?? {})}`),
+            this.get<DeletedResource[]>(`/dataspaces/${enc(ds)}/resources/all${qs({ ...(opts ?? {}), deleted: true })}`),
 
-        /** RDF/linked-data projection of a single object (Turtle by default) */
-        rdf: (ds: string, type: string, guid: string, opts?: { format?: RdfFormat | "csv" | "graphml"; depth?: number; version?: string; transactionId?: string }) =>
-            this.get<string | Record<string, unknown>>(`/dataspaces/${enc(ds)}/resources/${enc(type)}/${enc(guid)}/rdf${qs(opts ?? {})}`),
+        /** RDF/linked-data projection of a single object (`GET …/{guid}?$format=turtle|jsonld|ntriples|csv|graphml&depth=`) */
+        rdf: (ds: string, type: string, guid: string, opts?: { format?: RdfFormat | "csv" | "graphml"; depth?: number; version?: string; transactionId?: string }) => {
+            const { format, ...rest } = opts ?? {};
+            return this.get<string | Record<string, unknown>>(`/dataspaces/${enc(ds)}/resources/${enc(type)}/${enc(guid)}${qs({ ...rest, $format: format ?? "turtle" })}`);
+        },
     };
 
     // ── Graph ───────────────────────────────────────────────────────────────
@@ -629,15 +678,17 @@ export class RddmsClient {
          * returns a job view to poll with `compute.job(id)`.
          */
         compute: (ds: string, body: ArrayComputeRequest, opts?: { transactionId?: string }) =>
-            this.post<unknown>(`/dataspaces/${enc(ds)}/arrays/compute${qs(opts ?? {})}`, body),
+            this.post<unknown>(`/query/arrays${qs(opts ?? {})}`, { dataspaceId: ds, ...body }),
     };
 
-    // ── Compute jobs ─────────────────────────────────────────────────────────
+    // ── Jobs (every async operation) ─────────────────────────────────────────────────────────
 
-    readonly compute = {
-        jobs: () => this.get<unknown[]>("/compute/jobs"),
-        job: (id: string) => this.get<unknown>(`/compute/jobs/${enc(id)}`),
-        cancel: (id: string) => this.del<unknown>(`/compute/jobs/${enc(id)}`),
+    readonly jobs = {
+        /** Every retained async job (compute, manifest-build, dataspace-remote-copy); filter by `type` / `status`. */
+        list: (filter?: { type?: string; status?: string }) =>
+            this.get<unknown[]>(`/jobs${qs({ type: filter?.type, status: filter?.status })}`),
+        get: (id: string) => this.get<unknown>(`/jobs/${enc(id)}`),
+        cancel: (id: string) => this.del<unknown>(`/jobs/${enc(id)}`),
     };
 
     // ── Log structure (petrophysics co-index) ───────────────────────────────
@@ -724,7 +775,8 @@ export class RddmsClient {
             query: string,
             parameters?: Record<string, string | number | boolean | null>
         ) =>
-            this.post<CypherResult>("/cypher", {
+            this.post<CypherResult>("/query/graph", {
+                language: "cypher",
                 dataspaceUri: dataspace.startsWith("eml:")
                     ? dataspace
                     : `eml:///dataspace('${dataspace}')`,
@@ -776,7 +828,8 @@ export class RddmsClient {
             query: string,
             format: SparqlFormat = "json"
         ) =>
-            this.post<SparqlResult>("/sparql", {
+            this.post<SparqlResult>("/query/graph", {
+                language: "sparql",
                 dataspaceUri: dataspace.startsWith("eml:")
                     ? dataspace
                     : `eml:///dataspace('${dataspace}')`,
@@ -802,19 +855,19 @@ export class RddmsClient {
          * adds the property parent chain.
          */
         resolve: (mnemonic: string, opts?: { property?: string; include?: "hierarchy" }) =>
-            this.get<ResolvedMnemonic>(`/pwls/resolve${qs({ mnemonic, ...(opts ?? {}) })}`),
+            this.get<ResolvedMnemonic>(`/vocab/pwls${qs({ mnemonic, ...(opts ?? {}) })}`),
 
         /** Validate a set of curve mnemonics against the PWLS catalog */
         validate: (input: CurveValidationInput) =>
-            this.post<CurveValidationResult>("/pwls/validate", input),
+            this.post<CurveValidationResult>("/vocab/pwls/validate", input),
 
         /** Get the PWLS catalogue: JSON summary with load counts in `status`, or SKOS via format=turtle|jsonld|ntriples */
         catalog: (opts?: { format?: RdfFormat; mnemonics?: boolean }) =>
-            this.get<PwlsCatalog | string>(`/pwls/catalog${qs(opts ?? {})}`),
+            this.get<PwlsCatalog | string>(`/vocab/pwls${qs(opts ?? {})}`),
 
         /** Load an additional vendor curve catalog (PWLS v4 JSON) */
         loadCatalog: (body: unknown) =>
-            this.post<{ added: number; totalMnemonics: number; vendors: string[] }>("/pwls/catalog", body),
+            this.put<{ added: number; totalMnemonics: number; vendors: string[] }>("/vocab/pwls", body),
     };
 
     // ── RDF / linked-data ─────────────────────────────────────────
@@ -856,7 +909,7 @@ export class RddmsClient {
             const form = new FormData();
             form.append("epc", files.epc, files.epcName ?? "data.epc");
             if (files.h5) form.append("h5", files.h5, files.h5Name ?? "data.h5");
-            return this.upload<unknown>(`/dataspaces/${enc(ds)}/epc/upload${qs(opts ?? {})}`, form);
+            return this.upload<unknown>(`/dataspaces/${enc(ds)}/epc${qs(opts ?? {})}`, form);
         },
 
         /**
@@ -878,7 +931,7 @@ export class RddmsClient {
         /** Store WITSML 2.1 objects (XML or JSON); auto-transaction unless transactionId given */
         store: (input: WitsmlStoreInput, opts?: { transactionId?: string }) =>
             this.put<{ success: boolean; stored: Array<{ objectType: string; uuid: string; title: string }>; arraysStored: number }>(
-                `/witsml/store${qs(opts ?? {})}`, input),
+                `/dataspaces/${enc(input.dataspace)}/import/witsml${qs(opts ?? {})}`, input),
     };
 
     // ── Wells ───────────────────────────────────────────────

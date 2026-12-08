@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{host}}/health/capabilities
+  url: {{host}}/info?include=capabilities
   body: none
   auth: none
 }
@@ -16,7 +16,7 @@ headers {
 }
 
 docs {
-  Route coverage: GET /health/capabilities — proxies the ETP backend's
+  Route coverage: GET /info?include=capabilities — proxies the ETP backend's
   `.well-known/etp-server-capabilities` document. The M27 baseline protocols
   (0, 3, 4, 9, 18) are mandatory. Protocol 13 (DiscoveryQuery), 6
   (GrowingObject) and 21 (ChannelSubscribe) and the `supportedArrayExtensions`
@@ -31,7 +31,7 @@ tests {
   });
 
   test("advertises the ETP baseline the REST surface negotiates", function () {
-    const b = res.getBody();
+    const b = res.getBody().capabilities || {};
     const protocols = Array.isArray(b.supportedProtocols) ? b.supportedProtocols : [];
     expect(protocols.length, "supportedProtocols").to.be.greaterThan(0);
     const ids = protocols.map(function (p) { return Number(p.protocol); });
@@ -44,7 +44,7 @@ tests {
   });
 
   test("capability document is consistent with _Setup/S1 capture", function () {
-    const b = res.getBody();
+    const b = res.getBody().capabilities || {};
     const ext = b.endpointCapabilities && b.endpointCapabilities.supportedArrayExtensions;
     const list = ext && ext.item && typeof ext.item.string === "string" ? ext.item.string : "";
     expect(list).to.equal(bru.getVar("storeArrayExtensions") || "");

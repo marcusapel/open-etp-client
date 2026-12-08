@@ -4,8 +4,8 @@ meta {
   seq: 28
 }
 
-post {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/wells/logs/import
+put {
+  url: {{host}}/dataspaces/{{wellsDataspaceId}}/import/logs
   body: json
   auth: none
 }

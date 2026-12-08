@@ -2,7 +2,7 @@
  * WITSML 2.1 object validation — the WITSML counterpart to the RESQML strict
  * validator, reusing its report/error types (see
  * `rddmsmg/rddms/WellboreDdmsReplacement.md` §5). Runs on the JSON objects the
- * converters emit *before* they hit `PUT /witsml/store`, the same ingest guard
+ * converters emit *before* they hit `PUT /dataspaces/{dataspaceId}/import/witsml`, the same ingest guard
  * pattern the RESQML path uses.
  *
  * Structural / referential only (in-process, no XSD): every full WITSML XSD

@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/resources/all
+  url: {{host}}/dataspaces/{{wellsDataspaceId}}/resources/all
   body: none
   auth: none
 }
@@ -16,9 +16,9 @@ headers {
 }
 
 docs {
-  T-W1.4 oracle. The test dataspace already holds the alias-less Well / Wellbore
-  / Trajectory written by seq 3-4, so after W06 there must be exactly 2 Wells, 2
-  Wellbores and 1 ChannelSet.
+  T-W1.4 oracle. The Wells dataspace (W00, unshared with other folders) already
+  holds the alias-less Well / Wellbore / Trajectory written by seq 3-4, so after
+  W06 there must be exactly 2 Wells, 2 Wellbores and 1 ChannelSet.
 }
 
 tests {

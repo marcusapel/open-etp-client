@@ -5,7 +5,7 @@
  * Property kind is canonicalised through the vocabulary module so builders
  * never emit an abstract kind that the strict validator (P02–P04) would
  * reject. UOM is carried explicitly (attacks the ToDo O3 "units lost" gap).
- * For well-log curves, the client composes this with `/pwls/resolve` — the
+ * For well-log curves, the client composes this with `/vocab/pwls?mnemonic=` — the
  * server stays the authority for mnemonic semantics.
  */
 

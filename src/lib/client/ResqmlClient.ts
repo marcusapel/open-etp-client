@@ -82,6 +82,11 @@ import {
   concurrency
 } from "../common/Util";
 import { DataspaceOSDUCustomer } from "../protocols/DataspaceOSDUCustomer";
+import type {
+  RemoteServer,
+  TableData
+} from "../protocols/DataspaceOSDUCustomer";
+import { StoreOSDUCustomer } from "../protocols/StoreOSDUCustomer";
 import * as Eml20 from "../mlTypes/xmlns/www.energistics.org/energyml/resqmlv201/commonv2";
 import * as Eml23 from "../mlTypes/xmlns/www.energistics.org/energyml/resqmlv22/commonv2";
 import * as Resqml20 from "../mlTypes/xmlns/www.energistics.org/energyml/resqmlv201/resqmlv2";
@@ -119,6 +124,8 @@ export type {
 
 export type ContextInfo = Energistics.Etp.v12.Datatypes.Object.ContextInfo;
 export type URI = string;
+export type { RemoteServer, TableData } from "../protocols/DataspaceOSDUCustomer";
+export { DataspaceCopyStatus } from "../protocols/DataspaceOSDUCustomer";
 
 /**
  * Query for {@link ResqmlClient.getDataspaces}.
@@ -291,6 +298,9 @@ export class ResqmlClient {
   );
   private readonly dataspaceOSDU: DataspaceOSDUCustomer =
     new DataspaceOSDUCustomer(this.client);
+  private readonly storeOSDU: StoreOSDUCustomer = new StoreOSDUCustomer(
+    this.client
+  );
   private readonly transaction: TransactionCustomer = new TransactionCustomer(
     this.client
   );
@@ -353,6 +363,10 @@ export class ResqmlClient {
     this.client.registerHandler(
       Energistics.Etp.v12.Datatypes.Protocol.DataspaceOSDU,
       this.dataspaceOSDU
+    );
+    this.client.registerHandler(
+      Energistics.Etp.v12.Datatypes.Protocol.StoreOSDU,
+      this.storeOSDU
     );
     this.client.registerHandler(
       Energistics.Etp.v12.Datatypes.Protocol.StoreQuery,
@@ -1499,6 +1513,73 @@ export class ResqmlClient {
         this.logger.error(reason);
         return false;
       });
+  }
+
+  /**
+   * Clone a data object together with the objects referencing it (its
+   * sources, down to `sourcesDepth`) inside the same dataspace. Every copy
+   * gets a new UUID, references among the copies are rewritten and arrays are
+   * duplicated (open-etp-server `StoreOSDU.CopyDataObjectsByValue`, 2404).
+   *
+   * @param {URI} uri Root data object to clone
+   * @param {number} [sourcesDepth=0] Levels of sources cloned with the root
+   * @param {string[]} [dataObjectTypes=[]] Type filter on the cloned sources
+   * @returns {Promise<URI[]>} URIs of the new copies
+   * @throws when the store did not negotiate protocol 2404
+   * @memberof ResqmlClient
+   */
+  public copyDataObjectsByValue(
+    uri: URI,
+    sourcesDepth = 0,
+    dataObjectTypes: string[] = []
+  ): Promise<URI[]> {
+    if (
+      !this.isProtocolSupported(
+        Energistics.Etp.v12.Datatypes.Protocol.StoreOSDU
+      )
+    ) {
+      return Promise.reject(
+        new Error("StoreOSDU (2404) not supported by server")
+      );
+    }
+    return this.storeOSDU.copyDataObjectsByValue(
+      uri,
+      sourcesDepth,
+      dataObjectTypes
+    );
+  }
+
+  /**
+   * Make the connected store pull a whole dataspace from another
+   * open-etp-server (`DataspaceOSDU.CopyDataspaceFromRemote`, 2424/9). The
+   * store, not this client, connects to `sourceServer` and streams the source
+   * tables into `targetDataspacePath`, which must already exist and be empty.
+   * Resolves with one {@link TableData} entry per copied table; a rejected
+   * promise carries the store's ProtocolException (`EINVALID_MESSAGETYPE` on
+   * stores older than the message, `EINVALID_STATE` on a non-empty target).
+   *
+   * @param {string} targetDataspacePath Path of the local, empty target dataspace
+   * @param {RemoteServer} sourceServer Remote store URL, credentials and dataspace
+   * @param {number} [timeoutMs] Store-side connect/stream timeout
+   * @returns {Promise<TableData[]>}
+   * @throws when the store did not negotiate protocol 2424
+   * @memberof ResqmlClient
+   */
+  public copyDataspaceFromRemote(
+    targetDataspacePath: string,
+    sourceServer: RemoteServer,
+    timeoutMs?: number
+  ): Promise<TableData[]> {
+    if (!this.client.dataSpaceOSDUSupported) {
+      return Promise.reject(
+        new Error("DataspaceOSDU (2424) not supported by server")
+      );
+    }
+    return this.dataspaceOSDU.copyDataspaceFromRemote(
+      targetDataspacePath,
+      sourceServer,
+      timeoutMs
+    );
   }
 
   /**

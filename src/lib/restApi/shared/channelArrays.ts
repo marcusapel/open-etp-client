@@ -27,6 +27,49 @@ export function arrayPathFor(
   return `/${pathPrefix}/${uuid}/${mnemonic}`;
 }
 
+/** Curve metadata (mnemonic + unit) as declared in the log header. */
+export type { CurveDescriptor } from "../../validation/PwlsCurveValidation";
+import type { CurveDescriptor } from "../../validation/PwlsCurveValidation";
+
+/**
+ * Extract the declared curves (mnemonic + UoM) from WITSML XML, independent of
+ * whether sample data is present. Covers WITSML 1.4.1 `<logCurveInfo>`
+ * (`<mnemonic>`/`<unit>`) and WITSML 2.x `<Index>`/`<Channel>` (`<Mnemonic>`/`<Uom>`).
+ * Order follows document order; duplicates are kept (the caller decides).
+ */
+export function extractCurveDescriptors(xml: string): CurveDescriptor[] {
+  const out: CurveDescriptor[] = [];
+  const blockRegex =
+    /<(?:[\w]+:)?(logCurveInfo|LogCurveInfo|Index|Channel)\b[^>]*>([\s\S]*?)<\/(?:[\w]+:)?\1>/g;
+  const mnemonicRegex = /<(?:[\w]+:)?(?:mnemonic|Mnemonic)\b[^>]*>([^<]+)<\//;
+  const uomRegex = /<(?:[\w]+:)?(?:unit|Uom)\b[^>]*>([^<]+)<\//;
+  let m: RegExpExecArray | null;
+  while ((m = blockRegex.exec(xml)) !== null) {
+    const body = m[2];
+    const mnemonic = mnemonicRegex.exec(body)?.[1]?.trim();
+    if (!mnemonic) continue;
+    const uom = uomRegex.exec(body)?.[1]?.trim();
+    out.push(uom ? { mnemonic, uom } : { mnemonic });
+  }
+  return out;
+}
+
+/**
+ * Elements that name the logging service company in a WITSML log header, used
+ * as the vendor hint for PWLS resolution: 1.4.1 `<serviceCompany>`, 2.x
+ * `<LoggingCompanyName>` / `<ServiceCompany>`.
+ */
+const SERVICE_COMPANY_TAGS = ["serviceCompany", "ServiceCompany", "LoggingCompanyName"] as const;
+
+/** First declared service company in the document, if any. */
+export function extractServiceCompany(xml: string): string | undefined {
+  const re = new RegExp(
+    `<(?:[\\w]+:)?(?:${SERVICE_COMPANY_TAGS.join("|")})\\b[^>]*>([^<]+)<\\/`
+  );
+  const v = re.exec(xml)?.[1]?.trim();
+  return v && v.length > 0 ? v : undefined;
+}
+
 /**
  * Parse a single data row that may contain bracket-encoded multi-dim arrays.
  * Format: "8496.0,[7.48 40.85 21.6],[1023.09 78.6],42.5"
@@ -285,7 +328,7 @@ export function extractProdmlTimeSeriesArrays(xml: string): ChannelArray[] {
  * Energistics DAS schema: DasRaw/DasFbe/DasSpectra reference external HDF5
  * datasets; the XML carries only metadata + refs). Such objects have NO inline
  * numeric arrays to extract - they must be ingested via the HDF5/EPC route
- * (`/epc/upload`), so the inline-extraction path skips them.
+ * (`PUT …/epc`), so the inline-extraction path skips them.
  */
 export function isDasHdf5Object(uriOrType: string): boolean {
   return /\bDas(?:Acquisition|Raw|Fbe|Spectra|Processed)\b/i.test(uriOrType);

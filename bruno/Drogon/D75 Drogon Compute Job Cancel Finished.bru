@@ -5,7 +5,7 @@ meta {
 }
 
 delete {
-  url: {{host}}/compute/jobs/{{drogonComputeJobId}}
+  url: {{host}}/jobs/{{drogonComputeJobId}}
   body: none
   auth: none
 }
@@ -16,7 +16,7 @@ headers {
 }
 
 docs {
-  Route coverage: DELETE /compute/jobs/:id — cancelling a job that already
+  Route coverage: DELETE /jobs/:id — cancelling a job that already
   reached a terminal state (D74) is a no-op: 200 with `{ canceled: false }`.
   The job view stays retrievable afterwards (results are retained in memory).
 }

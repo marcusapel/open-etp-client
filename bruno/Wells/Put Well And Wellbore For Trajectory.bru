@@ -5,7 +5,7 @@ meta {
 }
 
 put {
-  url: {{host}}/witsml/store
+  url: {{host}}/dataspaces/{{wellsDataspaceId}}/import/witsml
   body: json
   auth: none
 }
@@ -29,7 +29,6 @@ script:pre-request {
     return { "$type": "eml23.Citation", "Title": title, "Originator": "RDDMS-CI", "Creation": createdAt, "Format": "rddms-sdk" };
   }
   req.setBody({
-    "dataspace": bru.getEnvVar("testDataspaceIdRaw"),
     "json": [
       {
         "$type": "witsml21.Well",
@@ -58,7 +57,7 @@ script:pre-request {
 docs {
   Seeds the WITSML 2.1 Well + Wellbore the trajectory fixture references. The
   store rejects dangling DataObjectReferences at commit, so the Wellbore must
-  exist before `PUT /wells/trajectory` is sent. UUIDs are minted per run.
+  exist before `PUT /import/trajectory` is sent. UUIDs are minted per run.
 }
 
 tests {

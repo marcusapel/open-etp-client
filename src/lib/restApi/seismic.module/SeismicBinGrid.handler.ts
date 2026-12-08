@@ -17,7 +17,7 @@
 /**
  * Seismic bin-grid write route.
  *
- * `PUT /dataspaces/{id}/seismic/bingrid` takes an OSDU P6/98 `SeismicBinGrid`
+ * `PUT /dataspaces/{id}/import/bingrid` takes an OSDU P6/98 `SeismicBinGrid`
  * definition (a standard record, no invented body) and writes the RESQML
  * metadata chain `SeismicLatticeFeature -> GenericFeatureInterpretation ->
  * Grid2dRepresentation` with an analytic `Point3dLatticeArray` geometry. The
@@ -31,28 +31,9 @@
  * contract; the gateway does not accept their numbers as JSON.
  */
 
-import {
-    BadRequestException,
-    Body,
-    Controller,
-    Param,
-    Put,
-    Query,
-    Req,
-    UseGuards
-} from "@nestjs/common";
+import { BadRequestException } from "@nestjs/common";
 
-import {
-    ApiBearerAuth,
-    ApiBody,
-    ApiForbiddenResponse,
-    ApiHeader,
-    ApiInternalServerErrorResponse,
-    ApiNotFoundResponse,
-    ApiOperation,
-    ApiQuery,
-    ApiTags
-} from "@nestjs/swagger";
+import { ApiBodyOptions, ApiOperationOptions } from "@nestjs/swagger";
 
 import { SchemaObject } from "@nestjs/swagger/dist/interfaces/open-api-spec.interface";
 
@@ -60,13 +41,7 @@ import express from "express";
 
 import {
     FindInDataSpaceParams,
-    HasBearerGuard,
-    HasDataPartitionGuard,
-    errorMessageSchema,
-    partitionPattern,
-    patternString,
-    swaggerServers,
-    transactionIdQueryParam
+    swaggerServers
 } from "../ControllerUtils";
 import { executeBuiltWrite } from "../BuiltObjectWriter";
 
@@ -77,8 +52,6 @@ import {
     isResqmlVersion,
     buildSeismicBinGrid
 } from "../../builders";
-
-const partitionId = process.env.DATA_PARTITION_ID ?? "data-partition-id";
 
 const binGridBodySchema = {
     type: "object",
@@ -136,66 +109,40 @@ const binGridBodySchema = {
     }
 };
 
-@ApiBearerAuth("HTTPBearer")
-@UseGuards(HasBearerGuard("jwt"))
-@ApiHeader({
-    name: "data-partition-id",
-    description: "Data partition id (ex. 'osdu')",
-    schema: {
-        type: "string",
-        example: partitionId,
-        maxLength: 1048,
-        pattern: patternString(partitionPattern)
-    }
-})
-@UseGuards(HasDataPartitionGuard())
-@ApiTags("Seismic")
-@ApiForbiddenResponse(errorMessageSchema("Forbidden", 403))
-@ApiNotFoundResponse(errorMessageSchema("Not found", 404))
-@ApiInternalServerErrorResponse(errorMessageSchema(`Unknown Error`, 500))
-@Controller("dataspaces/:dataspaceId/seismic")
+export const binGridBody: ApiBodyOptions = {
+    description:
+        "OSDU P6/98 SeismicBinGrid definition (origin, bin widths, J-axis bearing, first inline/crossline + increments, extents). " +
+        "Feature and interpretation are created unless `featureUuid`/`interpretationUuid` reuse existing ones.",
+    schema: binGridBodySchema as SchemaObject
+};
+
+export const binGridDoc: ApiOperationOptions = {
+    summary: "Put a seismic bin grid (OSDU P6/98 SeismicBinGrid -> RESQML lattice)",
+    description:
+        "Writes the RESQML survey lattice a dataspace needs before it can hold seismic interpretation: " +
+        "`SeismicLatticeFeature -> GenericFeatureInterpretation -> Grid2dRepresentation` with an analytic `Point3dLatticeArray` " +
+        "(origin + two offset vectors + counts), so no numerical array is involved. The forward converter (`GET /info?include=converters`) " +
+        "re-projects the written grid to the same P6 record, which `POST /vocab/seismic/validate` checks.\n\n" +
+        "**Input**: the OSDU `SeismicBinGrid` work-product-component fields (P6BinGridOrigin*, P6BinWidthOn*, P6MapGridBearingOfBinGridJaxis, " +
+        "P6BinNodeIncrementOn*), i.e. a P6 load sheet. Nothing gateway-specific.\n\n" +
+        "**Not here**: horizons, faults, picks, velocity models and checkshots are RESQML representations with external arrays. " +
+        "Write them as RESQML objects through `PUT /resources` + `PUT /resources/arrays` (or EPC + HDF5 upload) and reference this lattice " +
+        "via `SeismicSupport`; the generic lane checks the array contract (dimensions, dtype, resolvable references) before commit.\n\n" +
+        "**Prerequisites**: a `LocalDepth3dCrs`/`LocalTime3dCrs` must already exist (the route never creates a CRS).\n\n" +
+        "**Response**: `binGridUuid`, `interpretationUuid`, `featureUuid` plus the `objects`/`arrays` counts committed.",
+    servers: swaggerServers
+};
+
 export default class SeismicAPI {
     /**
      * Write a seismic bin grid from an OSDU P6/98 SeismicBinGrid definition.
      */
-    @Put("bingrid")
-    @ApiQuery(transactionIdQueryParam)
-    @ApiQuery({
-        name: "version",
-        required: false,
-        enum: [...RESQML_VERSIONS],
-        description:
-            "RESQML version override (2.0.1 or 2.2.0; unknown values are rejected with 400); falls back to the spec's `version`. " +
-            "2.0.1 emits a Grid2dPatch + Offset lattice with scalar inline/crossline indices, 2.2 an EML 2.3 Dimension lattice with InlineLabels/CrosslineLabels."
-    })
-    @ApiBody({
-        description:
-            "OSDU P6/98 SeismicBinGrid definition (origin, bin widths, J-axis bearing, first inline/crossline + increments, extents). " +
-            "Feature and interpretation are created unless `featureUuid`/`interpretationUuid` reuse existing ones.",
-        schema: binGridBodySchema as SchemaObject
-    })
-    @ApiOperation({
-        summary: "Put a seismic bin grid (OSDU P6/98 SeismicBinGrid -> RESQML lattice)",
-        description:
-            "Writes the RESQML survey lattice a dataspace needs before it can hold seismic interpretation: " +
-            "`SeismicLatticeFeature -> GenericFeatureInterpretation -> Grid2dRepresentation` with an analytic `Point3dLatticeArray` " +
-            "(origin + two offset vectors + counts), so no numerical array is involved. The forward converter (`GET /health/converters`) " +
-            "re-projects the written grid to the same P6 record, which `POST /seismic/validate` checks.\n\n" +
-            "**Input**: the OSDU `SeismicBinGrid` work-product-component fields (P6BinGridOrigin*, P6BinWidthOn*, P6MapGridBearingOfBinGridJaxis, " +
-            "P6BinNodeIncrementOn*), i.e. a P6 load sheet. Nothing gateway-specific.\n\n" +
-            "**Not here**: horizons, faults, picks, velocity models and checkshots are RESQML representations with external arrays. " +
-            "Write them as RESQML objects through `PUT /resources` + `PUT /resources/arrays` (or EPC + HDF5 upload) and reference this lattice " +
-            "via `SeismicSupport`; the generic lane checks the array contract (dimensions, dtype, resolvable references) before commit.\n\n" +
-            "**Prerequisites**: a `LocalDepth3dCrs`/`LocalTime3dCrs` must already exist (the route never creates a CRS).\n\n" +
-            "**Response**: `binGridUuid`, `interpretationUuid`, `featureUuid` plus the `objects`/`arrays` counts committed.",
-        servers: swaggerServers
-    })
     public async put(
-        @Param() params: FindInDataSpaceParams,
-        @Body() spec: SeismicBinGridSpec,
-        @Query("transactionId") transactionId?: string,
-        @Query("version") version?: string,
-        @Req() request?: express.Request
+        params: FindInDataSpaceParams,
+        spec: SeismicBinGridSpec,
+        transactionId?: string,
+        version?: string,
+        request?: express.Request
     ): Promise<Record<string, unknown>> {
         if (version !== undefined && !isResqmlVersion(version)) {
             throw new BadRequestException({

@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/sparql
+  url: {{host}}/query/graph
   body: json
   auth: none
 }
@@ -17,6 +17,7 @@ headers {
 
 body:json {
   {
+    "language": "sparql",
     "dataspaceUri": "eml:///dataspace('{{seededDataspaceIdRaw}}')",
     "query": "CONSTRUCT { ?s rddms:references ?o } WHERE { ?s rddms:references ?o } LIMIT 100",
     "format": "turtle"
@@ -24,7 +25,7 @@ body:json {
 }
 
 docs {
-  Route coverage: POST /sparql — CONSTRUCT form with the body `format`
+  Route coverage: POST /query/graph (language=sparql) — CONSTRUCT form with the body `format`
   selector. Returns structured `triples` plus an `rdf` Turtle serialization.
 }
 

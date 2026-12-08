@@ -18,6 +18,8 @@ vars {
   drogonDataspaceIdRaw: test/Drogon
   witsmlDataspaceId: test%2Fwitsml
   witsmlDataspaceIdRaw: test/witsml
+  wellsDataspaceId: test%2Fwells
+  wellsDataspaceIdRaw: test/wells
   wdmsStubHost: http://localhost:8090
   prodmlDataspaceId: test%2Fprodml
   prodmlDataspaceIdRaw: test/prodml
@@ -57,6 +59,8 @@ vars {
   defaultLegalTag: {{DATA_PARTITION_ID}}-RDDMS-Legal-Tag
   defaultOwners: data.default.owners@{{DATA_PARTITION_ID}}.{{ENTITLEMENTS_DOMAIN}}
   defaultViewers: data.default.viewers@{{DATA_PARTITION_ID}}.{{ENTITLEMENTS_DOMAIN}}
+  remoteStore:
+  remoteCopyDataspaceIdRaw: test/remote-copy
 }
 vars:secret [
   token_url:,

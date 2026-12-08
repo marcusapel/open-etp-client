@@ -22,6 +22,7 @@ import {
   HttpCode,
   InternalServerErrorException,
   Param,
+  Post,
   Put,
   Query,
   Req,
@@ -57,8 +58,16 @@ import {
   IsInt,
   ArrayNotEmpty,
   IsIn,
-  Min
+  Max,
+  Min,
+  validateSync
 } from "class-validator";
+import { plainToInstance } from "class-transformer";
+import TableWriteAPI, { columnTableBody, columnTableDoc } from "./TableWrite.handler";
+import type { ColumnBasedTableSpec } from "../../builders";
+
+const columnTableSchema = (columnTableBody as { schema: Record<string, unknown> & { example?: unknown } }).schema;
+const tableWrite = new TableWriteAPI();
 
 import express from "express";
 
@@ -90,7 +99,8 @@ import {
   swaggerServers,
   transactionIdQueryParam,
   uuidPattern,
-  webSocketSessionTerminatedSchema
+  webSocketSessionTerminatedSchema,
+  withTransaction
 } from "../ControllerUtils";
 
 import { AvroString, Integer32 } from "../../common/Etp12";
@@ -132,6 +142,37 @@ const logger = logging.getLogger("EtpClient");
 
 const base64Pattern =
   /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+
+/** Body of `POST /resources/{type}/{guid}/clone`. */
+export class CloneObjectDto {
+  @ApiProperty({
+    description:
+      "Number of levels of *sources* (objects referencing the root) cloned together with the root; 0 clones the root only.",
+    example: 1,
+    default: 0,
+    minimum: 0,
+    maximum: 10,
+    required: false
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  sourcesDepth?: number;
+
+  @ApiProperty({
+    description:
+      "Optional filter on the qualified types of the cloned objects; it applies to the sources **and** the root (a root of another type is skipped).",
+    example: ["resqml20.obj_WellboreFrameRepresentation"],
+    required: false,
+    type: [String],
+    pattern: patternString(dataObjectTypePattern)
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  dataObjectTypes?: string[];
+}
 
 export class DataArrayDto {
   @ApiProperty({
@@ -307,14 +348,28 @@ export default class MutationsAPI {
    * @memberof MutationsAPI
    */
   @Put()
+  @ApiQuery({
+    name: "format",
+    required: false,
+    description:
+      "Body format. Omit for a JSON array of Energistics objects. `column-table`: the body is a column-based table " +
+      "spec (see the example) and the gateway authors the EML 2.3 ColumnBasedTable, its proxy and the column arrays.",
+    schema: { type: "string", enum: ["column-table"] }
+  })
   @ApiBody({
-    description: "JSON array of resqml objects",
+    description: "JSON array of resqml objects, or (with `?format=column-table`) one column-based table spec",
     schema: {
-      type: "array",
-      maxItems: 10000,
-      items: getSchemasForType(EmlObjectDto)
+      oneOf: [
+        {
+          type: "array",
+          maxItems: 10000,
+          items: getSchemasForType(EmlObjectDto)
+        },
+        columnTableSchema
+      ]
     },
     examples: {
+      "Column-based table (?format=column-table)": { value: columnTableSchema.example },
       "PointSet And Associates": {
         value: [
           {
@@ -430,7 +485,7 @@ export default class MutationsAPI {
       "references, mirroring WITSML log channel handling): time-series " +
       "(`<DataValue>`) → Time/Value channels; DTS (ChannelSet / MeasurementTrace) → " +
       "per-mnemonic temperature channels. DAS (Raw/Fbe/Spectra) is skipped - its " +
-      "arrays are HDF5-only, ingested via `/epc/upload`. **Policy:** 'true' forces " +
+      "arrays are HDF5-only, ingested via `PUT …/epc`. **Policy:** 'true' forces " +
       "extraction at any size; 'false' disables it; when omitted, extraction is " +
       "automatic only for ProdML payloads larger than the 64 KiB inline threshold. " +
       "Non-ProdML objects are unaffected.",
@@ -491,7 +546,7 @@ Each object must conform to the Energistics JSON schema for its type and include
 
 **Custom metadata**: Include a \`_ResourceCustomData\` field (JSON key-value object) to attach extra metadata to the ETP resource.
 
-**Batch size**: Objects are sent to the ETP server in batches. For very large payloads (>100 objects), consider splitting across multiple calls within the same transaction.`,
+**Column-based table** (\`?format=column-table\`): ${columnTableDoc.description}\n\n**Batch size**: Objects are sent to the ETP server in batches. For very large payloads (>100 objects), consider splitting across multiple calls within the same transaction.`,
     servers: swaggerServers
   })
   public async PutDataObject(
@@ -500,8 +555,20 @@ Each object must conform to the Energistics JSON schema for its type and include
     @Query("transactionId") transactionId?: string,
     @Query("validate") validate?: string,
     @Query("extractChannelArrays") extractChannelArrays?: string,
-    @Req() request?: express.Request
+    @Req() request?: express.Request,
+    @Query("format") format?: string
   ): Promise<boolean | Record<string, unknown>> {
+    if (format === "column-table") {
+      return tableWrite.putColumnBasedTable(
+        requestBody as unknown as ColumnBasedTableSpec,
+        params,
+        transactionId,
+        request
+      );
+    }
+    if (format !== undefined) {
+      throw new BadRequestException({ description: "Query param 'format' only accepts 'column-table'" });
+    }
     logger.info(
       `Received request to put data objects in dataspace: ${params.dataspaceId}`
     );
@@ -621,7 +688,7 @@ Each object must conform to the Energistics JSON schema for its type and include
       //   • time-series (<DataValue>)      → aligned Time/Value channels
       //   • DTS (ChannelSet / trace)       → per-mnemonic temperature channels
       //   • DAS (Raw/Fbe/Spectra)          → skipped (arrays are HDF5-only; use
-      //                                       the /epc/upload route)
+      //                                       the PUT …/epc route)
       const prodmlArrayJobs: { uri: string; uuid: string; arrays: ChannelArray[] }[] = [];
       if (extractChannelArrays !== "false") {
         for (let i = 0; i < dataObjects.length; i++) {
@@ -845,6 +912,68 @@ Each object must conform to the Energistics JSON schema for its type and include
     }
   }
 
+  @Post(":dataObjectType/:guid/clone")
+  @ApiQuery(transactionIdQueryParam)
+  @HttpCode(201)
+  @ApiOperation({
+    summary: "Clone a data object with its referencing sources",
+    description: `Clone a data object **inside its dataspace** together with the objects that reference it (its *sources*), down to \`sourcesDepth\` levels. Every copy receives a new UUID, references among the copies are rewritten and the arrays are duplicated, so the clone is an independent subtree (e.g. a trajectory with its frames and activities).\n\nBacked by the open-etp-server \`StoreOSDU.CopyDataObjectsByValue\` (ETP protocol 2404); 501 when the store did not negotiate it. Runs in the given transaction, otherwise in a transaction of its own that is committed on success (the copy is only durable inside a committed transaction).`,
+    servers: swaggerServers
+  })
+  @ApiBody({ type: CloneObjectDto })
+  @ApiOkResponse({
+    description: "URIs of the newly created copies",
+    schema: { type: "array", items: { type: "string" } }
+  })
+  public async CloneDataObject(
+    @Param() params: FindInObjectParams,
+    @Body() body: CloneObjectDto,
+    @Query("transactionId") transactionId?: string,
+    @Req() request?: express.Request
+  ): Promise<string[]> {
+    logger.info(
+      `Received request to clone data object in dataspace: ${params.dataspaceId}, type: ${params.dataObjectType}, guid: ${params.guid}, sourcesDepth: ${body.sourcesDepth ?? 0}`
+    );
+    const m = qualifiedTypeRegex.exec(params.dataObjectType);
+    const uri = EtpUri.createObjectUri(
+      params.dataspaceId,
+      m?.groups?.domainFamily ?? "",
+      m?.groups?.domainVersion ?? "",
+      m?.groups?.dataType ?? "",
+      params.guid
+    ).uri;
+    const caller = {
+      jwt: extractToken(request),
+      dataPartitionId: extractDataPartitionId(request),
+      userInfo: extractUserInfo(request)
+    };
+    return withTransaction(
+      caller,
+      params.dataspaceId,
+      transactionId,
+      async txId => {
+        const c = await createSession(
+          caller.jwt,
+          caller.dataPartitionId,
+          undefined,
+          txId,
+          caller.userInfo
+        );
+        try {
+          requireProtocol(c, Energistics.Etp.v12.Datatypes.Protocol.StoreOSDU);
+          return await c.copyDataObjectsByValue(
+            uri,
+            body.sourcesDepth ?? 0,
+            body.dataObjectTypes ?? []
+          );
+        } catch (err) {
+          logger.error(`Error occurred while cloning data object: ${err}`);
+          throw httpErrorFromEtpError(err);
+        }
+      }
+    );
+  }
+
   /**
    * Convert from array of number or base64 string to javascript typed array
    *
@@ -1022,13 +1151,51 @@ Each object must conform to the Energistics JSON schema for its type and include
    * @memberof MutationsAPI
    */
   @Put("arrays")
+  @ApiConsumes("application/json", "application/octet-stream")
   @ApiQuery(transactionIdQueryParam)
-  @ApiBody({
-    description: "JSON array of array information",
+  @ApiQuery({ name: "dataObjectType", required: false, description: "octet-stream only: Energistics type of the object owning the array (e.g. eml20.obj_EpcExternalPartReference)" })
+  @ApiQuery({ name: "guid", required: false, description: "octet-stream only: UUID of the object owning the array" })
+  @ApiQuery({ name: "pathInResource", required: false, description: "octet-stream only: path of the array inside the resource (e.g. /RESQML/<uuid>/points_patch0)" })
+  @ApiQuery({
+    name: "arrayType",
+    required: false,
+    description: "Element type of the binary payload",
+    schema: { type: "string", enum: arrayTypeString }
+  })
+  @ApiQuery({
+    name: "dimensions",
+    required: false,
+    description:
+      "Number of items in each dimension (repeat the param per dimension, e.g. dimensions=100&dimensions=3)",
+    isArray: true,
+    type: "integer",
     schema: {
       type: "array",
-      maxItems: 10000,
-      items: getSchemasForType(DataArrayDto)
+      maxItems: 1000,
+      items: {
+        type: "integer",
+        format: "int32",
+        minimum: 1,
+        maximum: 1000000
+      }
+    }
+  })
+  @ApiQuery(startsQueryParam)
+  @ApiQuery(countsQueryParam)
+  @ApiBody({
+    description:
+      "`application/json`: JSON array of array information. " +
+      "`application/octet-stream`: raw little-endian bytes of ONE array; identity and shape come from the query " +
+      "(`dataObjectType`, `guid`, `pathInResource`, `arrayType`, `dimensions`, optional `starts`/`counts`).",
+    schema: {
+      oneOf: [
+        {
+          type: "array",
+          maxItems: 10000,
+          items: getSchemasForType(DataArrayDto)
+        },
+        { type: "string", format: "binary" }
+      ]
     },
     examples: {
       externalPartReference: {
@@ -1059,16 +1226,50 @@ Each object must conform to the Energistics JSON schema for its type and include
     )
   )
   @ApiOperation({
-    summary: "Create or update a data array",
-    description: `Create or update a data array attached to an existing object (well log curves, grid properties, seismic traces, etc.).\n\n**Data formats**: Provide \`Data\` as a JSON number array or a base64-encoded string. For float arrays, JSON \`null\` values are converted to IEEE 754 NaN (standard missing-value representation).\n\n**Subarrays**: Include \`Starts\` and \`Counts\` to write a slice of an existing array. Both must be present together and match the \`Dimensions\` length.\n\n**Empty arrays**: Omit \`Data\` to create an empty array with the specified dimensions and type.\n\n**Chunking**: Large arrays (> ~10 MB) are automatically chunked by the ETP layer into multiple WebSocket messages.\n\n**Transaction**: Should be done within a transaction - pass \`transactionId\` from \`POST /dataspaces/{ds}/transactions\`.`,
+    summary: "Create or update data arrays (JSON) or one array from a raw binary body (octet-stream)",
+    description: `Create or update a data array attached to an existing object (well log curves, grid properties, seismic traces, etc.).\n\n**Data formats**: Provide \`Data\` as a JSON number array or a base64-encoded string. For float arrays, JSON \`null\` values are converted to IEEE 754 NaN (standard missing-value representation).\n\n**Subarrays**: Include \`Starts\` and \`Counts\` to write a slice of an existing array. Both must be present together and match the \`Dimensions\` length.\n\n**Empty arrays**: Omit \`Data\` to create an empty array with the specified dimensions and type.\n\n**Chunking**: Large arrays (> ~10 MB) are automatically chunked by the ETP layer into multiple WebSocket messages.\n\n**Transaction**: Should be done within a transaction - pass \`transactionId\` from \`POST /dataspaces/{ds}/transactions\`.\n\n### application/octet-stream\nBinary counterpart to \`PUT /resources/arrays\` for a **single** array. The request body is the raw little-endian bytes of the array (no JSON envelope, no base64), and the array identity/shape are passed as path and query parameters. This avoids base64's ~33% size inflation and JSON parsing for large numeric arrays.\n\n**arrayType**: element type of the bytes (e.g. \`Float64Array\`).\n**dimensions**: repeat per dimension, e.g. \`dimensions=100&dimensions=3\`.\n**starts/counts**: optional, to write a subarray slice (both required together, matching \`dimensions\` length).\n**Empty body**: creates an empty array of the given dimensions and type.\n**Transaction**: should be done within a transaction - pass \`transactionId\` from \`POST /dataspaces/{ds}/transactions\`.`,
     servers: swaggerServers
   })
   public async PutDataArray(
     @Body() requestBody: DataArrayDto[],
     @Param() params: FindInDataSpaceParams,
     @Query("transactionId") transactionId?: string,
-    @Req() request?: express.Request
+    @Req() request?: express.Request,
+    @Query("dataObjectType") dataObjectType?: string,
+    @Query("guid") guid?: string,
+    @Query("pathInResource") pathInResource?: string,
+    @Query("arrayType") arrayType?: string,
+    @Query("dimensions", OptionalParseIntArrayPipe)
+    dimensions?: number[] | number,
+    @Query("starts", OptionalParseIntArrayPipe) starts?: number[] | number,
+    @Query("counts", OptionalParseIntArrayPipe) counts?: number[] | number
   ): Promise<boolean[]> | never {
+    if (request?.is("application/octet-stream")) {
+      const arrayParams = plainToInstance(DataArrayParams, {
+        dataspaceId: params.dataspaceId,
+        dataObjectType,
+        guid,
+        pathInResource
+      });
+      const errors = validateSync(arrayParams, { whitelist: true, forbidNonWhitelisted: true });
+      if (errors.length > 0) {
+        throw new BadRequestException({
+          description:
+            "octet-stream upload requires query params dataObjectType, guid and pathInResource: " +
+            errors.flatMap(e => Object.values(e.constraints ?? {})).join("; ")
+        });
+      }
+      const ok = await this.PutDataArrayBinary(
+        arrayParams,
+        arrayType,
+        dimensions,
+        starts,
+        counts,
+        transactionId,
+        request
+      );
+      return [ok];
+    }
     logger.info(
       `Received request to put data arrays in dataspace: ${params.dataspaceId}`
     );
@@ -1297,52 +1498,6 @@ Each object must conform to the Energistics JSON schema for its type and include
     return Array.isArray(v) ? v : [v];
   }
 
-  @Put(":dataObjectType/:guid/arrays/:pathInResource")
-  @ApiConsumes("application/octet-stream")
-  @ApiBody({
-    description:
-      "Raw little-endian array bytes matching `arrayType`. Send an empty body to create an empty array of the given `dimensions`.",
-    required: false,
-    schema: { type: "string", format: "binary" }
-  })
-  @ApiQuery({
-    name: "arrayType",
-    required: true,
-    description: "Element type of the binary payload",
-    schema: { type: "string", enum: arrayTypeString }
-  })
-  @ApiQuery({
-    name: "dimensions",
-    required: true,
-    description:
-      "Number of items in each dimension (repeat the param per dimension, e.g. dimensions=100&dimensions=3)",
-    isArray: true,
-    type: "integer",
-    schema: {
-      type: "array",
-      maxItems: 1000,
-      items: {
-        type: "integer",
-        format: "int32",
-        minimum: 1,
-        maximum: 1000000
-      }
-    }
-  })
-  @ApiQuery(startsQueryParam)
-  @ApiQuery(countsQueryParam)
-  @ApiQuery(transactionIdQueryParam)
-  @ApiOkResponse({ description: "Success", schema: { type: "boolean" } })
-  @ApiBadRequestResponse(
-    errorMessageSchema(
-      `Validation Failed: Invalid Range: Starts + Counts exceed Dimensions`
-    )
-  )
-  @ApiOperation({
-    summary: "Create or update a data array from a raw binary body",
-    description: `Binary counterpart to \`PUT /resources/arrays\` for a **single** array. The request body is the raw little-endian bytes of the array (no JSON envelope, no base64), and the array identity/shape are passed as path and query parameters. This avoids base64's ~33% size inflation and JSON parsing for large numeric arrays.\n\n**arrayType**: element type of the bytes (e.g. \`Float64Array\`).\n**dimensions**: repeat per dimension, e.g. \`dimensions=100&dimensions=3\`.\n**starts/counts**: optional, to write a subarray slice (both required together, matching \`dimensions\` length).\n**Empty body**: creates an empty array of the given dimensions and type.\n**Transaction**: should be done within a transaction - pass \`transactionId\` from \`POST /dataspaces/{ds}/transactions\`.`,
-    servers: swaggerServers
-  })
   public async PutDataArrayBinary(
     @Param() params: DataArrayParams,
     @Query("arrayType") arrayType?: string,

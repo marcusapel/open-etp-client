@@ -4,7 +4,7 @@ import { Energistics, EtpUri, ResqmlClient, URI } from "../client/ResqmlClient";
 
 import type { IResqmlDataObject } from "../client/ResqmlClient";
 
-import logging from "../common/Logging";
+import logging, { sanitizeErrorForLog } from "../common/Logging";
 const logger = logging.getLogger("EtpClient");
 
 import {
@@ -531,10 +531,11 @@ export const createManifest = async (
   excludePatterns?: string[],
   followReferences: boolean = false
 ): Promise<Manifest> => {
-  if (uris.length === 0) {
-    return Promise.reject("No URI provided");
-  }
+  let stage = "validating URIs";
   try {
+    if (uris.length === 0) {
+      throw new EtpError("No URI provided", ErrorCode.EINVALID_ARGUMENT);
+    }
     const tManifestStart = Date.now();
     // Per-build tally of ETP object types that never reach the manifest, so the
     // otherwise-silent "omit" filters produce an actionable list instead of a
@@ -570,18 +571,30 @@ export const createManifest = async (
     // falling back GenericRepresentation for unknown WPC types). This keeps the
     // default build path free of every schema-service round-trip.
     if (context.schemaCompat === true) {
+      stage = "resolving schema versions";
       try {
         await ensureSchemaVersions(osduUrl, context.bearer, context.partition);
-      } catch {
-        // Keep the static fallback table if resolution fails.
+      } catch (error) {
+        logger.warn({
+          message:
+            "Schema resolution failed; keeping the static fallback table",
+          stage,
+          error: sanitizeErrorForLog(error)
+        });
       }
     }
+    stage = "registering DMS";
     try {
       await registerDMS(context);
-    } catch {
-      // Ignore registration errors - continue without DMS registration
+    } catch (error) {
+      logger.warn({
+        message: "DMS registration failed; continuing without registration",
+        stage,
+        error: sanitizeErrorForLog(error)
+      });
     }
     logger.info(`[perf] registerDMS: ${Date.now() - tManifestStart}ms`);
+    stage = "resolving dataspaces";
     const manifests: Manifest = {
       // $schema:
       //   "https://community.opengroup.org/osdu/data/data-definitions/-/raw/master/Generated/manifest/Manifest.1.0.0.json",
@@ -628,6 +641,7 @@ export const createManifest = async (
     // (CRS is always kept); the originally-selected URIs stay unfiltered. Skipped
     // for whole-dataspace inputs, which already enumerate every object.
     if (followReferences) {
+      stage = "resolving reference closure";
       const explicitObjectUris = [...allUris].filter(
         u => new EtpUri(u).uuid !== ""
       );
@@ -670,6 +684,7 @@ export const createManifest = async (
       }
     }
 
+    stage = "resolving dataspaces";
     for (const uri of allUris) {
       const etpUri = new EtpUri(uri);
 
@@ -719,7 +734,7 @@ export const createManifest = async (
     }
 
     if (manifests.Data === undefined) {
-      return Promise.reject("Manifest creation failed");
+      throw new Error(`Manifest Data is missing for ${uris.length} input URIs`);
     }
 
     // S4: Auto-map dataspace UUID → x-collaboration header when not explicitly provided.
@@ -745,6 +760,7 @@ export const createManifest = async (
     manifests.Data.WorkProductComponents = [];
     manifests.MasterData = [];
 
+    stage = "assembling dataspace manifests";
     // S5: Emit a CollaborationProject master-data record per dataspace.
     // Maps each ETP dataspace to an OSDU CollaborationProject (SOE namespace).
     // Uses idempotent upsert: checks existing version in OSDU and bumps version
@@ -791,12 +807,14 @@ export const createManifest = async (
       dataspaceObjects[etpUri.dataSpace].push(uri);
     }
 
+    stage = "resolving objects";
     // Get objects infos
     const objects: Map<URI, IResqmlDataObject> = new Map<
       URI,
       IResqmlDataObject
     >();
     for (const dataspace in dataspaceObjects) {
+      stage = "resolving objects";
       const tmpUris = [...dataspaceObjects[dataspace]];
       const resolvedObjects: (IResqmlDataObject | null)[] = [];
 
@@ -851,12 +869,13 @@ export const createManifest = async (
             for (let i = 0; i < arr.length; i++) {
               resolvedObjects.push(arr[i]);
             }
-          } catch (e: any) {
-            logger.error(
-              `getResolvedObjects failed for batch: ${batch
-                .map(u => u.substring(u.lastIndexOf("/") + 1))
-                .join(", ")} - ${e?.message ?? e}`
-            );
+          } catch (error) {
+            logger.error({
+              message: "Object resolution failed; skipping batch",
+              stage: "resolving objects",
+              objectUris: batch,
+              error: sanitizeErrorForLog(error)
+            });
           }
         }
       };
@@ -1029,6 +1048,7 @@ export const createManifest = async (
       }
 
       const tConvert = Date.now();
+      stage = "processing objects";
       // Convert objects with bounded concurrency. Each conversion is dominated
       // by independent network round-trips (ETP object/array fetches and OSDU
       // Storage existence checks); running them strictly serially serialises
@@ -1117,14 +1137,16 @@ export const createManifest = async (
               `[perf] Slow converter: ${etpUri.dataObjectType} took ${convertMs}ms`
             );
           }
-        } catch (convErr: any) {
+        } catch (convErr) {
           // No record produced. Count and warn (loudly) instead of dropping
           // silently, so a systemic convert-time failure is diagnosable.
           bumpSkip(convertFailed, etpUri.dataObjectType);
-          logger.warn(
-            `[convert] Converter threw for ${etpUri.dataObjectType} (${resObj.Uuid
-            }); no record produced: ${convErr?.message ?? convErr}`
-          );
+          logger.warn({
+            message: "Object conversion failed; no record produced",
+            stage: "processing object",
+            objectUri: etpUri.uri,
+            error: sanitizeErrorForLog(convErr)
+          });
           return;
         }
         if (res === undefined) {
@@ -1248,6 +1270,7 @@ export const createManifest = async (
       );
     }
 
+    stage = "assembling manifest records";
     // A3: Auto-generate lineage Activity record for this manifest build.
     // Suppressed when the caller excludes the Activity type (e.g. auto-ingest
     // defaults to excluding "*Activity"), keeping the manifest consistent with
@@ -1325,6 +1348,7 @@ export const createManifest = async (
       generatedSrn.set(k, v);
     });
 
+    stage = "resolving references";
     // Find referenced objects not currently part of the manifest and not already in OSDU
     let missingSrn: string[] = Array.from(context.srnToUri.keys()).filter(
       k => generatedSrn.get(k) === undefined
@@ -1629,6 +1653,7 @@ export const createManifest = async (
       }
     }
 
+    stage = "resolving record versions";
     // Batch-check existing versions (O(N/20) queries instead of O(N))
     const allIds = Array.from(generatedSrn.keys());
     const versions = await context.getVersions(allIds);
@@ -1639,6 +1664,7 @@ export const createManifest = async (
       }
     }
 
+    stage = "resolving reference data";
     // Process missing reference data
     const missing = Array.from(context.srnToUri.keys()).filter(
       k => generatedSrn.get(k) === undefined
@@ -1674,6 +1700,7 @@ export const createManifest = async (
       });
     }
 
+    stage = "finalizing manifest";
     // Final target-compatibility pass. Some records carry a schema kind that
     // bypasses getKind() - master-data side-records (e.g. BoundaryFeature) and
     // reference-data records built via buildReference() hardcode their version.
@@ -2096,6 +2123,7 @@ export const createManifest = async (
       }
     }
 
+    stage = "validating manifest size";
     // Compute the size in MB of the json representation of manifests
     const size = Buffer.byteLength(JSON.stringify(manifests)) / 1024 / 1024;
     if (size > maxManifestSize) {
@@ -2119,14 +2147,28 @@ export const createManifest = async (
       writable: false
     });
     return manifests;
-  } catch (err: any) {
-    logger.error("Manifest creation failed:", err?.message || err);
-    logger.error("Stack:", err?.stack);
-    return Promise.reject(
-      new EtpError(
-        "Manifest creation failed: " + (err?.message || "unknown"),
-        ErrorCode.EINVALID_STATE
-      )
-    );
+  } catch (error) {
+    const diagnostic = sanitizeErrorForLog(error);
+    logger.error({
+      message: "Manifest creation failed",
+      stage,
+      error: diagnostic
+    });
+    if (
+      error instanceof EtpError ||
+      (typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        typeof error.code === "number")
+    ) {
+      throw error;
+    }
+    const detail =
+      typeof diagnostic.message === "string" && diagnostic.message.length > 0
+        ? diagnostic.message
+        : "Unknown error";
+    throw new Error(`Manifest creation failed while ${stage}: ${detail}`, {
+      cause: error
+    });
   }
 };

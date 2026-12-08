@@ -5,7 +5,7 @@ meta {
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/wells/trajectory
+  url: {{host}}/dataspaces/{{wellsDataspaceId}}/import/trajectory
   body: json
   auth: none
 }
@@ -64,12 +64,12 @@ script:pre-request {
 }
 
 docs {
-  PUT /dataspaces/{id}/wells/trajectory takes a WITSML 2.1 Trajectory (the
+  PUT /dataspaces/{id}/import/trajectory takes a WITSML 2.1 Trajectory (the
   industry input for a directional survey) and derives the RESQML
   WellboreTrajectoryRepresentation, MdDatum and WellboreFeature/Interpretation
   bridge in one transaction. Stations carry only MD/Incl/Azi here, so the
   control points are computed by minimum curvature from `resqml.origin`.
-  Requires Discover Seed CRS (seedCrsUuid) and Put Well And Wellbore.
+  Requires W01 Seed CRS (seedCrsUuid) and Put Well And Wellbore.
 }
 
 tests {

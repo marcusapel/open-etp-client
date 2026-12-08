@@ -27,7 +27,7 @@ docs {
   the `adjustedTemperature` array metadata back deterministically.
 
   DAS (Raw/Fbe/Spectra) is intentionally NOT covered here: its samples are HDF5-only
-  and are ingested via `/dataspaces/:id/epc/upload`, not inline extraction.
+  and are ingested via `PUT /dataspaces/:id/epc`, not inline extraction.
 
   Tolerant of 400/404/412 so the request also passes against a backend whose
   JSON->XML shaping or array extraction differs.

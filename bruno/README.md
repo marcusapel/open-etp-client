@@ -50,6 +50,7 @@ that need their own dataspace create, use and delete *their* id and nothing else
 | `drogonDataspaceId`                               | `test/Drogon`   | Drogon folder: self-contained real-data lifecycle (upload EPC+H5 → read → compute → write → delete). |
 | `witsmlDataspaceId`                               | `test/witsml`   | WitsmlGrowing folder: synthetic Well + Trajectory, growing-object reads, delete.                    |
 | `prodmlDataspaceId`                               | `test/prodml`   | PRODML folder: TimeSeries / DTS array extracts, delete.                                             |
+| `wellsDataspaceId`                                | `test/wells`    | Wells folder: own CRS seed, WDMS-stub imports, manifest minting; exact object/record counts need an unshared dataspace. Deleted by W40. |
 
 `_Cleanup/CL2 Verify Cleanup` asserts that none of the non-seeded ids is still
 listed, so a folder that leaks its dataspace fails the run.

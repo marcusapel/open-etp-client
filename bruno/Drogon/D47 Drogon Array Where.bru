@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
+  url: {{host}}/query/arrays
   body: json
   auth: none
 }
@@ -17,6 +17,7 @@ headers {
 
 body:json {
   {
+    "dataspaceId": "{{drogonDataspaceIdRaw}}",
     "op": "where",
     "target": {
       "dataObjectType": "{{drogonPropType}}",

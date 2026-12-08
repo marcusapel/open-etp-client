@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/cypher
+  url: {{host}}/query/graph
   body: json
   auth: none
 }
@@ -17,13 +17,14 @@ headers {
 
 body:json {
   {
+    "language": "cypher",
     "dataspaceUri": "eml:///dataspace('{{seededDataspaceIdRaw}}')",
     "query": "MATCH (g:Grid)-[:SupportingRepresentation]-(p:Property) RETURN g.name AS grid, p.name AS property, p.type AS propertyType ORDER BY property LIMIT 100"
   }
 }
 
 docs {
-  Route coverage: POST /cypher — scalar projection with aliases (AS), label
+  Route coverage: POST /query/graph (language=cypher) — scalar projection with aliases (AS), label
   substring matching (Grid -> *IjkGridRepresentation, Property -> *Property),
   and relationship-type synonym resolution. Lists every property attached to a
   grid without transferring any array bytes.

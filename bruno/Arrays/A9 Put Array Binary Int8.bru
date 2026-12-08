@@ -5,12 +5,15 @@ meta {
 }
 
 put {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/resources/eml20.obj_EpcExternalPartReference/{{ext_guid}}/arrays/{{bin_array_path_encoded}}?arrayType=Int8Array&dimensions=2&dimensions=4
+  url: {{host}}/dataspaces/{{testDataspaceId}}/resources/arrays?dataObjectType=eml20.obj_EpcExternalPartReference&guid={{ext_guid}}&pathInResource={{bin_array_path_encoded}}&arrayType=Int8Array&dimensions=2&dimensions=4
   body: text
   auth: none
 }
 
 params:query {
+  dataObjectType: eml20.obj_EpcExternalPartReference
+  guid: {{ext_guid}}
+  pathInResource: {{bin_array_path_encoded}}
   arrayType: Int8Array
   dimensions: 2
   dimensions: 4
@@ -27,8 +30,10 @@ body:text {
 }
 
 docs {
-  Raw binary write: the request body IS the little-endian typed-array bytes,
-  `arrayType` + `dimensions` query params describe them. "ABCDEFGH" is eight
+  Raw binary write on the generic `PUT …/resources/arrays` (Content-Type
+  application/octet-stream): the request body IS the little-endian typed-array
+  bytes; `dataObjectType` + `guid` + `pathInResource` identify the array and
+  `arrayType` + `dimensions` describe it. "ABCDEFGH" is eight
   Int8 values 65..72 laid out as 2x4. Int8 arrays travel over ETP as the
   `_bytes` union branch, which is the regression path for the read-back.
 }
@@ -39,6 +44,6 @@ tests {
   });
 
   test("store accepted the binary array", function () {
-    expect(res.getBody()).to.equal(true);
+    expect(res.getBody()).to.deep.equal([true]);
   });
 }

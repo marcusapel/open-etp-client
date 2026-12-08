@@ -15,7 +15,7 @@
 // ============================================================================
 //
 // Unit, engine and regression tests for the read-only SPARQL endpoint
-// (POST /sparql). Covers:
+// (POST /query/graph, language sparql). Covers:
 //   1. Parser  - query forms, prefixes, property paths, modifiers, and rejection
 //      of updates / unsupported constructs with descriptive errors + positions.
 //   2. Engine  - SELECT/ASK/CONSTRUCT/DESCRIBE over the same RDF the /rdf/*

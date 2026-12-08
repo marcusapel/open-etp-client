@@ -14,19 +14,20 @@
 // limitations under the License.
 // ============================================================================
 
-import { Controller, Get } from "@nestjs/common";
+import { Controller, Get, Query } from "@nestjs/common";
 
 import {
   ApiDefaultResponse,
   ApiInternalServerErrorResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags
 } from "@nestjs/swagger";
 
 import { errorMessageSchema, getSchemasForType, swaggerServers } from "../ControllerUtils";
 
-import { ClientInfo, ClientInfoDto, serviceInfo } from "./Health.controller";
+import { ClientInfo, ClientInfoDto, etpServerCapabilities, registeredConverters, serviceInfo } from "./Health.controller";
 
 /**
  * Service-root `/info` endpoint.
@@ -56,11 +57,21 @@ export default class InfoAPI {
   @ApiInternalServerErrorResponse(errorMessageSchema("Unknown Error"))
   @ApiOperation({
     summary: "Get server version and build metadata.",
-    description: `Returns package name, version, git commit hash, commit time, and build time from package.json and git. No authentication required. Use for deployment verification, client compatibility checks, and diagnostics.`,
+    description: `Returns package name, version, git commit hash, commit time, and build time from package.json and git. No authentication required. Use for deployment verification, client compatibility checks, and diagnostics.\n\n**include** (comma-separated) adds optional sections:\n- \`capabilities\` — the ETP backend's \`.well-known/etp-server-capabilities\` document (supported protocols / endpoint capabilities), so a client can skip routes that would answer 501 on an older store. 500 if the backend cannot be contacted.\n- \`converters\` — every EnergyML → OSDU type converter registered in this build (\`sourceType\`, \`targetKind\`); these back the \`$format=osdu\` projections, the manifest builder and the \`/wells/*\` import lanes.`,
     security: [],
     servers: swaggerServers
   })
-  public Info(): Promise<ClientInfo> {
-    return serviceInfo();
+  @ApiQuery({
+    name: "include",
+    required: false,
+    description: "Optional sections to add: `capabilities`, `converters` (comma-separated).",
+    schema: { type: "string", example: "capabilities,converters" }
+  })
+  public async Info(@Query("include") include?: string): Promise<ClientInfo & { capabilities?: unknown; converters?: unknown }> {
+    const info: ClientInfo & { capabilities?: unknown; converters?: unknown } = await serviceInfo();
+    const wanted = new Set((include ?? "").split(",").map(x => x.trim()).filter(Boolean));
+    if (wanted.has("capabilities")) info.capabilities = await etpServerCapabilities();
+    if (wanted.has("converters")) info.converters = registeredConverters();
+    return info;
   }
 }

@@ -89,7 +89,7 @@ export default class WellsController {
       "Use it to find the `wellboreUuid` to anchor a trajectory, log or marker import on, or to check " +
       "what a dataspace already holds before writing.\n\n" +
       "**Two well models.** A dataspace is searched for WITSML 2.1 `Well` objects first (the identity " +
-      "spine written by `PUT /witsml/store` and the import routes); only when a dataspace has none does " +
+      "spine written by `PUT /dataspaces/{dataspaceId}/import/witsml` and the import routes); only when a dataspace has none does " +
       "it fall back to RESQML `WellboreFeature` (EPC uploads that carry geology but no WITSML). The " +
       "`typeName` of each result tells you which one you got.\n\n" +
       "**Name pattern**: Use `*` as wildcard (e.g., `DROGON*` matches all wells starting with DROGON). " +

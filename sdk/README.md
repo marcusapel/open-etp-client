@@ -108,6 +108,7 @@ new RddmsClient(options: RddmsClientOptions)
 | `.getMultiple(uris, opts?)`       | `object[]`          | Batch get by URI     |
 | `.put(ds, objects, opts?)`        | `boolean`           | Write objects        |
 | `.delete(ds, type, guid, opts?)`  | `void`              | Delete object        |
+| `.clone(ds, type, guid, opts?)`   | `string[]`          | Copy object + sources (new UUIDs) |
 | `.targets(ds, type, guid, opts?)` | `ResourceSummary[]` | Forward refs         |
 | `.sources(ds, type, guid, opts?)` | `ResourceSummary[]` | Back refs            |
 | `.validate(ds)`                   | `object`            | XSD + DOR validation |

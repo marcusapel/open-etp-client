@@ -78,7 +78,8 @@ import { convertBigInts } from "../mlTypes/XmlJsonUtil";
 import { ApiProperty, ApiQueryOptions } from "@nestjs/swagger";
 import { IsNumber, IsUUID, Matches, MaxLength } from "class-validator";
 
-import logging from "../common/Logging";
+import logging, { sanitizeErrorForLog } from "../common/Logging";
+export { sanitizeErrorForLog } from "../common/Logging";
 const logger = logging.getLogger("EtpClient");
 
 export { restApiMainUrl, restApiPort, restApiRoutePath };
@@ -1204,10 +1205,12 @@ export const getSchemasForType = (
 ): any => {
   const schemas: Record<string, SchemasObject> = {};
   schemaObjectFactory.exploreModelSchema(type, schemas);
-  const values = Object.values(schemas);
+  // Nested DTOs (@ValidateNested/@Type) are explored first, so pick the schema
+  // of the requested type by name rather than the first one registered.
+  const schema = schemas[type.name] ?? Object.values(schemas)[0];
   return additionalProperties
-    ? values[0]
-    : { ...values[0], additionalProperties: false };
+    ? schema
+    : { ...schema, additionalProperties: false };
 };
 
 const protocolNames: Record<number, string> = {
@@ -1217,7 +1220,8 @@ const protocolNames: Record<number, string> = {
   [Energistics.Etp.v12.Datatypes.Protocol.DiscoveryQuery]: "DiscoveryQuery (13)",
   [Energistics.Etp.v12.Datatypes.Protocol.StoreQuery]: "StoreQuery (14)",
   [Energistics.Etp.v12.Datatypes.Protocol.GrowingObject]: "GrowingObject (6)",
-  [Energistics.Etp.v12.Datatypes.Protocol.ChannelSubscribe]: "ChannelSubscribe (21)"
+  [Energistics.Etp.v12.Datatypes.Protocol.ChannelSubscribe]: "ChannelSubscribe (21)",
+  [Energistics.Etp.v12.Datatypes.Protocol.StoreOSDU]: "StoreOSDU (2404)"
 };
 
 /**
@@ -1297,7 +1301,7 @@ export const createSession = async (
   }
 };
 
-interface TransactionCaller {
+export interface TransactionCaller {
   jwt: string;
   dataPartitionId?: string;
   userInfo?: string;
@@ -1658,6 +1662,67 @@ export const rollbackTransaction = (
   });
 
 /**
+ * Run `work` inside the caller's transaction (`transactionId` given), or
+ * inside a fresh transaction on `dataspaceId` that is committed when `work`
+ * resolves and rolled back when it rejects.
+ *
+ * Use this for every write route that must be durable in auto-commit mode:
+ * open-etp-server runs a handler without a client transaction in a *local*
+ * transaction whose outcome is not visible to the client, so an explicit
+ * transaction is the only way to guarantee the write is committed.
+ *
+ * @param caller Bearer / partition / user-info of the HTTP caller
+ * @param dataspaceId Dataspace path (not URI) the transaction is opened on
+ * @param transactionId Caller-owned transaction, left open when given
+ * @param work Callback receiving the transaction id to pass to `createSession`
+ */
+export async function withTransaction<T>(
+  caller: TransactionCaller,
+  dataspaceId: string,
+  transactionId: string | undefined,
+  work: (txId: string) => Promise<T>
+): Promise<T> {
+  const own = !transactionId;
+  // createTransaction takes the dataspace URI (as POST /transactions does), not the path id.
+  const dataspaceUri = EtpUri.createDataSpaceUri(dataspaceId).uri;
+  const txId =
+    transactionId ??
+    (await createTransaction(
+      caller.jwt,
+      dataspaceUri,
+      undefined,
+      caller.dataPartitionId,
+      300,
+      6,
+      caller.userInfo
+    ).catch(err => {
+      throw httpErrorFromEtpError(err);
+    }));
+  try {
+    const result = await work(txId);
+    if (own) {
+      await commitTransaction(
+        txId,
+        caller.jwt,
+        caller.dataPartitionId,
+        caller.userInfo
+      );
+    }
+    return result;
+  } catch (err) {
+    if (own) {
+      await rollbackTransaction(
+        txId,
+        caller.jwt,
+        caller.dataPartitionId,
+        caller.userInfo
+      ).catch(() => undefined);
+    }
+    throw err;
+  }
+}
+
+/**
  * Validate that a transaction belongs to the given dataspace.
  * Throws 404 if the transaction doesn't exist, or 400 if the dataspaceId
  * doesn't match the transaction's actual dataspace.
@@ -1831,39 +1896,6 @@ export function isEtpError(err: unknown): err is EtpError {
     typeof (err as EtpError).code === "number"
   );
 }
-
-/**
- * Reduce an arbitrary thrown value to a small, well-known set of primitive
- * fields safe to persist in server logs. Avoids accidentally serialising
- * nested request / config / token / socket state attached to library errors
- * (e.g. axios, ws, jwt) which may contain credentials or PII.
- */
-export const sanitizeErrorForLog = (err: unknown): Record<string, unknown> => {
-  if (err instanceof Error) {
-    const e = err as Error & { code?: unknown };
-    return {
-      name: e.name,
-      message: e.message,
-      code:
-        typeof e.code === "number" || typeof e.code === "string"
-          ? e.code
-          : undefined,
-      stack: e.stack
-    };
-  }
-  if (err && typeof err === "object") {
-    const e = err as { name?: unknown; message?: unknown; code?: unknown };
-    return {
-      name: typeof e.name === "string" ? e.name : undefined,
-      message: typeof e.message === "string" ? e.message : undefined,
-      code:
-        typeof e.code === "number" || typeof e.code === "string"
-          ? e.code
-          : undefined
-    };
-  }
-  return { message: String(err) };
-};
 
 /**
  * Create a HttpException from an ETPError

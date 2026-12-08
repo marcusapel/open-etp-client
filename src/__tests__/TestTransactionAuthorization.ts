@@ -37,8 +37,8 @@ import {
 import TransactionsAPI, {
   TransactionParams
 } from "../lib/restApi/write-etp.module/Transactions.controller";
-import WellLogImportAPI from "../lib/restApi/wells.module/WellLogImport.controller";
-import WitsmlController from "../lib/restApi/witsml.module/Witsml.controller";
+import WellLogImportAPI from "../lib/restApi/wells.module/WellLogImport.handler";
+import WitsmlController from "../lib/restApi/witsml.module/Witsml.handler";
 
 const dataspace = "eml:///dataspace('private')";
 const partition = "test-partition";

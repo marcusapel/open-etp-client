@@ -109,7 +109,7 @@ services:
       # Optional dedicated compute endpoint. Empty by default, so read-only
       # array-compute requests stay on the store. Bring up the `compute`
       # profile and set RDMS_ETP_COMPUTE_HOST=etp-client-etp-compute to offload
-      # stats/reduce/where/where-multi/arith (POST …/arrays/compute) to the compute tier.
+      # stats/reduce/where/where-multi/arith (POST /query/arrays) to the compute tier.
       - RDMS_ETP_COMPUTE_HOST=${RDMS_ETP_COMPUTE_HOST:-}
       - RDMS_ETP_COMPUTE_PORT=${RDMS_ETP_COMPUTE_PORT:-}
       - RDMS_JWT_SECRET=${RDMS_JWT_SECRET?}

@@ -10,7 +10,7 @@
  *     logs) → **RESQML** that *references/derives from* the WITSML source.
  *
  * Accumulate with the fluent methods, then call {@link build} to get two
- * ready-to-send payloads: `witsml` (→ `PUT /witsml/store`) and `resqml`
+ * ready-to-send payloads: `witsml` (→ `PUT /dataspaces/{dataspaceId}/import/witsml`) and `resqml`
  * (→ `resources.put` + `arrays.put`).
  */
 

@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/dataspaces/{{drogonDataspaceId}}/arrays/compute
+  url: {{host}}/query/arrays
   body: json
   auth: none
 }
@@ -17,6 +17,7 @@ headers {
 
 body:json {
   {
+    "dataspaceId": "{{drogonDataspaceIdRaw}}",
     "op": "arith",
     "arith": {
       "op": "mul",
@@ -37,7 +38,7 @@ body:json {
 }
 
 docs {
-  Route coverage: POST …/arrays/compute (op=arith) — server-side array arithmetic
+  Route coverage: POST …/query/arrays (op=arith) — server-side array arithmetic
   (open-etp-server array-compute `arith` extension, a store-role write). The
   result array C must be pre-declared in its container, so this uses the
   identity C = A * 1.0 written back in place over the stat property's own value

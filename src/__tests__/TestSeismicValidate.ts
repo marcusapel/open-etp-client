@@ -2,14 +2,14 @@ import "jest";
 
 import SeismicValidateController, {
     SeismicValidationRequestDto
-} from "../lib/restApi/seismic.module/SeismicValidate.controller";
+} from "../lib/restApi/seismic.module/SeismicValidate.handler";
 
 /**
- * Unit tests for POST /seismic/validate.
+ * Unit tests for POST /vocab/seismic/validate.
  * Exercises the controller directly (no DI deps) — canonicalisation of seismic
  * property kinds, alias resolution, UOM checks, aggregate summary, and strict mode.
  */
-describe("POST /seismic/validate", () => {
+describe("POST /vocab/seismic/validate", () => {
     const controller = new SeismicValidateController();
 
     const req = (properties: SeismicValidationRequestDto["properties"]): SeismicValidationRequestDto => ({

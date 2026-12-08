@@ -4,8 +4,8 @@ meta {
   seq: 16
 }
 
-post {
-  url: {{host}}/dataspaces/{{testDataspaceId}}/wells/logs/import
+put {
+  url: {{host}}/dataspaces/{{wellsDataspaceId}}/import/logs
   body: json
   auth: none
 }
@@ -27,8 +27,8 @@ docs {
 }
 
 tests {
-  test("status is 201", function () {
-    expect(res.getStatus()).to.equal(201);
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
   });
 
   test("v2 pinned", function () {

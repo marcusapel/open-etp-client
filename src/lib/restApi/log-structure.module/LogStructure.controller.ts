@@ -383,7 +383,7 @@ export default class LogStructureAPI {
       "frame are aligned without resampling (node-for-node column-bind); " +
       "curves on a different frame are linearly interpolated onto the shared " +
       "index and marked `resampled`. This is the bridge between WITSML logs (ChannelSet arrays from " +
-      "`POST …/wells/logs/import` or `PUT /witsml/store`) and the RESQML frame they are evaluated on. " +
+      "`PUT …/import/logs` or `PUT /dataspaces/{dataspaceId}/import/witsml`) and the RESQML frame they are evaluated on. " +
       "The `:dataspaceId` is the only route anchor; all object references live in the body.",
     servers: swaggerServers
   })
