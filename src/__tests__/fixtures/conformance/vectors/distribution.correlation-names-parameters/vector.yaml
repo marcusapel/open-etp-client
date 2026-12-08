@@ -1,0 +1,8 @@
+rule: distribution.correlation-names-parameters
+kind: objects
+expect:
+  pass: []
+  fail:
+  - distribution.correlation-names-parameters
+note: ParameterCorrelation.First/SecondParameter name distinct Parameter.Title values
+  of the activity

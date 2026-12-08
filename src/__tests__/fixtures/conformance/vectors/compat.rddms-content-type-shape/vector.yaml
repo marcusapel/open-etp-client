@@ -1,0 +1,8 @@
+rule: compat.rddms-content-type-shape
+kind: package
+expect:
+  pass: []
+  fail:
+  - compat.rddms-content-type-shape
+version: 2.0.1
+note: ContentType must carry version=2.0 and type=obj_

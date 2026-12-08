@@ -1,0 +1,7 @@
+rule: strat.rank-index-in-rank-list
+kind: objects
+expect:
+  pass: []
+  fail:
+  - strat.rank-index-in-rank-list
+note: every Unit of a ranked column indexes a declared Rank

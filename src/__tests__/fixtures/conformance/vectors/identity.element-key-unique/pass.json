@@ -1,0 +1,32 @@
+[
+  {
+    "$type": "DisplayStyle",
+    "Uuid": "588a889e-fe7b-548b-a5ee-e2aa0f96bda5",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "style",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "TargetObject": [
+      {
+        "Uuid": "6c50dcb8-72e2-5c88-a3aa-419e1b628d47",
+        "QualifiedType": "resqml30.Grid3d",
+        "Title": "ref"
+      }
+    ],
+    "Element": [
+      {
+        "Uuid": "e725bd58-c3e7-55dd-9b79-51c01dce3907",
+        "Element": "nodes",
+        "IsVisible": false
+      },
+      {
+        "Uuid": "34fe4b37-b9f2-5040-b241-14425a247903",
+        "Element": "cells",
+        "IsVisible": true
+      }
+    ]
+  }
+]

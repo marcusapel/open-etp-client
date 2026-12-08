@@ -1,0 +1,7 @@
+rule: realization.draws-xor-aggregates
+kind: objects
+expect:
+  pass: []
+  fail:
+  - realization.draws-xor-aggregates
+note: a draw is not also a statistic

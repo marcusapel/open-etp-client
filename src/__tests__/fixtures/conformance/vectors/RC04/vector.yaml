@@ -1,8 +1,0 @@
-rule: RC04
-kind: package
-expect:
-  pass: []
-  fail:
-  - RC04
-version: 2.0.1
-note: opening and closing root tags must match

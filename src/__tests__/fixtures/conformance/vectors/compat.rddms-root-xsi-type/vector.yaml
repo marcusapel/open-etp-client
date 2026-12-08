@@ -1,0 +1,8 @@
+rule: compat.rddms-root-xsi-type
+kind: package
+expect:
+  pass: []
+  fail:
+  - compat.rddms-root-xsi-type
+version: 2.0.1
+note: RDDMS ETP import needs xsi:type on the root

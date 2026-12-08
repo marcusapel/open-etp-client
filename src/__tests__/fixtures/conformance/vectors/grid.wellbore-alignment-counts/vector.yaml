@@ -1,0 +1,7 @@
+rule: grid.wellbore-alignment-counts
+kind: objects
+expect:
+  pass: []
+  fail:
+  - grid.wellbore-alignment-counts
+note: 'wellbore-aligned Grid2d: SlowAxisCount = Frame.NodeCount, FastAxisCount = Axis[1].Count'

@@ -1,0 +1,7 @@
+rule: dor.acl-closure
+kind: objects
+expect:
+  pass: []
+  fail:
+  - dor.acl-closure
+note: referenced objects must be at least as visible as the referrer

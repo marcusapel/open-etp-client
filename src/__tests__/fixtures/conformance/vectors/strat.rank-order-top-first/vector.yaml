@@ -1,0 +1,7 @@
+rule: strat.rank-order-top-first
+kind: objects
+expect:
+  pass: []
+  fail:
+  - strat.rank-order-top-first
+note: rows of one rank are stored top first (2.x OrderingCriteria order)

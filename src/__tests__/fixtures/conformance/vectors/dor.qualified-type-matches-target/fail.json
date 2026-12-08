@@ -1,0 +1,42 @@
+[
+  {
+    "$type": "BoundaryFeature",
+    "Uuid": "60600137-f215-5ded-839a-81e4a088cae4",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "Top",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "horizon"
+  },
+  {
+    "$type": "ModelInterpretation",
+    "Uuid": "b0b337ca-a353-5c43-8b53-b1bbf7e46e08",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "structural framework",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "structural",
+    "Domain": "depth",
+    "Feature": {
+      "Uuid": "cea79174-cb3b-5ee6-9b1f-c6e49238b03f",
+      "QualifiedType": "resqml30.Model",
+      "Title": "ref"
+    },
+    "Boundary": [
+      {
+        "Uuid": "6cac67bb-f735-5466-a148-a34800457980",
+        "Feature": {
+          "Uuid": "60600137-f215-5ded-839a-81e4a088cae4",
+          "QualifiedType": "resqml30.RockVolumeFeature",
+          "Title": "ref"
+        }
+      }
+    ]
+  }
+]

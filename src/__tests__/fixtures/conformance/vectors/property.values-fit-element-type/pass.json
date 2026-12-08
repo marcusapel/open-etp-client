@@ -1,0 +1,36 @@
+[
+  {
+    "$type": "DiscreteProperty",
+    "Uuid": "c46c0ac5-37f0-53f1-a47f-79d70c3a70cf",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "flags",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "IndexableElement": "cells",
+    "Count": 1,
+    "SupportingRepresentation": {
+      "Uuid": "f8301fe8-d05d-5516-9b52-5385c4b40847",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "inline",
+        "ElementType": "int8",
+        "Dimensions": [
+          4
+        ],
+        "Count": 4,
+        "InlineValues": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  }
+]

@@ -1,7 +1,0 @@
-rule: S23
-kind: objects
-expect:
-  pass: []
-  fail:
-  - S23
-note: uncertainty Mode must equal the pick depth

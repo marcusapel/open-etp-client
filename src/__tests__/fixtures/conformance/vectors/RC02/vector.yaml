@@ -1,8 +1,0 @@
-rule: RC02
-kind: package
-expect:
-  pass: []
-  fail:
-  - RC02
-version: 2.0.1
-note: EPR needs an externalResource relationship (TargetMode=External)

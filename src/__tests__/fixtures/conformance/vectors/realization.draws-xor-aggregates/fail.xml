@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConformanceVector xmlns="urn:energistics:resqml30:conformance">
+  <resqml:GeometryProperty xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="1f48d170-a726-56d7-b3aa-93e4597b96ce" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>geometry r0</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Count>1</resqml:Count>
+    <resqml:IndexableElement>nodes</resqml:IndexableElement>
+    <resqml:SupportingRepresentation>
+      <eml:Uuid>a33c48b3-08d5-5f64-97f8-dbac9d985402</eml:Uuid>
+      <eml:QualifiedType>resqml30.Grid3d</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:SupportingRepresentation>
+    <resqml:ArrayParts>
+      <resqml:Encoding>constant</resqml:Encoding>
+      <resqml:ElementType>double</resqml:ElementType>
+      <resqml:Dimensions>1</resqml:Dimensions>
+      <resqml:Dimensions>3</resqml:Dimensions>
+      <resqml:Count>3</resqml:Count>
+      <resqml:ConstantValue>0.0</resqml:ConstantValue>
+    </resqml:ArrayParts>
+    <resqml:RealizationIndex>0</resqml:RealizationIndex>
+    <resqml:Dimension>3</resqml:Dimension>
+    <resqml:IsPrimaryGeometry>true</resqml:IsPrimaryGeometry>
+  </resqml:GeometryProperty>
+  <resqml:GeometryProperty xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="9f6b5c27-9e21-5271-a02a-f3f85ef8ef72" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>geometry r1</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Count>1</resqml:Count>
+    <resqml:IndexableElement>nodes</resqml:IndexableElement>
+    <resqml:SupportingRepresentation>
+      <eml:Uuid>a33c48b3-08d5-5f64-97f8-dbac9d985402</eml:Uuid>
+      <eml:QualifiedType>resqml30.Grid3d</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:SupportingRepresentation>
+    <resqml:ArrayParts>
+      <resqml:Encoding>constant</resqml:Encoding>
+      <resqml:ElementType>double</resqml:ElementType>
+      <resqml:Dimensions>1</resqml:Dimensions>
+      <resqml:Dimensions>3</resqml:Dimensions>
+      <resqml:Count>3</resqml:Count>
+      <resqml:ConstantValue>0.0</resqml:ConstantValue>
+    </resqml:ArrayParts>
+    <resqml:RealizationIndex>1</resqml:RealizationIndex>
+    <resqml:Dimension>3</resqml:Dimension>
+    <resqml:IsPrimaryGeometry>true</resqml:IsPrimaryGeometry>
+  </resqml:GeometryProperty>
+  <resqml:GeometryProperty xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="2d25e47b-2d54-5574-a5de-f702c0b50c66" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>geometry r2</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Count>1</resqml:Count>
+    <resqml:IndexableElement>nodes</resqml:IndexableElement>
+    <resqml:SupportingRepresentation>
+      <eml:Uuid>a33c48b3-08d5-5f64-97f8-dbac9d985402</eml:Uuid>
+      <eml:QualifiedType>resqml30.Grid3d</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:SupportingRepresentation>
+    <resqml:ArrayParts>
+      <resqml:Encoding>constant</resqml:Encoding>
+      <resqml:ElementType>double</resqml:ElementType>
+      <resqml:Dimensions>1</resqml:Dimensions>
+      <resqml:Dimensions>3</resqml:Dimensions>
+      <resqml:Count>3</resqml:Count>
+      <resqml:ConstantValue>0.0</resqml:ConstantValue>
+    </resqml:ArrayParts>
+    <resqml:RealizationIndex>2</resqml:RealizationIndex>
+    <resqml:Dimension>3</resqml:Dimension>
+    <resqml:IsPrimaryGeometry>true</resqml:IsPrimaryGeometry>
+  </resqml:GeometryProperty>
+  <resqml:ContinuousProperty xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="59419c01-cd14-5f28-b56c-3a7181858b45" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>porosity r1</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Context>
+      <eml:Uuid>fe7bdbd1-a190-55a6-ad28-dfdcae956abf</eml:Uuid>
+      <eml:QualifiedType>eml23.Activity</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:Context>
+    <resqml:Count>1</resqml:Count>
+    <resqml:IndexableElement>cells</resqml:IndexableElement>
+    <resqml:SupportingRepresentation>
+      <eml:Uuid>a33c48b3-08d5-5f64-97f8-dbac9d985402</eml:Uuid>
+      <eml:QualifiedType>resqml30.Grid3d</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:SupportingRepresentation>
+    <resqml:Facet>
+      <resqml:Kind>statistics</resqml:Kind>
+    </resqml:Facet>
+    <resqml:ArrayParts>
+      <resqml:Encoding>constant</resqml:Encoding>
+      <resqml:ElementType>double</resqml:ElementType>
+      <resqml:Dimensions>1</resqml:Dimensions>
+      <resqml:Count>1</resqml:Count>
+      <resqml:ConstantValue>0.2</resqml:ConstantValue>
+    </resqml:ArrayParts>
+    <resqml:RealizationIndex>1</resqml:RealizationIndex>
+    <resqml:Uom>Euc</resqml:Uom>
+  </resqml:ContinuousProperty>
+  <eml:Activity xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="fe7bdbd1-a190-55a6-ad28-dfdcae956abf" schemaVersion="2.3">
+    <eml:Citation>
+      <eml:Title>ensemble run</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <eml:ActivityDescriptor>
+      <eml:Uuid>1dd20f0c-c704-5ad7-ad33-787b1d0616f8</eml:Uuid>
+      <eml:QualifiedType>eml23.ActivityTemplate</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </eml:ActivityDescriptor>
+    <eml:Parameter xsi:type="eml:IntegerQuantityParameter">
+      <eml:Title>realization_count</eml:Title>
+      <eml:IsUncertain>false</eml:IsUncertain>
+      <eml:Value>3</eml:Value>
+    </eml:Parameter>
+  </eml:Activity>
+  <eml:DataobjectCollection xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="94941544-1ce4-528b-84d3-178c166c54b1" schemaVersion="2.3">
+    <eml:Citation>
+      <eml:Title>ensemble</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <eml:Kind>resqml:ensemble</eml:Kind>
+  </eml:DataobjectCollection>
+  <eml:CollectionsToDataobjectsAssociationSet xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="d7c5bfc1-b990-5105-9cf7-959550c8f6a7" schemaVersion="2.3">
+    <eml:Citation>
+      <eml:Title>ensemble members</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <eml:SingleCollectionAssociation>
+      <eml:HomogeneousDatatype>false</eml:HomogeneousDatatype>
+      <eml:Dataobject>
+        <eml:Uuid>59419c01-cd14-5f28-b56c-3a7181858b45</eml:Uuid>
+        <eml:QualifiedType>resqml30.ContinuousProperty</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </eml:Dataobject>
+      <eml:Dataobject>
+        <eml:Uuid>1f48d170-a726-56d7-b3aa-93e4597b96ce</eml:Uuid>
+        <eml:QualifiedType>resqml30.GeometryProperty</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </eml:Dataobject>
+      <eml:Dataobject>
+        <eml:Uuid>9f6b5c27-9e21-5271-a02a-f3f85ef8ef72</eml:Uuid>
+        <eml:QualifiedType>resqml30.GeometryProperty</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </eml:Dataobject>
+      <eml:Dataobject>
+        <eml:Uuid>2d25e47b-2d54-5574-a5de-f702c0b50c66</eml:Uuid>
+        <eml:QualifiedType>resqml30.GeometryProperty</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </eml:Dataobject>
+      <eml:Dataobject>
+        <eml:Uuid>e4ff6006-5e47-56da-b21e-62c1005773c3</eml:Uuid>
+        <eml:QualifiedType>resqml30.ContinuousProperty</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </eml:Dataobject>
+      <eml:Collection>
+        <eml:Uuid>94941544-1ce4-528b-84d3-178c166c54b1</eml:Uuid>
+        <eml:QualifiedType>eml23.DataobjectCollection</eml:QualifiedType>
+        <eml:Title>ensemble</eml:Title>
+      </eml:Collection>
+    </eml:SingleCollectionAssociation>
+  </eml:CollectionsToDataobjectsAssociationSet>
+  <resqml:ContinuousProperty xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="e4ff6006-5e47-56da-b21e-62c1005773c3" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>porosity p50</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Count>1</resqml:Count>
+    <resqml:IndexableElement>cells</resqml:IndexableElement>
+    <resqml:SupportingRepresentation>
+      <eml:Uuid>a33c48b3-08d5-5f64-97f8-dbac9d985402</eml:Uuid>
+      <eml:QualifiedType>resqml30.Grid3d</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:SupportingRepresentation>
+    <resqml:Facet>
+      <resqml:Kind>statistics</resqml:Kind>
+      <resqml:StatisticRole>p50</resqml:StatisticRole>
+    </resqml:Facet>
+    <resqml:ArrayParts>
+      <resqml:Encoding>constant</resqml:Encoding>
+      <resqml:ElementType>double</resqml:ElementType>
+      <resqml:Dimensions>1</resqml:Dimensions>
+      <resqml:Count>1</resqml:Count>
+      <resqml:ConstantValue>0.2</resqml:ConstantValue>
+    </resqml:ArrayParts>
+    <resqml:Uom>Euc</resqml:Uom>
+  </resqml:ContinuousProperty>
+</ConformanceVector>

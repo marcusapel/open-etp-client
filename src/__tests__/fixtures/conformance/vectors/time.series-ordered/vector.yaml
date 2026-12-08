@@ -1,0 +1,7 @@
+rule: time.series-ordered
+kind: objects
+expect:
+  pass: []
+  fail:
+  - time.series-ordered
+note: TimeSeries.Time strictly increases by DateTime (the list order is the time index)

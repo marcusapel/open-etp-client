@@ -1,0 +1,7 @@
+rule: context.reads-every-feature-edge
+kind: objects
+expect:
+  pass: []
+  fail:
+  - context.reads-every-feature-edge
+note: marker BoundaryFeature must be read by the Context model

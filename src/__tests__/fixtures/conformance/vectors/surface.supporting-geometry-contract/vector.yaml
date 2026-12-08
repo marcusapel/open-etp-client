@@ -1,0 +1,8 @@
+rule: surface.supporting-geometry-contract
+kind: objects
+expect:
+  pass: []
+  fail:
+  - surface.supporting-geometry-contract
+note: SupportingGeometry targets a non-primary supporting_geometry of the same representation
+  (never itself, no cycle)

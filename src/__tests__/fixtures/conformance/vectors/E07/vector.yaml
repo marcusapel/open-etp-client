@@ -1,8 +1,0 @@
-rule: E07
-kind: package
-expect:
-  pass: []
-  fail:
-  - E07
-version: 2.0.1
-note: target part without its sourceObject back-link

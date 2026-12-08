@@ -1,0 +1,8 @@
+rule: epc.content-types-present
+kind: package
+expect:
+  pass: []
+  fail:
+  - epc.content-types-present
+version: 2.0.1
+note: '[Content_Types].xml is mandatory'

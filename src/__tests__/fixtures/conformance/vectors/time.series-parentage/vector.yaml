@@ -1,0 +1,8 @@
+rule: time.series-parentage
+kind: objects
+expect:
+  pass: []
+  fail:
+  - time.series-parentage
+note: 'a series'' parent is another series (no cycle) and the child continues from
+  the parent''s indexed time: after it without HasOverlap, at or before it with HasOverlap'

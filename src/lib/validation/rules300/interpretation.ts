@@ -290,19 +290,156 @@ export interface InterpretationRuleIds {
     rankRole?: string;
     stacking?: string;
     ages?: string;
+    membership?: string; // strat.rank-index-in-rank-list
+    order?: string;      // strat.rank-order-top-first
+    bounds?: string;     // reading.bounds-ordered
+    perDomain?: string;  // context.one-interpretation-per-domain
+}
+
+const ORDERING_ATTR = "OrderingCriteria", AGE_ORDERING = "age";
+const CASE_ATTR = "Case", DOMAIN_ATTR = "Domain";
+
+
+const pyIntList = (xs: Iterable<unknown>): string => `[${[...xs].map(x => (x === null || x === undefined ? "None" : String(x))).join(", ")}]`;
+const sortedNums = (xs: Iterable<unknown>): unknown[] => [...xs].sort((a: any, b: any) => (a < b ? -1 : a > b ? 1 : 0));
+
+/** strat.rank-index-in-rank-list: conditional membership contract of RankIndex. */
+export function checkRankMembership(org: Obj, ruleId: string): Finding300[] {
+    const out: Finding300[] = [];
+    const ranks = rows(org, RANK_ATTR);
+    const stated = ranks.map(r => r[RANK_INDEX_ATTR] ?? null);
+    const declared = new Set(stated.filter(i => i !== null));
+    const strat = org[KIND_ATTR] === STRATIGRAPHIC_KIND && ranks.length > 0;
+    if (strat) {
+        stated.forEach((ri, i) => { if (ri === null) out.push(mk(ruleId, org, `Rank[${i}].${RANK_INDEX_ATTR}`, "Rank row states no RankIndex")); });
+        if (!stated.includes(null) && stated.some((ri, i) => ri !== i)) {
+            out.push(mk(ruleId, org, `Rank[*].${RANK_INDEX_ATTR}`, `Rank rows must carry RankIndex 0..${stated.length - 1} in document order; got ${pyIntList(stated)}`));
+        }
+    }
+    for (const attr of [UNIT_ATTR, BOUNDARY_ATTR]) {
+        rows(org, attr).forEach((row, i) => {
+            const ri = row[RANK_INDEX_ATTR] ?? null;
+            const path = `${attr}[${i}].${RANK_INDEX_ATTR}`;
+            if (ri === null) {
+                if (strat && attr === UNIT_ATTR) out.push(mk(ruleId, org, path, `${attr} row states no RankIndex although the ModelInterpretation declares Rank ${pyIntList(sortedNums(declared))}`));
+            } else if (!ranks.length) {
+                out.push(mk(ruleId, org, path, `RankIndex ${ri} stated but the ModelInterpretation declares no Rank`));
+            } else if (!declared.has(ri)) {
+                out.push(mk(ruleId, org, path, `RankIndex ${ri} names no declared Rank (known: ${pyIntList(sortedNums(declared))})`));
+            }
+        });
+    }
+    return out;
+}
+
+/** strat.rank-order-top-first: stored order reads top first within a RankIndex partition. */
+export function checkPersistedOrder(org: Obj, ruleId: string, index: ModelIndex): Finding300[] {
+    if (org[KIND_ATTR] !== STRATIGRAPHIC_KIND) return [];
+    const out: Finding300[] = [];
+    for (const [rank, st] of stacks(org)) {
+        for (const [b, a, f] of st.pairs) {
+            if (a > b) out.push(mk(ruleId, org, `${UNIT_ATTR}[${a}]`, `unit above surface '${f}' is stored after Unit[${b}] below it (RankIndex ${rank}; rows are stored top first)`));
+        }
+    }
+    if (org[ORDERING_ATTR] !== AGE_ORDERING) return out;
+    for (const attr of [UNIT_ATTR, BOUNDARY_ATTR]) {
+        const partitions = new Map<unknown, Array<[number, Obj]>>();
+        rows(org, attr).forEach((r, i) => {
+            const k = r[RANK_INDEX_ATTR] ?? null;
+            if (!partitions.has(k)) partitions.set(k, []);
+            partitions.get(k)!.push([i, r]);
+        });
+        for (const [rank, prows] of partitions) {
+            for (const [name, pick] of [[OLDER_ATTR, 0], [YOUNGER_ATTR, 1]] as const) {
+                let prev: [number, number] | null = null;
+                for (const [i, r] of prows) {
+                    const v = interval(index, r)[pick];
+                    if (v === null) continue;
+                    if (prev && v < prev[1]) {
+                        out.push(mk(ruleId, org, `${attr}[${i}].${name}`, `${name} decreases after ${attr}[${prev[0]}] (RankIndex ${rank}; OrderingCriteria 'age' stores rows youngest first)`));
+                    }
+                    prev = [i, v];
+                }
+            }
+        }
+    }
+    return out;
+}
+
+function* walkAll(node: unknown, path = ""): Generator<[string, Obj]> {
+    if (isObj(node)) {
+        yield [path, node];
+        for (const [k, v] of Object.entries(node)) yield* walkAll(v, path ? `${path}.${k}` : k);
+    } else if (Array.isArray(node)) {
+        for (let i = 0; i < node.length; i++) yield* walkAll(node[i], `${path}[${i}]`);
+    }
+}
+
+/** reading.bounds-ordered: every dict stating 2+ attributes of a chain states them non-decreasing in base units. */
+export function checkBoundChains(obj: Obj, chains: string[][], ruleId: string, index: ModelIndex): Finding300[] {
+    const out: Finding300[] = [];
+    const otype = typeOf(obj), ouuid = uuidOf(obj);
+    const measureBase = (node: unknown): [number, string] | null =>
+        isObj(node) && isNum(node.value) ? index.toBase(node.value, node.uom) : null;
+    for (const [path, node] of walkAll(obj)) {
+        for (const chain of chains) {
+            const known = chain.filter(a => a in node).map(a => [a, measureBase(node[a])] as const).filter((x): x is readonly [string, [number, string]] => x[1] !== null);
+            if (known.length < 2) continue;
+            const where = path ? `${path}.` : "";
+            const classes = new Set(known.map(([, m]) => m[1]));
+            if (classes.size > 1) {
+                out.push({ ruleId, objectType: otype, uuid: ouuid, xpath: `${where}${known[0][0]}`, value: `${known.map(([a]) => a).join(" / ")} mix quantity classes ${pyList([...classes].sort())}` });
+                continue;
+            }
+            for (let k = 1; k < known.length; k++) {
+                const [a, ma] = known[k - 1], [b, mb] = known[k];
+                if (ma[0] > mb[0]) {
+                    out.push({ ruleId, objectType: otype, uuid: ouuid, xpath: `${where}${b}`, value: `${a} (${node[a].value} ${node[a].uom}) exceeds ${b} (${node[b].value} ${node[b].uom})` });
+                }
+            }
+        }
+    }
+    return out;
+}
+
+/** context.one-interpretation-per-domain: one unqualified ModelInterpretation per (Model, Kind, Domain). */
+export function checkPerDomain(objs: Obj[], orgs: Orgs, ruleId: string): Finding300[] {
+    const groups = new Map<string, { model: string; kind: unknown; domain: unknown; members: Obj[] }>();
+    for (const o of objs) {
+        if (!orgs.isOrg(o) || present(o[CASE_ATTR])) continue;
+        const model = uuidOf(o[FEATURE_ATTR]);
+        if (!model) continue;
+        const kind = o[KIND_ATTR] ?? null, domain = o[DOMAIN_ATTR] ?? null;
+        const k = JSON.stringify([model, kind, domain]);
+        if (!groups.has(k)) groups.set(k, { model, kind, domain, members: [] });
+        groups.get(k)!.members.push(o);
+    }
+    const out: Finding300[] = [];
+    for (const { model, kind, domain, members } of [...groups.values()].sort((a, b) => a.model.localeCompare(b.model))) {
+        if (members.length < 2) continue;
+        const ids = pyList(members.map(m => uuidOf(m) ?? "").sort());
+        for (const o of members) {
+            out.push(mk(ruleId, o, FEATURE_ATTR, `${members.length} unqualified ${kind ?? "None"} / ${domain ?? "None"} ModelInterpretations on Model '${model}' (${ids}): one per domain per model - fold them or state Case`));
+        }
+    }
+    return out;
 }
 
 export function checkInterpretations(
-    corpus: Corpus, table: KindTable | null, ids: InterpretationRuleIds,
+    corpus: Corpus, table: KindTable | null, ids: InterpretationRuleIds, chains: string[][] = [],
 ): Finding300[] {
     const objs = corpus.objects.filter(isObj);
     const orgs = new Orgs(objs);
     const out: Finding300[] = [];
+    if (ids.perDomain) out.push(...checkPerDomain(objs, orgs, ids.perDomain));
     for (const o of objs) {
+        if (ids.bounds && chains.length) out.push(...checkBoundChains(o, chains, ids.bounds, corpus.index));
         if (!orgs.isOrg(o)) continue;
         if (table) out.push(...checkKindAttributes(o, table, corpus.index));
+        if (ids.membership) out.push(...checkRankMembership(o, ids.membership));
         if (ids.rankRole) out.push(...checkRankRoles(o, ids.rankRole));
         if (ids.stacking) out.push(...checkUnitStacking(o, orgs, ids.stacking));
+        if (ids.order) out.push(...checkPersistedOrder(o, ids.order, corpus.index));
         if (ids.ages) out.push(...checkBoundaryAges(o, orgs, ids.ages, corpus.index));
     }
     return out;

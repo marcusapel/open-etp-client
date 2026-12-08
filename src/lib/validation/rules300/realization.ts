@@ -4,20 +4,26 @@
  */
 import { ModelIndex } from "./ModelIndex";
 import { asList, byUuid, Corpus, Finding300, isInt, isObj, Obj, typeOf, uuidOf, CONTEXT_ATTR, pyList } from "./common";
+import { getPath } from "./typedWalk";
 
 const PROPERTY_ROOT = "AbstractProperty";
 const GEOMETRY_CLASS = "GeometryProperty";
-const PROPERTY_SET_CLASS = "PropertySet";
+// ensemble scope = EML 2.3 collection of the RESQML `resqml:ensemble` purpose;
+// membership is the association set (collection DOR + member DORs).
+const COLLECTION_CLASS = "DataobjectCollection";
+const COLLECTION_KIND_ATTR = "Kind";
+const ENSEMBLE_KIND = "resqml:ensemble";
+const ASSOCIATION_SET_CLASS = "CollectionsToDataobjectsAssociationSet";
+const ASSOCIATION_ROWS_ATTR = "SingleCollectionAssociation";
+const ASSOCIATION_COLLECTION_ATTR = "Collection", ASSOCIATION_MEMBERS_ATTR = "Dataobject";
 const ACTIVITY_CLASS = "Activity";
 const INDEX_ATTR = "RealizationIndex";
 const SUPPORT_ATTR = "SupportingRepresentation";
 const PRIMARY_ATTR = "IsPrimaryGeometry";
-const ENSEMBLE_FLAG_ATTR = "HasMultipleRealizations";
-const SET_MEMBERS_ATTR = "Property";
 const FACET_ATTR = "Facet";
 const FACET_KIND_ATTR = "Kind", FACET_STATISTIC_ATTR = "StatisticRole";
 const STATISTICS_KIND = "statistics";
-const KEY_ATTRS = [SUPPORT_ATTR, "PropertyKind", "IndexableElement", "TimeStep"];
+const KEY_ATTRS = [SUPPORT_ATTR, "PropertyKind", "IndexableElement", "Time.Step"];
 
 export interface RealizationRuleIds {
     geometry?: string;
@@ -46,8 +52,20 @@ function facetSignature(prop: Obj): string {
     return stableJson(asList(prop[FACET_ATTR]).filter(isObj).map(stableJson).sort());
 }
 
+/** `(Uuid, ObjectVersion)` identity of a reference (Python `identity_key`). */
+function identityKey(ref: Obj): [unknown, unknown] {
+    if ("ElementUuid" in ref && isObj(ref.Owner)) return [ref.ElementUuid, ref.Owner.ObjectVersion];
+    return [ref.Uuid, ref.ObjectVersion];
+}
+
+/** A reference counts by its identity, never by cached Title / QualifiedType. */
+function keyPart(value: unknown): string {
+    if (isObj(value) && ("Uuid" in value || "ElementUuid" in value)) return stableJson(identityKey(value));
+    return stableJson(value);
+}
+
 export function drawKey(prop: Obj): string {
-    return stableJson([...KEY_ATTRS.map(a => stableJson(prop[a])), facetSignature(prop)]);
+    return stableJson([...KEY_ATTRS.map(a => keyPart(getPath(prop, a))), facetSignature(prop)]);
 }
 
 class Graph {
@@ -65,11 +83,23 @@ class Graph {
                 if (rep) { if (!this.realized.has(rep)) this.realized.set(rep, new Set()); this.realized.get(rep)!.add(p[INDEX_ATTR]); }
             }
         }
+        const ensembles = new Map<string, Obj>();
         for (const o of objs) {
-            if (typeOf(o) === PROPERTY_SET_CLASS && o[ENSEMBLE_FLAG_ATTR] === true) {
-                for (const r of asList(o[SET_MEMBERS_ATTR])) {
+            if (typeOf(o) === COLLECTION_CLASS && o[COLLECTION_KIND_ATTR] === ENSEMBLE_KIND) {
+                const u = uuidOf(o);
+                if (u) ensembles.set(u, o);
+            }
+        }
+        for (const o of objs) {
+            if (typeOf(o) !== ASSOCIATION_SET_CLASS) continue;
+            for (const row of asList(o[ASSOCIATION_ROWS_ATTR])) {
+                const scope = isObj(row) ? ensembles.get(uuidOf(row[ASSOCIATION_COLLECTION_ATTR]) ?? "") : undefined;
+                if (!scope) continue;
+                for (const r of asList(row[ASSOCIATION_MEMBERS_ATTR])) {
                     const u = uuidOf(r);
-                    if (u) { if (!this.sets.has(u)) this.sets.set(u, []); this.sets.get(u)!.push(o); }
+                    if (!u) continue;
+                    if (!this.sets.has(u)) this.sets.set(u, []);
+                    if (!this.sets.get(u)!.includes(scope)) this.sets.get(u)!.push(scope);
                 }
             }
         }
@@ -108,7 +138,7 @@ export function checkRealizations(corpus: Corpus, ids: RealizationRuleIds): Find
         if (ids.scope && hasIndex) {
             if (!scopes.length) {
                 out.push(mk(ids.scope, p, INDEX_ATTR,
-                    `${idx} (no ${PROPERTY_SET_CLASS} with ${ENSEMBLE_FLAG_ATTR} lists it and no ${ACTIVITY_CLASS} is in its ${CONTEXT_ATTR})`));
+                    `${idx} (no ${COLLECTION_CLASS} of ${COLLECTION_KIND_ATTR} ${ENSEMBLE_KIND} lists it and no ${ACTIVITY_CLASS} is in its ${CONTEXT_ATTR})`));
             }
             for (const s of scopes) {
                 const su = uuidOf(s) ?? "";

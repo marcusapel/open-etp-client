@@ -1,0 +1,60 @@
+[
+  {
+    "$type": "ProvenanceActivity",
+    "Uuid": "2500549d-570b-5d94-9c9e-771018bddf9a",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "design",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "ActivityDescriptor": {
+      "Uuid": "4040d268-cf90-508f-bdf7-6fabfbc558b0",
+      "QualifiedType": "eml23.ActivityTemplate",
+      "Title": "ref"
+    },
+    "Parameter": [
+      {
+        "$type": "IntegerQuantityParameter",
+        "Title": "a",
+        "IsUncertain": true,
+        "Value": 0
+      },
+      {
+        "$type": "IntegerQuantityParameter",
+        "Title": "b",
+        "IsUncertain": true,
+        "Value": 1
+      },
+      {
+        "$type": "IntegerQuantityParameter",
+        "Title": "c",
+        "IsUncertain": true,
+        "Value": 2
+      }
+    ],
+    "Correlation": [
+      {
+        "FirstParameter": "a",
+        "SecondParameter": "b",
+        "CorrelationCoefficient": 0.9
+      },
+      {
+        "FirstParameter": "b",
+        "SecondParameter": "c",
+        "CorrelationCoefficient": 0.9
+      },
+      {
+        "FirstParameter": "a",
+        "SecondParameter": "c",
+        "CorrelationCoefficient": -0.9
+      },
+      {
+        "FirstParameter": "b",
+        "SecondParameter": "a",
+        "CorrelationCoefficient": 0.1
+      }
+    ]
+  }
+]

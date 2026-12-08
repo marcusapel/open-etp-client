@@ -1,7 +1,0 @@
-rule: IC13
-kind: objects
-expect:
-  pass: []
-  fail:
-  - IC13
-note: a realization needs its ensemble context (Activity / PropertySet)

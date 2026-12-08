@@ -1,0 +1,7 @@
+rule: array.axis-definition-rank
+kind: objects
+expect:
+  pass: []
+  fail:
+  - array.axis-definition-rank
+note: AxisDefinition rows must match the trailing array dimensions

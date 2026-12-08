@@ -1,0 +1,7 @@
+rule: distribution.value-in-interval
+kind: objects
+expect:
+  pass: []
+  fail:
+  - distribution.value-in-interval
+note: ParameterCorrelation.CorrelationCoefficient lies in [-1, 1]

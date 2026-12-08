@@ -1,0 +1,7 @@
+rule: reading.feature-kind-admitted
+kind: objects
+expect:
+  pass: []
+  fail:
+  - reading.feature-kind-admitted
+note: a Fault row must read a BoundaryFeature of Kind fault | fracture

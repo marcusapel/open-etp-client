@@ -1,7 +1,0 @@
-rule: IC01
-kind: objects
-expect:
-  pass: []
-  fail:
-  - IC01
-note: derived from predicate; seed ModelInterpretation 5f800a96-bb48-4f59-a0df-2b0250d42404

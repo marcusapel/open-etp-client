@@ -1,7 +1,0 @@
-rule: S16
-kind: objects
-expect:
-  pass: []
-  fail:
-  - S16
-note: derived from predicate; seed Grid2d fad5b264-d3d8-4402-a283-39e717927191

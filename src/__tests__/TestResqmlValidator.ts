@@ -1,4 +1,5 @@
 import "jest";
+import { canonicalRuleId as rid } from "../lib/validation/ruleIds";
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
@@ -273,7 +274,7 @@ describe("Business Rules S01–S18", () => {
     it("S09: rejects invalid UUID", () => {
         const obj = makeEpcObj("IjkGridRepresentation", "not-a-uuid", makeResqml201Xml("IjkGrid", "not-a-uuid", "Grid"));
         const errors = validateBusinessRules([obj]);
-        expect(errors.some(e => e.message.includes("S09"))).toBe(true);
+        expect(errors.some(e => e.message.includes(`[${rid("S09")}]`))).toBe(true);
     });
 
     it("S10: rejects empty Citation.Title", () => {
@@ -281,7 +282,7 @@ describe("Business Rules S01–S18", () => {
         const xml = makeResqml201Xml("IjkGridRepresentation", uuid, "");
         const obj = makeEpcObj("IjkGridRepresentation", uuid, xml);
         const errors = validateBusinessRules([obj]);
-        expect(errors.some(e => e.message.includes("S10"))).toBe(true);
+        expect(errors.some(e => e.message.includes(`[${rid("S10")}]`))).toBe(true);
     });
 
     it("S01: rejects IJK grid with Ni <= 0", () => {
@@ -290,7 +291,7 @@ describe("Business Rules S01–S18", () => {
             "<Ni>0</Ni><Nj>10</Nj><Nk>5</Nk>");
         const obj = makeEpcObj("IjkGridRepresentation", uuid, xml);
         const errors = validateBusinessRules([obj]);
-        expect(errors.some(e => e.message.includes("S01"))).toBe(true);
+        expect(errors.some(e => e.message.includes(`[${rid("S01")}]`))).toBe(true);
     });
 
     it("S02: rejects IJK grid with Nj <= 0", () => {
@@ -299,7 +300,7 @@ describe("Business Rules S01–S18", () => {
             "<Ni>10</Ni><Nj>-1</Nj><Nk>5</Nk>");
         const obj = makeEpcObj("IjkGridRepresentation", uuid, xml);
         const errors = validateBusinessRules([obj]);
-        expect(errors.some(e => e.message.includes("S02"))).toBe(true);
+        expect(errors.some(e => e.message.includes(`[${rid("S02")}]`))).toBe(true);
     });
 
     it("S03: rejects Nk <= 0", () => {
@@ -308,7 +309,7 @@ describe("Business Rules S01–S18", () => {
             "<Ni>10</Ni><Nj>10</Nj><Nk>0</Nk>");
         const obj = makeEpcObj("IjkGridRepresentation", uuid, xml);
         const errors = validateBusinessRules([obj]);
-        expect(errors.some(e => e.message.includes("S03"))).toBe(true);
+        expect(errors.some(e => e.message.includes(`[${rid("S03")}]`))).toBe(true);
     });
 
     it("S04: rejects unstructured grid CellCount <= 0", () => {
@@ -317,7 +318,7 @@ describe("Business Rules S01–S18", () => {
             "<CellCount>0</CellCount>");
         const obj = makeEpcObj("UnstructuredGridRepresentation", uuid, xml);
         const errors = validateBusinessRules([obj]);
-        expect(errors.some(e => e.message.includes("S04"))).toBe(true);
+        expect(errors.some(e => e.message.includes(`[${rid("S04")}]`))).toBe(true);
     });
 
     it("S06: rejects TriangulatedSetRepresentation without TrianglePatch", () => {
@@ -325,7 +326,7 @@ describe("Business Rules S01–S18", () => {
         const xml = makeResqml201Xml("TriangulatedSetRepresentation", uuid, "TriSet", "");
         const obj = makeEpcObj("TriangulatedSetRepresentation", uuid, xml);
         const errors = validateBusinessRules([obj]);
-        expect(errors.some(e => e.message.includes("S06"))).toBe(true);
+        expect(errors.some(e => e.message.includes(`[${rid("S06")}]`))).toBe(true);
     });
 
     it("S07: rejects Property Count <= 0", () => {
@@ -334,7 +335,7 @@ describe("Business Rules S01–S18", () => {
             "<Count>0</Count>");
         const obj = makeEpcObj("ContinuousProperty", uuid, xml);
         const errors = validateBusinessRules([obj]);
-        expect(errors.some(e => e.message.includes("S07"))).toBe(true);
+        expect(errors.some(e => e.message.includes(`[${rid("S07")}]`))).toBe(true);
     });
 
     it("passes valid objects", () => {
@@ -376,7 +377,7 @@ describe("fesapi Compatibility", () => {
         const obj = makeEpcObj("IjkGridRepresentation", uuid, xml, "2.0.1");
         obj.qualifiedType = "resqml20.obj_IjkGridRepresentation";
         const errors = validateFesapiCompat([obj]);
-        expect(errors.some(e => e.severity === Severity.WARNING && e.rule_id === "F03")).toBe(true);
+        expect(errors.some(e => e.severity === Severity.WARNING && e.rule_id === rid("F03"))).toBe(true);
     });
 
     it("accepts ExtraMetadata right after Citation (XSD position)", () => {
@@ -384,7 +385,7 @@ describe("fesapi Compatibility", () => {
         const xml = `<?xml version="1.0" encoding="UTF-8"?><IjkGridRepresentation xmlns="${RESQML_NS}" uuid="${uuid}" schemaVersion="2.0"><Citation><Title>G</Title><Originator>t</Originator><Creation>2026-01-01T00:00:00Z</Creation><Format>t</Format></Citation><ExtraMetadata><Name>key</Name><Value>val</Value></ExtraMetadata><Ni>10</Ni></IjkGridRepresentation>`;
         const obj = makeEpcObj("IjkGridRepresentation", uuid, xml, "2.0.1");
         obj.qualifiedType = "resqml20.obj_IjkGridRepresentation";
-        expect(validateFesapiCompat([obj]).some(e => e.rule_id === "F03")).toBe(false);
+        expect(validateFesapiCompat([obj]).some(e => e.rule_id === rid("F03"))).toBe(false);
     });
 
     it("does NOT flag ExtraMetadata-before-Value for StringTableLookup (XSD-correct)", () => {
@@ -393,7 +394,7 @@ describe("fesapi Compatibility", () => {
         const obj = makeEpcObj("StringTableLookup", uuid, xml, "2.0.1");
         obj.qualifiedType = "resqml20.obj_StringTableLookup";
         const errors = validateFesapiCompat([obj]);
-        expect(errors.some(e => e.rule_id === "F03")).toBe(false);
+        expect(errors.some(e => e.rule_id === rid("F03"))).toBe(false);
     });
 
     it("flags a StringTableLookup whose ExtraMetadata trails its Value elements", () => {
@@ -402,7 +403,7 @@ describe("fesapi Compatibility", () => {
         const obj = makeEpcObj("StringTableLookup", uuid, xml, "2.0.1");
         obj.qualifiedType = "resqml20.obj_StringTableLookup";
         const errors = validateFesapiCompat([obj]);
-        expect(errors.some(e => e.rule_id === "F03")).toBe(true);
+        expect(errors.some(e => e.rule_id === rid("F03"))).toBe(true);
     });
 
     it("skips checks for version 2.2", () => {
@@ -434,10 +435,10 @@ describe("validateEpc (end-to-end)", () => {
             expect(report.version).toBe("2.0.1");
             // The fixture carries no per-part .rels, so the relationship graph
             // (E06) is expected to complain; nothing else may error.
-            expect(report.errors.filter(e => e.rule_id === "E06").length).toBe(2);
+            expect(report.errors.filter(e => e.rule_id === rid("E06")).length).toBe(2);
             const structErrors = report.errors.filter(
                 e => e.severity === Severity.ERROR &&
-                    e.rule_id !== "E06" &&
+                    e.rule_id !== rid("E06") &&
                     e.category !== ValidationCategory.FESAPI_COMPAT &&
                     e.category !== ValidationCategory.RDDMS_COMPAT
             );
@@ -459,7 +460,7 @@ describe("validateEpc (end-to-end)", () => {
             const report = validateEpc(epcPath, { skip_xsd: true });
             expect(report.is_valid).toBe(false);
             // Should catch S01 (Ni=0) and DOR integrity (unknown CRS uuid)
-            expect(report.errors.some(e => e.message.includes("S01"))).toBe(true);
+            expect(report.errors.some(e => e.message.includes(`[${rid("S01")}]`))).toBe(true);
             expect(report.errors.some(e => e.category === ValidationCategory.DOR_INTEGRITY)).toBe(true);
         } finally {
             fs.rmSync(path.dirname(epcPath), { recursive: true, force: true });
@@ -479,7 +480,7 @@ describe("validateEpc (end-to-end)", () => {
                 skip_rddms: true,
             });
             // S01 should NOT be reported when business_rules is skipped
-            expect(report.errors.some(e => e.message.includes("S01"))).toBe(false);
+            expect(report.errors.some(e => e.message.includes(`[${rid("S01")}]`))).toBe(false);
         } finally {
             fs.rmSync(path.dirname(epcPath), { recursive: true, force: true });
         }
@@ -515,7 +516,7 @@ describe("validateObjects (in-memory)", () => {
             xml,
         }], { skip_xsd: true });
 
-        expect(report.errors.some(e => e.message.includes("S01"))).toBe(true);
+        expect(report.errors.some(e => e.message.includes(`[${rid("S01")}]`))).toBe(true);
     });
 });
 
@@ -879,8 +880,8 @@ describe("RESQML 2.2: RDDMS Compatibility", () => {
             // A missing .rels part is E06 on both ends (forward edge on the
             // source, back-link on the target), like the Python checker.
             expect(errors.map(e => [e.rule_id, e.message])).toEqual([
-                ["E06", `FaultInterpretation_${uuid}.xml: no relationships part, expected 1 object relationship(s)`],
-                ["E06", `BoundaryFeature_${refUuid}.xml: no relationships part, expected 1 object relationship(s)`],
+                [rid("E06"), `FaultInterpretation_${uuid}.xml: no relationships part, expected 1 object relationship(s)`],
+                [rid("E06"), `BoundaryFeature_${refUuid}.xml: no relationships part, expected 1 object relationship(s)`],
             ]);
         } finally {
             fs.rmSync(tmpDir, { recursive: true, force: true });

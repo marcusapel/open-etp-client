@@ -1,7 +1,0 @@
-rule: S06
-kind: objects
-expect:
-  pass: []
-  fail:
-  - S06
-note: derived from predicate; seed TriangulatedSet b80382a8-5833-5552-876b-96e16b477547

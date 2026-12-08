@@ -1,0 +1,8 @@
+rule: generic.attribute-applicability
+kind: objects
+expect:
+  pass: []
+  fail:
+  - generic.attribute-applicability
+note: Symbol / ShowEvery / Size apply to node elements only (Line to edges, Side to
+  faces, Contour to representation)

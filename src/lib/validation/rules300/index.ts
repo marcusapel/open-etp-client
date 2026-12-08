@@ -11,14 +11,17 @@
  * declared in `PACKAGE_LAYER_HANDLERS` so the binding is auditable.
  */
 import { BoundRule, Corpus, Engine300 } from "./common";
-import { checkContextEdges, edgeTable } from "./context";
+import { checkContextEdges, checkPropertyContextSubset, checkTypedContextSubset, edgeTable } from "./context";
 import { checkInterpretations, kindTable } from "./interpretation";
 import { checkRealizations } from "./realization";
-import { checkDefaults, checkLattices, checkMasterFeatures } from "./features";
+import { checkDefaults, checkLattices, checkMasterFeatures, checkReferencedKinds } from "./features";
 import { checkBoundCrs, checkDorVisibility, checkRepresentations } from "./graph";
 import { checkDistributions, checkEnums } from "./enums";
 import { checkMarkers } from "./markers";
 import { checkContextDomainCrs, checkDorIntegrity, checkRankOrdering, checkSubrepIndices } from "./business";
+import { CHECKS, checkInvariants } from "./invariants";
+import { checkElements } from "./elements";
+import { checkDisplay, DISPLAY_HANDLERS } from "./display";
 
 export type { Corpus, Finding300, Engine300, BoundRule, ArraySidecar } from "./common";
 export { memorySidecar } from "./common";
@@ -56,7 +59,7 @@ const markerIds = (all: BoundRule[]) => {
     return {
         mode: idOf(all, "marker_uncertainty_mode"),
         bounds: idOf(all, "marker_uncertainty_bounds"),
-        boundary: idOf(all, "marker_boundary_agreement"),
+        boundary: idOf(all, "pick_single_home"),
         owner,
         ordered,
     };
@@ -66,7 +69,13 @@ const interpretationIds = (all: BoundRule[]) => ({
     rankRole: idOf(all, "strat_rank_role_subset"),
     stacking: idOf(all, "strat_unit_stacking"),
     ages: idOf(all, "strat_boundary_age_consistency"),
+    membership: idOf(all, "strat_rank_membership"),
+    order: idOf(all, "strat_persisted_order"),
+    bounds: idOf(all, "reading_bounds_ordered"),
+    perDomain: idOf(all, "model_interpretation_per_domain"),
 });
+const boundChains = (all: BoundRule[]): string[][] =>
+    all.find(r => r.handler === "reading_bounds_ordered")?.params?.chains ?? [];
 
 const realizationIds = (all: BoundRule[]) => ({
     geometry: idOf(all, "realization_geometry_agreement"),
@@ -91,7 +100,10 @@ let isStandardPropertyKind: (u: string) => boolean = () => false;
 export function bindStandardPropertyKinds(fn: (u: string) => boolean): void { isStandardPropertyKind = fn; }
 
 const interpretationEngine = (h: string): Engine300 =>
-    family(h, (c, all) => checkInterpretations(c, kindTable(all as any), interpretationIds(all)));
+    family(h, (c, all) => checkInterpretations(c, kindTable(all as any), interpretationIds(all), boundChains(all)));
+const invariantEngine = (h: string): Engine300 => (c, r) => checkInvariants(c, h, r);
+const elementEngine = (h: string): Engine300 => (c, r) => checkElements(c, h, r);
+const displayEngine = (h: string): Engine300 => family(h, (c, all) => checkDisplay(c, h, all));
 const realizationEngine = (h: string): Engine300 => family(h, (c, all) => checkRealizations(c, realizationIds(all)));
 const markerEngine = (h: string): Engine300 => family(h, (c, all) => checkMarkers(c, markerIds(all)));
 const dorEngine = (h: string): Engine300 => family(h, (c, all) => checkDorIntegrity(c, dorIds(all), isStandardPropertyKind));
@@ -107,16 +119,30 @@ export const ENGINES: Record<string, Engine300> = {
     distribution_shape: (c, r) => checkDistributions(c, firstId(r)),
     marker_uncertainty_mode: markerEngine("marker_uncertainty_mode"),
     marker_uncertainty_bounds: markerEngine("marker_uncertainty_bounds"),
-    marker_boundary_agreement: markerEngine("marker_boundary_agreement"),
+    pick_single_home: markerEngine("pick_single_home"),
     reference_agreement: markerEngine("reference_agreement"),
     // FIRP context edges
     context_feature_agreement: contextEngine("context_feature_agreement"),
     context_per_feature_unique: contextEngine("context_per_feature_unique"),
+    typed_context_subset: (c, r) => checkTypedContextSubset(c, firstId(r)),
+    property_context_subset: (c, r) => checkPropertyContextSubset(c, firstId(r)),
+    referenced_feature_kind: (c, r) => checkReferencedKinds(c, firstId(r), r[0]?.params ?? {}),
     // ModelInterpretation
     model_kind_attributes: interpretationEngine("model_kind_attributes"),
     strat_rank_role_subset: interpretationEngine("strat_rank_role_subset"),
     strat_unit_stacking: interpretationEngine("strat_unit_stacking"),
     strat_boundary_age_consistency: interpretationEngine("strat_boundary_age_consistency"),
+    strat_rank_membership: interpretationEngine("strat_rank_membership"),
+    strat_persisted_order: interpretationEngine("strat_persisted_order"),
+    reading_bounds_ordered: interpretationEngine("reading_bounds_ordered"),
+    model_interpretation_per_domain: interpretationEngine("model_interpretation_per_domain"),
+    // element rules
+    inherited_element_values: elementEngine("inherited_element_values"),
+    sealed_contact_patch_arity: elementEngine("sealed_contact_patch_arity"),
+    // display
+    ...Object.fromEntries(DISPLAY_HANDLERS.map(h => [h, displayEngine(h)])),
+    // core-model invariants (table-driven from params)
+    ...Object.fromEntries(Object.keys(CHECKS).map(h => [h, invariantEngine(h)])),
     // realization axis
     realization_geometry_agreement: realizationEngine("realization_geometry_agreement"),
     realization_ensemble_scope: realizationEngine("realization_ensemble_scope"),

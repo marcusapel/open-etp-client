@@ -1,0 +1,7 @@
+rule: surface.at-least-one-patch
+kind: objects
+expect:
+  pass: []
+  fail:
+  - surface.at-least-one-patch
+note: derived from predicate; seed TriangulatedSet b80382a8-5833-5552-876b-96e16b477547

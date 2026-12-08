@@ -1,0 +1,7 @@
+rule: strat.boundary-age-from-units
+kind: objects
+expect:
+  pass: []
+  fail:
+  - strat.boundary-age-from-units
+note: unit ages must sit within the bounding boundary ages

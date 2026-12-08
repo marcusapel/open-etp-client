@@ -1,0 +1,8 @@
+rule: context.property-context-in-representation-closure
+kind: objects
+expect:
+  pass: []
+  fail:
+  - context.property-context-in-representation-closure
+note: a property's Context narrows its SupportingRepresentation's Context (one join
+  path)

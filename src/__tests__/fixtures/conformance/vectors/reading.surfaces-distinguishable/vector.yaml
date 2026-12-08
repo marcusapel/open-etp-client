@@ -1,0 +1,7 @@
+rule: reading.surfaces-distinguishable
+kind: objects
+expect:
+  pass: []
+  fail:
+  - reading.surfaces-distinguishable
+note: two representations of one reading must differ in role

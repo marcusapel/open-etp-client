@@ -1,0 +1,7 @@
+rule: marker.uncertainty-bounds-around-mode
+kind: objects
+expect:
+  pass: []
+  fail:
+  - marker.uncertainty-bounds-around-mode
+note: LowerBound <= Mode <= UpperBound

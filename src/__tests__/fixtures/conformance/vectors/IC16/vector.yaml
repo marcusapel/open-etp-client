@@ -1,7 +1,0 @@
-rule: IC16
-kind: objects
-expect:
-  pass: []
-  fail:
-  - IC16
-note: MasterFeature must belong to the carrier's feature family

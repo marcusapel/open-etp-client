@@ -1,8 +1,0 @@
-rule: D03
-kind: package
-expect:
-  pass: []
-  fail:
-  - D03
-version: 2.0.1
-note: DOR ContentType differs from the target type

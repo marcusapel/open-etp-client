@@ -1,0 +1,8 @@
+rule: dor.type-present
+kind: package
+expect:
+  pass: []
+  fail:
+  - dor.type-present
+version: 2.0.1
+note: DOR without ContentType/QualifiedType

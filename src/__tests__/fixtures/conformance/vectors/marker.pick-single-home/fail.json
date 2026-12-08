@@ -1,0 +1,107 @@
+[
+  {
+    "$type": "WellboreMarkerFrame",
+    "Uuid": "ad4bcf89-b716-5552-a1e2-6644af777824",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "markers",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Feature": {
+      "Uuid": "83fca8aa-efaf-5e2f-8040-acda85d8cffc",
+      "QualifiedType": "resqml30.Wellbore",
+      "Title": "ref"
+    },
+    "NodeCount": 1,
+    "MarkerEntry": [
+      {
+        "Uuid": "2e176fd9-d517-58e0-a3ad-a24453b3cb42",
+        "Name": "Top",
+        "MeasuredDepth": {
+          "value": 1736.0,
+          "uom": "m"
+        },
+        "SubSeaVerticalDepth": {
+          "value": 1612.2,
+          "uom": "m"
+        },
+        "BoundaryKind": "horizon",
+        "PositionUncertainty": [
+          {
+            "Domain": "measured depth",
+            "Distribution": {
+              "Family": "triangular",
+              "Uom": "m",
+              "Mode": 1736.0,
+              "LowerBound": 1729.0,
+              "UpperBound": 1746.5
+            }
+          },
+          {
+            "Domain": "true vertical depth",
+            "Distribution": {
+              "Family": "triangular",
+              "Uom": "m",
+              "Mode": 1612.2,
+              "LowerBound": 1606.0,
+              "UpperBound": 1621.0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "$type": "WellboreIntervalSet",
+    "Uuid": "bfd4c2a9-b340-50bc-b363-4986f4975e8a",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "intervals",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Feature": {
+      "Uuid": "d0e89be2-0369-5bb9-8862-64ba5f0c1a2d",
+      "QualifiedType": "resqml30.Wellbore",
+      "Title": "ref"
+    },
+    "Boundary": [
+      {
+        "Index": 0,
+        "Marker": {
+          "ElementUuid": "2e176fd9-d517-58e0-a3ad-a24453b3cb42",
+          "Owner": {
+            "Uuid": "ad4bcf89-b716-5552-a1e2-6644af777824",
+            "QualifiedType": "resqml30.WellboreMarkerFrame",
+            "Title": "ref"
+          }
+        },
+        "MarkerSet": {
+          "Uuid": "ad4bcf89-b716-5552-a1e2-6644af777824",
+          "QualifiedType": "resqml30.WellboreMarkerFrame",
+          "Title": "ref"
+        },
+        "BoundaryKind": "horizon"
+      }
+    ],
+    "Interval": [
+      {
+        "StartMarker": {
+          "ElementUuid": "2e176fd9-d517-58e0-a3ad-a24453b3cb42",
+          "Owner": {
+            "Uuid": "ad4bcf89-b716-5552-a1e2-6644af777824",
+            "QualifiedType": "resqml30.WellboreMarkerFrame",
+            "Title": "ref"
+          }
+        },
+        "StopMd": {
+          "value": 1800.0,
+          "uom": "m"
+        }
+      }
+    ]
+  }
+]

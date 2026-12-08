@@ -1,7 +1,0 @@
-rule: IC18
-kind: objects
-expect:
-  pass: []
-  fail:
-  - IC18
-note: DefaultRepresentation must represent its owner

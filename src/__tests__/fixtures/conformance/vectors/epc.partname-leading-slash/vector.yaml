@@ -1,0 +1,8 @@
+rule: epc.partname-leading-slash
+kind: package
+expect:
+  pass: []
+  fail:
+  - epc.partname-leading-slash
+version: 2.0.1
+note: PartName must be absolute (leading /)

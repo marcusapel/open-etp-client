@@ -1,7 +1,0 @@
-rule: IC15
-kind: objects
-expect:
-  pass: []
-  fail:
-  - IC15
-note: lattice needs the complete inline/crossline sextet

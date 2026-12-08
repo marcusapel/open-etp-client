@@ -1,0 +1,8 @@
+rule: epc.root-rels-present
+kind: package
+expect:
+  pass: []
+  fail:
+  - epc.root-rels-present
+version: 2.0.1
+note: _rels/.rels is expected

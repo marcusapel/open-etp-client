@@ -1,0 +1,22 @@
+[
+  {
+    "$type": "Grid3d",
+    "Uuid": "021f5ec7-1278-5f43-80c0-c40d9dfc03b0",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "ijk",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "NodeCount": 60,
+    "FaceCount": 100,
+    "CellCount": 24,
+    "Ijk": {
+      "Ni": 2,
+      "Nj": 3,
+      "Nk": 4,
+      "IsTruncated": false
+    }
+  }
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "$type": "WellboreFrame",
+    "Uuid": "e8c3ab81-aaf4-5e70-bf0b-c08a0c5b628c",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "stations",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "NodeCount": 5,
+    "Feature": {
+      "Uuid": "f203b407-d211-5b42-9467-57c42e5cd38d",
+      "QualifiedType": "resqml30.Wellbore",
+      "Title": "ref"
+    }
+  },
+  {
+    "$type": "Grid2d",
+    "Uuid": "2bd6d5ad-9763-5351-90fb-f054ba97e563",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "curtain",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "SurfaceRole": "map",
+    "SlowAxisCount": 4,
+    "FastAxisCount": 3,
+    "WellboreAlignment": {
+      "Frame": {
+        "Uuid": "e8c3ab81-aaf4-5e70-bf0b-c08a0c5b628c",
+        "QualifiedType": "resqml30.WellboreFrame",
+        "Title": "ref"
+      },
+      "Axis": [
+        {
+          "Order": 1,
+          "Count": 3,
+          "Role": "tvd offset"
+        }
+      ]
+    }
+  }
+]

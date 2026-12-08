@@ -1,0 +1,7 @@
+rule: grid.ijk-counts-consistent
+kind: objects
+expect:
+  pass: []
+  fail:
+  - grid.ijk-counts-consistent
+note: a non-truncated IJK grid declares CellCount = Ni*Nj*Nk

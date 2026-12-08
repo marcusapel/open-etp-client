@@ -1,0 +1,30 @@
+[
+  {
+    "$type": "Grid2d",
+    "Uuid": "35c2ec34-26ee-5839-b5ff-d8ef15b8e1fb",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "seismic grid",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "SlowAxisCount": 2,
+    "FastAxisCount": 2
+  },
+  {
+    "$type": "TriangulatedSet",
+    "Uuid": "ebd2bbff-282c-5f5b-a1d6-50c00cf5fde6",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "picked horizon",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "PatchCount": 1,
+    "Seismic": {
+      "PickingKind": "automatic"
+    }
+  }
+]

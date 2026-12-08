@@ -1,0 +1,7 @@
+rule: crs.legacy-datum-bound
+kind: objects
+expect:
+  pass: []
+  fail:
+  - crs.legacy-datum-bound
+note: bound CRS preferred for interoperable positioning

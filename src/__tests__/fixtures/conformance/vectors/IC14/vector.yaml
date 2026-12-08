@@ -1,7 +1,0 @@
-rule: IC14
-kind: objects
-expect:
-  pass: []
-  fail:
-  - IC14
-note: a draw is not also a statistic

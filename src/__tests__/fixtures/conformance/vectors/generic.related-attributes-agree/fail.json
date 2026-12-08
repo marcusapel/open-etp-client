@@ -1,0 +1,257 @@
+[
+  {
+    "$type": "LocalEngineeringCompoundCrs",
+    "Uuid": "2b8e5f04-2bb7-516b-8724-74f2c4454796",
+    "SchemaVersion": "2.3",
+    "Citation": {
+      "Title": "local depth frame",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "VerticalCrs": {
+      "Uuid": "8c294523-e2ba-50da-b4d3-b3bc0ac66602",
+      "QualifiedType": "eml23.VerticalCrs",
+      "Title": "ref"
+    },
+    "OriginVerticalCoordinate": 0.0,
+    "VerticalAxis": {
+      "Direction": "down",
+      "Uom": "m",
+      "IsTime": false
+    },
+    "LocalEngineering2dCrs": {
+      "Uuid": "2ef01601-5881-5b75-bdc5-07265d6c30a4",
+      "QualifiedType": "eml23.LocalEngineering2dCrs",
+      "Title": "ref"
+    }
+  },
+  {
+    "$type": "LocalEngineeringCompoundCrs",
+    "Uuid": "d979cf00-c536-5e72-8ec5-3f22bcd6a2fa",
+    "SchemaVersion": "2.3",
+    "Citation": {
+      "Title": "local depth frame",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "VerticalCrs": {
+      "Uuid": "8c294523-e2ba-50da-b4d3-b3bc0ac66602",
+      "QualifiedType": "eml23.VerticalCrs",
+      "Title": "ref"
+    },
+    "OriginVerticalCoordinate": 0.0,
+    "VerticalAxis": {
+      "Direction": "down",
+      "Uom": "ms",
+      "IsTime": true
+    },
+    "LocalEngineering2dCrs": {
+      "Uuid": "2ef01601-5881-5b75-bdc5-07265d6c30a4",
+      "QualifiedType": "eml23.LocalEngineering2dCrs",
+      "Title": "ref"
+    }
+  },
+  {
+    "$type": "Grid3d",
+    "Uuid": "3117e34f-a223-5a5b-9b1a-2126a70d87e5",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "grid",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "NodeCount": 1,
+    "FaceCount": 1,
+    "CellCount": 1,
+    "Crs": {
+      "Uuid": "2b8e5f04-2bb7-516b-8724-74f2c4454796",
+      "QualifiedType": "eml23.LocalEngineeringCompoundCrs",
+      "Title": "ref"
+    },
+    "Envelope": {
+      "MinX": 0,
+      "MinY": 0,
+      "MaxX": 1,
+      "MaxY": 1,
+      "MinZ": 0,
+      "MaxZ": 1,
+      "Crs": {
+        "Uuid": "d979cf00-c536-5e72-8ec5-3f22bcd6a2fa",
+        "QualifiedType": "eml23.LocalEngineeringCompoundCrs",
+        "Title": "ref"
+      }
+    }
+  },
+  {
+    "$type": "GeometryProperty",
+    "Uuid": "ef90a7c6-ac4b-58aa-bcf5-21a80ccf477d",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "xy support",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Dimension": 2,
+    "IndexableElement": "nodes",
+    "Count": 1,
+    "SupportingRepresentation": {
+      "Uuid": "3117e34f-a223-5a5b-9b1a-2126a70d87e5",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "RealizationIndex": 3,
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1,
+          2
+        ],
+        "Count": 2,
+        "ConstantValue": 0.0
+      }
+    ],
+    "IsPrimaryGeometry": false,
+    "ArrayRole": "supporting_geometry",
+    "LocalCrs": {
+      "Uuid": "d979cf00-c536-5e72-8ec5-3f22bcd6a2fa",
+      "QualifiedType": "eml23.LocalEngineeringCompoundCrs",
+      "Title": "ref"
+    }
+  },
+  {
+    "$type": "GeometryProperty",
+    "Uuid": "dfe7ffb1-40a8-58b0-83cb-500c1641362b",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "z over xy",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Dimension": 1,
+    "IndexableElement": "nodes",
+    "Count": 1,
+    "SupportingRepresentation": {
+      "Uuid": "3117e34f-a223-5a5b-9b1a-2126a70d87e5",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "RealizationIndex": 4,
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1,
+          1
+        ],
+        "Count": 1,
+        "ConstantValue": 0.0
+      }
+    ],
+    "IsPrimaryGeometry": true,
+    "SupportingGeometry": {
+      "Uuid": "ef90a7c6-ac4b-58aa-bcf5-21a80ccf477d",
+      "QualifiedType": "resqml30.GeometryProperty",
+      "Title": "ref"
+    }
+  },
+  {
+    "$type": "Wellbore",
+    "Uuid": "1efd8bb7-8252-5b31-8e61-7daf89b71067",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "55/33-A-4",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    }
+  },
+  {
+    "$type": "Wellbore",
+    "Uuid": "fcd2a6de-2386-5719-972e-8eae2ee23232",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "55/33-A-4 T2",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    }
+  },
+  {
+    "$type": "DeviationSurvey",
+    "Uuid": "25fcac5a-04cf-5b95-b78d-f12fe4e28ac3",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "survey",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "StationCount": 2,
+    "Feature": {
+      "Uuid": "1efd8bb7-8252-5b31-8e61-7daf89b71067",
+      "QualifiedType": "resqml30.Wellbore",
+      "Title": "ref"
+    },
+    "MdDatum": {
+      "Uuid": "1efd8bb7-8252-5b31-8e61-7daf89b71067",
+      "QualifiedType": "resqml30.Wellbore",
+      "Title": "ref"
+    }
+  },
+  {
+    "$type": "WellboreTrajectory",
+    "Uuid": "aab57cf2-54b7-5665-a613-a4a1bce967af",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "trajectory",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Feature": {
+      "Uuid": "1efd8bb7-8252-5b31-8e61-7daf89b71067",
+      "QualifiedType": "resqml30.Wellbore",
+      "Title": "ref"
+    },
+    "MdDatum": {
+      "Uuid": "fcd2a6de-2386-5719-972e-8eae2ee23232",
+      "QualifiedType": "resqml30.Wellbore",
+      "Title": "ref"
+    },
+    "DeviationSurvey": {
+      "Uuid": "25fcac5a-04cf-5b95-b78d-f12fe4e28ac3",
+      "QualifiedType": "resqml30.DeviationSurvey",
+      "Title": "ref"
+    }
+  },
+  {
+    "$type": "WellboreFrame",
+    "Uuid": "aa26c230-3449-52a5-9a70-ef8cc128950d",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "stations",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "NodeCount": 2,
+    "Feature": {
+      "Uuid": "fcd2a6de-2386-5719-972e-8eae2ee23232",
+      "QualifiedType": "resqml30.Wellbore",
+      "Title": "ref"
+    },
+    "Trajectory": {
+      "Uuid": "aab57cf2-54b7-5665-a613-a4a1bce967af",
+      "QualifiedType": "resqml30.WellboreTrajectory",
+      "Title": "ref"
+    }
+  }
+]

@@ -360,7 +360,9 @@ function evalLeafField(pred: Predicate, view: ObjectView): any[] {
     }
 
     const raw = view.fieldText(path);
-    if (raw === null) return nullOk ? [] : [null];
+    // Membership is a statement about a value: a missing value is not a member
+    // (Python `leaf_holds`: `None in [...]` is False), so `not: in` holds.
+    if (raw === null) return op === "in" || !nullOk ? [null] : [];
 
     switch (op) {
         case "nonempty":

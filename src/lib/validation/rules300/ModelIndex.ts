@@ -109,6 +109,28 @@ export class ModelIndex {
         return out;
     }
 
+    /** `cls` or an ancestor inlines `mixin`. */
+    hasMixin(cls: string | null | undefined, mixin: string): boolean {
+        return !!cls && this.ancestry(cls).some(c => (this.classes[c].mixins ?? []).includes(mixin));
+    }
+
+    /** `wanted` is a class `cls` descends from, or a mixin it inlines (Python `is_a_or_mixes`). */
+    isAOrMixes(cls: string | null | undefined, wanted: string): boolean {
+        return this.has(wanted) ? this.isA(cls, wanted) : this.hasMixin(cls, wanted);
+    }
+
+    /** Attribute at a dotted `path` below `cls` (each step typed by the previous), or undefined. */
+    attrAt(cls: string, path: string): ModelAttribute | undefined {
+        let cur: string | null = cls;
+        let spec: ModelAttribute | undefined;
+        for (const step of path.split(".")) {
+            spec = cur ? this.attr(cur, step) : undefined;
+            if (!spec) return undefined;
+            cur = this.has(spec.type) ? spec.type : null;
+        }
+        return spec;
+    }
+
     /** DOR target classes of `cls.attr` (empty when not a DOR slot). */
     attrTargets(cls: string, attr: string): string[] {
         return this.attr(cls, attr)?.target ?? [];

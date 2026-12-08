@@ -1,0 +1,7 @@
+rule: property.values-fit-element-type
+kind: objects
+expect:
+  pass: []
+  fail:
+  - property.values-fit-element-type
+note: inline / constant values fit the ElementType range

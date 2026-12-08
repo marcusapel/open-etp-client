@@ -1,0 +1,8 @@
+rule: array.polyline-set-node-count-index
+kind: objects
+expect:
+  pass: []
+  fail:
+  - array.polyline-set-node-count-index
+note: a PolylineSet carries a node_count_index carrier unless LineCount == 1 (a single
+  polyline owns every node of node_geometry)

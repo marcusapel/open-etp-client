@@ -1,7 +1,0 @@
-rule: IC17
-kind: objects
-expect:
-  pass: []
-  fail:
-  - IC17
-note: two representations of one reading must differ in role

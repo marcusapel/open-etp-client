@@ -1,0 +1,9 @@
+rule: array.role-contract
+kind: objects
+expect:
+  pass: []
+  fail:
+  - array.role-contract
+note: 'a carrier''s payload honours its ArrayRole profile row on the supporting representation:
+  element family, encoding, assembled shape vs FaceCount, index values in [0, CellCount)
+  or sentinel'

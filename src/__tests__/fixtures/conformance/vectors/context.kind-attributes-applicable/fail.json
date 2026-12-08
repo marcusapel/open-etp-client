@@ -1,0 +1,43 @@
+[
+  {
+    "$type": "BoundaryFeature",
+    "Uuid": "42bfb7c1-dac0-5e98-bb23-eb9b080f58ef",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "F1",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "fault"
+  },
+  {
+    "$type": "ModelInterpretation",
+    "Uuid": "2faa1a90-f82a-560e-ac48-8d8eab65faee",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "structural framework",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "stratigraphic",
+    "Domain": "depth",
+    "Feature": {
+      "Uuid": "cea79174-cb3b-5ee6-9b1f-c6e49238b03f",
+      "QualifiedType": "resqml30.Model",
+      "Title": "ref"
+    },
+    "TectonicSetting": "extensional",
+    "Fault": [
+      {
+        "Uuid": "cf761521-ca74-558e-aaa6-c8bc85966944",
+        "Feature": {
+          "Uuid": "42bfb7c1-dac0-5e98-bb23-eb9b080f58ef",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,8 @@
+rule: property.index-selector-in-range
+kind: objects
+expect:
+  pass: []
+  fail:
+  - property.index-selector-in-range
+note: an index selector is < the count of what it indexes (here TimeIndex.Index <
+  TimeSeries steps)

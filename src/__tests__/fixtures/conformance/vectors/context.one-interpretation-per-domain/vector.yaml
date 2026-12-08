@@ -1,0 +1,8 @@
+rule: context.one-interpretation-per-domain
+kind: objects
+expect:
+  pass: []
+  fail:
+  - context.one-interpretation-per-domain
+note: several unqualified ModelInterpretations of one Kind / Domain on one Model are
+  size guidance

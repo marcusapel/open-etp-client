@@ -1,0 +1,7 @@
+rule: display.clip-colours-need-range
+kind: objects
+expect:
+  pass: []
+  fail:
+  - display.clip-colours-need-range
+note: AboveMaxColor / BelowMinColor clip against a stated MaxValue / MinValue

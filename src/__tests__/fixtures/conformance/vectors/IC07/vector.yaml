@@ -1,7 +1,0 @@
-rule: IC07
-kind: objects
-expect:
-  pass: []
-  fail:
-  - IC07
-note: a feature is read at most once per model

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConformanceVector xmlns="urn:energistics:resqml30:conformance">
+  <resqml:BoundaryFeature xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="827f7f7e-06d4-53a8-a1f9-57227694bac9" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>Ha</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Kind>horizon</resqml:Kind>
+  </resqml:BoundaryFeature>
+  <resqml:BoundaryFeature xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="0dc79d1a-a46b-5618-82e6-d7779ab799c1" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>Hb</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Kind>horizon</resqml:Kind>
+  </resqml:BoundaryFeature>
+  <resqml:BoundaryFeature xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="6b3318ca-3035-591d-ba34-88a940006bed" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>Hc</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Kind>horizon</resqml:Kind>
+  </resqml:BoundaryFeature>
+  <resqml:RockVolumeFeature xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="dbc1faea-989a-5e9a-a862-8fd6cf067633" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>A</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Kind>stratigraphic unit</resqml:Kind>
+  </resqml:RockVolumeFeature>
+  <resqml:RockVolumeFeature xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="ffd3a440-8420-58c3-b1f3-325e51fec6a1" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>C</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Kind>stratigraphic unit</resqml:Kind>
+  </resqml:RockVolumeFeature>
+  <resqml:ModelInterpretation xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="14dfb42d-ff06-5d92-ab5f-d0a8b200beb7" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>column</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Kind>stratigraphic</resqml:Kind>
+    <resqml:Feature>
+      <eml:Uuid>c9e90f64-d463-5151-bc67-7c810f2ea2f8</eml:Uuid>
+      <eml:QualifiedType>resqml30.Model</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:Feature>
+    <resqml:Domain>depth</resqml:Domain>
+    <resqml:OrderingCriteria>age</resqml:OrderingCriteria>
+    <resqml:Boundary>
+      <resqml:Uuid>813a378e-58c9-5897-ba82-04b60340bb9a</resqml:Uuid>
+      <resqml:Feature>
+        <eml:Uuid>827f7f7e-06d4-53a8-a1f9-57227694bac9</eml:Uuid>
+        <eml:QualifiedType>resqml30.BoundaryFeature</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:Feature>
+    </resqml:Boundary>
+    <resqml:Boundary>
+      <resqml:Uuid>01106019-200a-5a8d-b36a-bd36b36b4d69</resqml:Uuid>
+      <resqml:Feature>
+        <eml:Uuid>0dc79d1a-a46b-5618-82e6-d7779ab799c1</eml:Uuid>
+        <eml:QualifiedType>resqml30.BoundaryFeature</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:Feature>
+    </resqml:Boundary>
+    <resqml:Boundary>
+      <resqml:Uuid>51bad85d-3c4b-52e3-95a3-732de7db7a78</resqml:Uuid>
+      <resqml:Feature>
+        <eml:Uuid>6b3318ca-3035-591d-ba34-88a940006bed</eml:Uuid>
+        <eml:QualifiedType>resqml30.BoundaryFeature</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:Feature>
+    </resqml:Boundary>
+    <resqml:Unit>
+      <resqml:Uuid>c9788e1c-67a2-54d2-8b11-ca9e91b8872e</resqml:Uuid>
+      <resqml:Feature>
+        <eml:Uuid>dbc1faea-989a-5e9a-a862-8fd6cf067633</eml:Uuid>
+        <eml:QualifiedType>resqml30.RockVolumeFeature</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:Feature>
+      <resqml:RankIndex>0</resqml:RankIndex>
+      <resqml:StratigraphicRole>Lithostratigraphic</resqml:StratigraphicRole>
+      <resqml:TopBoundary>
+        <eml:Uuid>827f7f7e-06d4-53a8-a1f9-57227694bac9</eml:Uuid>
+        <eml:QualifiedType>resqml30.BoundaryFeature</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:TopBoundary>
+      <resqml:BaseBoundary>
+        <eml:Uuid>0dc79d1a-a46b-5618-82e6-d7779ab799c1</eml:Uuid>
+        <eml:QualifiedType>resqml30.BoundaryFeature</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:BaseBoundary>
+    </resqml:Unit>
+    <resqml:Unit>
+      <resqml:Uuid>875e7861-36a4-561f-b673-2de66841012e</resqml:Uuid>
+      <resqml:Feature>
+        <eml:Uuid>ffd3a440-8420-58c3-b1f3-325e51fec6a1</eml:Uuid>
+        <eml:QualifiedType>resqml30.RockVolumeFeature</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:Feature>
+      <resqml:RankIndex>0</resqml:RankIndex>
+      <resqml:StratigraphicRole>Chronostratigraphic</resqml:StratigraphicRole>
+      <resqml:TopBoundary>
+        <eml:Uuid>0dc79d1a-a46b-5618-82e6-d7779ab799c1</eml:Uuid>
+        <eml:QualifiedType>resqml30.BoundaryFeature</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:TopBoundary>
+      <resqml:BaseBoundary>
+        <eml:Uuid>6b3318ca-3035-591d-ba34-88a940006bed</eml:Uuid>
+        <eml:QualifiedType>resqml30.BoundaryFeature</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:BaseBoundary>
+    </resqml:Unit>
+    <resqml:Rank>
+      <resqml:Uuid>e1e593b3-1b3c-500f-8e9c-3ce56411b62a</resqml:Uuid>
+      <resqml:RankIndex>0</resqml:RankIndex>
+      <resqml:StratigraphicRole>Chronostratigraphic</resqml:StratigraphicRole>
+    </resqml:Rank>
+  </resqml:ModelInterpretation>
+</ConformanceVector>

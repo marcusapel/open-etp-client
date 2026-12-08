@@ -1,0 +1,37 @@
+[
+  {
+    "$type": "Grid3d",
+    "Uuid": "6561fe68-eff0-4ff5-8df1-d7ce8b91d37c",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "Drogon sector corner-point grid (6 x 4 x 3, 100 m cells)",
+      "Originator": "Drogon FMU",
+      "Creation": "2026-11-20T12:00:00Z",
+      "Format": "Saga Petroleum:Hekla:2.1/RESQML 3.0.0"
+    },
+    "Feature": {
+      "Uuid": "fd91ba19-b89d-4df9-87fb-b05b5fe428b2",
+      "QualifiedType": "resqml30.RockVolumeFeature",
+      "Title": "Volantis Gp reservoir rock volume"
+    },
+    "CellCount": -1,
+    "NodeCount": 140,
+    "FaceCount": 270,
+    "Ijk": {
+      "Ni": 6,
+      "Nj": 4,
+      "Nk": 3
+    }
+  },
+  {
+    "$type": "RockVolumeFeature",
+    "Uuid": "fd91ba19-b89d-4df9-87fb-b05b5fe428b2",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "Volantis Gp reservoir rock volume",
+      "Originator": "Drogon FMU",
+      "Creation": "2026-11-20T12:00:00Z",
+      "Format": "Saga Petroleum:Hekla:2.1/RESQML 3.0.0"
+    }
+  }
+]

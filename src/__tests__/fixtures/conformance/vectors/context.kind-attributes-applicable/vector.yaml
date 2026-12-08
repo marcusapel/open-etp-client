@@ -1,0 +1,7 @@
+rule: context.kind-attributes-applicable
+kind: objects
+expect:
+  pass: []
+  fail:
+  - context.kind-attributes-applicable
+note: fault readings belong to structural models

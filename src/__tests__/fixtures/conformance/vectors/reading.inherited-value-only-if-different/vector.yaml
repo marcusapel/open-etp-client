@@ -1,0 +1,8 @@
+rule: reading.inherited-value-only-if-different
+kind: objects
+expect:
+  pass: []
+  fail:
+  - reading.inherited-value-only-if-different
+note: an inherited row value (Domain, Citation) is stated only where it differs from
+  the owner's

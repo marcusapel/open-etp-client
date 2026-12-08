@@ -1,7 +1,0 @@
-rule: IC12
-kind: objects
-expect:
-  pass: []
-  fail:
-  - IC12
-note: RealizationIndex must name a declared ensemble draw

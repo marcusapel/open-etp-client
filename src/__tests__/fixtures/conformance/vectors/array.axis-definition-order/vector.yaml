@@ -1,0 +1,7 @@
+rule: array.axis-definition-order
+kind: objects
+expect:
+  pass: []
+  fail:
+  - array.axis-definition-order
+note: axis Order must be a contiguous 1..n sequence

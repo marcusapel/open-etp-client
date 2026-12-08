@@ -1,0 +1,66 @@
+[
+  {
+    "$type": "WellboreMarkerFrame",
+    "Uuid": "4a1ab681-c51f-5015-9a8e-dc4130e0bd7e",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "markers",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Feature": {
+      "Uuid": "d057244f-0168-5dbb-82fd-57690f1a4906",
+      "QualifiedType": "resqml30.Wellbore",
+      "Title": "ref"
+    },
+    "NodeCount": 1,
+    "MarkerEntry": [
+      {
+        "Uuid": "aa08727b-223e-56e6-b269-aea471265243",
+        "Name": "Top",
+        "MeasuredDepth": {
+          "value": 1736.0,
+          "uom": "m"
+        },
+        "SubSeaVerticalDepth": {
+          "value": 1612.2,
+          "uom": "m"
+        },
+        "BoundaryKind": "horizon",
+        "PositionUncertainty": [
+          {
+            "Domain": "measured depth",
+            "Distribution": {
+              "Family": "triangular",
+              "Uom": "m",
+              "Mode": 1736.0,
+              "LowerBound": 1729.0,
+              "UpperBound": 1746.5,
+              "Percentile": [
+                {
+                  "Probability": 0.5,
+                  "Value": 1736.0
+                },
+                {
+                  "Probability": 1.2,
+                  "Value": 1740.0
+                }
+              ]
+            }
+          },
+          {
+            "Domain": "true vertical depth",
+            "Distribution": {
+              "Family": "triangular",
+              "Uom": "m",
+              "Mode": 1612.2,
+              "LowerBound": 1606.0,
+              "UpperBound": 1621.0
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

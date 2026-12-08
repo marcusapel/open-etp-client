@@ -28,7 +28,7 @@
  */
 
 import type { DataObject } from "./types";
-import { Domain, ResqmlVersion, citation, newUuid, ref, resolveIdentity, rtype, schemaVersion } from "./core";
+import { DEFAULT_VERSION, Domain, ResqmlVersion, citation, newUuid, ref, resolveIdentity, rtype, schemaVersion } from "./core";
 
 export type BoundaryKind = "horizon" | "fault" | "geobody" | "fluid" | "generic";
 
@@ -41,6 +41,31 @@ export const FEATURE_TYPE: Record<BoundaryKind, string> = {
     fluid: "obj_GeneticBoundaryFeature",
     generic: "obj_BoundaryFeature",
 };
+
+/** 2.x discriminator element per kind: the subclass's own kind field and value. */
+const KIND_FIELD_2X: Partial<Record<BoundaryKind, [string, string]>> = {
+    horizon: ["GeneticBoundaryKind", "horizon"],
+    fluid: ["GeneticBoundaryKind", "fluid contact"],
+    fault: ["TectonicBoundaryKind", "fault"],
+};
+
+/**
+ * 3.0.0 `BoundaryFeature.Kind` (the `BoundaryKind` union, R-47) per kind; the
+ * generic `fluid` kind has no single contact code, so the feature states none
+ * (card 0..1) and the pick's `GeologicBoundaryKind` carries it.
+ */
+const KIND_300: Partial<Record<BoundaryKind, string>> = {
+    horizon: "horizon",
+    geobody: "geobody boundary",
+    fault: "fault",
+};
+
+/** The kind field of the feature object as the target line spells it. */
+function featureKindField(kind: BoundaryKind, v: ResqmlVersion): Record<string, string> {
+    if (v === "3.0.0") return KIND_300[kind] ? { Kind: KIND_300[kind]! } : {};
+    const f = KIND_FIELD_2X[kind];
+    return f ? { [f[0]]: f[1] } : {};
+}
 
 const INTERP_TYPE: Record<BoundaryKind, string> = {
     horizon: "obj_HorizonInterpretation",
@@ -101,10 +126,7 @@ export function buildFeature(spec: FeatureSpec): { uuid: string; object: DataObj
         Uuid: uuid,
         SchemaVersion: schemaVersion(v),
         Citation: citation(spec.title, { originator: spec.originator, creation: spec.creation }),
-        ...(spec.kind === "horizon" || spec.kind === "fluid"
-            ? { GeneticBoundaryKind: spec.kind === "fluid" ? "fluid contact" : "horizon" }
-            : {}),
-        ...(spec.kind === "fault" ? { TectonicBoundaryKind: "fault" } : {}),
+        ...featureKindField(spec.kind, v ?? DEFAULT_VERSION),
     } as unknown as DataObject;
     return { uuid, object };
 }

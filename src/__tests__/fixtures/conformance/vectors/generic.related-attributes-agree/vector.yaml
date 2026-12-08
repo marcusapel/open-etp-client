@@ -1,0 +1,10 @@
+rule: generic.related-attributes-agree
+kind: objects
+expect:
+  pass: []
+  fail:
+  - generic.related-attributes-agree
+note: a Z geometry agrees with its XY support on effective CRS / Realization / Time
+  step; an Envelope.Crs has the vertical axis kind of the representation's Crs; a
+  wellbore-indexed representation and its Trajectory share the wellbore Feature; a
+  trajectory and its DeviationSurvey share Feature and MdDatum

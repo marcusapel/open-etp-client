@@ -1779,15 +1779,19 @@ describe("wellbore marker frame (WellboreMarkerFrameRepresentation)", () => {
                 ],
             });
             expect(featureUuids).toHaveLength(2);
-            // Dedup by feature identity: one GeneticBoundaryFeature + one TectonicBoundaryFeature, then the frame.
+            // Dedup by feature identity: 3.0.0 folds Genetic/Tectonic onto one
+            // BoundaryFeature class discriminated by Kind (R-47), then the frame.
             expect(parts.map((p) => p.object.$type)).toEqual([
-                "resqml30.GeneticBoundaryFeature",
-                "resqml30.TectonicBoundaryFeature",
+                "resqml30.BoundaryFeature",
+                "resqml30.BoundaryFeature",
                 "resqml30.WellboreMarkerFrame",
             ]);
+            expect((parts[0].object as any).Kind).toBe("horizon");
+            expect((parts[1].object as any).Kind).toBe("fault");
+            expect((parts[0].object as any).GeneticBoundaryKind).toBeUndefined();
             const frame = parts[2].object as any;
-            expect(frame.MarkerEntry[0].BoundaryFeature).toMatchObject({ Uuid: featureUuids[0], QualifiedType: "resqml30.GeneticBoundaryFeature" });
-            expect(frame.MarkerEntry[1].BoundaryFeature).toMatchObject({ Uuid: featureUuids[1], QualifiedType: "resqml30.TectonicBoundaryFeature" });
+            expect(frame.MarkerEntry[0].BoundaryFeature).toMatchObject({ Uuid: featureUuids[0], QualifiedType: "resqml30.BoundaryFeature" });
+            expect(frame.MarkerEntry[1].BoundaryFeature).toMatchObject({ Uuid: featureUuids[1], QualifiedType: "resqml30.BoundaryFeature" });
             expect(frame.MarkerEntry[2].BoundaryFeature.Uuid).toBe(featureUuids[1]);
             expect(frame.MarkerEntry[1].Interpretation).toBeUndefined();
         });

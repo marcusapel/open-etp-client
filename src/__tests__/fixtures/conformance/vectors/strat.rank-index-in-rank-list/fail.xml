@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConformanceVector xmlns="urn:energistics:resqml30:conformance">
+  <resqml:ModelInterpretation xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="39be188f-1bbd-5b5d-ae94-01f5a3313857" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>column</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Kind>stratigraphic</resqml:Kind>
+    <resqml:Feature>
+      <eml:Uuid>bc58fa9c-d221-5116-a10b-27e49525f50a</eml:Uuid>
+      <eml:QualifiedType>resqml30.Model</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:Feature>
+    <resqml:Domain>depth</resqml:Domain>
+    <resqml:OrderingCriteria>age</resqml:OrderingCriteria>
+    <resqml:Unit>
+      <resqml:Uuid>acd09444-de54-58f1-8f90-32bd7457d18d</resqml:Uuid>
+      <resqml:Feature>
+        <eml:Uuid>f17c5592-3bf2-550e-8014-aee76295bdf9</eml:Uuid>
+        <eml:QualifiedType>resqml30.RockVolumeFeature</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:Feature>
+      <resqml:RankIndex>0</resqml:RankIndex>
+    </resqml:Unit>
+    <resqml:Unit>
+      <resqml:Uuid>08d0682c-1dbe-529b-a3cf-58191b672596</resqml:Uuid>
+      <resqml:Feature>
+        <eml:Uuid>d41a528d-de51-586a-ad9c-6e2df365fca0</eml:Uuid>
+        <eml:QualifiedType>resqml30.RockVolumeFeature</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:Feature>
+      <resqml:RankIndex>1</resqml:RankIndex>
+    </resqml:Unit>
+    <resqml:Unit>
+      <resqml:Uuid>52990e97-c14c-5045-ae0b-5aba8d126e40</resqml:Uuid>
+      <resqml:Feature>
+        <eml:Uuid>c8cf197d-da53-59d0-9776-175c1459e14c</eml:Uuid>
+        <eml:QualifiedType>resqml30.RockVolumeFeature</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:Feature>
+    </resqml:Unit>
+    <resqml:Rank>
+      <resqml:Uuid>b11828a4-e016-52f8-be8e-39a3b7707bdd</resqml:Uuid>
+      <resqml:RankIndex>0</resqml:RankIndex>
+    </resqml:Rank>
+    <resqml:Rank>
+      <resqml:Uuid>d339e5ed-b5b5-5f17-b345-f3711c067448</resqml:Uuid>
+      <resqml:RankIndex>1</resqml:RankIndex>
+    </resqml:Rank>
+    <resqml:Rank>
+      <resqml:Uuid>d102d45e-cb74-5d72-8905-d1ea1015d5c5</resqml:Uuid>
+      <resqml:RankIndex>2</resqml:RankIndex>
+    </resqml:Rank>
+  </resqml:ModelInterpretation>
+</ConformanceVector>

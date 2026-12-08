@@ -1,7 +1,0 @@
-rule: S03
-kind: objects
-expect:
-  pass: []
-  fail:
-  - S03
-note: derived from predicate; seed Grid3d 6561fe68-eff0-4ff5-8df1-d7ce8b91d37c

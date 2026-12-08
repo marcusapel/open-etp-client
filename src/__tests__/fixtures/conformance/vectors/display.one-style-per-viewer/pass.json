@@ -1,0 +1,52 @@
+[
+  {
+    "$type": "DisplayStyle",
+    "Uuid": "d6febc00-b87d-53c4-bbf5-c4cd671bf6b2",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "style",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "TargetObject": [
+      {
+        "Uuid": "d1cb3581-47d2-58ba-98bc-4490c5153490",
+        "QualifiedType": "resqml30.Grid3d",
+        "Title": "ref"
+      }
+    ],
+    "Element": [
+      {
+        "Uuid": "70f0dfe6-6a99-5015-843b-19587070e88f",
+        "Element": "cells"
+      }
+    ],
+    "ViewerKind": "3d"
+  },
+  {
+    "$type": "DisplayStyle",
+    "Uuid": "08d1ed94-910c-5437-8b20-a72d497dcde1",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "style",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "TargetObject": [
+      {
+        "Uuid": "d1cb3581-47d2-58ba-98bc-4490c5153490",
+        "QualifiedType": "resqml30.Grid3d",
+        "Title": "ref"
+      }
+    ],
+    "Element": [
+      {
+        "Uuid": "b138f620-c31c-5496-83e2-ca5a15a8a80c",
+        "Element": "cells"
+      }
+    ],
+    "ViewerKind": "base map"
+  }
+]

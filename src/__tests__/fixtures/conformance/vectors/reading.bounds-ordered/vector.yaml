@@ -1,0 +1,7 @@
+rule: reading.bounds-ordered
+kind: objects
+expect:
+  pass: []
+  fail:
+  - reading.bounds-ordered
+note: younger <= mean <= older, min <= max within one row

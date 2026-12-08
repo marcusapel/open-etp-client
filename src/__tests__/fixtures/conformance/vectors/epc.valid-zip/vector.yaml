@@ -1,0 +1,8 @@
+rule: epc.valid-zip
+kind: package
+expect:
+  pass: []
+  fail:
+  - epc.valid-zip
+version: 2.0.1
+note: EPC must be a ZIP container

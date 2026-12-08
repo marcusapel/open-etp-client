@@ -1,0 +1,53 @@
+[
+  {
+    "$type": "WellboreIntervalSet",
+    "Uuid": "a1fa3413-c049-5a36-a118-47e280cced28",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "intervals",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Feature": {
+      "Uuid": "237f6295-38b2-5cb4-a630-fdbc226370c4",
+      "QualifiedType": "resqml30.Wellbore",
+      "Title": "ref"
+    },
+    "Boundary": [
+      {
+        "Index": 0,
+        "Marker": {
+          "ElementUuid": "883f7979-8c31-5414-b746-1890aa00e6e0",
+          "Owner": {
+            "Uuid": "de3bc0f3-9907-5cc7-b858-d6a49a01dc8c",
+            "QualifiedType": "resqml30.WellboreMarkerFrame",
+            "Title": "ref"
+          }
+        },
+        "MarkerSet": {
+          "Uuid": "de3bc0f3-9907-5cc7-b858-d6a49a01dc8c",
+          "QualifiedType": "resqml30.WellboreMarkerFrame",
+          "Title": "ref"
+        }
+      }
+    ],
+    "Interval": [
+      {
+        "StartMarker": {
+          "ElementUuid": "883f7979-8c31-5414-b746-1890aa00e6e0",
+          "Owner": {
+            "Uuid": "de3bc0f3-9907-5cc7-b858-d6a49a01dc8c",
+            "QualifiedType": "resqml30.WellboreMarkerFrame",
+            "Title": "ref"
+          }
+        },
+        "StopMd": {
+          "value": 1800.0,
+          "uom": "m"
+        }
+      }
+    ],
+    "IntervalCount": 2
+  }
+]

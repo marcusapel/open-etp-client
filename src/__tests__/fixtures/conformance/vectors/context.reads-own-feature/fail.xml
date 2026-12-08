@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConformanceVector xmlns="urn:energistics:resqml30:conformance">
+  <resqml:BoundaryFeature xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="a0912f7b-04a9-511c-b1a6-7a3a0c5d7245" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>Top</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Kind>horizon</resqml:Kind>
+  </resqml:BoundaryFeature>
+  <resqml:BoundaryFeature xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="58f77cb9-789f-5dd6-b8ec-8bd151c9a153" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>F1</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Kind>fault</resqml:Kind>
+  </resqml:BoundaryFeature>
+  <resqml:ModelInterpretation xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="0450a446-bbc7-5b9e-a789-63d1dc0de536" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>structural framework</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Kind>structural</resqml:Kind>
+    <resqml:Feature>
+      <eml:Uuid>cea79174-cb3b-5ee6-9b1f-c6e49238b03f</eml:Uuid>
+      <eml:QualifiedType>resqml30.Model</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:Feature>
+    <resqml:Domain>depth</resqml:Domain>
+    <resqml:Boundary>
+      <resqml:Uuid>22849b6e-c56d-5fa1-850f-1c8237fad0fd</resqml:Uuid>
+      <resqml:Feature>
+        <eml:Uuid>a0912f7b-04a9-511c-b1a6-7a3a0c5d7245</eml:Uuid>
+        <eml:QualifiedType>resqml30.BoundaryFeature</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:Feature>
+    </resqml:Boundary>
+  </resqml:ModelInterpretation>
+  <eml:LocalEngineeringCompoundCrs xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="ba4bd6fc-5407-5139-8bb5-2c05c0dae8ed" schemaVersion="2.3">
+    <eml:Citation>
+      <eml:Title>local depth frame</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <eml:VerticalCrs>
+      <eml:Uuid>8c294523-e2ba-50da-b4d3-b3bc0ac66602</eml:Uuid>
+      <eml:QualifiedType>eml23.VerticalCrs</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </eml:VerticalCrs>
+    <eml:OriginVerticalCoordinate>0.0</eml:OriginVerticalCoordinate>
+    <eml:VerticalAxis>
+      <eml:Direction>down</eml:Direction>
+      <eml:Uom>m</eml:Uom>
+      <eml:IsTime>false</eml:IsTime>
+    </eml:VerticalAxis>
+    <eml:LocalEngineering2dCrs>
+      <eml:Uuid>2ef01601-5881-5b75-bdc5-07265d6c30a4</eml:Uuid>
+      <eml:QualifiedType>eml23.LocalEngineering2dCrs</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </eml:LocalEngineering2dCrs>
+  </eml:LocalEngineeringCompoundCrs>
+  <resqml:Grid2d xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="6fbec77f-b64a-5cce-9acb-d78986f85e74" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>map</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Context>
+      <eml:Uuid>0450a446-bbc7-5b9e-a789-63d1dc0de536</eml:Uuid>
+      <eml:QualifiedType>resqml30.ModelInterpretation</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:Context>
+    <resqml:Feature>
+      <eml:Uuid>58f77cb9-789f-5dd6-b8ec-8bd151c9a153</eml:Uuid>
+      <eml:QualifiedType>resqml30.BoundaryFeature</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:Feature>
+    <resqml:Crs>
+      <eml:Uuid>ba4bd6fc-5407-5139-8bb5-2c05c0dae8ed</eml:Uuid>
+      <eml:QualifiedType>eml23.LocalEngineeringCompoundCrs</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:Crs>
+    <resqml:SurfaceRole>map</resqml:SurfaceRole>
+    <resqml:FastAxisCount>2</resqml:FastAxisCount>
+    <resqml:SlowAxisCount>2</resqml:SlowAxisCount>
+  </resqml:Grid2d>
+</ConformanceVector>

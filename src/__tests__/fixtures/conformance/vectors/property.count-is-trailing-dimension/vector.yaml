@@ -1,0 +1,8 @@
+rule: property.count-is-trailing-dimension
+kind: objects
+expect:
+  pass: []
+  fail:
+  - property.count-is-trailing-dimension
+note: Property.Count = values per indexable element = trailing array dimension when
+  > 1

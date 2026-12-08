@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConformanceVector xmlns="urn:energistics:resqml30:conformance">
+  <resqml:Table xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="7da43e4e-b08a-5940-868c-92dc1ce19d9b" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>pvt</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:KeyColumn>
+      <resqml:Title>p</resqml:Title>
+      <resqml:ArrayParts>
+        <resqml:Encoding>inline</resqml:Encoding>
+        <resqml:ElementType>double</resqml:ElementType>
+        <resqml:Dimensions>3</resqml:Dimensions>
+        <resqml:Count>3</resqml:Count>
+        <resqml:InlineValues>0.0</resqml:InlineValues>
+        <resqml:InlineValues>0.0</resqml:InlineValues>
+        <resqml:InlineValues>0.0</resqml:InlineValues>
+      </resqml:ArrayParts>
+    </resqml:KeyColumn>
+    <resqml:Column>
+      <resqml:Title>bo</resqml:Title>
+      <resqml:ArrayParts>
+        <resqml:Encoding>inline</resqml:Encoding>
+        <resqml:ElementType>double</resqml:ElementType>
+        <resqml:Dimensions>3</resqml:Dimensions>
+        <resqml:Count>3</resqml:Count>
+        <resqml:InlineValues>0.0</resqml:InlineValues>
+        <resqml:InlineValues>0.0</resqml:InlineValues>
+        <resqml:InlineValues>0.0</resqml:InlineValues>
+      </resqml:ArrayParts>
+    </resqml:Column>
+  </resqml:Table>
+</ConformanceVector>

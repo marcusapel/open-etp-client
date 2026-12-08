@@ -1,0 +1,7 @@
+rule: reading.master-feature-same-family
+kind: objects
+expect:
+  pass: []
+  fail:
+  - reading.master-feature-same-family
+note: MasterFeature must belong to the carrier's feature family

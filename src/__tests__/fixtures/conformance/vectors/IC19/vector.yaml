@@ -1,7 +1,0 @@
-rule: IC19
-kind: objects
-expect:
-  pass: []
-  fail:
-  - IC19
-note: bound CRS preferred for interoperable positioning

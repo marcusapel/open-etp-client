@@ -1,0 +1,63 @@
+[
+  {
+    "$type": "ColorMap",
+    "Uuid": "688da1b5-7db1-5c98-ad35-a80c2e416fdf",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "continuous legend",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "continuous",
+    "Entry": [
+      {
+        "Position": 0.0,
+        "Color": {
+          "Red": 0.0,
+          "Green": 0.0,
+          "Blue": 1.0
+        }
+      },
+      {
+        "Position": 1.0,
+        "Color": {
+          "Red": 1.0,
+          "Green": 0.0,
+          "Blue": 0.0
+        }
+      }
+    ]
+  },
+  {
+    "$type": "DisplayStyle",
+    "Uuid": "577614b8-5b29-5011-ada5-1a8a598cf123",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "style",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "TargetObject": [
+      {
+        "Uuid": "90275c53-e75e-5518-9207-96c58299e45f",
+        "QualifiedType": "resqml30.Grid3d",
+        "Title": "ref"
+      }
+    ],
+    "Element": [
+      {
+        "Uuid": "11904683-93de-543d-ad95-b3248cd87561",
+        "Element": "representation",
+        "Color": {
+          "ColorMap": {
+            "Uuid": "688da1b5-7db1-5c98-ad35-a80c2e416fdf",
+            "QualifiedType": "resqml30.ColorMap",
+            "Title": "ref"
+          }
+        }
+      }
+    ]
+  }
+]

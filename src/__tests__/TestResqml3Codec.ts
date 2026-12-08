@@ -12,7 +12,7 @@ import "jest";
 import * as r3 from "../lib/model/resqml3";
 
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
-<resqml:RockVolumeFeature xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="fd91ba19-b89d-4df9-87fb-b05b5fe428b2" schemaVersion="3.0.0">
+<resqml:RockVolumeFeature xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="fd91ba19-b89d-4df9-87fb-b05b5fe428b2" schemaVersion="${r3.SCHEMA_VERSION.resqml}">
   <eml:Citation>
     <eml:Title>Volantis Gp reservoir rock volume</eml:Title>
     <eml:Originator>Equinor Drogon FMU</eml:Originator>
@@ -46,7 +46,7 @@ describe("RESQML 3.0.0 typed codecs (vendored SDK)", () => {
             SchemaVersion: "2.2",
             Citation: { $type: "Citation", Title: "t", Originator: "o", Creation: "2026-01-01T00:00:00Z", Format: "f" },
         };
-        expect(r3.toXml(feature)).toContain('schemaVersion="3.0.0"');
+        expect(r3.toXml(feature)).toContain(`schemaVersion="${r3.SCHEMA_VERSION.resqml}"`);
         expect(() => r3.fromXml(XML.replace("</eml:Citation>", "</eml:Citation><resqml:Bogus/>"))).toThrow(r3.CodecError);
         expect(() => r3.fromJson({ $type: "NoSuchType" })).toThrow(r3.CodecError);
         expect(r3.RESQML_VERSION).toBe("3.0.0");

@@ -1,0 +1,7 @@
+rule: seismic.lattice-geometry-one-way
+kind: objects
+expect:
+  pass: []
+  fail:
+  - seismic.lattice-geometry-one-way
+note: lattice needs the complete inline/crossline sextet

@@ -1,0 +1,57 @@
+[
+  {
+    "$type": "LocalEngineeringCompoundCrs",
+    "Uuid": "79545229-a93c-5cb5-affe-cb29b6fee1b1",
+    "SchemaVersion": "2.3",
+    "Citation": {
+      "Title": "local depth frame",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "VerticalCrs": {
+      "Uuid": "8c294523-e2ba-50da-b4d3-b3bc0ac66602",
+      "QualifiedType": "eml23.VerticalCrs",
+      "Title": "ref"
+    },
+    "OriginVerticalCoordinate": 0.0,
+    "VerticalAxis": {
+      "Direction": "down",
+      "Uom": "m",
+      "IsTime": false
+    },
+    "LocalEngineering2dCrs": {
+      "Uuid": "2ef01601-5881-5b75-bdc5-07265d6c30a4",
+      "QualifiedType": "eml23.LocalEngineering2dCrs",
+      "Title": "ref"
+    },
+    "OSDUIntegration": {
+      "ViewerGroup": [
+        "g.a"
+      ]
+    }
+  },
+  {
+    "$type": "PointSet",
+    "Uuid": "4a43dcb5-c8b5-542d-b3ee-09b9b032afe0",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "points",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "NodeCount": 1,
+    "Crs": {
+      "Uuid": "79545229-a93c-5cb5-affe-cb29b6fee1b1",
+      "QualifiedType": "eml23.LocalEngineeringCompoundCrs",
+      "Title": "ref"
+    },
+    "OSDUIntegration": {
+      "ViewerGroup": [
+        "g.a",
+        "g.b"
+      ]
+    }
+  }
+]

@@ -1,0 +1,8 @@
+rule: compat.fesapi-extrametadata-last
+kind: package
+expect:
+  pass: []
+  fail:
+  - compat.fesapi-extrametadata-last
+version: 2.0.1
+note: ExtraMetadata follows Citation directly

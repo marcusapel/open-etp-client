@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConformanceVector xmlns="urn:energistics:resqml30:conformance">
+  <resqml:DisplayStyle xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="05d65805-0f79-5cd8-aef7-8ab8b45e03a6" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>style</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:TargetObject>
+      <eml:Uuid>2b9c18ca-d754-5bc2-888f-cfcb5886a08d</eml:Uuid>
+      <eml:QualifiedType>resqml30.PointSet</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:TargetObject>
+    <resqml:Element>
+      <resqml:Uuid>570a7328-1e8a-5594-ac6f-712a9d08e253</resqml:Uuid>
+      <resqml:Element>nodes</resqml:Element>
+      <resqml:Symbol>circle</resqml:Symbol>
+      <resqml:ShowEvery>1</resqml:ShowEvery>
+    </resqml:Element>
+  </resqml:DisplayStyle>
+</ConformanceVector>

@@ -1,0 +1,39 @@
+[
+  {
+    "$type": "ProvenanceActivity",
+    "Uuid": "8ad05ae7-39e3-57ff-965b-8e0a970c7bea",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "design",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "ActivityDescriptor": {
+      "Uuid": "b2fabdca-d7f0-5159-8cfd-7d1ef74c9f25",
+      "QualifiedType": "eml23.ActivityTemplate",
+      "Title": "ref"
+    },
+    "Parameter": [
+      {
+        "$type": "IntegerQuantityParameter",
+        "Title": "a",
+        "IsUncertain": true,
+        "Value": 1
+      },
+      {
+        "$type": "IntegerQuantityParameter",
+        "Title": "b",
+        "IsUncertain": true,
+        "Value": 2
+      }
+    ],
+    "Correlation": [
+      {
+        "FirstParameter": "a",
+        "SecondParameter": "zz",
+        "CorrelationCoefficient": 0.2
+      }
+    ]
+  }
+]

@@ -1,0 +1,7 @@
+rule: context.typed-edge-in-closure
+kind: objects
+expect:
+  pass: []
+  fail:
+  - context.typed-edge-in-closure
+note: a typed interpretation edge names a member of the owner's Context

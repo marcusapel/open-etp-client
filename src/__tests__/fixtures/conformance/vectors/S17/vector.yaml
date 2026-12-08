@@ -1,7 +1,0 @@
-rule: S17
-kind: objects
-expect:
-  pass: []
-  fail:
-  - S17
-note: element indices read from the sidecar must be >= 0

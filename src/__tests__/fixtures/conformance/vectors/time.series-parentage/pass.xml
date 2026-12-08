@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConformanceVector xmlns="urn:energistics:resqml30:conformance">
+  <eml:TimeSeries xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="7363e9a5-23c9-500a-8f8d-518c33be6a32" schemaVersion="2.3">
+    <eml:Citation>
+      <eml:Title>history</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <eml:Time>
+      <eml:DateTime>2020-01-01T00:00:00Z</eml:DateTime>
+    </eml:Time>
+    <eml:Time>
+      <eml:DateTime>2020-02-01T00:00:00Z</eml:DateTime>
+    </eml:Time>
+    <eml:Time>
+      <eml:DateTime>2020-03-01T00:00:00Z</eml:DateTime>
+    </eml:Time>
+  </eml:TimeSeries>
+  <eml:TimeSeries xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="725d07fc-b398-5443-b70a-0eb903c46fa3" schemaVersion="2.3">
+    <eml:Citation>
+      <eml:Title>forecast</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <eml:Time>
+      <eml:DateTime>2020-04-01T00:00:00Z</eml:DateTime>
+    </eml:Time>
+    <eml:Time>
+      <eml:DateTime>2020-05-01T00:00:00Z</eml:DateTime>
+    </eml:Time>
+    <eml:TimeSeriesParentage>
+      <eml:HasOverlap>false</eml:HasOverlap>
+      <eml:ParentTimeIndex>
+        <eml:Index>2</eml:Index>
+        <eml:TimeSeries>
+          <eml:Uuid>7363e9a5-23c9-500a-8f8d-518c33be6a32</eml:Uuid>
+          <eml:QualifiedType>eml23.TimeSeries</eml:QualifiedType>
+          <eml:Title>ref</eml:Title>
+        </eml:TimeSeries>
+      </eml:ParentTimeIndex>
+    </eml:TimeSeriesParentage>
+  </eml:TimeSeries>
+</ConformanceVector>

@@ -1,0 +1,8 @@
+rule: epc.rels-mirror-dor-graph
+kind: package
+expect:
+  pass: []
+  fail:
+  - epc.rels-mirror-dor-graph
+version: 2.0.1
+note: DOR edge without its destinationObject relationship

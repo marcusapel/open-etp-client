@@ -1,0 +1,8 @@
+rule: dor.version-matches-target
+kind: package
+expect:
+  pass: []
+  fail:
+  - dor.version-matches-target
+version: 2.0.1
+note: DOR VersionString differs from the target objectVersion

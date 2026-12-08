@@ -1,0 +1,168 @@
+[
+  {
+    "$type": "GeometryProperty",
+    "Uuid": "f7972abf-c342-5904-8a41-aa69f696253b",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "geometry r0",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Dimension": 3,
+    "IsPrimaryGeometry": true,
+    "IndexableElement": "nodes",
+    "Count": 1,
+    "RealizationIndex": 0,
+    "SupportingRepresentation": {
+      "Uuid": "c6dfd8eb-c526-5788-9115-fd06450d7e79",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1,
+          3
+        ],
+        "Count": 3,
+        "ConstantValue": 0.0
+      }
+    ]
+  },
+  {
+    "$type": "GeometryProperty",
+    "Uuid": "084932ee-cf49-5903-88d7-4f391e247047",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "geometry r1",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Dimension": 3,
+    "IsPrimaryGeometry": true,
+    "IndexableElement": "nodes",
+    "Count": 1,
+    "RealizationIndex": 1,
+    "SupportingRepresentation": {
+      "Uuid": "c6dfd8eb-c526-5788-9115-fd06450d7e79",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1,
+          3
+        ],
+        "Count": 3,
+        "ConstantValue": 0.0
+      }
+    ]
+  },
+  {
+    "$type": "GeometryProperty",
+    "Uuid": "c3356621-0a76-56b9-9e5c-6b3d1af1c5ec",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "geometry r2",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Dimension": 3,
+    "IsPrimaryGeometry": true,
+    "IndexableElement": "nodes",
+    "Count": 1,
+    "RealizationIndex": 2,
+    "SupportingRepresentation": {
+      "Uuid": "c6dfd8eb-c526-5788-9115-fd06450d7e79",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1,
+          3
+        ],
+        "Count": 3,
+        "ConstantValue": 0.0
+      }
+    ]
+  },
+  {
+    "$type": "ContinuousProperty",
+    "Uuid": "2459113e-3a2d-556e-87d9-382f65d025b9",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "porosity r1",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "IndexableElement": "cells",
+    "Count": 1,
+    "Uom": "Euc",
+    "RealizationIndex": 1,
+    "SupportingRepresentation": {
+      "Uuid": "c6dfd8eb-c526-5788-9115-fd06450d7e79",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1
+        ],
+        "Count": 1,
+        "ConstantValue": 0.2
+      }
+    ]
+  },
+  {
+    "$type": "Activity",
+    "Uuid": "0c332656-1313-5b72-ae66-6d1dd4fb5737",
+    "SchemaVersion": "2.3",
+    "Citation": {
+      "Title": "ensemble run",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "ActivityDescriptor": {
+      "Uuid": "cdfefe25-fef4-538a-90a5-d16fc0db80b3",
+      "QualifiedType": "eml23.ActivityTemplate",
+      "Title": "ref"
+    },
+    "Parameter": [
+      {
+        "$type": "IntegerQuantityParameter",
+        "Title": "realization_count",
+        "IsUncertain": false,
+        "Value": 3
+      }
+    ]
+  },
+  {
+    "$type": "DataobjectCollection",
+    "Uuid": "ca0d7a24-fbae-527b-afb7-e3afa0868a0b",
+    "SchemaVersion": "2.3",
+    "Citation": {
+      "Title": "ensemble",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "resqml:ensemble"
+  }
+]

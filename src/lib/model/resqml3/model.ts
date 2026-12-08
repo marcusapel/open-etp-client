@@ -1,5 +1,5 @@
 // RESQML 3.0.0 typed bindings - GENERATED, do not edit.
-// RESQML 3.0.0 data bindings and codecs generated from the RUM (model/model.yaml) through the codec IR (tools/sdkgen/ir.py). The RESQML data standard is governed by the Energistics Product License Agreement (http://www.energistics.org/product-license-agreement). This generated tooling code is Apache-2.0. Do not hand-edit; regenerate via tools/generate_sdks.py.
+// RESQML 3.0 data bindings and codecs generated from the RUM (model/resqml30.yaml) through the codec IR (tools/sdkgen/ir.py). The RESQML data standard is governed by the Energistics Product License Agreement (http://www.energistics.org/product-license-agreement). This generated tooling code is Apache-2.0. Do not hand-edit; regenerate via tools/generate_sdks.py.
 
 /** A physical quantity: value plus an EML unit of measure. */
 export interface Measure { value: number; uom: string; }
@@ -8,19 +8,19 @@ export interface Measure { value: number; uom: string; }
  * namespace naming the extension's author (EML EnumExtensionPattern). */
 export type ExtensionLiteral = `${string}:${string}`;
 
-/** Former HorizonInterpretation - kind of genetic boundary (closed RESQML 2.2 vocabulary). */
-export type GeneticBoundaryKind = "horizon" | "geobody boundary" | ExtensionLiteral;
+/** Former HorizonInterpretation - kind of genetic boundary: the RESQML 2.2 vocabulary (horizon | geobody boundary) plus the two GeoMod polarized boundary processes 2.x could only state indirectly (Perrin et al., GeoMod Table 2): `erosion surface` (2.x only as the `BoundaryRelation` side value `erosion`) and `intrusive boundary` (2.x only as `MaterialEmplacement` intrusive on the unit). A genetic boundary is polarized - one process, one instant - and is read by `BoundaryReading`; only `horizon` (deposition instant) is a chronostratigraphic bound (`ChronoTop` / `ChronoBottom`, reading.feature-kind-admitted): erosion and intrusion instants are not deposition instants. */
+export type GeneticBoundaryKind = "horizon" | "geobody boundary" | "erosion surface" | "intrusive boundary" | ExtensionLiteral;
 
-/** Former FaultInterpretation - kind of tectonic boundary (closed RESQML 2.2 vocabulary). */
+/** Former FaultInterpretation - kind of tectonic boundary (closed RESQML 2.2 vocabulary). A tectonic boundary is UNPOLARIZED (GeoMod Table 2): it has no above / below unit relation and no deposition instant, hence `FaultReading` has no `RelationAbove` / `RelationBelow` and admits no `ChronoTop` / `ChronoBottom` (reading.feature-kind-admitted). */
 export type TectonicBoundaryKind = "fault" | "fracture" | ExtensionLiteral;
 
-/** Kind of boundary realised at a wellbore marker pick or interval boundary: the union of GeneticBoundaryKind (horizon | geobody boundary) and TectonicBoundaryKind (fault | fracture). RESQML 2.0.1 WellboreMarker.GeologicBoundaryKind already spans both families (U10) and 2.2 MarkerBoundary.GeologicBoundaryKind is GeneticBoundaryKind only; 3.0.0 keeps one field over the union so fault picks are not lost when the pick has no interpretation. Members stay the source of truth (gen/check.py check_enum_unions). */
-export type BoundaryKind = "horizon" | "geobody boundary" | "fault" | "fracture" | ExtensionLiteral;
+/** Kind of a `BoundaryFeature` (R-47: the 2.x Genetic / Tectonic / Fluid boundary-feature subclasses are values of this one discriminator) and of the boundary realised at a wellbore marker pick or interval boundary: the union of GeneticBoundaryKind (horizon | geobody boundary), TectonicBoundaryKind (fault | fracture) and FluidContact (the contacts). RESQML 2.0.1 WellboreMarker.GeologicBoundaryKind already spans both families (U10) and 2.2 MarkerBoundary.GeologicBoundaryKind is GeneticBoundaryKind only; 3.0 keeps one field over the union so fault picks are not lost when the pick has no interpretation. Members stay the source of truth (gen/check.py check_enum_unions). */
+export type BoundaryKind = "horizon" | "geobody boundary" | "erosion surface" | "intrusive boundary" | "fault" | "fracture" | "free water contact" | "gas oil contact" | "gas water contact" | "water oil contact" | "seal" | ExtensionLiteral;
 
 /** fault seal state. */
 export type SealState = "sealed" | "leaking" | "partially sealed" | "open" | "unknown" | ExtensionLiteral;
 
-/** SCAL function kind - WHAT the function tabulates. RESQML-only: OSDU SaturationFunctionSet carries this as the booleans HasRelativePermeability / HasCapillaryPressure (projected), not as a reference-data list. */
+/** SCAL function kind - WHAT the function tabulates. OSDU SaturationFunctionSet carries this as the booleans HasRelativePermeability / HasCapillaryPressure (projected); the reference-data list is an M28 proposal (osdu/reference-data/, build_reference_data.py). */
 export type SaturationFunctionKind = "relative permeability" | "capillary pressure" | ExtensionLiteral;
 
 /** Displacement process the function was measured / modelled for - the OSDU SaturationFunctionUsageType (official: Drainage, Imbibition). Distinct from SaturationFunctionKind (Kr vs Pc). */
@@ -29,7 +29,7 @@ export type SaturationProcess = "drainage" | "imbibition" | ExtensionLiteral;
 /** Subject/usage of a Table (eml23 ColumnBasedTableType; OSDU ColumnBasedTableType, official LOCAL list: Facies, SaturationFunction, ColumnBasedTableTemplate, AdHoc, ControlPoints). OPEN - the simulation-deck table kinds every simulator needs are proposed as a value-list minor (mapping/vocabulary_extensions.yaml). Region-keyed tables (SCAL, PVT, equilibration, rock, aquifer) put the region index in a key column so one Table serves all regions; the region arrays themselves are grid properties with a `region` facet (PropertyFacet.RegionRole). */
 export type TableType = "Facies" | "SaturationFunction" | "PVT" | "Equilibration" | "RockCompressibility" | "Aquifer" | "SummaryVector" | "Volumetrics" | "DesignMatrix" | ExtensionLiteral;
 
-/** Fluid phase (gas | oil | water). RESQML-only: OSDU has no phase list for saturation functions (its FluidPhaseType is the rock-fluid REGION list aquifer | gas cap | oil column | seal = RockFluidPhase); projected under ExtensionProperties. */
+/** Fluid phase (gas | oil | water). OSDU has no phase list for saturation functions (its FluidPhaseType is the rock-fluid REGION list aquifer | gas cap | oil column | seal = RockFluidPhase); the reference-data list is an M28 proposal (osdu/reference-data/), bound by the kind map (WettingPhase / NonWettingPhase -> FluidPhase). */
 export type FluidPhase = "gas" | "oil" | "water";
 
 /** Seismic acquisition method. OSDU `SeismicAcquisitionType` spells its codes Title Case with blanks (`Ocean Bottom Cable`, id `OceanBottomCable`); the three concepts OSDU already defines are pinned via `osdu_code`, the rest project as PascalCase extension codes. */
@@ -41,11 +41,11 @@ export type SeismicPickingKind = "manual" | "automatic" | "mixed" | ExtensionLit
 /** The seismic event a horizon follows (OSDU SeismicHorizonType) - peak | trough | zero crossing (either polarity) | envelope | first arrival; extensible. */
 export type SeismicHorizonKind = "peak" | "trough" | "zero down" | "zero up" | "envelope" | "first arrival" | ExtensionLiteral;
 
-/** RESQML 3.0.0 collection purposes ADDED to the EML 2.3 `CollectionKind` list (folder, project, realization, scenario, study - used verbatim), spelt as EML extension literals (`resqml:` namespace). The three simulation purposes are how a reservoir-simulation deck is bundled WITHOUT a deck object: `simulation model` = the static, grid-tied inputs (grid, properties, region arrays, tables, wells); `simulation case` = a model plus its initialisation / schedule / raw deck (ExternalDataset) that one Activity run consumes (Used); `simulation results` = what the run Generated (dynamic properties, summary tables). Everything simulator-specific stays in the deck file. */
-export type CollectionKindExtension = "resqml:gate evidence" | "resqml:working set" | "resqml:delivery package" | "resqml:simulation model" | "resqml:simulation case" | "resqml:simulation results" | "resqml:representation only" | "resqml:earth model" | ExtensionLiteral;
+/** RESQML 3.0 collection purposes ADDED to the EML 2.3 `CollectionKind` list (folder, project, realization, scenario, study - used verbatim), spelt as EML extension literals (`resqml:` namespace). The three simulation purposes are how a reservoir-simulation deck is bundled WITHOUT a deck object: `simulation model` = the static, grid-tied inputs (grid, properties, region arrays, tables, wells); `simulation case` = a model plus its initialisation / schedule / raw deck (ExternalDataset) that one Activity run consumes (Used); `simulation results` = what the run Generated (dynamic properties, summary tables). Everything simulator-specific stays in the deck file. */
+export type CollectionKindExtension = "resqml:gate evidence" | "resqml:working set" | "resqml:delivery package" | "resqml:simulation model" | "resqml:simulation case" | "resqml:simulation results" | "resqml:representation only" | "resqml:ensemble" | "resqml:earth model" | ExtensionLiteral;
 
-/** Every literal an EML 2.3 `DataobjectCollection.Kind` (CollectionKindExt) may carry in a RESQML 3.0.0 store: the closed EML `CollectionKind` list (= the official OSDU CollectionPurpose codes Folder, Project, Realization, Scenario, Study) plus the RESQML extension literals of `CollectionKindExtension`. Projects to OSDU reference-data CollectionPurpose (the extension namespace is stripped before the Code rule: `resqml:simulation case` -> SimulationCase). */
-export type CollectionPurpose = "folder" | "project" | "realization" | "scenario" | "study" | "resqml:gate evidence" | "resqml:working set" | "resqml:delivery package" | "resqml:simulation model" | "resqml:simulation case" | "resqml:simulation results" | "resqml:representation only" | "resqml:earth model" | ExtensionLiteral;
+/** Every literal an EML 2.3 `DataobjectCollection.Kind` (CollectionKindExt) may carry in a RESQML 3.0 store: the closed EML `CollectionKind` list (= the official OSDU CollectionPurpose codes Folder, Project, Realization, Scenario, Study) plus the RESQML extension literals of `CollectionKindExtension`. Projects to OSDU reference-data CollectionPurpose (the extension namespace is stripped before the Code rule: `resqml:simulation case` -> SimulationCase). */
+export type CollectionPurpose = "folder" | "project" | "realization" | "scenario" | "study" | "resqml:gate evidence" | "resqml:working set" | "resqml:delivery package" | "resqml:simulation model" | "resqml:simulation case" | "resqml:simulation results" | "resqml:representation only" | "resqml:ensemble" | "resqml:earth model" | ExtensionLiteral;
 
 /** Where a data object sits in its curation/supersession lifecycle (PROV-O / OSDU lifecycle aligned). */
 export type LifecycleStage = "proposed" | "active" | "superseded" | "archived" | "deprecated" | ExtensionLiteral;
@@ -86,9 +86,6 @@ export type ExternalResourceKind = "epc-hdf5" | "epca" | "zarr" | "parquet" | "s
 /** Index axis of a growing/streamed object, enabling ETP Protocol 6 (GrowingObject) and 21/22 (Channel streaming) range reads. Codes cover the OSDU/WITSML DataIndexKind set for lossless log-channel round-trip. */
 export type ChannelIndexKind = "measured depth" | "true vertical depth" | "pass indexed depth" | "time" | "elapsed time" | "date time" | "temperature" | "pressure" | "scalar";
 
-/** How the time steps of a PropertySet relate the member properties to a TimeSeries (EML TimeSetKind). Governs PropertySet.TimeSetKind so the grouping semantics of a dynamic/ensemble set are validated, not free text. */
-export type TimeSetKind = "single time" | "time series" | "equivalent times" | "unordered";
-
 /** Governed summary/statistic role carried explicitly on derived or representative properties (PropertyFacet.StatisticRole, with Kind=statistics). Projects to the official OSDU reference-data `FacetRole` (the open value list of AbstractFacet.FacetRoleID): `average` is the official code Average; p10 / p50 / p90 / standard deviation are proposed as the FacetRole 1.2.0 value-list minor (mapping/vocabulary_extensions.yaml, osdu/proposed-m28), so an OSDU record tags a P90 property as FacetIDs[{FacetTypeID: statistics, FacetRoleID: P90}] - no parallel StatisticRole reference-data kind. */
 export type StatisticRole = "p10" | "p50" | "p90" | "average" | "standard deviation" | ExtensionLiteral;
 
@@ -104,7 +101,7 @@ export type SensitivityRole = "base case" | "low case" | "high case" | "one-at-a
 /** Sampling/distribution family used by an uncertainty parameter definition. No official OSDU reference-data exists; locally governed reference-data target. */
 export type DistributionFamily = "uniform" | "loguniform" | "triangular" | "normal" | "lognormal" | "truncated normal" | "discrete" | "beta" | "constant" | "empirical" | "histogram" | ExtensionLiteral;
 
-/** Spatial axis / domain along which a positional-uncertainty distribution applies. Lets one PositionUncertainty carry an independent distribution per axis (e.g. a directional MD-vs-TVD depth band) instead of a single isotropic radius. The 'radial' code reproduces the former isotropic 3D confidence sphere. No official OSDU reference-data exists; locally governed reference-data target. */
+/** Spatial axis / domain along which a positional-uncertainty distribution applies. Lets one location carry an independent distribution per axis (e.g. a directional MD-vs-TVD depth band) instead of a single isotropic radius. The 'radial' code reproduces the former isotropic 3D confidence sphere. No official OSDU reference-data exists; locally governed reference-data target. */
 export type UncertaintyDomain = "measured depth" | "true vertical depth" | "easting" | "northing" | "elevation" | "radial" | ExtensionLiteral;
 
 /** Method by which an input-parameter correlation coefficient was derived (correlation / shared risk between uncertain inputs). */
@@ -116,10 +113,10 @@ export type StratigraphicRole = "Chronostratigraphic" | "Lithostratigraphic" | "
 /** The kind of rank-unit occupied by a position in a stratigraphic column, projected onto the official OSDU reference-data `StratigraphicColumnRankUnitType` (OPEN, osdu:wks:reference-data--StratigraphicColumnRankUnitType:1.1.0, vendored in osdu/baseline). Governance is OPEN: the canonical core codes are listed; the OSDU workbook extends them (e.g. GTS2020 variants). Rank ORDER is not encoded in the code: it is the unit's RankIndex / the column rank's RankIndex (OSDU carries the same thing as the record's integer `Rank`, Sequence = 0, finer units negative down to Laminae = -13, coarser positive up to SuperSequence = 4). The sequence-stratigraphic branch therefore reaches far below Parasequence - every official sub-parasequence rank (Bedset, Bed, LaminaeSet, Laminae, ...) is listed here so that high-resolution / sub-parasequence correlation needs no local extension. */
 export type StratigraphicRankKind = "Chronostratigraphic.Eonothem" | "Chronostratigraphic.Erathem" | "Chronostratigraphic.System" | "Chronostratigraphic.Series" | "Chronostratigraphic.Stage" | "Chronostratigraphic.Chronozone" | "Lithostratigraphic.Group" | "Lithostratigraphic.Formation" | "Lithostratigraphic.Member" | "Biostratigraphic.Biozone" | "Biostratigraphic.Biosubzone" | "Chemostratigraphic.Chemozone" | "Magnetostratigraphic.Magnetochron" | "Sequencestratigraphic.SuperSequence" | "Sequencestratigraphic.CompositeSequenceSet" | "Sequencestratigraphic.CompositeSequence" | "Sequencestratigraphic.SequenceSet" | "Sequencestratigraphic.Sequence" | "Sequencestratigraphic.LowstandSystemsTract" | "Sequencestratigraphic.TransgressiveSystemsTract" | "Sequencestratigraphic.HighstandSystemsTract" | "Sequencestratigraphic.Parasequence" | "Sequencestratigraphic.ComplexSet" | "Sequencestratigraphic.Complex" | "Sequencestratigraphic.Channel" | "Sequencestratigraphic.StoreySet" | "Sequencestratigraphic.Storey" | "Sequencestratigraphic.Bedset" | "Sequencestratigraphic.Bed" | "Sequencestratigraphic.LaminaeSet" | "Sequencestratigraphic.Laminae" | ExtensionLiteral;
 
-/** RESQML 3.0.0 facet dimensions ADDED to the EML 2.3 `FacetKind` list (which is used verbatim). `geology` marks a facet whose Role names a geologic classification (facies, lithology, depositional environment, sequence-stratigraphic unit, ...) and whose full description is the PropertyFacet.Geology / GeologicReference chapter; `region` marks a simulation-region index facet (RegionRole). Both are proposed as OSDU FacetType 1.1.0 (osdu/proposed-m28). */
+/** RESQML 3.0 facet dimensions ADDED to the EML 2.3 `FacetKind` list (which is used verbatim). `geology` marks a facet whose Role names a geologic classification (facies, lithology, depositional environment, sequence-stratigraphic unit, ...) and whose full description is the PropertyFacet.Geology / GeologicReference chapter; `region` marks a simulation-region index facet (RegionRole). Both are proposed as OSDU FacetType 1.1.0 (osdu/proposed-m28). */
 export type PropertyFacetKindExtension = "geology" | "region";
 
-/** The kind of qualifier a PropertyFacet / ColumnFacet carries: the EML 2.3 `FacetKind` dimensions (conditions, direction, netgross, qualifier, side, statistics, what) plus the RESQML 3.0.0 extension (geology, region). Projects to OSDU reference-data FacetType. */
+/** The kind of qualifier a PropertyFacet / ColumnFacet carries: the EML 2.3 `FacetKind` dimensions (conditions, direction, netgross, qualifier, side, statistics, what) plus the RESQML 3.0 extension (geology, region). Projects to OSDU reference-data FacetType. */
 export type PropertyFacetKind = "conditions" | "side" | "direction" | "netgross" | "qualifier" | "statistics" | "what" | "geology" | "region";
 
 /** Fault movement/throw sense (ex-RESQML 2.2 ThrowKind); extensible (ex-ThrowKindExt). */
@@ -128,10 +125,10 @@ export type ThrowKind = "reverse" | "strike-slip" | "normal" | "thrust" | "sciss
 /** Sequence-stratigraphic surface classification (ex-RESQML 2.2) - MFS, sequence boundary, ravinement, etc. */
 export type SequenceSurfaceKind = "flooding" | "maximum flooding" | "regressive" | "maximum regressive" | "transgressive" | "maximum transgressive" | "abandonment" | "correlative conformity" | "ravinement" | "sequence boundary" | ExtensionLiteral;
 
-/** Classification of a biostratigraphic marker pick (fossil datum), projected onto the official OSDU reference-data `BiostratigraphicEventType` (osdu:wks:reference-data--BiostratigraphicEventType:1.0.0, vendored in osdu/baseline; formal review L-3 corrected the earlier misspelt pin). Governance is OPEN/extensible: the authoritative StrataBugs/OSDU core codes are listed; operators extend with scheme-specific events. Not a RESQML 2.2 vocabulary - carried natively so OSDU biostrat picks survive the bridge instead of collapsing to free text in the marker name. */
+/** Classification of a biostratigraphic marker pick (fossil datum), projected onto the official OSDU reference-data `BiostratigraphicEventType` (osdu:wks:reference-data--BiostratigraphicEventType:1.0.0, vendored in osdu/baseline). Governance is OPEN/extensible: the authoritative StrataBugs/OSDU core codes are listed; operators extend with scheme-specific events. Not a RESQML 2.2 vocabulary - carried natively so OSDU biostrat picks survive the bridge instead of collapsing to free text in the marker name. */
 export type BiostratigraphicEvent = "FDO" | "TOP" | "BASE" | "LDO" | "FCO" | "LCO" | "FAO" | "LAO" | "LSAO" | ExtensionLiteral;
 
-/** How the internal layering of a stratigraphic unit is laid out between its bounding surfaces. The four geometric modes are the RESQML 2.2 closed list = official OSDU `DepositionGeometryType` 1.0.0 (vendored in osdu/baseline). 3.0.0 opens the vocabulary (OPEN/extensible, proposed as DepositionGeometryType 1.1.0) with two DATA-DRIVEN modes: `natural` (layering follows the unit's own geologic record, e.g. a well-correlated isochron stack) and `relative geologic time` (layering is the iso-surfaces of a seismic Relative Geologic Time volume). For both, the governing data object is StratigraphicUnitFeature.DepositionModeSource. */
+/** How the internal layering of a stratigraphic unit is laid out between its bounding surfaces. The four geometric modes are the RESQML 2.2 closed list = official OSDU `DepositionGeometryType` 1.0.0 (vendored in osdu/baseline). 3.0 opens the vocabulary (OPEN/extensible, proposed as DepositionGeometryType 1.1.0) with two DATA-DRIVEN modes: `natural` (layering follows the unit's own geologic record, e.g. a well-correlated isochron stack) and `relative geologic time` (layering is the iso-surfaces of a seismic Relative Geologic Time volume). For both, the governing data object is the stratigraphic-unit reading (UnitReading.DepositionModeSource). */
 export type DepositionMode = "proportional between top and bottom" | "parallel to bottom" | "parallel to top" | "parallel to another boundary" | "natural" | "relative geologic time" | ExtensionLiteral;
 
 /** Depositional environment of a stratigraphic unit (OSDU DepositionalEnvironment, 94 official codes grouped by Gross environment). Seeded with the Gross-family heads; full list = OSDU OPEN manifest. */
@@ -188,7 +185,7 @@ export type MarkerKind = "Lithostratigraphy" | "Chronostratigraphy" | "Biostrati
 /** Directional-survey tool / error-model family of a deviation survey, projected onto the official OSDU reference-data `SurveyToolType` (OPEN, osdu:wks:reference-data--SurveyToolType:1.0.0, OWSG/ISCWSA tool codes). The common land/platform families are seeded; the OSDU workbook extends them (floating-rig `_Fl_` variants, additional corrections). */
 export type SurveyToolKind = "MWD+SRGM_A001Mc" | "MWD+HRGM_B001Mc" | "MWD+IFR1_A005Mc" | "MWD+IFR1+SAG+MS_A010Mc" | "EMS+SRGM_A014Mc" | "GYRO-MWD_A019Gb" | "GYRO-NS_A020Gb" | "GYRO-NS-CT_A021Gc" | "DIPMETER_A018Mb" | "INC-ONLY_A027Ub" | "BLIND_A026Ua" | "UNKNOWN_A029Ub" | "ZERO-ERROR_A030Ua" | ExtensionLiteral;
 
-/** Stratigraphic/structural relationship a genetic boundary has with adjacent units (ex-HorizonInterpretation BoundaryRelation; OSDU BoundaryRelationType). Core codes: the 2.x conformable / unconformable pair (the 2.0.1 sided unconformity codes fold onto `unconformable`, mapping/resqml_version_migration.yaml enum_values) plus the two unconformity faces erosion / baselap; extensible so OSDU termination codes (onlap, downlap, toplap, truncation, ...) round-trip losslessly. */
+/** Relationship a boundary has with the unit on ONE of its sides (BoundaryReading `RelationAbove` / `RelationBelow`, WellboreMarker `Qualifier`; OSDU BoundaryRelationType). The 2.0.1 sided codes (`unconformable above` ...) and the 2.2 IsConformableAbove / IsConformableBelow booleans are the same facts stated per side (mapping/resqml_version_migration.yaml `boundary_sides`); extensible so OSDU termination codes (onlap, downlap, toplap, truncation, ...) round-trip. */
 export type BoundaryRelation = "conformable" | "unconformable" | "erosion" | "baselap" | ExtensionLiteral;
 
 /** Kind of fluid contact / free level (ex-RESQML 2.2 FluidContact; OSDU FluidContactType). */
@@ -209,13 +206,16 @@ export type KDirection = "down" | "up" | "not monotonic" | ExtensionLiteral;
 /** Fluid phase a rock-fluid unit represents (RESQML 2.2 Phase; OSDU FluidPhaseType, official codes Aquifer | GasCap | OilColumn | Seal) - aquifer | gas cap | oil column | seal. */
 export type RockFluidPhase = "aquifer" | "gas cap" | "oil column" | "seal" | ExtensionLiteral;
 
+/** Kind of a `RockVolumeFeature` (R-47: the 2.x StratigraphicUnit / Geobody / RockFluidUnit feature subclasses are values of this one discriminator; absent = the generic 2.0.1 GeologicUnitFeature / 2.2 RockVolumeFeature). */
+export type RockVolumeKind = "stratigraphic unit" | "geobody" | "rock fluid unit" | ExtensionLiteral;
+
 /** Opening state of a wellbore, verbatim from the authoritative OSDU reference-data `WellboreOpeningStateType` (FIXED). Capitalized to match the OSDU catalog strings exactly, consistent with the other pure-OSDU well enums (WellboreTrajectoryType, WellActivityPhase). */
 export type WellboreOpeningState = "Open" | "Closed" | "Squeeze" | ExtensionLiteral;
 
-/** Acquisition method of a log curve (WITSML 2.x Channel.LoggingMethod / ChannelClass; OSDU `LoggingService` reference values). Extensible so vendor terms round-trip (WP-3). */
+/** Acquisition method of a log curve (WITSML 2.x Channel.LoggingMethod / ChannelClass; OSDU `LoggingService` reference values). Extensible so vendor terms round-trip. */
 export type LoggingMethod = "LWD" | "MWD" | "wireline" | "slickline" | "coiled tubing" | "mud logging" | "production logging" | "computed" | ExtensionLiteral;
 
-/** Geometric meaning of a non-element array axis (`AxisDefinition.Role`): the reference frame its coordinate values are measured in. Wellbore-relative roles are defined at each frame node of the supporting WellboreFrame (trajectory tangent / vertical plane through the tangent / high side); absolute roles are world coordinates in the representation CRS. Extensible so vendor axes round-trip (WP-3). */
+/** Geometric meaning of a non-element array axis (`AxisDefinition.Role`): the reference frame its coordinate values are measured in. Wellbore-relative roles are defined at each frame node of the supporting WellboreFrame (trajectory tangent / vertical plane through the tangent / high side); absolute roles are world coordinates in the representation CRS. Extensible so vendor axes round-trip. */
 export type AxisRole = "tvd offset" | "normal offset" | "lateral offset" | "along-hole offset" | "tvdss" | "radial distance" | "toolface azimuth" | "azimuth" | "transmitter spacing" | "frequency" | "layer index" | "component" | "realization" | "time" | ExtensionLiteral;
 
 /** Geometric type/shape of a wellbore trajectory. Codes are the OSDU `WellboreTrajectoryType` reference values verbatim (hierarchical `Parent.Child` form, e.g. `Inclined.SType`); extensible for lossless round-trip. */
@@ -224,20 +224,17 @@ export type WellboreTrajectoryType = "Vertical" | "Inclined" | "Directional" | "
 /** Well-construction / operational activity phase (OSDU WellActivityPhaseType). Lightweight bounded vocabulary; extensible so any OSDU term round-trips losslessly. */
 export type WellActivityPhase = "Location/Site Prep" | "Conductor" | "Surface" | "Intermediate" | "Production" | "Completion" | "Lower Completion" | "Upper Completion" | "Well Test" | "Intervention/Workover" | "Tieback" | "Subsea" | "Wellhead/Tree" | "Clean/Displace" | "Suspend" | "Resume" | "Temporary Abandonment" | "Permanent Abandonment" | "Rig Move" | "Mobilisation" | "Demobilise" | "Prepare" | "Non-Well" | ExtensionLiteral;
 
-/** The kind of a `ModelInterpretation` (the single interpretation container of 3.0.0): which RESQML 2.x organization interpretation it stands for and which OSDU work-product-component it projects to (kindmap predicate `model_kind`). Governed enum; no official OSDU reference-data equivalent. */
+/** The kind of a `ModelInterpretation` (the single interpretation container of 3.0): which RESQML 2.x organization interpretation it stands for and which OSDU work-product-component it projects to (kindmap predicate `model_kind`). Governed enum; no official OSDU reference-data equivalent - published as the M28 proposal reference-data--ModelKind (kindmap binding `Kind`). */
 export type ModelKind = "structural" | "stratigraphic" | "stratigraphic-occurrence" | "rock-fluid" | "earth-model" | ExtensionLiteral;
 
-/** How members of an organization or units of a stratigraphic column are ordered. Governed enum replacing the former free-text string. */
+/** The scenario role of a `ModelInterpretation` within the alternatives that hang on one `Model` (handbook 01 §2 Scenarios). A scenario is not a separate structure: it is an earth-model ModelInterpretation composing its structural / stratigraphic / rock-fluid peers; sibling ModelInterpretations of one Model are its alternatives, lineage rides `Provenance.WasDerivedFrom` / `Supersedes`. `Case` says WHICH role this alternative plays; absent = the only / unqualified interpretation. Governed enum. */
+export type CaseKind = "base" | "alternative" | "sensitivity" | "realization" | ExtensionLiteral;
+
+/** How the rows of one rank of a stratigraphic column (or the members of an organization) are stored. Document order IS the persisted order and reads top first under every criterion - the 2.0.1 / 2.2 normative reading, kept by the bridge as the 2.x list `Index` (rule strat.rank-order-top-first). Governed enum replacing the former free-text string. */
 export type OrderingCriteria = "age" | "apparent depth" | "measured depth";
 
-/** Whether a colour map interpolates continuously between entries (scalar fields, DEM/z) or looks up discrete integer codes (categorical fields, e.g. lithology from a map image). 2.2 Continuous/DiscreteColorMap. */
-export type ColorMapKind = "continuous" | "discrete";
-
-/** Colour space a continuous colour map interpolates in (2.2 InterpolationDomain). */
-export type ColorInterpolationDomain = "rgb" | "hsv";
-
-/** How a continuous colour map maps the value axis to colours (2.2 InterpolationMethod). */
-export type ColorInterpolationMethod = "linear" | "logarithmic";
+/** Which side(s) of an oriented face a face style paints (2.2 GraphicalInformationForFaces.AppliesOnRightHandedFace tri-state, named). */
+export type FaceSide = "both" | "right" | "left";
 
 export type ActivityParameterKind = "dataObject" | "double" | "integer" | "string" | "timestamp" | "subActivity";
 
@@ -294,6 +291,27 @@ export type VerticalDirection = "up" | "down";
 /** These values represent the status of a well or wellbore. */
 export type WellStatus = "abandoned" | "active" | "active -- injecting" | "active -- producing" | "completed" | "drilling" | "partially plugged" | "permitted" | "plugged and abandoned" | "proposed" | "sold" | "suspended" | "temporarily abandoned" | "testing" | "tight" | "working over" | "unknown";
 
+/** Whether a colour map interpolates continuously between entries (scalar fields, DEM/z) or looks up discrete integer codes (categorical fields, e.g. lithology from a map image). 2.2 Continuous/DiscreteColorMap. */
+export type ColorMapKind = "continuous" | "discrete";
+
+/** Colour space a continuous colour map interpolates in (2.2 InterpolationDomain). */
+export type ColorInterpolationDomain = "rgb" | "hsv";
+
+/** How a continuous colour map maps the value axis to colours (2.2 InterpolationMethod). */
+export type ColorInterpolationMethod = "linear" | "logarithmic";
+
+/** Kind of viewer a `DisplayStyle` is meant for (2.2 ViewerKind / ViewerKindExt). A style with no ViewerKind applies to every viewer. */
+export type ViewerKind = "3d" | "base map" | "section" | "well correlation" | ExtensionLiteral;
+
+/** Glyph drawn at a node / point (2.2 NodeSymbol / NodeSymbolExt). */
+export type NodeSymbol = "circle" | "cross" | "cube" | "diamond" | "plus" | "point" | "pyramid" | "sphere" | "star" | "tetrahedron" | ExtensionLiteral;
+
+/** Stroke pattern of a line / edge (2.2 EdgePattern / EdgePatternExt). */
+export type EdgePattern = "solid" | "dashed" | "dotted" | "wavy" | ExtensionLiteral;
+
+/** Space a size or thickness is measured in (2.2 DisplaySpace): `device` = screen pixels/points (constant on zoom), `model` = model length units (scales with zoom). */
+export type DisplaySpace = "device" | "model";
+
 /** One axis of a lattice (implicit) array: a constant step repeated Count times, so a regular axis costs no bulk storage. */
 export interface LatticeOffset {
   $type: "LatticeOffset";
@@ -328,7 +346,7 @@ export interface DataArrayPart {
   InlineBytes?: string;
 }
 
-/** Semantics of ONE non-element dimension of a multi-dimensional property array (WITSML 2.x `Channel.AxisDefinition` analogue, WP-3 D-31). A property whose `DataArrayPart.Dimensions` has rank > 1 carries one `AxisDefinition` per dimension beyond the indexable-element dimension, in storage order (fastest-varying last), so an azimuthal-resistivity `[node, spacing, frequency, azimuth-bin]` tensor, an inversion section `[node, up, lateral]` or a DoD envelope `[node, angle]` is self-describing without consulting a WITSML twin. `Values` holds the coordinate of each step along the axis and uses the existing `lattice` / `inline` encodings for regular axes at zero bulk cost. Null for scalar-per-element properties - no effect on existing use cases. */
+/** Semantics of ONE non-element dimension of a multi-dimensional property array (WITSML 2.x `Channel.AxisDefinition` analogue). A property whose `DataArrayPart.Dimensions` has rank > 1 carries one `AxisDefinition` per dimension beyond the indexable-element dimension, in storage order (fastest-varying last), so an azimuthal-resistivity `[node, spacing, frequency, azimuth-bin]` tensor, an inversion section `[node, up, lateral]` or a DoD envelope `[node, angle]` is self-describing without consulting a WITSML twin. `Values` holds the coordinate of each step along the axis and uses the existing `lattice` / `inline` encodings for regular axes at zero bulk cost. Null for scalar-per-element properties - no effect on existing use cases. */
 export interface AxisDefinition {
   $type: "AxisDefinition";
   Order: number;
@@ -341,7 +359,7 @@ export interface AxisDefinition {
   RaggedCounts?: DataArrayPart;
 }
 
-/** Implicit geometry of a grid that follows a wellbore (geosteering inversion curtain / volume, look-around image): the grid's FIRST axis is the station axis of `Frame` - one grid node per WellboreFrame node, positioned on the trajectory - and every further grid axis is a wellbore-relative offset described by one `Axis` entry, reusing `AxisDefinition` (Role tvd offset | normal offset | lateral offset | along-hole offset | radial distance | toolface azimuth ..., `Values` = node coordinate per step, shared or per station). Node positions are DERIVED at read time: station position + offsets in the local frame at that station (trajectory tangent, vertical plane through the tangent, high side), the lateral/normal plane rotated to `SectionAzimuth` when given. Counts: `Grid2d` SlowAxisCount = Frame.NodeCount and FastAxisCount = Axis[1].Count (one Axis); `Grid3d` Ijk.Ni = Frame.NodeCount - 1, Nj = Axis[1].Count - 1, Nk = Axis[2].Count - 1 (two Axis). Makes the UDAR curtain/volume a first-class grid - indexable cells/nodes for properties, SubRepresentation, grid intersection and Envelope - without materialising nodes (WP-3 D-32 Option B, reopened 2026-11-24 as a generic grid option, not a new class). An explicit `node_geometry` array MAY still be given as a materialised cache and MUST then agree with the derived geometry. Property-only tensors on the WellboreFrame (Option A) remain valid and unchanged. */
+/** Implicit geometry of a grid that follows a wellbore (geosteering inversion curtain / volume, look-around image): the grid's FIRST axis is the station axis of `Frame` - one grid node per WellboreFrame node, positioned on the trajectory - and every further grid axis is a wellbore-relative offset described by one `Axis` entry, reusing `AxisDefinition` (Role tvd offset | normal offset | lateral offset | along-hole offset | radial distance | toolface azimuth ..., `Values` = node coordinate per step, shared or per station). Node positions are DERIVED at read time: station position + offsets in the local frame at that station (trajectory tangent, vertical plane through the tangent, high side), the lateral/normal plane rotated to `SectionAzimuth` when given. Counts: `Grid2d` SlowAxisCount = Frame.NodeCount and FastAxisCount = Axis[1].Count (one Axis); `Grid3d` Ijk.Ni = Frame.NodeCount - 1, Nj = Axis[1].Count - 1, Nk = Axis[2].Count - 1 (two Axis). Makes the UDAR curtain/volume a first-class grid - indexable cells/nodes for properties, SubRepresentation, grid intersection and Envelope - without materialising nodes (a generic grid option, not a new class). An explicit `node_geometry` array MAY still be given as a materialised cache and MUST then agree with the derived geometry. Property-only tensors on the WellboreFrame (Option A) remain valid and unchanged. */
 export interface WellboreAlignment {
   $type: "WellboreAlignment";
   Frame: DataObjectReference;
@@ -369,7 +387,7 @@ export interface LatticeAxis {
   Spacing: DataArrayPart;
 }
 
-/** Implicit regular point geometry (RESQML 2.x Point3dLatticeArray): an `Origin` and one `Axis` per lattice dimension, slowest-varying first. A node's position is Origin + sum over axes of (cumulative Spacing up to its index) x Direction. The 3.0.0 home of the regular Grid2d / Grid3d / seismic-lattice geometry that 2.x expressed as a point-lattice array, so a regular geometry still needs no bulk file. */
+/** Implicit regular point geometry (RESQML 2.x Point3dLatticeArray): an `Origin` and one `Axis` per lattice dimension, slowest-varying first. A node's position is Origin + sum over axes of (cumulative Spacing up to its index) x Direction. The 3.0 home of the regular Grid2d / Grid3d / seismic-lattice geometry that 2.x expressed as a point-lattice array, so a regular geometry still needs no bulk file. */
 export interface PointLattice {
   $type: "PointLattice";
   Origin: Point3d;
@@ -474,12 +492,6 @@ export interface UncertaintyComponent {
   ConfidenceInterval?: number;
 }
 
-/** Positional (location) uncertainty of a point / node / marker, expressed as one or more per-axis uncertainty distributions (ex-OSDU AbstractLocationUncertainty). Replaces the former single isotropic Radius3D sphere: an isotropic case is now a single component with Domain='radial', while a directional depth band is separate 'measured depth' and 'true vertical depth' components. Reuses Distribution so asymmetric bands, percentiles and confidence intervals round-trip losslessly. */
-export interface PositionUncertainty {
-  $type: "PositionUncertainty";
-  Component?: UncertaintyComponent[];
-}
-
 /** Structured dependency between two uncertain inputs of an ensemble/design (correlation / shared risk). Quantifies what the free-text PropertyFacet.CorrelationGroup tag can only name. */
 export interface ParameterCorrelation {
   $type: "ParameterCorrelation";
@@ -489,21 +501,26 @@ export interface ParameterCorrelation {
   Method?: CorrelationMethod;
 }
 
-/** One rank level of a stratigraphic `ModelInterpretation` (Kind = stratigraphic): the rank's identity, position and unit kind. Which units sit at the rank is NOT repeated here - every `UnitReading` row of the ModelInterpretation states its `RankIndex`, so the rank's ordered unit list is the ModelInterpretation's `Unit` rows with that RankIndex, in order (one home for membership). Projects onto the official OSDU StratigraphicColumnRankInterpretation (osdu:wks:work-product-component--StratigraphicColumnRankInterpretation:1.3.0); RankKind projects onto the official reference-data StratigraphicColumnRankUnitType. The rank is a nested complex of its ModelInterpretation but carries its own `Uuid` so interval sets, occurrence organizations and the 2.x<->3.0.0 bridge can address an individual rank by reference (an *identified complex*: addressed by a `RowReference` naming the owning ModelInterpretation and this Uuid, never by a bare DOR - rows are not data objects; `resqml_common.refcheck` RI-1 resolves the row through its owner). The interpretation Domain is the ModelInterpretation's. */
+/** One rank level of a stratigraphic `ModelInterpretation` (Kind = stratigraphic): the rank's identity, position and unit kind. Which units sit at the rank is NOT repeated here - every `UnitReading` row of the ModelInterpretation states its `RankIndex`, so the rank's ordered unit list is the ModelInterpretation's `Unit` rows with that RankIndex, stored top first (one home for membership: strat.rank-index-in-rank-list / strat.rank-order-top-first). Projects onto the official OSDU StratigraphicColumnRankInterpretation (osdu:wks:work-product-component--StratigraphicColumnRankInterpretation:1.3.0); RankKind projects onto the official reference-data StratigraphicColumnRankUnitType. The rank is a nested complex of its ModelInterpretation but carries its own `Uuid` so interval sets, occurrence organizations and the 2.x<->3.0 bridge can address an individual rank by reference (an *identified complex*: addressed by a `ElementReference` naming the owning ModelInterpretation and this Uuid, never by a bare DOR - elements are not data objects; `resqml_common.refcheck` RI-1 resolves the element through its owner). The rank's `Domain` is stated only where it differs from the ModelInterpretation's (said once on the owner, as for readings). Identity (`Uuid`, `Aliases`) is the `IdentifiedElement` mixin: the Uuid is the 2.x StratigraphicColumnRankInterpretation uuid across the bridge - when 2.x lists ONE rank interpretation in TWO columns only the first column's row keeps it; the other column's row is minted and carries the 2.x uuid as an alias, and that column composes the first (`SubInterpretation`). */
 export interface StratigraphicRank {
   $type: "StratigraphicRank";
   Uuid: string;
+  Aliases?: ObjectAlias[];
+  Citation?: Citation;
+  ExtensionNameValue?: ExtensionNameValue[];
+  CustomData?: CustomData;
   RankIndex: number;
   Name?: string;
   RankKind?: StratigraphicRankKind;
+  Domain?: InterpretationDomain;
   StratigraphicRole?: StratigraphicRole[];
 }
 
-/** Reference to an *identified row* - a `Uuid`-bearing complex nested in a data object (`StratigraphicRank`, the `*Reading` rows of a ModelInterpretation, `WellboreMarker`) - through the data object that owns it. `Owner` is an ordinary EML DataObjectReference and the only thing a store resolves (referential integrity, graph links, GetDataObjects); `RowUuid` selects the row inside it. Rows are not data objects, so a bare DataObjectReference never targets one: that would force every ETP store to keep a secondary row index, which breaks stateless, horizontally scaled stores. The reference is self-describing instead - any node resolves it by fetching `Owner` and matching `RowUuid`. The attribute that carries a RowReference declares the row class it admits in its `target` (RUM: `target` on a RowReference attribute lists identified complexes, `target` on a DataObjectReference attribute lists data-object classes). */
-export interface RowReference {
-  $type: "RowReference";
+/** Reference to an *identified element* - a `Uuid`-bearing complex nested in a data object (`StratigraphicRank`, the `*Reading` elements of a ModelInterpretation, `WellboreMarker`) - through the data object that owns it. `Owner` is an ordinary EML DataObjectReference and the only thing a store resolves (referential integrity, graph links, GetDataObjects); `ElementUuid` selects the element inside it. Elements are not data objects, so a bare DataObjectReference never targets one: that would force every ETP store to keep a secondary element index, which breaks stateless, horizontally scaled stores. The reference is self-describing instead - any node resolves it by fetching `Owner` and matching `ElementUuid`. The attribute that carries an ElementReference declares the element class it admits in its `target` (RUM: `target` on an ElementReference attribute lists identified complexes, `target` on a DataObjectReference attribute lists data-object classes). IDENTITY: `ElementUuid` is globally unique (mixin `IdentifiedElement`) - `Owner` locates, it never disambiguates; an ElementUuid found under another owner, or equal to a data object's Uuid, is an error (RI-1c). VERSION: `Owner.ObjectVersion`, when pinned, must equal the owner's ObjectVersion (an unversioned owner cannot satisfy a pinned reference); unpinned resolves to the one version of the owner the dataset holds - a dataset (snapshot) holds ONE version per Uuid (RI-1d, resqml_common.identity). */
+export interface ElementReference {
+  $type: "ElementReference";
   Owner: DataObjectReference;
-  RowUuid: string;
+  ElementUuid: string;
 }
 
 /** A vertical reference measurement (elevation/depth) against a named vertical reference (KB, MSL, ground level ...). Mirrors the OSDU VerticalMeasurement / SeismicReferenceElevation structure so well datums survive the RESQML<->OSDU bridge rather than being flattened to a single number. */
@@ -517,9 +534,10 @@ export interface VerticalMeasurement {
   Crs?: DataObjectReference;
 }
 
-/** Per-curve log header a well-log channel carries beyond its bulk array and UoM, so a LAS (~Curve / ~Parameter), DLIS (Channel / Parameter set) or OSDU WellLog `Curves[]` entry round-trips without flattening its provenance to free text. Generic: carried optionally by ANY `AbstractProperty` via `LogMetadata`; non-log properties simply leave it null. */
+/** Per-curve log header a well-log channel carries beyond its bulk array and UoM, so a LAS (~Curve / ~Parameter), DLIS (Channel / Parameter set) or OSDU WellLog `Curves[]` entry round-trips without flattening its provenance to free text. Generic: carried optionally by ANY `AbstractProperty` via `Log`; non-log properties simply leave it null. The curve identity (`Mnemonic`) lives here too, so a property's log binding is ONE complex. */
 export interface LogCurveMetadata {
   $type: "LogCurveMetadata";
+  Mnemonic?: string;
   NullValue?: number;
   LongName?: string;
   ApiCode?: string;
@@ -533,20 +551,33 @@ export interface LogCurveMetadata {
   SensorOffset?: Measure;
 }
 
-/** 2.2 merge target of 201 Genetic/Tectonic/Fluid/Geobody boundary features. */
-export interface BoundaryFeature {
-  $type: "BoundaryFeature";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
+/** WHEN a property's values hold: the one complex that carries the time axis of an `AbstractProperty` (the former flat TimeStep / GeologicTime / GeologicYearOffset / UseInterval slots). Either a `TimeSeries` step (`Step`, dynamic data) or an absolute geologic / calendar time (`GeologicTime` [+ `GeologicYearOffset`]) - a property that states neither is time-independent and omits the complex. */
+export interface TimeAttachment {
+  $type: "TimeAttachment";
+  Step?: TimeIndex;
+  GeologicTime?: string;
+  GeologicYearOffset?: number;
+  UseInterval?: boolean;
+}
+
+/** WHAT an index-valued / weight-valued property's values point at when it is not the elements it is tabulated over: the indexable-element kind the VALUES address and, when they address ANOTHER representation, that representation. One complex on `AbstractProperty`; absent = the values are plain values of the SupportingRepresentation. */
+export interface ReferenceSupport {
+  $type: "ReferenceSupport";
+  Element?: IndexableElement;
+  Representation?: DataObjectReference;
+}
+
+/** HOW a representation was picked on seismic: the coordinate support the picks were made on, the picking mode and the seismic event followed - one complex on `AbstractRepresentation` (the former flat SeismicSupport / SeismicPickingKind / SeismicHorizonKind slots). Rule seismic.picking-kind-requires-support: `Support` is required when `PickingKind` is stated (a picking mode is meaningless without the support it was picked on). Representations not derived from seismic omit the complex. The trace volumes the picks were made on are NOT here: any number of cubes (near / mid / far / full stacks, vintages, attribute or inversion volumes) are inputs of the `ProvenanceActivity` reachable through `Context` - `Used` lists them, a `DataObjectParameter` per cube names its role (`Title`), and the OSDU companion record derives `SeismicTraceDataIDs` from that activity. One home per fact: geometry support here, acquisition inputs on the activity. */
+export interface SeismicContext {
+  $type: "SeismicContext";
+  Support?: DataObjectReference;
+  PickingKind?: SeismicPickingKind;
+  HorizonKind?: SeismicHorizonKind;
+}
+
+/** The RESQML-owned SYSTEM envelope of a data object - everything a store, a catalog or a governance process states ABOUT the object that is neither EML identity (`AbstractObject`: uuid, Citation, Aliases, OSDUIntegration ...) nor domain content: the global IRI, PROV-O provenance / lifecycle and the flattened OSDU system properties. ONE nested home (`AbstractResqmlObject.System`) instead of ~20 attributes inlined beside the domain attributes of every class: a reader skips or strips it in one step, the OSDU projection reads one path prefix (`System.*`, mapping/osdu_graph_projection.yaml `envelope`), and no domain attribute can ever be mistaken for a system one. */
+export interface SystemEnvelope {
+  $type: "SystemEnvelope";
   Field?: string[];
   Country?: string[];
   OwnerGroup?: string[];
@@ -568,9 +599,27 @@ export interface BoundaryFeature {
   WasDerivedFrom?: DataObjectReference[];
   WasGeneratedBy?: DataObjectReference;
   Iri?: string;
+}
+
+/** A boundary between rock volumes or fluids - horizon, geobody boundary, fault, fracture or fluid contact. One class with a `Kind` discriminator (R-47): the 2.0.1 Genetic / Tectonic / FluidBoundaryFeature subclasses carried exactly that one fact, so 3.0 states it as a value (2.2 merged them with no kind at all; a 3.0 BoundaryFeature without `Kind` is that 2.2 object). Its readings (age, relation, seal state, throw ...) are `BoundaryReading` / `FaultReading` rows of the ModelInterpretations that read it; which reading admits it is a `Kind` rule (reading.feature-kind-admitted). */
+export interface BoundaryFeature {
+  $type: "BoundaryFeature";
+  Uuid: string;
+  SchemaVersion: string;
+  ObjectVersion?: string;
+  Aliases?: ObjectAlias[];
+  Citation: Citation;
+  Existence?: string;
+  ObjectVersionReason?: string;
+  BusinessActivityHistory?: string[];
+  OSDUIntegration?: OSDUIntegration;
+  CustomData?: CustomData;
+  ExtensionNameValue?: ExtensionNameValue[];
+  System?: SystemEnvelope;
   MasterFeature?: DataObjectReference;
   DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
+  Kind?: BoundaryKind;
 }
 
 /** A wellbore. RESQML owns only the subsurface tie; the operational wellbore is a WITSML object, referenced via the cross-standard interface (OSDU master-data--Wellbore). */
@@ -587,27 +636,7 @@ export interface Wellbore {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
+  System?: SystemEnvelope;
   MasterFeature?: DataObjectReference;
   DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
@@ -637,27 +666,7 @@ export interface SeismicLatticeFeature {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
+  System?: SystemEnvelope;
   MasterFeature?: DataObjectReference;
   DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
@@ -676,7 +685,7 @@ export interface SeismicLatticeFeature {
   AcquisitionDate?: string;
 }
 
-/** One coherent, versioned SET OF READINGS of a model's features - the single interpretation object of 3.0.0 (replaces the 2.x per-feature *Interpretation objects, the *OrganizationInterpretation objects and StratigraphicColumn). `Kind` says which organization it is (structural | stratigraphic | stratigraphic-occurrence | rock-fluid | earth-model) and selects the OSDU work-product-component it projects to; the typed row lists (`Fault`, `Boundary`, `Unit`, `Member`) hold one reading per feature, each row keeping the 2.x interpretation uuid. A feature is read AT MOST ONCE per ModelInterpretation (transitively through `SubInterpretation`); competing readings are different ModelInterpretations. Representations and properties situate themselves with `Context` -> this ModelInterpretation and resolve their reading as (Context, Feature) - no reading is ever referenced or copied. Which attributes a Kind may use is one data-driven table (rule IC09 `params.kinds`): a structural organization has faults, frontiers and a tectonic setting, a stratigraphic one has ranks and ordered units, an occurrence names the rank it occurs from, an earth model only composes sub-interpretations; composition (`SubInterpretation`) itself is open to every Kind - the same class, never a free-for-all. */
+/** One coherent, versioned SET OF READINGS of a model's features - the single interpretation object of 3.0 (replaces the 2.x per-feature *Interpretation objects, the *OrganizationInterpretation objects and StratigraphicColumn). `Kind` says which organization it is (structural | stratigraphic | stratigraphic-occurrence | rock-fluid | earth-model) and selects the OSDU work-product-component it projects to; the typed row lists (`Fault`, `Boundary`, `Unit`, `Member`) hold one reading per feature, each row keeping the 2.x interpretation uuid. A feature is read AT MOST ONCE per ModelInterpretation (transitively through `SubInterpretation`); competing readings are different ModelInterpretations. Representations and properties situate themselves with `Context` -> this ModelInterpretation and resolve their reading as (Context, Feature) - no reading is ever referenced or copied. Which attributes a Kind may use is one data-driven table (rule context.kind-attributes-applicable `params.kinds`): a structural organization has faults, frontiers and a tectonic setting, a stratigraphic one has ranks and ordered units, an occurrence names the rank it occurs from, an earth model only composes sub-interpretations (no typed geological rows; `Member` rows for wellbores); composition (`SubInterpretation`) itself is open to every Kind - the same class, never a free-for-all. A SCENARIO is nothing more than an earth-model ModelInterpretation on a `Model`: its alternatives are sibling ModelInterpretations of that Model, `Case` names the role each plays (base | alternative | sensitivity | realization), lineage rides `Provenance.WasDerivedFrom` / `Supersedes` (handbook 01 §2 Scenarios). Size guidance: one ModelInterpretation per domain per model (a warning when exceeded, never an error). */
 export interface ModelInterpretation {
   $type: "ModelInterpretation";
   Uuid: string;
@@ -690,35 +699,12 @@ export interface ModelInterpretation {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  OlderPossibleAge?: Measure;
-  YoungerPossibleAge?: Measure;
-  MeanPossibleAge?: Measure;
-  ChronoTop?: DataObjectReference;
-  ChronoBottom?: DataObjectReference;
+  System?: SystemEnvelope;
   Kind: ModelKind;
   Feature?: DataObjectReference;
   Domain?: InterpretationDomain;
+  Case?: CaseKind;
+  RealizationIndex?: number;
   OrderingCriteria?: OrderingCriteria;
   TectonicSetting?: string;
   Fault?: FaultReading[];
@@ -731,18 +717,23 @@ export interface ModelInterpretation {
   BottomFrontier?: DataObjectReference[];
   SideFrontier?: DataObjectReference[];
   SubInterpretation?: DataObjectReference[];
-  OccurrenceOf?: RowReference;
+  OccurrenceOf?: ElementReference;
 }
 
-/** One reading of a fault / fracture inside a ModelInterpretation (RESQML 2.x FaultInterpretation). The seal reading, geometry summary and throw sense of THIS interpretation; the fault's identity and kind are on its TectonicBoundaryFeature. */
+/** One reading of a fault / fracture inside a ModelInterpretation (RESQML 2.x FaultInterpretation). The seal reading, geometry summary and throw sense of THIS interpretation; the fault's identity and kind are on its BoundaryFeature (Kind fault | fracture). Identity (IdentifiedElement.Uuid = the 2.x FaultInterpretation uuid) is addressed by an ElementReference (Owner = the ModelInterpretation); a generic DOR to a 2.x interpretation lands on the ModelInterpretation itself. */
 export interface FaultReading {
   $type: "FaultReading";
+  Domain?: InterpretationDomain;
   OlderPossibleAge?: Measure;
   YoungerPossibleAge?: Measure;
   MeanPossibleAge?: Measure;
   ChronoTop?: DataObjectReference;
   ChronoBottom?: DataObjectReference;
   Uuid: string;
+  Aliases?: ObjectAlias[];
+  Citation?: Citation;
+  ExtensionNameValue?: ExtensionNameValue[];
+  CustomData?: CustomData;
   Feature: DataObjectReference;
   IsListric?: boolean;
   IsSealed?: boolean;
@@ -759,28 +750,33 @@ export interface FaultReading {
   DipDirectionNorthReference?: NorthReferenceKind;
 }
 
-/** One reading of a genetic boundary (horizon / geobody boundary) or fluid contact inside a ModelInterpretation (RESQML 2.x Horizon / GeobodyBoundary / FluidBoundaryInterpretation, plus the rank of 2.x BoundaryFeatureInterpretationPlusItsRank). The boundary's identity, genetic kind and contact kind are facts on its feature. */
+/** One reading of a genetic boundary (horizon / geobody boundary / erosion surface / intrusive boundary - the polarized boundaries) or fluid contact inside a ModelInterpretation (RESQML 2.x Horizon / GeobodyBoundary / FluidBoundaryInterpretation, plus the rank of 2.x BoundaryFeatureInterpretationPlusItsRank). The boundary's identity, genetic kind and contact kind are facts on its feature. Identity (IdentifiedElement.Uuid = the 2.x *BoundaryInterpretation uuid) is addressed by an ElementReference (Owner = the ModelInterpretation); a generic DOR to a 2.x interpretation lands on the ModelInterpretation itself. */
 export interface BoundaryReading {
   $type: "BoundaryReading";
+  Domain?: InterpretationDomain;
   OlderPossibleAge?: Measure;
   YoungerPossibleAge?: Measure;
   MeanPossibleAge?: Measure;
   ChronoTop?: DataObjectReference;
   ChronoBottom?: DataObjectReference;
   Uuid: string;
+  Aliases?: ObjectAlias[];
+  Citation?: Citation;
+  ExtensionNameValue?: ExtensionNameValue[];
+  CustomData?: CustomData;
   Feature: DataObjectReference;
   RankIndex?: number;
-  BoundaryRelation?: BoundaryRelation[];
+  RelationAbove?: BoundaryRelation;
+  RelationBelow?: BoundaryRelation;
   SequenceSurface?: SequenceSurfaceKind;
-  IsConformableAbove?: boolean;
-  IsConformableBelow?: boolean;
   StratigraphicRole?: StratigraphicRole[];
   SurfaceArea?: Measure;
 }
 
-/** One reading of a geologic unit - stratigraphic unit, rock-fluid unit or geobody - inside a ModelInterpretation (RESQML 2.x StratigraphicUnit / RockFluidUnit / GeobodyInterpretation). Rock description, deposition and thickness as read HERE; the unit's identity, phase and geobody kind are facts on its feature. */
+/** One reading of a geologic unit - stratigraphic unit, rock-fluid unit or geobody - inside a ModelInterpretation (RESQML 2.x StratigraphicUnit / RockFluidUnit / GeobodyInterpretation). Rock description, deposition and thickness as read HERE; the unit's identity, phase and geobody kind are facts on its feature. Identity (IdentifiedElement.Uuid = the 2.x *UnitInterpretation / GeobodyInterpretation uuid) is addressed by an ElementReference (Owner = the ModelInterpretation); a generic DOR to a 2.x interpretation lands on the ModelInterpretation itself. */
 export interface UnitReading {
   $type: "UnitReading";
+  Domain?: InterpretationDomain;
   OlderPossibleAge?: Measure;
   YoungerPossibleAge?: Measure;
   MeanPossibleAge?: Measure;
@@ -790,6 +786,10 @@ export interface UnitReading {
   DepositionalSubEnvironment?: DepositionalSubEnvironment;
   DepositionalSystemType?: DepositionalSystemType;
   Uuid: string;
+  Aliases?: ObjectAlias[];
+  Citation?: Citation;
+  ExtensionNameValue?: ExtensionNameValue[];
+  CustomData?: CustomData;
   Feature: DataObjectReference;
   RankIndex?: number;
   MinimumThickness?: Measure;
@@ -805,15 +805,20 @@ export interface UnitReading {
   BaseBoundary?: DataObjectReference;
 }
 
-/** One reading of a feature that has no typed row - wellbore, cultural or generic feature, or a member of an earth model (RESQML 2.x WellboreInterpretation / GenericFeatureInterpretation). Carries only the shared reading fields. */
+/** One reading of a feature that has no typed row - wellbore, cultural or generic feature, or a member of an earth model (RESQML 2.x WellboreInterpretation / GenericFeatureInterpretation). Carries only the shared reading fields; identity (IdentifiedElement.Uuid = the 2.x interpretation uuid) is addressed by an ElementReference (Owner = the ModelInterpretation). */
 export interface FeatureReading {
   $type: "FeatureReading";
+  Domain?: InterpretationDomain;
   OlderPossibleAge?: Measure;
   YoungerPossibleAge?: Measure;
   MeanPossibleAge?: Measure;
   ChronoTop?: DataObjectReference;
   ChronoBottom?: DataObjectReference;
   Uuid: string;
+  Aliases?: ObjectAlias[];
+  Citation?: Citation;
+  ExtensionNameValue?: ExtensionNameValue[];
+  CustomData?: CustomData;
   Feature: DataObjectReference;
 }
 
@@ -825,7 +830,7 @@ export interface ContactElement {
   SecondaryQualifier?: ContactMode;
 }
 
-/** Subject <verb> DirectObject contact relationship between two members of an organization (RESQML 2.2 BinaryContactInterpretationPart). */
+/** Subject <verb> DirectObject contact relationship between two members of an organization (RESQML 2.2 BinaryContactInterpretationPart): a BFO relational quality - it inheres in the pair, not in either member (GeoMod). */
 export interface BinaryContact {
   $type: "BinaryContact";
   Index?: number;
@@ -849,34 +854,12 @@ export interface TriangulatedSet {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   SurfaceRole?: SurfaceRole;
   PatchCount: number;
@@ -897,34 +880,12 @@ export interface WellboreFrame {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   VerticalReference?: VerticalMeasurement;
   Trajectory?: DataObjectReference;
@@ -963,38 +924,18 @@ export interface WellboreTrajectory {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   VerticalReference?: VerticalMeasurement;
-  WitsmlTrajectory?: DataObjectReference;
   MdDatum?: DataObjectReference;
+  StartMd?: Measure;
+  FinishMd?: Measure;
+  WitsmlTrajectory?: DataObjectReference;
   MdDomain?: MdDomain;
   AzimuthReference?: NorthReferenceKind;
   SurveyType?: string;
@@ -1006,8 +947,6 @@ export interface WellboreTrajectory {
   ParentTrajectory?: DataObjectReference;
   KickoffMd?: Measure;
   ParentMd?: Measure;
-  StartMd?: Measure;
-  FinishMd?: Measure;
 }
 
 /** Floating-point property with a unit of measure. */
@@ -1024,99 +963,33 @@ export interface ContinuousProperty {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
+  System?: SystemEnvelope;
+  Context?: DataObjectReference[];
   Count: number;
   IndexableElement: IndexableElement;
   SupportingRepresentation: DataObjectReference;
-  Context?: DataObjectReference[];
   PropertyKind?: DataObjectReference;
-  Mnemonic?: string;
-  LogMetadata?: LogCurveMetadata;
-  RealizationIndex?: number;
-  Facet?: PropertyFacet[];
-  GeologicTime?: string;
-  GeologicYearOffset?: number;
-  UseInterval?: boolean;
-  LabelPerComponent?: string[];
-  LocalCrs?: DataObjectReference;
-  TimeStep?: TimeIndex;
-  ArrayParts?: DataArrayPart[];
   PatchIndex?: number;
-  ReferencedElement?: IndexableElement;
-  ReferencedRepresentation?: DataObjectReference;
+  Facet?: PropertyFacet[];
+  LabelPerComponent?: string[];
+  ArrayParts?: DataArrayPart[];
+  Log?: LogCurveMetadata;
+  Time?: TimeAttachment;
+  RealizationIndex?: number;
+  Reference?: ReferenceSupport;
   ArrayRole?: string;
   AxisDefinition?: AxisDefinition[];
   Uom: string;
   Statistics?: FloatingPointArrayStatistics;
 }
 
-/** one SCAL (Kr/Pc) function within a set. */
+/** The SCAL (Kr/Pc) semantics of one value column of a Table whose TableType is SaturationFunction: what the column tabulates (FunctionKind), the displacement process and the phase pair. The saturation argument is the table's KeyColumn; a set of functions (SWOF/SGOF-style) is the set of such columns of one Table (rule array.saturation-function-columns). Folds the former SaturationFunctionSet object (metadata-only wrapper around a Table) into the Table itself. */
 export interface SaturationFunction {
   $type: "SaturationFunction";
   FunctionKind: SaturationFunctionKind;
   Process?: SaturationProcess;
   WettingPhase: FluidPhase;
   NonWettingPhase: FluidPhase;
-  Table: DataObjectReference;
-}
-
-/** a set of SCAL functions (relative permeability / capillary pressure). */
-export interface SaturationFunctionSet {
-  $type: "SaturationFunctionSet";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Function?: SaturationFunction[];
-  FluidCharacterization?: DataObjectReference;
 }
 
 /** An uncertain numeric activity parameter: the EML 2.3 `AbstractActivityParameter` contract (Title, Index, Selection, IsUncertain, Key) plus a structured uncertainty distribution for ensemble / design-matrix workflows (uncertainty-ranking guidance: a distribution for every input). */
@@ -1156,291 +1029,6 @@ export interface ProvenanceActivity {
   Correlation?: ParameterCorrelation[];
 }
 
-/** A boundary of genetic (depositional) origin - horizon or geobody boundary. Its readings (age, boundary relation, sequence-stratigraphic role, conformity) are `BoundaryReading` rows of the ModelInterpretations that read it. */
-export interface GeneticBoundaryFeature {
-  $type: "GeneticBoundaryFeature";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  MasterFeature?: DataObjectReference;
-  DefaultRepresentation?: DataObjectReference;
-  IsWellKnown?: boolean;
-  GeneticKind?: GeneticBoundaryKind;
-}
-
-/** A boundary of tectonic origin - fault or fracture. Its readings (seal state, throw, geometry summary) are `FaultReading` rows of the ModelInterpretations that read it. */
-export interface TectonicBoundaryFeature {
-  $type: "TectonicBoundaryFeature";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  MasterFeature?: DataObjectReference;
-  DefaultRepresentation?: DataObjectReference;
-  IsWellKnown?: boolean;
-  TectonicKind?: TectonicBoundaryKind;
-}
-
-/** A fluid contact (gas-oil, oil-water, gas-water, free water level). */
-export interface FluidBoundaryFeature {
-  $type: "FluidBoundaryFeature";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  MasterFeature?: DataObjectReference;
-  DefaultRepresentation?: DataObjectReference;
-  IsWellKnown?: boolean;
-  FluidContact: FluidContact;
-}
-
-/** A 3D geological body (channel, reef, intrusion, salt) - a geologic unit, as GeobodyInterpretation specialises GeologicUnitInterpretation in RESQML 2.x. Its readings (shape, lithology, deposition) are `UnitReading` rows. */
-export interface GeobodyFeature {
-  $type: "GeobodyFeature";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  MasterFeature?: DataObjectReference;
-  DefaultRepresentation?: DataObjectReference;
-  IsWellKnown?: boolean;
-  GeobodyKind?: string;
-}
-
-/** A volume of rock of distinct geologic character - the geologic specialisation of `RockVolumeFeature` (so every unit, geobody and rock-fluid unit is one rock-volume family). Its rock description, emplacement and deposition are readings (`UnitReading` rows of a ModelInterpretation), not facts of the feature. */
-export interface GeologicUnitFeature {
-  $type: "GeologicUnitFeature";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  MasterFeature?: DataObjectReference;
-  DefaultRepresentation?: DataObjectReference;
-  IsWellKnown?: boolean;
-}
-
-/** A geologic unit defined by stratigraphy (chrono / litho / bio). Its position in a column (rank, order), age, thickness and deposition are `UnitReading` rows of the stratigraphic ModelInterpretation(s) that read it - one unit may sit in several columns. */
-export interface StratigraphicUnitFeature {
-  $type: "StratigraphicUnitFeature";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  MasterFeature?: DataObjectReference;
-  DefaultRepresentation?: DataObjectReference;
-  IsWellKnown?: boolean;
-}
-
-/** A rock volume characterised by its fluid content (reservoir/seal phase region) - a geologic unit, as RockFluidUnitInterpretation specialises GeologicUnitInterpretation in RESQML 2.x. */
-export interface RockFluidUnitFeature {
-  $type: "RockFluidUnitFeature";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  MasterFeature?: DataObjectReference;
-  DefaultRepresentation?: DataObjectReference;
-  IsWellKnown?: boolean;
-  Phase?: RockFluidPhase;
-}
-
 /** A 2D seismic line acquisition feature. */
 export interface SeismicLineFeature {
   $type: "SeismicLineFeature";
@@ -1455,27 +1043,7 @@ export interface SeismicLineFeature {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
+  System?: SystemEnvelope;
   MasterFeature?: DataObjectReference;
   DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
@@ -1501,42 +1069,21 @@ export interface Grid3d {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
-  CellCount?: number;
+  CellCount: number;
   NodeCount: number;
   FaceCount: number;
   Ijk?: IjkOption;
   CellShape?: CellShape;
   ParentGrid?: DataObjectReference;
   ParentWindow?: ParentWindow;
+  ChildGridActivation?: Activation;
   StratigraphicInterpretation?: DataObjectReference;
   RockFluidInterpretation?: DataObjectReference;
   OriginalGrid?: DataObjectReference[];
@@ -1588,34 +1135,12 @@ export interface Grid2d {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   SurfaceRole?: SurfaceRole;
   FastAxisCount: number;
@@ -1638,39 +1163,17 @@ export interface PointSet {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   NodeCount: number;
 }
 
-/** A set of polylines (fault sticks, contour sets). */
+/** One or more polylines (a well path section, a licence boundary, fault sticks, contour sets, streamlines). A SINGLE polyline is a PolylineSet with `LineCount` 1 - RESQML 2.0.1/2.2 `PolylineRepresentation` folds onto it (rule_lineage.type_folds; `LineCount == 1` is the discriminator that demotes it back) and its `IsClosed` is `ClosedPolylines`. A single-line set needs no `node_count_index` array: the line owns every node of `node_geometry` (array.polyline-set-node-count-index). */
 export interface PolylineSet {
   $type: "PolylineSet";
   Uuid: string;
@@ -1684,34 +1187,12 @@ export interface PolylineSet {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   PatchCount: number;
   ClosedPolylines?: boolean;
@@ -1721,54 +1202,6 @@ export interface PolylineSet {
   StreamlineTimeStep?: TimeIndex;
   StreamlineWellbore?: DataObjectReference[];
   Grid?: DataObjectReference[];
-}
-
-/** A single polyline (a well path section, a contour). */
-export interface Polyline {
-  $type: "Polyline";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
-  Context?: DataObjectReference[];
-  Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
-  DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
-  Envelope?: SpatialEnvelope;
-  NodeCount: number;
-  IsClosed?: boolean;
-  LineRole?: LineRole;
 }
 
 /** A representation derived by selecting indexable elements of a supporting representation. */
@@ -1785,34 +1218,12 @@ export interface SubRepresentation {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   ElementCount: number;
   SupportingRepresentation: DataObjectReference;
@@ -1833,86 +1244,16 @@ export interface GridConnectionSet {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   ConnectionCount: number;
   Grid?: DataObjectReference[];
   ConnectionFeature?: DataObjectReference[];
-}
-
-/** A set grouping other representations (e.g. a surface framework's patches). */
-export interface RepresentationSet {
-  $type: "RepresentationSet";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
-  Context?: DataObjectReference[];
-  Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
-  DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
-  Envelope?: SpatialEnvelope;
-  Representation?: DataObjectReference[];
-  IsHomogeneous?: boolean;
-  Activation?: Activation;
 }
 
 /** A frame of markers (pick depths) along a wellbore. */
@@ -1929,34 +1270,12 @@ export interface WellboreMarkerFrame {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   VerticalReference?: VerticalMeasurement;
   Trajectory?: DataObjectReference;
@@ -1972,10 +1291,14 @@ export interface WellboreMarkerFrame {
   TimeSeries?: DataObjectReference;
 }
 
-/** A single marker (formation pick) along a wellbore frame: a named pick at a measured depth, optionally tied to a boundary feature and/or geologic unit. Mirrors the OSDU WellboreMarkerSet Markers[] entries so pick names/depths survive the bridge without a separate property array; every element name is the OSDU Markers[] property name (minus the `Marker` prefix where OSDU carries one) - no RESQML-only element is introduced except the RESQML 2.x ports (BoundaryFeature, GeologicUnit, BoundaryKind, FluidContact, Qualifier, WitsmlMarker, PositionUncertainty, AzimuthReference). The reading a pick realises is resolved as (frame `Context` ModelInterpretation, BoundaryFeature) - never referenced here. An *identified complex*: its `Uuid` lets a `RowReference` (WellboreInterval.StartMarker / StopMarker, MarkerBoundary.Marker) address an individual pick through the owning WellboreMarkerFrame; a pick is never a bare DOR target (rows are not data objects). Depths: MeasuredDepth is along-hole from the frame's VerticalReference; SubSeaVerticalDepth is TVD below mean sea level (OSDU MarkerSubSeaVerticalDepth) and therefore datum-free. */
+/** A single marker (formation pick) along a wellbore frame: a named pick at a measured depth, optionally tied to a boundary feature and/or geologic unit. Mirrors the OSDU WellboreMarkerSet Markers[] entries so pick names/depths survive the bridge without a separate property array; every element name is the OSDU Markers[] property name (minus the `Marker` prefix where OSDU carries one) - no RESQML-only element is introduced except the RESQML 2.x ports (BoundaryFeature, GeologicUnit, BoundaryKind, FluidContact, Qualifier, WitsmlMarker, PositionUncertainty, AzimuthReference) and the `ElementEnvelope` (the 2.0.1 pick is a nested data object; its Citation / ExtraMetadata / CustomData ride the pick). The reading a pick realises is resolved as (frame `Context` ModelInterpretation, BoundaryFeature) - never referenced here. An *identified complex*: its `Uuid` lets a `ElementReference` (WellboreInterval.StartMarker / StopMarker, MarkerBoundary.Marker) address an individual pick through the owning WellboreMarkerFrame; a pick is never a bare DOR target (picks are not data objects). Identity is the `IdentifiedElement` mixin (Uuid = OSDU StartMarkerID / StopMarkerID, proposed MarkerID; Aliases = legacy pick ids). Depths: MeasuredDepth is along-hole from the frame's VerticalReference; SubSeaVerticalDepth is TVD below mean sea level (OSDU MarkerSubSeaVerticalDepth) and therefore datum-free. */
 export interface WellboreMarker {
   $type: "WellboreMarker";
   Uuid: string;
+  Aliases?: ObjectAlias[];
+  Citation?: Citation;
+  ExtensionNameValue?: ExtensionNameValue[];
+  CustomData?: CustomData;
   Name: string;
   MeasuredDepth?: Measure;
   SubSeaVerticalDepth?: Measure;
@@ -1996,10 +1319,10 @@ export interface WellboreMarker {
   BoundaryKind?: BoundaryKind;
   FluidContact?: FluidContact;
   Qualifier?: BoundaryRelation;
-  PositionUncertainty?: PositionUncertainty;
+  PositionUncertainty?: UncertaintyComponent[];
 }
 
-/** One boundary between two intervals of a WellboreIntervalSet (RESQML 2.2 MarkerBoundary): which pick realises it, in which marker frame, and the geologic / fluid semantics read at it. Pick-level descriptors (kind, fluid contact, qualifier, boundary feature) live on the referenced WellboreMarker; the boundary carries its own copy only when no Marker is referenced (RESQML 2.2 MarkerBoundary without MarkerSet) - when both are present they MUST agree. */
+/** One boundary between two intervals of a WellboreIntervalSet (RESQML 2.2 MarkerBoundary): which pick realises it, in which marker frame, and the geologic / fluid semantics read at it. Pick-level descriptors (kind, fluid contact, qualifier, boundary feature) have one home: the referenced WellboreMarker when `Marker` is stated, else this boundary (RESQML 2.2 MarkerBoundary without MarkerSet). Stating both is an error (marker.pick-single-home). */
 export interface MarkerBoundary {
   $type: "MarkerBoundary";
   Index?: number;
@@ -2008,7 +1331,7 @@ export interface MarkerBoundary {
   FluidContact?: FluidContact;
   FluidMarker?: FluidMarker;
   Qualifier?: BoundaryRelation;
-  Marker?: RowReference;
+  Marker?: ElementReference;
   WitsmlMarker?: DataObjectReference;
   WitsmlMarkerSet?: DataObjectReference;
   BoundaryFeature?: DataObjectReference;
@@ -2028,34 +1351,12 @@ export interface BlockedWellbore {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   Trajectory?: DataObjectReference;
   StratigraphicInterpretation?: DataObjectReference;
@@ -2083,49 +1384,27 @@ export interface DeviationSurvey {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   VerticalReference?: VerticalMeasurement;
-  StationCount: number;
   MdDatum?: DataObjectReference;
+  StartMd?: Measure;
+  FinishMd?: Measure;
+  StationCount: number;
   IsFinal?: boolean;
   SurveyTool?: SurveyToolKind;
   AzimuthReference?: NorthReferenceKind;
   FirstStationLocation?: Point3d;
-  StartMd?: Measure;
-  FinishMd?: Measure;
   TimeStep?: TimeIndex;
   WitsmlDeviationSurvey?: DataObjectReference;
 }
 
-/** A watertight framework of surfaces (no gaps along shared edges). The structural ModelInterpretation it realises is its inherited `Context`. */
+/** A watertight framework of surfaces (no gaps along shared edges): the totality of the boundaries of a model, so every closed cell it cuts out is a geological block (GeoMod Block; a `RockVolumeFeature` names it). The structural ModelInterpretation it realises is its inherited `Context`. */
 export interface SealedSurfaceFramework {
   $type: "SealedSurfaceFramework";
   Uuid: string;
@@ -2139,38 +1418,14 @@ export interface SealedSurfaceFramework {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   Representation?: DataObjectReference[];
-  IsHomogeneous?: boolean;
-  Activation?: Activation;
   Contact?: FrameworkContact[];
   ContactIdentity?: ContactIdentity[];
 }
@@ -2214,38 +1469,14 @@ export interface NonSealedSurfaceFramework {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   Representation?: DataObjectReference[];
-  IsHomogeneous?: boolean;
-  Activation?: Activation;
   Contact?: FrameworkContact[];
 }
 
@@ -2263,38 +1494,14 @@ export interface SealedVolumeFramework {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   Representation?: DataObjectReference[];
-  IsHomogeneous?: boolean;
-  Activation?: Activation;
   Contact?: FrameworkContact[];
   ContactIdentity?: ContactIdentity[];
   VolumeRegionCount?: number;
@@ -2319,7 +1526,7 @@ export interface VolumeRegion {
   InternalShell?: VolumeShell[];
 }
 
-/** A projected CRS identified by EPSG code TOGETHER with the EPSG coordinate transformation that takes its (legacy) geodetic datum to the target geographic datum - the OGC WKT2 BOUNDCRS / OSDU `BoundProjected:EPSG::<EpsgCode>_EPSG::<TransformationEpsgCode>` (persistable reference type `EBC`). Member of the EML 2.3 `ProjectedCrs.AbstractProjectedCrs` choice next to `ProjectedEpsgCrs`; use it instead of `ProjectedEpsgCrs` whenever the datum has more than one published transformation to WGS84 (rule IC19), e.g. ED50 / UTM 31N = `EpsgCode` 23031 + `TransformationEpsgCode` 1612 (ED50 to WGS 84 (23), North Sea, 1 m). A consumer that ignores the transformation still has the plain EPSG code; one that honours it converts to WGS84 deterministically and offline (any EPSG-backed library - PROJ, GeoTools, Apache SIS - resolves both codes). */
+/** A projected CRS identified by EPSG code TOGETHER with the EPSG coordinate transformation that takes its (legacy) geodetic datum to the target geographic datum - the OGC WKT2 BOUNDCRS / OSDU `BoundProjected:EPSG::<EpsgCode>_EPSG::<TransformationEpsgCode>` (persistable reference type `EBC`). Member of the EML 2.3 `ProjectedCrs.AbstractProjectedCrs` choice next to `ProjectedEpsgCrs`; use it instead of `ProjectedEpsgCrs` whenever the datum has more than one published transformation to WGS84 (rule crs.legacy-datum-bound), e.g. ED50 / UTM 31N = `EpsgCode` 23031 + `TransformationEpsgCode` 1612 (ED50 to WGS 84 (23), North Sea, 1 m). A consumer that ignores the transformation still has the plain EPSG code; one that honours it converts to WGS84 deterministically and offline (any EPSG-backed library - PROJ, GeoTools, Apache SIS - resolves both codes). */
 export interface ProjectedBoundEpsgCrs {
   $type: "ProjectedBoundEpsgCrs";
   EpsgCode: number;
@@ -2341,46 +1548,20 @@ export interface DiscreteProperty {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
+  System?: SystemEnvelope;
+  Context?: DataObjectReference[];
   Count: number;
   IndexableElement: IndexableElement;
   SupportingRepresentation: DataObjectReference;
-  Context?: DataObjectReference[];
   PropertyKind?: DataObjectReference;
-  Mnemonic?: string;
-  LogMetadata?: LogCurveMetadata;
-  RealizationIndex?: number;
-  Facet?: PropertyFacet[];
-  GeologicTime?: string;
-  GeologicYearOffset?: number;
-  UseInterval?: boolean;
-  LabelPerComponent?: string[];
-  LocalCrs?: DataObjectReference;
-  TimeStep?: TimeIndex;
-  ArrayParts?: DataArrayPart[];
   PatchIndex?: number;
-  ReferencedElement?: IndexableElement;
-  ReferencedRepresentation?: DataObjectReference;
+  Facet?: PropertyFacet[];
+  LabelPerComponent?: string[];
+  ArrayParts?: DataArrayPart[];
+  Log?: LogCurveMetadata;
+  Time?: TimeAttachment;
+  RealizationIndex?: number;
+  Reference?: ReferenceSupport;
   ArrayRole?: string;
   AxisDefinition?: AxisDefinition[];
   NullValue?: number;
@@ -2402,46 +1583,20 @@ export interface CategoricalProperty {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
+  System?: SystemEnvelope;
+  Context?: DataObjectReference[];
   Count: number;
   IndexableElement: IndexableElement;
   SupportingRepresentation: DataObjectReference;
-  Context?: DataObjectReference[];
   PropertyKind?: DataObjectReference;
-  Mnemonic?: string;
-  LogMetadata?: LogCurveMetadata;
-  RealizationIndex?: number;
-  Facet?: PropertyFacet[];
-  GeologicTime?: string;
-  GeologicYearOffset?: number;
-  UseInterval?: boolean;
-  LabelPerComponent?: string[];
-  LocalCrs?: DataObjectReference;
-  TimeStep?: TimeIndex;
-  ArrayParts?: DataArrayPart[];
   PatchIndex?: number;
-  ReferencedElement?: IndexableElement;
-  ReferencedRepresentation?: DataObjectReference;
+  Facet?: PropertyFacet[];
+  LabelPerComponent?: string[];
+  ArrayParts?: DataArrayPart[];
+  Log?: LogCurveMetadata;
+  Time?: TimeAttachment;
+  RealizationIndex?: number;
+  Reference?: ReferenceSupport;
   ArrayRole?: string;
   AxisDefinition?: AxisDefinition[];
   Lookup: DataObjectReference;
@@ -2462,53 +1617,27 @@ export interface CommentProperty {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
+  System?: SystemEnvelope;
+  Context?: DataObjectReference[];
   Count: number;
   IndexableElement: IndexableElement;
   SupportingRepresentation: DataObjectReference;
-  Context?: DataObjectReference[];
   PropertyKind?: DataObjectReference;
-  Mnemonic?: string;
-  LogMetadata?: LogCurveMetadata;
-  RealizationIndex?: number;
-  Facet?: PropertyFacet[];
-  GeologicTime?: string;
-  GeologicYearOffset?: number;
-  UseInterval?: boolean;
-  LabelPerComponent?: string[];
-  LocalCrs?: DataObjectReference;
-  TimeStep?: TimeIndex;
-  ArrayParts?: DataArrayPart[];
   PatchIndex?: number;
-  ReferencedElement?: IndexableElement;
-  ReferencedRepresentation?: DataObjectReference;
+  Facet?: PropertyFacet[];
+  LabelPerComponent?: string[];
+  ArrayParts?: DataArrayPart[];
+  Log?: LogCurveMetadata;
+  Time?: TimeAttachment;
+  RealizationIndex?: number;
+  Reference?: ReferenceSupport;
   ArrayRole?: string;
   AxisDefinition?: AxisDefinition[];
   Language?: string;
   Statistics?: StringArrayStatistics;
 }
 
-/** Geometry as a property. The node (XYZ) geometry of its SupportingRepresentation, carried like any other property: the coordinate bulk lives in the inherited `ArrayParts` (DataArrayPart), with the same ETP sub-array reads, realization and versioning as other properties. A representation keeps only topology/counts + a default CRS + envelope; its geometry is this property (IndexableElement = nodes). Supersedes special-cased geometry arrays. Each geometry names the CRS its coordinates are expressed in through the inherited `LocalCrs` (D-55), falling back to the representation's `Crs` when absent - so one representation can carry geometries in several CRSs (depth and time domain, two projected frames) with the shared topology stated once. The ONE carrier of per-element POSITIONS (Point3d arrays) in 3.0.0, primary or not: the defining geometry (IsPrimaryGeometry = true), deformed / alternative-domain / time-stepped positions, additional grid points, pillar lines, supporting XY - all are GeometryProperty instances distinguished by `ArrayRole`, `IsPrimaryGeometry`, `LocalCrs` / `SeismicSupport` (D-54). Per-element 3-VECTORS that are not positions (tangents, normals, displacements) are a `ContinuousProperty` with `Count` = 3, `LabelPerComponent` and a `Uom` - a vector is a value, not a point. */
+/** Geometry as a property. The node (XYZ) geometry of its SupportingRepresentation, carried like any other property: the coordinate bulk lives in the inherited `ArrayParts` (DataArrayPart), with the same ETP sub-array reads, realization and versioning as other properties. A representation keeps only topology/counts + a default CRS + envelope; its geometry is this property (IndexableElement = nodes). Supersedes special-cased geometry arrays. Each geometry names the CRS its coordinates are expressed in through its own `LocalCrs`, falling back to the representation's `Crs` when absent - so one representation can carry geometries in several CRSs (depth and time domain, two projected frames) with the shared topology stated once. `LocalCrs` lives HERE and not on `AbstractProperty` (R-46): a CRS frames positions; a vector-valued `ContinuousProperty` (Count = 3) is expressed in its representation's `Crs`. The ONE carrier of per-element POSITIONS (Point3d arrays) in 3.0, primary or not: the defining geometry (IsPrimaryGeometry = true), deformed / alternative-domain / time-stepped positions, additional grid points, pillar lines, supporting XY - all are GeometryProperty instances distinguished by `ArrayRole`, `IsPrimaryGeometry`, `LocalCrs` / `SeismicSupport` (R-46: the per-geometry twins of the representation's `Crs` / `Seismic.Support`). Per-element 3-VECTORS that are not positions (tangents, normals, displacements) are a `ContinuousProperty` with `Count` = 3, `LabelPerComponent` and a `Uom` - a vector is a value, not a point. */
 export interface GeometryProperty {
   $type: "GeometryProperty";
   Uuid: string;
@@ -2522,98 +1651,32 @@ export interface GeometryProperty {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
+  System?: SystemEnvelope;
+  Context?: DataObjectReference[];
   Count: number;
   IndexableElement: IndexableElement;
   SupportingRepresentation: DataObjectReference;
-  Context?: DataObjectReference[];
   PropertyKind?: DataObjectReference;
-  Mnemonic?: string;
-  LogMetadata?: LogCurveMetadata;
-  RealizationIndex?: number;
-  Facet?: PropertyFacet[];
-  GeologicTime?: string;
-  GeologicYearOffset?: number;
-  UseInterval?: boolean;
-  LabelPerComponent?: string[];
-  LocalCrs?: DataObjectReference;
-  TimeStep?: TimeIndex;
-  ArrayParts?: DataArrayPart[];
   PatchIndex?: number;
-  ReferencedElement?: IndexableElement;
-  ReferencedRepresentation?: DataObjectReference;
+  Facet?: PropertyFacet[];
+  LabelPerComponent?: string[];
+  ArrayParts?: DataArrayPart[];
+  Log?: LogCurveMetadata;
+  Time?: TimeAttachment;
+  RealizationIndex?: number;
+  Reference?: ReferenceSupport;
   ArrayRole?: string;
   AxisDefinition?: AxisDefinition[];
   Dimension?: number;
+  LocalCrs?: DataObjectReference;
   IsPrimaryGeometry?: boolean;
   Lattice?: PointLattice;
   SupportingGeometry?: DataObjectReference;
   SeismicSupport?: DataObjectReference;
-  PositionUncertainty?: PositionUncertainty;
+  PositionUncertainty?: UncertaintyComponent[];
 }
 
-/** A named grouping of properties (e.g. a time series or realization ensemble). */
-export interface PropertySet {
-  $type: "PropertySet";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  TimeSetKind?: TimeSetKind;
-  HasMultipleRealizations?: boolean;
-  Property?: DataObjectReference[];
-  ParentSet?: DataObjectReference[];
-}
-
-/** A volume of rock bounded by surfaces (RESQML RockVolumeFeature) - the root of the rock-volume feature family: `GeologicUnitFeature` and through it the stratigraphic-unit, geobody and rock-fluid-unit features extend it (2.2 kept them as siblings; 3.0.0 makes the family a class so the OSDU LocalRockVolumeFeature projection and the `MasterFeature` same-family rule read it off the hierarchy). Kindmap role rock-volume. */
+/** A volume of rock bounded by surfaces (RESQML RockVolumeFeature; the GeoMod *Unit* / *Block* / *Volume* - one class, the granularity is the Kind and the bounding framework) - the root of the rock-volume feature family. One class with a `Kind` discriminator (R-47): the 2.0.1 StratigraphicUnit / Geobody / RockFluidUnit features carried at most one fact each, so 3.0 states them as `Kind` values plus the two kind-specific facts (`GeobodyKind` iff geobody, `Phase` iff rock fluid unit - reading.feature-kind-admitted); absent `Kind` is the generic 2.0.1 GeologicUnitFeature / 2.2 RockVolumeFeature. The OSDU LocalRockVolumeFeature projection and the `MasterFeature` same-family rule read the one class; the kindmap projects each value to its OSDU kind. */
 export interface RockVolumeFeature {
   $type: "RockVolumeFeature";
   Uuid: string;
@@ -2627,30 +1690,13 @@ export interface RockVolumeFeature {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
+  System?: SystemEnvelope;
   MasterFeature?: DataObjectReference;
   DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
+  Kind?: RockVolumeKind;
+  GeobodyKind?: string;
+  Phase?: RockFluidPhase;
 }
 
 /** The earth-model FEATURE (RESQML Model): the identity of a model as a thing that exists - what the ModelInterpretations interpreting it point at through `ModelInterpretation.Feature` (OSDU LocalModelFeature, the FeatureID of every *OrganizationInterpretation / EarthModelInterpretation). Pure identity: membership and ordering are the readings of its ModelInterpretations, never listed here (one home). */
@@ -2667,27 +1713,7 @@ export interface Model {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
+  System?: SystemEnvelope;
   MasterFeature?: DataObjectReference;
   DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
@@ -2707,34 +1733,14 @@ export interface CulturalFeature {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
+  System?: SystemEnvelope;
   MasterFeature?: DataObjectReference;
   DefaultRepresentation?: DataObjectReference;
   IsWellKnown?: boolean;
   Kind?: CulturalKind;
 }
 
-/** A set of intervals along a wellbore (2.2 WellboreIntervalSet) - e.g. completion, lithology or zonation intervals keyed to a wellbore frame. New in 2.2; catalogued in 3.0.0 so the interval metadata survives the bridge. */
+/** A set of intervals along a wellbore (2.2 WellboreIntervalSet) - e.g. completion, lithology or zonation intervals keyed to a wellbore frame. New in 2.2; catalogued in 3.0 so the interval metadata survives the bridge. */
 export interface WellboreIntervalSet {
   $type: "WellboreIntervalSet";
   Uuid: string;
@@ -2748,41 +1754,19 @@ export interface WellboreIntervalSet {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Feature?: DataObjectReference;
+  System?: SystemEnvelope;
   Context?: DataObjectReference[];
+  Feature?: DataObjectReference;
   Crs?: DataObjectReference;
-  SeismicSupport?: DataObjectReference;
-  SeismicPickingKind?: SeismicPickingKind;
+  Seismic?: SeismicContext;
   DefaultProperty?: DataObjectReference;
-  SeismicHorizonKind?: SeismicHorizonKind;
   Envelope?: SpatialEnvelope;
   VerticalReference?: VerticalMeasurement;
   IntervalCount?: number;
   Interval?: WellboreInterval[];
   Boundary?: MarkerBoundary[];
   StratigraphicInterpretation?: DataObjectReference;
-  Rank?: RowReference;
+  Rank?: ElementReference;
 }
 
 /** One interval in a WellboreIntervalSet: an MD span, optionally bounded by markers and tied to geologic unit feature(s), carrying its own rock description (lithology, grain size top/base + trend or curve, diagenesis) and depositional context (the DepositionalContext mixin). Mirrors the OSDU WellboreIntervalSet Intervals[] entries; the description fields are the M28 WellboreIntervalSet 2.0.0 proposal (osdu/proposed-m28). The unit readings the interval realises are resolved as (set `Context` / `StratigraphicInterpretation`, GeologicUnit) - no interpretation is referenced here. */
@@ -2794,13 +1778,13 @@ export interface WellboreInterval {
   Name?: string;
   StartMd?: Measure;
   StopMd?: Measure;
-  StartMarker?: RowReference;
-  StopMarker?: RowReference;
+  StartMarker?: ElementReference;
+  StopMarker?: ElementReference;
   GeologicUnit?: DataObjectReference[];
   Lithology?: LithologyDescription;
 }
 
-/** Reusable ROCK description shared by GeologicUnitFeature / GeobodyFeature (unit level), WellboreInterval (interval level) and PropertyFacet.Geology (property level): WHAT the rock is (LithologyType + qualifier tags), its GRANULOMETRY (grain-size class at top and base + vertical trend for a description, or a GrainSizeFunction curve for measured data) and what happened to it AFTERWARDS (Diagenesis + the Cement.* qualifiers). WHERE it was deposited is the DepositionalContext mixin of the owning element, never repeated here. Every code is an official OSDU reference-data value or an M28-proposed addition to one, so the description projects 1:1 onto AbstractGeologicUnitInterpretation (LithologyTypeID, LithologyQualifierIDs) with the grain-size / diagenesis codes riding LithologyQualifierIDs. */
+/** Reusable ROCK description shared by RockVolumeFeature readings (unit level), WellboreInterval (interval level) and PropertyFacet.Geology (property level): WHAT the rock is (LithologyType + qualifier tags), its GRANULOMETRY (grain-size class at top and base + vertical trend for a description, or a GrainSizeFunction curve for measured data) and what happened to it AFTERWARDS (Diagenesis + the Cement.* qualifiers). WHERE it was deposited is the DepositionalContext mixin of the owning element, never repeated here. Every code is an official OSDU reference-data value or an M28-proposed addition to one, so the description projects 1:1 onto AbstractGeologicUnitInterpretation (LithologyTypeID, LithologyQualifierIDs) with the grain-size / diagenesis codes riding LithologyQualifierIDs. */
 export interface LithologyDescription {
   $type: "LithologyDescription";
   LithologyType?: LithologyType;
@@ -2821,112 +1805,6 @@ export interface GeologicDescription {
   Lithology?: LithologyDescription;
 }
 
-/** An RGBA colour (2.2 HsvColor, re-expressed in web/OSDU-native sRGB). Each channel is a normalised fraction in [0,1]; Alpha is opacity (1 = opaque). Title optionally names the colour (e.g. a lithology label carried from an SLD rule or legend). */
-export interface Color {
-  $type: "Color";
-  Red: number;
-  Green: number;
-  Blue: number;
-  Alpha?: number;
-  Title?: string;
-}
-
-/** One stop of a colour map: the property value (Index) and the Colour shown at it. For a discrete map Index is an integer-valued code; for a continuous map Index is the scalar property value at which the Colour is placed (2.2 Continuous/DiscreteColorMapEntry). */
-export interface ColorMapEntry {
-  $type: "ColorMapEntry";
-  Index: number;
-  Color: Color;
-}
-
-/** A named colour map (2.2 Continuous/DiscreteColorMap) placing colours along a property's value range so a representation's property - or a categorical image such as a fetched WMS map - can be drawn consistently. `Kind` selects continuous interpolation (scalar fields, DEM/z) vs discrete lookup (categorical codes, e.g. lithology). */
-export interface ColorMap {
-  $type: "ColorMap";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  Kind: ColorMapKind;
-  InterpolationDomain?: ColorInterpolationDomain;
-  InterpolationMethod?: ColorInterpolationMethod;
-  NullColor?: Color;
-  AboveMaxColor?: Color;
-  BelowMinColor?: Color;
-  Entry?: ColorMapEntry[];
-}
-
-/** Display / graphical information (2.2 GraphicalInformationSet) - binds a colour map and display settings to the data object(s) it decorates so colour/z interpretation travels with the model (a property, a surface, or a categorical image such as a fetched WMS map) instead of being re-invented per viewer. New in 2.2; now carries the full 2.2 ColorInformation payload rather than only cataloguing the object. */
-export interface DisplayInformationSet {
-  $type: "DisplayInformationSet";
-  Uuid: string;
-  SchemaVersion: string;
-  ObjectVersion?: string;
-  Aliases?: ObjectAlias[];
-  Citation: Citation;
-  Existence?: string;
-  ObjectVersionReason?: string;
-  BusinessActivityHistory?: string[];
-  OSDUIntegration?: OSDUIntegration;
-  CustomData?: CustomData;
-  ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
-  TargetObject?: DataObjectReference[];
-  ColorMap?: DataObjectReference;
-  MinValue?: number;
-  MaxValue?: number;
-  UseLogarithmicMapping?: boolean;
-  UseReverseMapping?: boolean;
-  ValueVectorIndex?: number;
-  Opacity?: number;
-}
-
 /** Facet of a table column (eml23 PropertyKindFacet): the facet dimension and its value. The richer resqml PropertyFacet is the property-side equivalent. */
 export interface ColumnFacet {
   $type: "ColumnFacet";
@@ -2942,6 +1820,7 @@ export interface TableColumn {
   Aliases?: ObjectAlias[];
   PropertyKind?: DataObjectReference;
   Uom?: string;
+  SaturationFunction?: SaturationFunction;
   ArrayParts?: DataArrayPart[];
   Distribution?: Distribution;
   Facet?: ColumnFacet[];
@@ -2962,30 +1841,11 @@ export interface Table {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
+  System?: SystemEnvelope;
   TableType?: TableType;
   KeyColumn?: TableColumn[];
   Column?: TableColumn[];
+  FluidCharacterization?: DataObjectReference;
 }
 
 /** Identifies the backing RESOURCE that an external/jagged array materialises from (generalises the EML EpcExternalPartReference / HdfProxy). Deliberately format- and transport-agnostic for the reservoir DDMS: not only the classic OLC EPC+HDF5 external part, but also EPCA archives, cloud-native Zarr stores, Parquet, OSDU dataset records and ETP data-objects in an RDDMS dataspace. Carries the locator (Uri), the container Kind, MIME and integrity (Checksum/SizeInBytes) so a DataArrayPart is self-locating and verifiable wherever the bulk actually lives. */
@@ -3002,27 +1862,7 @@ export interface ExternalDataset {
   OSDUIntegration?: OSDUIntegration;
   CustomData?: CustomData;
   ExtensionNameValue?: ExtensionNameValue[];
-  Field?: string[];
-  Country?: string[];
-  OwnerGroup?: string[];
-  ViewerGroup?: string[];
-  LegalTags?: string[];
-  Source?: string;
-  CurationStatus?: string;
-  SecurityClassification?: string;
-  IsDiscoverable?: boolean;
-  Tags?: string[];
-  StoreLastWrite?: string;
-  LifecycleStage?: LifecycleStage;
-  DataMaturity?: DataMaturity;
-  ValidFrom?: string;
-  ValidTo?: string;
-  ChangeReason?: string;
-  Supersedes?: DataObjectReference[];
-  SupersededBy?: DataObjectReference;
-  WasDerivedFrom?: DataObjectReference[];
-  WasGeneratedBy?: DataObjectReference;
-  Iri?: string;
+  System?: SystemEnvelope;
   Uri: string;
   Kind?: ExternalResourceKind;
   MimeType?: string;
@@ -3657,6 +2497,161 @@ export interface VerticalWktCrs {
   WellKnownText: string;
 }
 
+/** An RGBA colour (2.2 HsvColor, re-expressed in web/OSDU-native sRGB). Each channel is a normalised fraction in [0,1]; Alpha is opacity (1 = opaque). Title optionally names the colour (e.g. a lithology label carried from an SLD rule or legend). */
+export interface Color {
+  $type: "Color";
+  Red: number;
+  Green: number;
+  Blue: number;
+  Alpha?: number;
+  Title?: string;
+}
+
+/** One stop of a colour map: the property value (Position) and the Colour shown at it. For a discrete map Position is an integer-valued code; for a continuous map Position is the scalar property value at which the Colour is placed (2.2 Continuous/DiscreteColorMapEntry.Index, renamed: `Index` is reserved for ordinals - R-51). Stops are strictly increasing by Position (display.colormap-shape-follows-kind). */
+export interface ColorMapEntry {
+  $type: "ColorMapEntry";
+  Position: number;
+  Color: Color;
+}
+
+/** A named, reusable colour LEGEND (2.2 Continuous/DiscreteColorMap): colours along a value axis. It is a data object of its own - not part of `DisplayStyle` - because one legend is shared by many styles (every porosity property of a field, every viewer kind, every realization), and because a legend is published and governed (a company lithology palette) independently of what it is applied to. The value RANGE a legend is stretched over is a property of the application, so it lives on the referencing `ValueMapping` (MinValue / MaxValue); the clip colours (`AboveMaxColor`, `BelowMinColor`) are the legend's answer to values outside that range (display.clip-colours-need-range warns when a mapping references them without stating a range). `Kind` selects continuous interpolation (scalar fields, DEM/z; >= 2 stops, InterpolationDomain / Method) vs discrete lookup (categorical codes, e.g. lithology; integer stops, no interpolation) - display.colormap-shape-follows-kind. */
+export interface ColorMap {
+  $type: "ColorMap";
+  Uuid: string;
+  SchemaVersion: string;
+  ObjectVersion?: string;
+  Aliases?: ObjectAlias[];
+  Citation: Citation;
+  Existence?: string;
+  ObjectVersionReason?: string;
+  BusinessActivityHistory?: string[];
+  OSDUIntegration?: OSDUIntegration;
+  CustomData?: CustomData;
+  ExtensionNameValue?: ExtensionNameValue[];
+  System?: SystemEnvelope;
+  Kind: ColorMapKind;
+  InterpolationDomain?: ColorInterpolationDomain;
+  InterpolationMethod?: ColorInterpolationMethod;
+  NullColor?: Color;
+  AboveMaxColor?: Color;
+  BelowMinColor?: Color;
+  Entry?: ColorMapEntry[];
+}
+
+/** How a property value drives a visual channel (2.2 ColorInformation / AlphaInformation / SizeInformation / ContourLineSetInformation share this shape): which property and component is read, the value range it is stretched over, and log / reverse mapping. ONE complex for every channel so colour, alpha, size and contours clip, stretch and reverse identically. */
+export interface ValueMapping {
+  $type: "ValueMapping";
+  Property?: DataObjectReference;
+  ValueVectorIndex?: number;
+  MinValue?: number;
+  MaxValue?: number;
+  UseLogarithmicMapping?: boolean;
+  UseReverseMapping?: boolean;
+}
+
+/** The colour of an element kind: EITHER one constant colour OR a `ColorMap` legend driven by a `ValueMapping` (2.2 ConstantColor vs ColorInformation) - exactly one of the two (display.channel-constant-xor-values). */
+export interface ColorChannel {
+  $type: "ColorChannel";
+  ConstantColor?: Color;
+  ColorMap?: DataObjectReference;
+  Mapping?: ValueMapping;
+}
+
+/** One stop of an alpha ramp (2.2 AlphaInformation Alpha/Index pairs; `Index` -> `Position`, R-51): opacity at a mapped value. */
+export interface AlphaStop {
+  $type: "AlphaStop";
+  Position: number;
+  Alpha: number;
+}
+
+/** The opacity of an element kind: EITHER a constant OR a ramp of `Stop`s driven by a `ValueMapping` (2.2 ConstantAlpha vs AlphaInformation) - exactly one of the two (display.channel-constant-xor-values). Replaces the former single `Opacity` scalar. */
+export interface AlphaChannel {
+  $type: "AlphaChannel";
+  Constant?: number;
+  Stop?: AlphaStop[];
+  Mapping?: ValueMapping;
+  OverwriteColorAlpha?: boolean;
+}
+
+/** The size of a node symbol or the thickness of an edge: EITHER a constant OR a linear size range driven by a `ValueMapping` (2.2 ConstantSize / Thickness vs SizeInformation) - exactly one of the two (display.channel-constant-xor-values). `DisplaySpace` says whether the size is in device units (constant on zoom) or model length units. */
+export interface SizeChannel {
+  $type: "SizeChannel";
+  Constant?: Measure;
+  Mapping?: ValueMapping;
+  MinSize?: Measure;
+  MaxSize?: Measure;
+  DisplaySpace?: DisplaySpace;
+}
+
+/** Stroke of edges / contour lines (2.2 GraphicalInformationForEdges + the contour Major/MinorLine): pattern, thickness, colour. */
+export interface LineStyle {
+  $type: "LineStyle";
+  Pattern?: EdgePattern;
+  Thickness?: SizeChannel;
+  Color?: ColorChannel;
+}
+
+/** Value labels drawn on elements (2.2 AnnotationInformation): every N-th element shows the listed property components. */
+export interface Annotation {
+  $type: "Annotation";
+  ShowEvery?: number;
+  Property?: DataObjectReference;
+  ValueVectorIndex?: number[];
+}
+
+/** Contour lines of a scalar field on a surface / map (2.2 ContourLineSetInformation): spacing, major-line stride and labels, with one `LineStyle` for major and minor lines. Attached to the whole-object `ElementStyle` (2.2 ActiveContourLineSetInformationIndex). */
+export interface ContourStyle {
+  $type: "ContourStyle";
+  Mapping?: ValueMapping;
+  Increment: number;
+  ShowMajorEvery?: number;
+  LabelMajorLines?: boolean;
+  LabelMinorLines?: boolean;
+  MajorLine?: LineStyle;
+  MinorLine?: LineStyle;
+}
+
+/** How ONE kind of topological element of the target is drawn (folds the 2.2 GraphicalInformationForNodes / ForEdges / ForFaces / ForVolumes / ForWholeObject subclasses into one row keyed on `Element`, the same EML `IndexableElement` enum properties attach to; `representation` = the whole object). The three channels - colour, alpha, size - share the `ValueMapping` shape. Element-specific attributes apply only to their element kind (generic.attribute-applicability): `Symbol` / `ShowEvery` to nodes, `Line` to edges, `Side` to faces, `Contour` to the whole object. At most one row per Element in a style (identity.element-key-unique). */
+export interface ElementStyle {
+  $type: "ElementStyle";
+  Uuid: string;
+  Aliases?: ObjectAlias[];
+  Element: IndexableElement;
+  IsVisible?: boolean;
+  Color?: ColorChannel;
+  Alpha?: AlphaChannel;
+  Size?: SizeChannel;
+  Symbol?: NodeSymbol;
+  ShowEvery?: number;
+  Line?: LineStyle;
+  Side?: FaceSide;
+  InterpolateBetweenNodes?: boolean;
+  Annotation?: Annotation;
+  Contour?: ContourStyle;
+}
+
+/** How data object(s) are drawn, kept OUT of the data (2.2 GraphicalInformationSet + DefaultGraphicalInformation, folded into one object): the targets, the viewer the style is meant for, and one `ElementStyle` row per element kind. A style never changes a value; several styles may decorate one target (per ViewerKind / ViewerId - display.one-style-per-viewer warns when two compete for the same viewer). Targets may be features and interpretations as well as representations and properties (2.2 "Either for Feature, Interp or representation, marker"): a style on a feature / interpretation is the default for everything representing it, a style on a property colours it, a style on a `PropertyKind` is the default legend for every property of that kind. */
+export interface DisplayStyle {
+  $type: "DisplayStyle";
+  Uuid: string;
+  SchemaVersion: string;
+  ObjectVersion?: string;
+  Aliases?: ObjectAlias[];
+  Citation: Citation;
+  Existence?: string;
+  ObjectVersionReason?: string;
+  BusinessActivityHistory?: string[];
+  OSDUIntegration?: OSDUIntegration;
+  CustomData?: CustomData;
+  ExtensionNameValue?: ExtensionNameValue[];
+  System?: SystemEnvelope;
+  TargetObject?: DataObjectReference[];
+  ViewerKind?: ViewerKind;
+  ViewerId?: string;
+  DisplayTitle?: boolean;
+  Element?: ElementStyle[];
+}
+
 // Closed sum types: the concrete classes a polymorphic member may hold, and
 // DataObject = every top-level (root) data object type.
 export type AbstractActivityParameter =
@@ -3708,12 +2703,8 @@ export type DataObject =
   | DataobjectCollection
   | DeviationSurvey
   | DiscreteProperty
-  | DisplayInformationSet
+  | DisplayStyle
   | ExternalDataset
-  | FluidBoundaryFeature
-  | GeneticBoundaryFeature
-  | GeobodyFeature
-  | GeologicUnitFeature
   | GeometryProperty
   | Grid2d
   | Grid3d
@@ -3724,24 +2715,17 @@ export type DataObject =
   | ModelInterpretation
   | NonSealedSurfaceFramework
   | PointSet
-  | Polyline
   | PolylineSet
   | ProjectedCrs
   | PropertyKind
-  | PropertySet
   | ProvenanceActivity
-  | RepresentationSet
-  | RockFluidUnitFeature
   | RockVolumeFeature
-  | SaturationFunctionSet
   | SealedSurfaceFramework
   | SealedVolumeFramework
   | SeismicLatticeFeature
   | SeismicLineFeature
-  | StratigraphicUnitFeature
   | SubRepresentation
   | Table
-  | TectonicBoundaryFeature
   | TimeSeries
   | TriangulatedSet
   | VerticalCrs

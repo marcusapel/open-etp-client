@@ -1,0 +1,8 @@
+rule: dor.title-matches-target
+kind: package
+expect:
+  pass: []
+  fail:
+  - dor.title-matches-target
+version: 2.0.1
+note: DOR Title differs from the target Citation/Title

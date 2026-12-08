@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Energistics (an Open Group member) and the RDDMS contributors.
 // Licensed under the Apache License, Version 2.0. See ../../../LICENSE.md.
 /**
- * Model-agnostic codec runtime for the generated RESQML 3.0.0 TypeScript codecs.
+ * Model-agnostic codec runtime for the generated RESQML 3.0 TypeScript codecs.
  *
  * Hand-written, copied verbatim into the SDK by `tools/generate_sdks.py`; knows
  * nothing about the model. It provides the two wire adapters the generated

@@ -1,0 +1,7 @@
+rule: marker.pick-single-home
+kind: objects
+expect:
+  pass: []
+  fail:
+  - marker.pick-single-home
+note: a boundary that references a marker must not state the pick's kind itself

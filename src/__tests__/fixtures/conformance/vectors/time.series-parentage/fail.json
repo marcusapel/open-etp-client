@@ -1,0 +1,65 @@
+[
+  {
+    "$type": "TimeSeries",
+    "Uuid": "7363e9a5-23c9-500a-8f8d-518c33be6a32",
+    "SchemaVersion": "2.3",
+    "Citation": {
+      "Title": "history",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Time": [
+      {
+        "DateTime": "2020-01-01T00:00:00Z"
+      },
+      {
+        "DateTime": "2020-02-01T00:00:00Z"
+      },
+      {
+        "DateTime": "2020-03-01T00:00:00Z"
+      }
+    ],
+    "TimeSeriesParentage": {
+      "HasOverlap": true,
+      "ParentTimeIndex": {
+        "Index": 0,
+        "TimeSeries": {
+          "Uuid": "725d07fc-b398-5443-b70a-0eb903c46fa3",
+          "QualifiedType": "eml23.TimeSeries",
+          "Title": "ref"
+        }
+      }
+    }
+  },
+  {
+    "$type": "TimeSeries",
+    "Uuid": "725d07fc-b398-5443-b70a-0eb903c46fa3",
+    "SchemaVersion": "2.3",
+    "Citation": {
+      "Title": "forecast",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Time": [
+      {
+        "DateTime": "2020-03-01T00:00:00Z"
+      },
+      {
+        "DateTime": "2020-05-01T00:00:00Z"
+      }
+    ],
+    "TimeSeriesParentage": {
+      "HasOverlap": false,
+      "ParentTimeIndex": {
+        "Index": 2,
+        "TimeSeries": {
+          "Uuid": "7363e9a5-23c9-500a-8f8d-518c33be6a32",
+          "QualifiedType": "eml23.TimeSeries",
+          "Title": "ref"
+        }
+      }
+    }
+  }
+]

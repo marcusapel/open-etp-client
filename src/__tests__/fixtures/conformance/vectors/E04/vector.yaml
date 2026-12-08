@@ -1,8 +1,0 @@
-rule: E04
-kind: package
-expect:
-  pass: []
-  fail:
-  - E04
-version: 2.0.1
-note: PartName must be absolute (leading /)

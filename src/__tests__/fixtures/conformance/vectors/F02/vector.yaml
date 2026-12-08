@@ -1,8 +1,0 @@
-rule: F02
-kind: package
-expect:
-  pass: []
-  fail:
-  - F02
-version: 2.0.1
-note: root tag is the class name without obj_ (the xsi:type carries obj_)

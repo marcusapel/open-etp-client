@@ -1,0 +1,7 @@
+rule: array.axis-definition-extent
+kind: objects
+expect:
+  pass: []
+  fail:
+  - array.axis-definition-extent
+note: axis Count must equal the matching array dimension

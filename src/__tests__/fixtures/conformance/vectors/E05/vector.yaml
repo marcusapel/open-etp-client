@@ -1,8 +1,0 @@
-rule: E05
-kind: package
-expect:
-  pass: []
-  fail:
-  - E05
-version: 2.0.1
-note: every Override PartName must exist in the ZIP

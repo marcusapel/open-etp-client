@@ -4,43 +4,54 @@
   "rule_sets": {
     "topology": {
       "title": "FIRP topology (Feature - ModelInterpretation - Representation - Property)",
-      "description": "The rules that prove the 3.0.0 interpretation topology over a whole corpus: every reading names its feature (IC01), representations / properties / frames resolve their readings through Context + Feature and no owner realises a feature twice (IC04-IC07), ModelInterpretations are internally coherent for their Kind (IC08-IC11, S15), the realization axis has one home and one scope (IC12-IC14, D-04), a seismic lattice states its bin geometry exactly once (IC15, A-09), a MasterFeature stays in its family (IC16), indistinguishable surfaces of one reading are flagged (IC17, D-43, warning), a default representation / property is a child of the object preferring it (IC18, D-55), and wellbore marker picks agree with the readings and interval sets they feed (S23-S27). Gate: tools/check_topology.py over every example family + the Drogon 3.0.0 fixture. Property tensor-shape rules (S20-S22) are OUT of this set: they are the array-profile scope (WP-3 D-31), not topology.",
+      "description": "The rules that prove the 3.0 interpretation topology over a whole corpus: every reading names its feature (reading.names-feature), representations / properties / frames resolve their readings through Context + Feature and no owner realises a feature twice (context.crs-axis-matches-domain-context.one-reading-per-feature), ModelInterpretations are internally coherent for their Kind (strat.unit-stacking-consistent-strat.boundary-age-from-units, strat.rank-index-in-rank-list), the realization axis has one home and one scope (realization.index-matches-geometry-realization.draws-xor-aggregates), a seismic lattice states its bin geometry exactly once (seismic.lattice-geometry-one-way), a MasterFeature stays in its family (reading.master-feature-same-family), indistinguishable surfaces of one reading are flagged (reading.surfaces-distinguishable, warning), a default representation / property is a child of the object preferring it (reading.default-child-belongs-to-owner), rows of one rank are stored top first (strat.rank-order-top-first) with ordered bounds (reading.bounds-ordered) and inherited row values said once (reading.inherited-value-only-if-different), a realization scenario states its index (realization.index-stated), typed interpretation edges stay within Context (context.typed-edge-in-closure), a property's Context narrows its representation's (context.property-context-in-representation-closure), one ModelInterpretation per domain per model is advised (context.one-interpretation-per-domain, warning), sealed framework contacts join >= 2 patches (surface.sealed-contact-arity), and wellbore marker picks agree with the readings and interval sets they feed (marker.uncertainty-mode-is-pick-marker.interval-md-ordered). Gate: tools/check_topology.py over every example family + the Drogon 3.0 fixture. Property tensor-shape rules (array.axis-definition-rank-array.axis-definition-order) are OUT of this set: they are the array-profile scope, not topology.",
       "rules": [
-        "IC01",
-        "IC04",
-        "IC05",
-        "IC06",
-        "IC07",
-        "IC08",
-        "IC09",
-        "IC10",
-        "IC11",
-        "IC12",
-        "IC13",
-        "IC14",
-        "IC15",
-        "IC16",
-        "IC17",
-        "IC18",
-        "S15",
-        "S23",
-        "S24",
-        "S25",
-        "S26",
-        "S27"
+        "reading.names-feature",
+        "context.crs-axis-matches-domain",
+        "context.reads-own-feature",
+        "context.reads-every-feature-edge",
+        "context.one-reading-per-feature",
+        "strat.unit-stacking-consistent",
+        "context.kind-attributes-applicable",
+        "strat.unit-roles-subset-of-rank",
+        "strat.boundary-age-from-units",
+        "realization.index-matches-geometry",
+        "realization.ensemble-scope-unique",
+        "realization.draws-xor-aggregates",
+        "seismic.lattice-geometry-one-way",
+        "reading.master-feature-same-family",
+        "reading.surfaces-distinguishable",
+        "reading.default-child-belongs-to-owner",
+        "strat.rank-order-top-first",
+        "reading.inherited-value-only-if-different",
+        "realization.index-stated",
+        "context.typed-edge-in-closure",
+        "context.property-context-in-representation-closure",
+        "context.one-interpretation-per-domain",
+        "strat.rank-index-in-rank-list",
+        "marker.uncertainty-mode-is-pick",
+        "marker.uncertainty-bounds-around-mode",
+        "marker.pick-single-home",
+        "identity.element-reference-owner-agrees",
+        "marker.interval-md-ordered",
+        "reading.bounds-ordered",
+        "surface.sealed-contact-arity"
       ]
     },
     "governance": {
       "title": "Per-object governance (OSDUIntegration ACL / legal) across the DOR graph",
-      "description": "Optional per-object ACL / legal tags ride `AbstractObject.OSDUIntegration`; when stated they must keep referential closure for every reader (D09, warning). Gate: tools/check_topology.py --rule-set governance over the examples that carry OSDUIntegration (examples/minimal picks).",
+      "description": "Optional per-object ACL / legal tags ride `AbstractObject.OSDUIntegration`; when stated they must keep referential closure for every reader (dor.acl-closure, warning). Gate: tools/check_topology.py --rule-set governance over the examples that carry OSDUIntegration (examples/minimal picks).",
       "rules": [
-        "D09"
+        "dor.acl-closure"
       ]
     }
   },
   "rules": [
     {
-      "id": "S01",
+      "id": "grid.ni-positive",
+      "aliases": [
+        "S01"
+      ],
       "title": "IJK grid Ni must be positive",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -58,7 +69,10 @@
       "message": "IJK grid Ni must be positive, got {value}"
     },
     {
-      "id": "S02",
+      "id": "grid.nj-positive",
+      "aliases": [
+        "S02"
+      ],
       "title": "IJK grid Nj must be positive",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -76,7 +90,10 @@
       "message": "IJK grid Nj must be positive, got {value}"
     },
     {
-      "id": "S03",
+      "id": "grid.nk-positive",
+      "aliases": [
+        "S03"
+      ],
       "title": "IJK grid Nk must be positive",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -94,7 +111,10 @@
       "message": "IJK grid Nk (layer count) must be positive, got {value}"
     },
     {
-      "id": "S04",
+      "id": "grid.cell-count-positive",
+      "aliases": [
+        "S04"
+      ],
       "title": "Grid3d CellCount must be positive",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -112,7 +132,10 @@
       "message": "Grid3d CellCount must be positive, got {value}"
     },
     {
-      "id": "S06",
+      "id": "surface.at-least-one-patch",
+      "aliases": [
+        "S06"
+      ],
       "title": "TriangulatedSet must have at least one patch",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -130,7 +153,10 @@
       "message": "TriangulatedSet must have at least one patch (PatchCount >= 1), got {value}"
     },
     {
-      "id": "S07",
+      "id": "property.count-positive",
+      "aliases": [
+        "S07"
+      ],
       "title": "Property Count (values per element) must be positive",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -140,8 +166,7 @@
           "Property"
         ],
         "type_excludes": [
-          "PropertyKind",
-          "PropertySet"
+          "PropertyKind"
         ]
       },
       "check": {
@@ -152,7 +177,10 @@
       "message": "Property Count (values per element) must be positive, got {value}"
     },
     {
-      "id": "S08",
+      "id": "property.supporting-representation-known",
+      "aliases": [
+        "S08"
+      ],
       "title": "Property SupportingRepresentation must reference a known object",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -162,8 +190,7 @@
           "Property"
         ],
         "type_excludes": [
-          "PropertyKind",
-          "PropertySet"
+          "PropertyKind"
         ]
       },
       "check": {
@@ -174,7 +201,10 @@
       "message": "SupportingRepresentation references unknown object: uuid='{value}'"
     },
     {
-      "id": "S09",
+      "id": "identity.uuid-rfc4122",
+      "aliases": [
+        "S09"
+      ],
       "title": "UUID must be valid RFC 4122 format",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -186,7 +216,10 @@
       "message": "UUID is not valid RFC 4122 format: '{value}'"
     },
     {
-      "id": "S10",
+      "id": "citation.title-present",
+      "aliases": [
+        "S10"
+      ],
       "title": "Citation.Title must not be empty",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -198,7 +231,10 @@
       "message": "Citation.Title must not be empty"
     },
     {
-      "id": "S11",
+      "id": "citation.creation-present",
+      "aliases": [
+        "S11"
+      ],
       "title": "Citation.Creation should be present",
       "category": "resqml_business_rule",
       "severity": "warning",
@@ -210,7 +246,10 @@
       "message": "Citation.Creation is missing (expected a valid datetime)"
     },
     {
-      "id": "S12",
+      "id": "citation.schema-version-present",
+      "aliases": [
+        "S12"
+      ],
       "title": "schemaVersion should be present and non-empty",
       "category": "resqml_business_rule",
       "severity": "warning",
@@ -222,7 +261,10 @@
       "message": "schemaVersion is present but empty"
     },
     {
-      "id": "S13",
+      "id": "grid.references-feature",
+      "aliases": [
+        "S13"
+      ],
       "title": "Grid representations should reference a Feature",
       "category": "resqml_business_rule",
       "severity": "warning",
@@ -242,7 +284,10 @@
       "message": "Grid representation should reference a Feature (AbstractRepresentation.Feature)"
     },
     {
-      "id": "S19",
+      "id": "surface.references-feature",
+      "aliases": [
+        "S19"
+      ],
       "title": "Surface/fault/point representations should reference a Feature",
       "category": "resqml_business_rule",
       "severity": "warning",
@@ -265,11 +310,15 @@
       "message": "Surface/fault/point representation should reference a Feature (AbstractRepresentation.Feature)"
     },
     {
-      "id": "IC01",
+      "id": "reading.names-feature",
+      "fix": "Every reading row must set its Feature DOR to the feature it interprets.",
+      "aliases": [
+        "IC01"
+      ],
       "title": "Every ModelInterpretation reading must name the Feature it reads",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "Tech Ref / OSDU (master-data direction, FIRP review 2026-11-23)",
+      "source": "Tech Ref / OSDU (master-data direction)",
       "applies_to": {
         "type_contains": [
           "ModelInterpretation"
@@ -308,14 +357,18 @@
           }
         }
       ],
-      "message": "ModelInterpretation reading row must carry a Feature DOR to the Feature it reads (OSDU FeatureID / child->master)"
+      "message": "ModelInterpretation reading must carry a Feature DOR to the Feature it reads (OSDU FeatureID / child->master)"
     },
     {
-      "id": "IC04",
+      "id": "context.crs-axis-matches-domain",
+      "fix": "Use a CRS whose vertical unit matches the interpretation Domain (time CRS for Domain=time, length CRS for depth), or correct the Domain.",
+      "aliases": [
+        "IC04"
+      ],
       "title": "Representation CRS vertical axis should agree with its Context ModelInterpretation Domain",
       "category": "cross_object",
       "severity": "warning",
-      "source": "Seismic companion profile 2026-11-11 / docs/ISSUES.md A-09",
+      "source": "Seismic companion profile",
       "applies_to": {
         "type_contains": [
           "Grid2d",
@@ -328,11 +381,15 @@
       "message": "CRS VerticalUom '{value}' is a {field}-axis unit but the Context ModelInterpretation Domain is not {field}"
     },
     {
-      "id": "IC05",
+      "id": "context.reads-own-feature",
+      "fix": "Add a reading of the representation's Feature to the ModelInterpretation named in Context (add_reading), or set Context to the interpretation that already reads it.",
+      "aliases": [
+        "IC05"
+      ],
       "title": "Context ModelInterpretation must read the representation's own Feature",
       "category": "cross_object",
       "severity": "error",
-      "source": "Seismic companion profile 2026-11-11 (fault/horizon cardinality)",
+      "source": "Seismic companion profile (fault/horizon cardinality)",
       "applies_to": {
         "type_contains": [
           "Grid2d",
@@ -357,11 +414,15 @@
       "message": "Context ModelInterpretation '{value}' holds no reading of Representation.Feature"
     },
     {
-      "id": "IC06",
+      "id": "context.reads-every-feature-edge",
+      "fix": "Add a reading for every feature the owner references (e.g. each Marker / StratigraphicInterpretation feature) to its Context ModelInterpretation.",
+      "aliases": [
+        "IC06"
+      ],
       "title": "Every feature edge of a situated owner must be read by its Context",
       "category": "cross_object",
       "severity": "error",
-      "source": "FIR cardinality review 2026-11-19 / FIRP review 2026-11-23 (markers / connection sets / regions / intervals)",
+      "source": "resqml30.yaml context edges (markers / connection sets / regions / intervals)",
       "applies_to": {
         "type_contains": [
           "WellboreMarkerFrame",
@@ -460,11 +521,15 @@
       "message": "{field} Feature '{value}' has no reading in the owner's Context ModelInterpretation(s)"
     },
     {
-      "id": "IC07",
+      "id": "context.one-reading-per-feature",
+      "fix": "Keep one reading row per Feature in one ModelInterpretation; merge the duplicates or put the competing reading in a second ModelInterpretation.",
+      "aliases": [
+        "IC07"
+      ],
       "title": "An owner realises at most one reading per Feature",
       "category": "cross_object",
       "severity": "error",
-      "source": "FIR cardinality review 2026-11-19 (one feature -> N readings -> N representations)",
+      "source": "resqml30.yaml ModelInterpretation doc (one feature -> N readings -> N representations)",
       "applies_to": {
         "type_contains": [
           "AbstractRepresentation",
@@ -476,11 +541,15 @@
       "message": "situated in more than one reading of Feature '{value}'"
     },
     {
-      "id": "IC08",
+      "id": "strat.unit-stacking-consistent",
+      "fix": "Make each unit's top/bottom boundaries agree with its neighbours' (the bottom of unit n is the top of unit n+1) and with the rank order.",
+      "aliases": [
+        "IC08"
+      ],
       "title": "Stratigraphic unit stacking must be consistent",
       "category": "cross_object",
       "severity": "error",
-      "source": "FIRP review 2026-11-23 (PV: horizon age / contacts belong in the column) / OSDU StratigraphicUnitInterpretation ColumnStratigraphicHorizonTop/BaseID",
+      "source": "resqml30.yaml UnitReading TopBoundary/BaseBoundary doc (horizon age / contacts belong in the column) / OSDU StratigraphicUnitInterpretation ColumnStratigraphicHorizonTop/BaseID",
       "applies_to": {
         "type_contains": [
           "ModelInterpretation"
@@ -490,11 +559,15 @@
       "message": "Stratigraphic unit stacking is inconsistent: {value}"
     },
     {
-      "id": "IC11",
+      "id": "strat.boundary-age-from-units",
+      "fix": "Set the boundary age to the age shared by the units it bounds (or drop the explicit age and let it derive).",
+      "aliases": [
+        "IC11"
+      ],
       "title": "Boundary ages derive from the units they bound",
       "category": "cross_object",
       "severity": "warning",
-      "source": "FIRP review 2026-11-23 (PV: constant-per-feature age is a Reading fact, varying age is a Property; never on the representation)",
+      "source": "resqml30.yaml Reading age doc (constant-per-feature age is a Reading fact, varying age is a Property; never on the representation)",
       "applies_to": {
         "type_contains": [
           "ModelInterpretation"
@@ -504,11 +577,225 @@
       "message": "Stratigraphic boundary / unit ages disagree: {value}"
     },
     {
-      "id": "IC12",
+      "id": "strat.rank-order-top-first",
+      "fix": "Store the rows of each rank youngest / top first (index 0 = top).",
+      "aliases": [
+        "IC20"
+      ],
+      "title": "Rows of one rank are stored top first - the one persisted order",
+      "category": "cross_object",
+      "severity": "warning",
+      "source": "resqml30.yaml ModelInterpretation.OrderingCriteria doc: one canonical persisted order, never an implicit sort; 2.0.1/2.2 OrderingCriteria 'age' = increasing age",
+      "applies_to": {
+        "type_contains": [
+          "ModelInterpretation"
+        ]
+      },
+      "handler": "strat_persisted_order",
+      "message": "Stratigraphic rows are not stored top first: {value}"
+    },
+    {
+      "id": "reading.inherited-value-only-if-different",
+      "fix": "Remove the row value that merely repeats the owner's value; state it only where it differs.",
+      "aliases": [
+        "IC21"
+      ],
+      "title": "An inherited row value is stated only where it differs from the owner's",
+      "category": "cross_object",
+      "severity": "warning",
+      "source": "resqml30.yaml Reading.Domain / StratigraphicRank.Domain / ElementEnvelope.Citation 'absent = the owner's' was prose only",
+      "handler": "inherited_element_values",
+      "params": {
+        "attributes": [
+          "Domain",
+          "Citation"
+        ]
+      },
+      "message": "Row repeats the owner's value: {value}"
+    },
+    {
+      "id": "realization.index-stated",
+      "aliases": [
+        "IC22"
+      ],
+      "title": "A realization ModelInterpretation states its RealizationIndex",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml ModelInterpretation.Case / CaseKind doc (R-42 scenarios): a draw of an ensemble is identified by its index",
+      "applies_to": {
+        "type_contains": [
+          "ModelInterpretation"
+        ]
+      },
+      "check": {
+        "any_of": [
+          {
+            "not": {
+              "field": "Case",
+              "op": "in",
+              "value": [
+                "realization"
+              ]
+            }
+          },
+          {
+            "field": "RealizationIndex",
+            "op": "present"
+          }
+        ]
+      },
+      "message": "ModelInterpretation Case = realization requires RealizationIndex"
+    },
+    {
+      "id": "context.typed-edge-in-closure",
+      "fix": "Point the typed interpretation edge (StratigraphicInterpretation, RockFluidInterpretation ...) at a ModelInterpretation that is in Context or a SubInterpretation of it.",
+      "aliases": [
+        "IC23"
+      ],
+      "title": "A typed interpretation edge names a ModelInterpretation of the owner's Context",
+      "category": "cross_object",
+      "severity": "error",
+      "source": "resqml30.yaml AbstractRepresentation.Context doc (one join path) + R-42 bypass consistency",
+      "applies_to": {
+        "type_contains": [
+          "AbstractRepresentation"
+        ]
+      },
+      "handler": "typed_context_subset",
+      "message": "{field} '{value}' is not in the owner's Context closure"
+    },
+    {
+      "id": "context.property-context-in-representation-closure",
+      "fix": "Set the property's Context to the SupportingRepresentation's Context (or one of its SubInterpretations); never a wider or unrelated interpretation.",
+      "title": "A property's Context narrows its SupportingRepresentation's Context",
+      "category": "cross_object",
+      "severity": "error",
+      "source": "resqml30.yaml AbstractProperty.Context doc ('differs from (or narrows)') + R-45b one join path",
+      "applies_to": {
+        "type_contains": [
+          "AbstractProperty"
+        ]
+      },
+      "handler": "property_context_subset",
+      "message": "Context '{value}' is not in the SupportingRepresentation's Context closure"
+    },
+    {
+      "id": "context.one-interpretation-per-domain",
+      "fix": "Reuse the model's existing ModelInterpretation of that Kind / Domain (add_reading) instead of creating another; a second one is only for a competing Case / RealizationIndex.",
+      "aliases": [
+        "IC25"
+      ],
+      "title": "One ModelInterpretation per domain per model (size guidance)",
+      "category": "cross_object",
+      "severity": "warning",
+      "source": "resqml30.yaml ModelInterpretation doc / handbook 01 \u00a72 Scenarios: size guidance, a warning never an error",
+      "applies_to": {
+        "type_contains": [
+          "ModelInterpretation"
+        ]
+      },
+      "handler": "model_interpretation_per_domain",
+      "message": "Several unqualified ModelInterpretations of one Kind / Domain on one Model: {value}"
+    },
+    {
+      "id": "display.discrete-colormap-for-categorical",
+      "aliases": [
+        "IC26"
+      ],
+      "title": "A categorical / discrete property is coloured by a discrete ColorMap",
+      "category": "cross_object",
+      "severity": "warning",
+      "source": "resqml30.yaml ColorMap doc (Kind: continuous for scalar fields, discrete for categorical codes)",
+      "applies_to": {
+        "type_contains": [
+          "DisplayStyle"
+        ]
+      },
+      "handler": "colormap_kind_for_property",
+      "params": {
+        "style_class": "DisplayStyle",
+        "target_attr": "TargetObject",
+        "channel_class": "ColorChannel",
+        "map_attr": "ColorMap",
+        "mapping_attr": "Mapping",
+        "property_attr": "Property",
+        "map_class": "ColorMap",
+        "kind_attr": "Kind",
+        "discrete_kind": "discrete",
+        "discrete_properties": [
+          "CategoricalProperty",
+          "DiscreteProperty"
+        ]
+      },
+      "message": "ColorMap kind: {value}"
+    },
+    {
+      "id": "display.clip-colours-need-range",
+      "aliases": [
+        "IC27"
+      ],
+      "title": "Clip colours are applied with a stated value range",
+      "category": "cross_object",
+      "severity": "warning",
+      "source": "resqml30.yaml ColorMap AboveMaxColor / BelowMinColor docs (the mapping states the range they clip against)",
+      "applies_to": {
+        "type_contains": [
+          "DisplayStyle"
+        ]
+      },
+      "handler": "colormap_clip_has_range",
+      "params": {
+        "channel_class": "ColorChannel",
+        "map_attr": "ColorMap",
+        "mapping_attr": "Mapping",
+        "map_class": "ColorMap",
+        "clips": [
+          {
+            "color": "AboveMaxColor",
+            "bound": "MaxValue"
+          },
+          {
+            "color": "BelowMinColor",
+            "bound": "MinValue"
+          }
+        ]
+      },
+      "message": "Clip colour without range: {value}"
+    },
+    {
+      "id": "display.one-style-per-viewer",
+      "aliases": [
+        "IC28"
+      ],
+      "title": "One DisplayStyle per target per viewer",
+      "category": "cross_object",
+      "severity": "warning",
+      "source": "resqml30.yaml DisplayStyle doc (several styles may decorate one target per ViewerKind / ViewerId)",
+      "applies_to": {
+        "type_contains": [
+          "DisplayStyle"
+        ]
+      },
+      "handler": "display_style_per_viewer",
+      "params": {
+        "style_class": "DisplayStyle",
+        "target_attr": "TargetObject",
+        "key_attrs": [
+          "ViewerKind",
+          "ViewerId"
+        ]
+      },
+      "message": "Competing DisplayStyles: {value}"
+    },
+    {
+      "id": "realization.index-matches-geometry",
+      "aliases": [
+        "IC12"
+      ],
       "title": "A property's RealizationIndex must match the realized primary geometry of its representation",
       "category": "cross_object",
       "severity": "error",
-      "source": "D-04 amendment 1 (2026-11-24): one home for the realization axis",
+      "source": "resqml30.yaml Realization doc: one home for the realization axis",
       "applies_to": {
         "type_contains": [
           "AbstractProperty"
@@ -518,39 +805,48 @@
       "message": "RealizationIndex {value} does not match the realized primary geometry of the supporting representation"
     },
     {
-      "id": "IC13",
+      "id": "realization.ensemble-scope-unique",
+      "aliases": [
+        "IC13"
+      ],
       "title": "A property carrying a RealizationIndex must sit in exactly identified ensemble scopes, unique per scope",
       "category": "cross_object",
       "severity": "error",
-      "source": "D-04 amendment 5 (2026-11-24): ensemble scope is mandatory",
+      "source": "resqml30.yaml CollectionKindExtension resqml:ensemble doc: ensemble scope is mandatory",
       "applies_to": {
         "type_contains": [
           "AbstractProperty"
         ]
       },
       "handler": "realization_ensemble_scope",
-      "message": "RealizationIndex {value} has no ensemble scope (PropertySet.HasMultipleRealizations member or Activity in Context), or duplicates a draw of its scope"
+      "message": "RealizationIndex {value} has no ensemble scope (member of a resqml:ensemble DataobjectCollection or Activity in Context), or duplicates a draw of its scope"
     },
     {
-      "id": "IC14",
-      "title": "Members of an ensemble PropertySet are draws or statistic aggregates, never both or neither",
+      "id": "realization.draws-xor-aggregates",
+      "aliases": [
+        "IC14"
+      ],
+      "title": "Members of an ensemble collection are draws or statistic aggregates, never both or neither",
       "category": "cross_object",
       "severity": "error",
-      "source": "D-04 amendment 6 (2026-11-24): aggregates carry a statistic facet",
+      "source": "resqml30.yaml CollectionKindExtension resqml:ensemble doc: aggregates carry a statistic facet",
       "applies_to": {
         "type_contains": [
           "AbstractProperty"
         ]
       },
       "handler": "realization_aggregate_facet",
-      "message": "ensemble PropertySet member is {value}: it must be a draw (RealizationIndex, no statistics facet) or an aggregate (statistics facet, no RealizationIndex)"
+      "message": "ensemble collection member is {value}: it must be a draw (RealizationIndex, no statistics facet) or an aggregate (statistics facet, no RealizationIndex)"
     },
     {
-      "id": "IC15",
+      "id": "seismic.lattice-geometry-one-way",
+      "aliases": [
+        "IC15"
+      ],
       "title": "A seismic lattice states its inline/crossline geometry exactly one way",
       "category": "cross_object",
       "severity": "error",
-      "source": "A-09 (FIRP review 2026-11-25): every lattice attribute is optional and Grid2d is a separate object",
+      "source": "resqml30.yaml SeismicLatticeFeature doc: every lattice attribute is optional and Grid2d is a separate object",
       "applies_to": {
         "type_contains": [
           "SeismicLatticeFeature"
@@ -560,11 +856,15 @@
       "message": "SeismicLatticeFeature geometry source: {value} (exactly one of flat fields | label arrays | Grid2d with Feature = this lattice)"
     },
     {
-      "id": "IC16",
+      "id": "reading.master-feature-same-family",
+      "fix": "Set MasterFeature to a feature of the same class (horizon -> horizon, wellbore -> wellbore); containment or bounding is a reading, not a master link.",
+      "aliases": [
+        "IC16"
+      ],
       "title": "A MasterFeature is a feature of the same family as its carrier",
       "category": "cross_object",
       "severity": "error",
-      "source": "Q-MF (FIRP review 2026-11-26): the identity axis is same-family; containment and bounding are readings",
+      "source": "resqml30.yaml AbstractFeature.MasterFeature doc: the identity axis is same-family; containment and bounding are readings",
       "applies_to": {
         "type_contains": [
           "AbstractFeature"
@@ -574,11 +874,85 @@
       "message": "MasterFeature {value}: a master is the same feature in another model (same family); containment / bounding are ModelInterpretation readings"
     },
     {
-      "id": "IC17",
+      "id": "reading.feature-kind-admitted",
+      "fix": "Read the feature with the matching reading type: BoundaryReading for horizons/contacts, FaultReading for faults/fractures, UnitReading for rock volumes.",
+      "aliases": [
+        "IC29"
+      ],
+      "title": "A reading references a feature of the Kind it reads",
+      "category": "cross_object",
+      "severity": "error",
+      "source": "resqml30.yaml BoundaryFeature / RockVolumeFeature docs (R-47: subclass taxonomy as Kind values; typed DOR targets become Kind rules); GeoMod Table 2 (Perrin et al.) for the polarity rows",
+      "applies_to": {
+        "type_contains": [
+          "ModelInterpretation"
+        ]
+      },
+      "handler": "referenced_feature_kind",
+      "params": {
+        "kind_attr": "Kind",
+        "slots": [
+          {
+            "class": "FaultReading",
+            "attr": "Feature",
+            "kinds": [
+              "fault",
+              "fracture"
+            ]
+          },
+          {
+            "class": "FaultReading",
+            "attr": "ChronoTop",
+            "kinds": []
+          },
+          {
+            "class": "FaultReading",
+            "attr": "ChronoBottom",
+            "kinds": []
+          },
+          {
+            "class": "BoundaryReading",
+            "attr": "Feature",
+            "kinds": [
+              "horizon",
+              "geobody boundary",
+              "erosion surface",
+              "intrusive boundary",
+              "free water contact",
+              "gas oil contact",
+              "gas water contact",
+              "water oil contact",
+              "seal",
+              null
+            ]
+          },
+          {
+            "class": "BoundaryReading",
+            "attr": "ChronoTop",
+            "kinds": [
+              "horizon"
+            ]
+          },
+          {
+            "class": "BoundaryReading",
+            "attr": "ChronoBottom",
+            "kinds": [
+              "horizon"
+            ]
+          }
+        ]
+      },
+      "message": "{value}"
+    },
+    {
+      "id": "reading.surfaces-distinguishable",
+      "aliases": [
+        "IC17"
+      ],
       "title": "Two surfaces of one reading are distinguishable",
       "category": "cross_object",
       "severity": "warning",
-      "source": "D-43 (2026-11-27): feature / interpretation / representation stay 1 : n : n; only indistinguishable twins are flagged",
+      "source": "resqml30.yaml AbstractRepresentation doc: feature / interpretation / representation stay 1 : n : n; only indistinguishable twins are flagged",
       "applies_to": {
         "type_contains": [
           "AbstractSurface"
@@ -588,11 +962,15 @@
       "message": "surface {value}: same Feature, Context, CRS vertical kind, SurfaceRole and primary-geometry draw as another surface (one surface stored twice?)"
     },
     {
-      "id": "IC18",
+      "id": "reading.default-child-belongs-to-owner",
+      "fix": "Set DefaultRepresentation / DefaultProperty only to an object whose own Feature / SupportingRepresentation points back at this object.",
+      "aliases": [
+        "IC18"
+      ],
       "title": "A default (working) representation / property belongs to the object that names it",
       "category": "cross_object",
       "severity": "error",
-      "source": "D-55 (2026-11-30): working / preferred / default child is metadata on the parent",
+      "source": "resqml30.yaml DefaultRepresentation / DefaultProperty doc: working / preferred / default child is metadata on the parent",
       "applies_to": {
         "type_contains": [
           "AbstractFeature",
@@ -603,11 +981,14 @@
       "message": "{field} {value} is not a child of this object (its owner pointer names another object)"
     },
     {
-      "id": "IC19",
+      "id": "crs.legacy-datum-bound",
+      "aliases": [
+        "IC19"
+      ],
       "title": "A projected CRS on a legacy datum states its datum transformation (bound CRS)",
       "category": "cross_object",
       "severity": "warning",
-      "source": "CRS review 2026-12 (OSDU BoundProjected / CRS converter, WKT2 BOUNDCRS): EML 2.3 has no slot for the transformation",
+      "source": "resqml30.yaml ProjectedBoundEpsgCrs doc (OSDU BoundProjected / CRS converter, WKT2 BOUNDCRS): EML 2.3 has no slot for the transformation",
       "applies_to": {
         "type_contains": [
           "AbstractRepresentation"
@@ -766,11 +1147,15 @@
       "message": "Crs {value}: projected EPSG {field} sits on a legacy datum - state the datum transformation (ProjectedBoundEpsgCrs.TransformationEpsgCode) so WGS84 placement is deterministic"
     },
     {
-      "id": "IC09",
+      "id": "context.kind-attributes-applicable",
+      "fix": "Only fill the attributes applicable to ModelInterpretation.Kind (stratigraphic: Rank/Unit; structural: Fault/Boundary/Contact; rock-fluid: Unit/Contact ...) and fill the ones that Kind requires.",
+      "aliases": [
+        "IC09"
+      ],
       "title": "ModelInterpretation attributes must be applicable to its Kind",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "FIRP review 2026-11-23 (one ModelInterpretation class, Kind-disambiguated)",
+      "source": "resqml30.yaml ModelInterpretation.Kind doc (one ModelInterpretation class, Kind-disambiguated)",
       "applies_to": {
         "type_contains": [
           "ModelInterpretation"
@@ -786,11 +1171,8 @@
           "Member",
           "Contact",
           "SubInterpretation",
-          "OlderPossibleAge",
-          "YoungerPossibleAge",
-          "MeanPossibleAge",
-          "ChronoTop",
-          "ChronoBottom"
+          "Case",
+          "RealizationIndex"
         ],
         "kinds": {
           "structural": [
@@ -807,11 +1189,16 @@
             "Unit",
             "Boundary"
           ],
-          "stratigraphic-occurrence": [
-            "OccurrenceOf",
-            "Unit",
-            "Boundary"
-          ],
+          "stratigraphic-occurrence": {
+            "uses": [
+              "OccurrenceOf",
+              "Unit",
+              "Boundary"
+            ],
+            "required": [
+              "OccurrenceOf"
+            ]
+          },
           "rock-fluid": [
             "Unit",
             "Boundary"
@@ -819,10 +1206,14 @@
           "earth-model": []
         }
       },
-      "message": "ModelInterpretation Kind '{field}' does not use attribute {value}"
+      "message": "ModelInterpretation Kind '{field}' does not use / requires attribute {value}"
     },
     {
-      "id": "IC10",
+      "id": "strat.unit-roles-subset-of-rank",
+      "fix": "Use only StratigraphicRole values that the unit's Rank declares, or add the role to the Rank.",
+      "aliases": [
+        "IC10"
+      ],
       "title": "Unit stratigraphic roles must be a subset of their rank's roles",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -836,7 +1227,10 @@
       "message": "Unit StratigraphicRole {value} is not within its Rank's StratigraphicRole"
     },
     {
-      "id": "S16",
+      "id": "grid.axis-counts-positive",
+      "aliases": [
+        "S16"
+      ],
       "title": "Grid2d axis counts must be positive",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -861,21 +1255,1059 @@
       "message": "Grid2d axis counts (FastAxisCount/SlowAxisCount) must be positive, got {value}"
     },
     {
-      "id": "S15",
-      "title": "Stratigraphic ModelInterpretation ranks and units should be ordered (lower->upper)",
+      "id": "strat.rank-index-in-rank-list",
+      "fix": "Set RankIndex to a valid 0-based index into the ModelInterpretation.Rank list.",
+      "aliases": [
+        "S15"
+      ],
+      "title": "RankIndex is an index into the owner's Rank list",
       "category": "resqml_business_rule",
-      "severity": "warning",
-      "source": "XSD BUSINESS RULE",
+      "severity": "error",
+      "source": "XSD BUSINESS RULE (ordered ranks) + resqml30.yaml StratigraphicRank.RankIndex doc: conditional membership",
       "applies_to": {
         "type_contains": [
           "ModelInterpretation"
         ]
       },
-      "handler": "strat_rank_ordering",
-      "message": "Stratigraphic ModelInterpretation ranks / units must be ordered (lower to upper)"
+      "handler": "strat_rank_membership",
+      "message": "RankIndex does not index the ModelInterpretation's Rank list: {value}"
     },
     {
-      "id": "S17",
+      "id": "reading.bounds-ordered",
+      "fix": "Order row bounds lower <= upper and give both the same unit / dimension.",
+      "aliases": [
+        "S29"
+      ],
+      "title": "Row-local bounds are ordered and share a dimension",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml Age mixin / UnitReading thickness docs: local inversions (older < younger age, min > max thickness) passed every rule",
+      "handler": "reading_bounds_ordered",
+      "params": {
+        "chains": [
+          [
+            "YoungerPossibleAge",
+            "MeanPossibleAge",
+            "OlderPossibleAge"
+          ],
+          [
+            "MinimumThickness",
+            "MaximumThickness"
+          ]
+        ]
+      },
+      "message": "Bounds are inverted or incomparable: {value}"
+    },
+    {
+      "id": "surface.sealed-contact-arity",
+      "aliases": [
+        "S30"
+      ],
+      "title": "A sealed framework contact joins at least two patches and has no geometry of its own",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "FrameworkContact.Patch '2..* for a sealed contact' was prose only; RESQML 2.2 SealedContact (ContactPatch 2..*) vs NonSealedContact (own Geometry)",
+      "handler": "sealed_contact_patch_arity",
+      "params": {
+        "contact_attr": "Contact",
+        "patch_attr": "Patch",
+        "sealed_owner": "SealedSurfaceFramework",
+        "sealed_members": [
+          "IdentityKind",
+          "IdenticalNodeIndices"
+        ],
+        "nonsealed_members": [
+          "Geometry"
+        ],
+        "min_patches": 2
+      },
+      "message": "Sealed contact arity: {value}"
+    },
+    {
+      "id": "array.declared-count-matches-list",
+      "fix": "Set the declared count (PatchCount, NodeCount, Count ...) to the actual length of the list it counts.",
+      "aliases": [
+        "S31"
+      ],
+      "title": "A declared count equals the list it counts",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml WellboreIntervalSet.IntervalCount / SealedVolumeFramework.VolumeRegionCount doc",
+      "applies_to": {
+        "type_contains": [
+          "WellboreIntervalSet",
+          "SealedVolumeFramework"
+        ]
+      },
+      "handler": "declared_count_matches_list",
+      "params": {
+        "pairs": [
+          {
+            "class": "WellboreIntervalSet",
+            "count": "IntervalCount",
+            "list": "Interval"
+          },
+          {
+            "class": "SealedVolumeFramework",
+            "count": "VolumeRegionCount",
+            "list": "Region"
+          }
+        ]
+      },
+      "message": "Declared count must equal the length of the list it counts: {value}"
+    },
+    {
+      "id": "grid.wellbore-alignment-counts",
+      "aliases": [
+        "S32"
+      ],
+      "title": "Wellbore-aligned grid counts follow the frame and alignment axes",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml WellboreAlignment doc (Grid2d Slow/FastAxisCount, Grid3d Ijk Ni/Nj/Nk)",
+      "applies_to": {
+        "type_contains": [
+          "Grid2d",
+          "Grid3d"
+        ]
+      },
+      "handler": "wellbore_alignment_counts",
+      "params": {
+        "attr": "WellboreAlignment",
+        "alignment_class": "WellboreAlignment",
+        "frame_attr": "Frame",
+        "frame_count_attr": "NodeCount",
+        "axis_attr": "Axis",
+        "grids": {
+          "Grid2d": {
+            "axes": 1,
+            "offset": 0,
+            "counts": {
+              "SlowAxisCount": "frame",
+              "FastAxisCount": "axis1"
+            }
+          },
+          "Grid3d": {
+            "axes": 2,
+            "offset": 1,
+            "container": "Ijk",
+            "counts": {
+              "Ni": "frame",
+              "Nj": "axis1",
+              "Nk": "axis2"
+            }
+          }
+        }
+      },
+      "message": "Wellbore-aligned grid counts: {value}"
+    },
+    {
+      "id": "generic.attribute-copresence",
+      "fix": "Set both co-present attributes or neither (e.g. a lower bound with its upper bound).",
+      "aliases": [
+        "S33"
+      ],
+      "title": "Attributes that are present iff each other",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml Grid3d.ParentWindow doc (\"present iff ParentGrid is\"); SpatialEnvelope MinZ / MaxZ",
+      "applies_to": {
+        "type_contains": [
+          "Grid3d",
+          "Representation"
+        ]
+      },
+      "handler": "attribute_copresence",
+      "params": {
+        "pairs": [
+          {
+            "class": "Grid3d",
+            "attributes": [
+              "ParentGrid",
+              "ParentWindow"
+            ]
+          },
+          {
+            "class": "SpatialEnvelope",
+            "attributes": [
+              "MinZ",
+              "MaxZ"
+            ]
+          }
+        ]
+      },
+      "message": "Co-present attributes: {value}"
+    },
+    {
+      "id": "seismic.picking-kind-requires-support",
+      "aliases": [
+        "S48"
+      ],
+      "title": "A seismic picking kind requires the support it was picked on",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml SeismicContext doc (\"Support is required when PickingKind is stated\")",
+      "applies_to": {
+        "type_contains": [
+          "Representation",
+          "Grid2d",
+          "Grid3d",
+          "PointSet",
+          "TriangulatedSet",
+          "PolylineSet"
+        ]
+      },
+      "handler": "attribute_implication",
+      "params": {
+        "pairs": [
+          {
+            "class": "SeismicContext",
+            "attributes": [
+              "PickingKind",
+              "Support"
+            ],
+            "mode": "implies"
+          }
+        ]
+      },
+      "message": "SeismicContext: {value}"
+    },
+    {
+      "id": "property.index-selector-in-range",
+      "fix": "Use an index strictly below the count of the list / array it selects into (0-based).",
+      "aliases": [
+        "S34"
+      ],
+      "title": "An index selector is within the bound of what it indexes",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml ContactPatch.RepresentationIndex / AbstractProperty.PatchIndex / eml23 TimeIndex.Index doc",
+      "applies_to": {
+        "type_contains": [
+          "Framework",
+          "Property",
+          "DeviationSurvey",
+          "PolylineSet",
+          "Activity"
+        ]
+      },
+      "handler": "index_selector_in_range",
+      "params": {
+        "selectors": [
+          {
+            "class": "ContactPatch",
+            "index": "RepresentationIndex",
+            "bound": "root:len:Representation"
+          },
+          {
+            "class": "AbstractProperty",
+            "index": "PatchIndex",
+            "bound": "ref:SupportingRepresentation.PatchCount"
+          },
+          {
+            "class": "TimeIndex",
+            "index": "Index",
+            "bound": "ref:TimeSeries.fn:time_steps"
+          }
+        ]
+      },
+      "message": "Index out of range: {value}"
+    },
+    {
+      "id": "distribution.bounds-and-cdf-ordered",
+      "aliases": [
+        "S35"
+      ],
+      "title": "Distribution bounds are ordered and percentiles form a cdf",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml Distribution LowerBound/UpperBound + DistributionPercentile.Probability doc",
+      "applies_to": {
+        "type_contains": [
+          "WellboreMarkerFrame",
+          "WellboreIntervalSet",
+          "DeviationSurvey",
+          "Property",
+          "Table",
+          "Activity"
+        ]
+      },
+      "handler": "distribution_bounds_ordered",
+      "params": {
+        "class": "Distribution",
+        "lower": "LowerBound",
+        "upper": "UpperBound",
+        "percentiles": "Percentile"
+      },
+      "message": "Distribution: {value}"
+    },
+    {
+      "id": "array.table-columns-same-row-count",
+      "aliases": [
+        "S36"
+      ],
+      "title": "Table columns tabulate the same number of rows",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml Table doc (eml23 ColumnBasedTable row semantics)",
+      "applies_to": {
+        "type_contains": [
+          "Table"
+        ]
+      },
+      "handler": "table_row_count",
+      "params": {
+        "class": "Table",
+        "column_attrs": [
+          "KeyColumn",
+          "Column"
+        ],
+        "column_class": "TableColumn",
+        "parts_attr": "ArrayParts",
+        "per_row_attr": "ValueCountPerRow"
+      },
+      "message": "Table rows: {value}"
+    },
+    {
+      "id": "property.values-fit-element-type",
+      "fix": "Choose an ElementType wide enough for the values (e.g. int32 -> int64, or double) or clamp the inline/constant values.",
+      "aliases": [
+        "S37"
+      ],
+      "title": "Inline and constant array values fit the ElementType",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml ArrayElementType doc (integral ranges; boolean 0/1)",
+      "applies_to": {
+        "type_contains": [
+          "Property",
+          "Geometry",
+          "Table",
+          "Grid",
+          "Representation"
+        ]
+      },
+      "handler": "array_value_in_type_range",
+      "params": {
+        "class": "DataArrayPart",
+        "element_type_attr": "ElementType",
+        "value_attrs": [
+          "InlineValues",
+          "ConstantValue"
+        ],
+        "skip_types": [
+          "string",
+          "complex64",
+          "complex128"
+        ]
+      },
+      "message": "Array value outside ElementType range: {value}"
+    },
+    {
+      "id": "property.count-is-trailing-dimension",
+      "fix": "Set Count = values per indexable element; when Count > 1 the array's trailing dimension equals Count.",
+      "aliases": [
+        "S38"
+      ],
+      "title": "Property.Count is the number of values per indexable element",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml AbstractProperty.Count / LabelPerComponent doc",
+      "applies_to": {
+        "type_contains": [
+          "Property"
+        ]
+      },
+      "handler": "property_count_components",
+      "params": {
+        "class": "AbstractProperty",
+        "count_attr": "Count",
+        "parts_attr": "ArrayParts",
+        "labels_attr": "LabelPerComponent"
+      },
+      "message": "Count = values per indexable element (trailing array dimension when > 1): {value}"
+    },
+    {
+      "id": "surface.envelope-bounds-ordered",
+      "aliases": [
+        "S39"
+      ],
+      "title": "Envelope bounds are ordered per axis",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml SpatialEnvelope doc (axis-aligned bounding box); ValueMapping / SizeChannel docs (MinValue <= MaxValue, MinSize <= MaxSize)",
+      "applies_to": {
+        "type_contains": [
+          "Representation",
+          "DisplayStyle"
+        ]
+      },
+      "handler": "ordered_bounds",
+      "params": {
+        "pairs": [
+          {
+            "class": "SpatialEnvelope",
+            "lower": "MinX",
+            "upper": "MaxX"
+          },
+          {
+            "class": "SpatialEnvelope",
+            "lower": "MinY",
+            "upper": "MaxY"
+          },
+          {
+            "class": "SpatialEnvelope",
+            "lower": "MinZ",
+            "upper": "MaxZ"
+          },
+          {
+            "class": "ValueMapping",
+            "lower": "MinValue",
+            "upper": "MaxValue"
+          },
+          {
+            "class": "SizeChannel",
+            "lower": "MinSize",
+            "upper": "MaxSize"
+          }
+        ]
+      },
+      "message": "Ordered bounds: {value}"
+    },
+    {
+      "id": "distribution.value-in-interval",
+      "aliases": [
+        "S40"
+      ],
+      "title": "A bounded scalar lies in its closed interval",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml ParameterCorrelation.CorrelationCoefficient doc (\"in [-1,1]\"); Color channel docs (0..1); ContourStyle.Increment doc (> 0)",
+      "applies_to": {
+        "type_contains": [
+          "Activity",
+          "ColorMap",
+          "DisplayStyle"
+        ]
+      },
+      "handler": "value_in_interval",
+      "params": {
+        "values": [
+          {
+            "class": "ParameterCorrelation",
+            "attr": "CorrelationCoefficient",
+            "min": -1,
+            "max": 1
+          },
+          {
+            "class": "Color",
+            "attr": "Red",
+            "min": 0,
+            "max": 1
+          },
+          {
+            "class": "Color",
+            "attr": "Green",
+            "min": 0,
+            "max": 1
+          },
+          {
+            "class": "Color",
+            "attr": "Blue",
+            "min": 0,
+            "max": 1
+          },
+          {
+            "class": "Color",
+            "attr": "Alpha",
+            "min": 0,
+            "max": 1
+          },
+          {
+            "class": "AlphaStop",
+            "attr": "Alpha",
+            "min": 0,
+            "max": 1
+          },
+          {
+            "class": "AlphaChannel",
+            "attr": "Constant",
+            "min": 0,
+            "max": 1
+          },
+          {
+            "class": "ContourStyle",
+            "attr": "Increment",
+            "min": 0,
+            "exclusive_min": true
+          }
+        ]
+      },
+      "message": "Bounded scalar: {value}"
+    },
+    {
+      "id": "surface.supporting-geometry-contract",
+      "aliases": [
+        "S41"
+      ],
+      "title": "SupportingGeometry is a non-primary supporting_geometry of the same representation",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml GeometryProperty.SupportingGeometry doc",
+      "applies_to": {
+        "type_contains": [
+          "GeometryProperty"
+        ]
+      },
+      "handler": "supporting_geometry_contract",
+      "params": {
+        "class": "GeometryProperty",
+        "attr": "SupportingGeometry",
+        "support_attr": "SupportingRepresentation",
+        "primary_attr": "IsPrimaryGeometry",
+        "role_attr": "ArrayRole",
+        "role": "supporting_geometry",
+        "dimension_attr": "Dimension",
+        "support_dimension": 2,
+        "dimension": 1
+      },
+      "message": "SupportingGeometry: {value}"
+    },
+    {
+      "id": "generic.related-attributes-agree",
+      "fix": "Copy the counterpart's value (CRS axis, realization index, time step, wellbore, MD datum) from the related object; do not state a different one.",
+      "aliases": [
+        "S90"
+      ],
+      "title": "Attributes agree with their counterpart on a related object (CRS axis, realization, time step, wellbore, MD datum)",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "R-39 - supporting-geometry CRS / realization / time compatibility; SpatialEnvelope.Crs doc; R-38 - WellboreIndexed.Trajectory / WellboreTrajectory.DeviationSurvey / MeasuredDepthIndexed.MdDatum docs",
+      "applies_to": {
+        "type_contains": [
+          "GeometryProperty",
+          "AbstractRepresentation"
+        ]
+      },
+      "handler": "related_attributes_agree",
+      "params": {
+        "rows": [
+          {
+            "class": "GeometryProperty",
+            "via": "SupportingGeometry",
+            "equal": [
+              {
+                "path": "LocalCrs || SupportingRepresentation->Crs",
+                "label": "effective CRS"
+              },
+              {
+                "path": "RealizationIndex"
+              },
+              {
+                "path": "Time.Step.Index"
+              },
+              {
+                "path": "Time.Step.TimeSeries"
+              }
+            ]
+          },
+          {
+            "class": "AbstractRepresentation",
+            "equal": [
+              {
+                "path": "Envelope.Crs",
+                "other": "Crs",
+                "as": "crs_axis",
+                "label": "Envelope.Crs vertical axis kind"
+              }
+            ]
+          },
+          {
+            "class": "WellboreIndexed",
+            "via": "Trajectory",
+            "equal": [
+              {
+                "path": "Feature",
+                "label": "wellbore Feature"
+              }
+            ]
+          },
+          {
+            "class": "WellboreTrajectory",
+            "via": "DeviationSurvey",
+            "equal": [
+              {
+                "path": "Feature",
+                "label": "wellbore Feature"
+              },
+              {
+                "path": "MdDatum"
+              }
+            ]
+          }
+        ]
+      },
+      "message": "Related attributes disagree: {value}"
+    },
+    {
+      "id": "grid.ijk-counts-consistent",
+      "fix": "Set CellCount = Ni*Nj*Nk for a non-truncated IJK grid (or declare the truncation counts).",
+      "aliases": [
+        "S91"
+      ],
+      "title": "Declared Grid3d CellCount equals Ni*Nj*Nk for a non-truncated IJK grid",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "R-39 - IjkOption doc (Ni/Nj/Nk cell counts; truncated grids carry TruncationCellCount)",
+      "applies_to": {
+        "type_contains": [
+          "Grid3d"
+        ]
+      },
+      "handler": "count_equation",
+      "params": {
+        "rows": [
+          {
+            "class": "Grid3d",
+            "attr": "CellCount",
+            "equals": "Ijk.Ni * Ijk.Nj * Ijk.Nk",
+            "unless": "Ijk.IsTruncated"
+          }
+        ]
+      },
+      "message": "IJK count: {value}"
+    },
+    {
+      "id": "array.role-contract",
+      "fix": "Emit the carrier property exactly as the array profile prescribes for its role (element type, indexable element, dimensions, encoding) - see mapping/resqml_array_profile.yaml.",
+      "aliases": [
+        "S92"
+      ],
+      "title": "A carrier property honours the array-profile contract of its ArrayRole",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "R-40 - mapping/resqml_array_profile.yaml rows (element_type, encodings, dims, domain, sentinel) resolved on the SupportingRepresentation",
+      "applies_to": {
+        "type_contains": [
+          "Property"
+        ]
+      },
+      "handler": "role_contract",
+      "params": {
+        "class": "AbstractProperty",
+        "role_attr": "ArrayRole",
+        "support_attr": "SupportingRepresentation",
+        "parts_attr": "ArrayParts"
+      },
+      "message": "Array role contract: {value}"
+    },
+    {
+      "id": "array.saturation-function-columns",
+      "fix": "Set TableType SaturationFunction on a table whose value columns carry SaturationFunction (Kr/Pc, phases), and give every SCAL table at least one such column.",
+      "title": "A SaturationFunction table and its SCAL-typed value columns imply each other",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml SaturationFunction / Table.TableType docs (SaturationFunctionSet folded into Table)",
+      "applies_to": {
+        "type_contains": [
+          "Table"
+        ]
+      },
+      "handler": "selector_member_iff",
+      "params": {
+        "rows": [
+          {
+            "class": "Table",
+            "selector": "TableType",
+            "value": "SaturationFunction",
+            "members": [
+              "Column"
+            ],
+            "member_attr": "SaturationFunction"
+          }
+        ]
+      },
+      "message": "Table: {value}"
+    },
+    {
+      "id": "array.polyline-set-node-count-index",
+      "fix": "Add a DiscreteProperty of ArrayRole node_count_index (one node count per polyline, jagged) supporting the PolylineSet, or state LineCount 1 for a single polyline.",
+      "title": "A multi-line PolylineSet carries its per-polyline node counts",
+      "category": "cross_object",
+      "severity": "error",
+      "source": "mapping/resqml_array_profile.yaml PolylineSet.node_count_index doc; resqml30.yaml PolylineSet doc",
+      "applies_to": {
+        "type_contains": [
+          "PolylineSet"
+        ]
+      },
+      "handler": "required_role",
+      "params": {
+        "role_attr": "ArrayRole",
+        "support_attr": "SupportingRepresentation",
+        "rows": [
+          {
+            "class": "PolylineSet",
+            "role": "node_count_index",
+            "unless": {
+              "attr": "LineCount",
+              "value": 1
+            }
+          }
+        ]
+      },
+      "message": "PolylineSet arrays: {value}"
+    },
+    {
+      "id": "time.series-ordered",
+      "fix": "Sort the TimeSeries times strictly increasing and remove duplicates.",
+      "aliases": [
+        "S93"
+      ],
+      "title": "The times of a TimeSeries strictly increase",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "R-41 - eml23 TimeSeries.Time doc (\"The list ordering is used by the time index\")",
+      "applies_to": {
+        "type_contains": [
+          "TimeSeries"
+        ]
+      },
+      "handler": "monotonic_sequence",
+      "params": {
+        "rows": [
+          {
+            "class": "TimeSeries",
+            "list": "Time",
+            "key": "DateTime",
+            "kind": "datetime",
+            "strict": true
+          }
+        ]
+      },
+      "message": "Ordered sequence: {value}"
+    },
+    {
+      "id": "time.series-parentage",
+      "aliases": [
+        "S94"
+      ],
+      "title": "A TimeSeries continues from another series at the parent time index",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "R-41 - eml23 TimeSeriesParentage doc (continues from the parent; HasOverlap = the end state of one is the initial state of the next)",
+      "applies_to": {
+        "type_contains": [
+          "TimeSeries"
+        ]
+      },
+      "handler": "series_parentage",
+      "params": {
+        "class": "TimeSeries",
+        "parentage": "TimeSeriesParentage",
+        "parent_ref": "ParentTimeIndex.TimeSeries",
+        "parent_index": "ParentTimeIndex.Index",
+        "overlap": "HasOverlap",
+        "list": "Time",
+        "key": "DateTime",
+        "kind": "datetime"
+      },
+      "message": "Time series parentage: {value}"
+    },
+    {
+      "id": "distribution.correlation-matrix-psd",
+      "aliases": [
+        "S95"
+      ],
+      "title": "The correlation pairs of an activity form a positive semidefinite matrix",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "R-41 - ParameterCorrelation doc; a correlation matrix is PSD by definition (every fully specified principal submatrix, per Method)",
+      "applies_to": {
+        "type_contains": [
+          "Activity"
+        ]
+      },
+      "handler": "correlation_matrix",
+      "params": {
+        "owner": "ProvenanceActivity",
+        "class": "ParameterCorrelation",
+        "attrs": [
+          "FirstParameter",
+          "SecondParameter"
+        ],
+        "coefficient": "CorrelationCoefficient",
+        "group_by": "Method"
+      },
+      "message": "Correlation matrix: {value}"
+    },
+    {
+      "id": "distribution.support-consistent",
+      "aliases": [
+        "S42"
+      ],
+      "title": "Distribution support is consistent (mode/percentiles inside bounds, non-parametric parts shaped per family)",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml Distribution Mode/Percentile/Values/Weights/CumulativeProbability docs + DistributionFamily empirical/histogram",
+      "applies_to": {
+        "type_contains": [
+          "WellboreMarkerFrame",
+          "WellboreIntervalSet",
+          "DeviationSurvey",
+          "Property",
+          "Table",
+          "Activity"
+        ]
+      },
+      "handler": "distribution_support",
+      "params": {
+        "class": "Distribution",
+        "family": "Family",
+        "mode": "Mode",
+        "percentiles": "Percentile",
+        "lower": "LowerBound",
+        "upper": "UpperBound",
+        "values": "Values",
+        "families": {
+          "empirical": {
+            "Weights": 0,
+            "CumulativeProbability": 0
+          },
+          "histogram": {
+            "Weights": -1,
+            "CumulativeProbability": 0,
+            "ascending": true
+          }
+        }
+      },
+      "message": "Distribution support: {value}"
+    },
+    {
+      "id": "distribution.correlation-names-parameters",
+      "aliases": [
+        "S43"
+      ],
+      "title": "ParameterCorrelation names two distinct parameters of its activity",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml ParameterCorrelation FirstParameter/SecondParameter doc (Title of the activity parameters)",
+      "applies_to": {
+        "type_contains": [
+          "Activity"
+        ]
+      },
+      "handler": "correlation_names_parameters",
+      "params": {
+        "owner": "ProvenanceActivity",
+        "class": "ParameterCorrelation",
+        "parameters": "Parameter",
+        "title_attr": "Title",
+        "attrs": [
+          "FirstParameter",
+          "SecondParameter"
+        ]
+      },
+      "message": "ParameterCorrelation: {value}"
+    },
+    {
+      "id": "display.channel-constant-xor-values",
+      "aliases": [
+        "S44"
+      ],
+      "title": "A display channel is constant XOR value-driven",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml ColorChannel / AlphaChannel / SizeChannel docs (\"exactly one of the two\")",
+      "applies_to": {
+        "type_contains": [
+          "DisplayStyle"
+        ]
+      },
+      "handler": "attribute_exclusive",
+      "params": {
+        "rows": [
+          {
+            "class": "ColorChannel",
+            "attributes": [
+              "ConstantColor",
+              "ColorMap"
+            ]
+          },
+          {
+            "class": "AlphaChannel",
+            "attributes": [
+              "Constant",
+              "Stop"
+            ]
+          },
+          {
+            "class": "SizeChannel",
+            "attributes": [
+              "Constant",
+              "Mapping"
+            ]
+          }
+        ]
+      },
+      "message": "Display channel: {value}"
+    },
+    {
+      "id": "display.colormap-shape-follows-kind",
+      "aliases": [
+        "S45"
+      ],
+      "title": "ColorMap entries follow the map's Kind",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml ColorMap / ColorMapEntry docs (continuous >= 2 stops + interpolation; discrete integer codes, no interpolation; strictly increasing Position)",
+      "applies_to": {
+        "type_contains": [
+          "ColorMap"
+        ]
+      },
+      "handler": "colormap_shape",
+      "params": {
+        "class": "ColorMap",
+        "kind_attr": "Kind",
+        "entries_attr": "Entry",
+        "index_attr": "Position",
+        "kinds": {
+          "continuous": {
+            "min_entries": 2,
+            "only": [
+              "InterpolationDomain",
+              "InterpolationMethod"
+            ]
+          },
+          "discrete": {
+            "min_entries": 1,
+            "integer_index": true,
+            "forbids": [
+              "InterpolationDomain",
+              "InterpolationMethod"
+            ]
+          }
+        }
+      },
+      "message": "ColorMap shape: {value}"
+    },
+    {
+      "id": "generic.attribute-applicability",
+      "aliases": [
+        "S46"
+      ],
+      "title": "Kind-specific attributes match the node's selector value",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "model.yaml ElementStyle doc (Symbol / ShowEvery / Size -> nodes, Line -> edges, Side -> faces, Contour -> representation); RockVolumeFeature doc (GeobodyKind iff geobody, Phase iff rock fluid unit)",
+      "applies_to": {
+        "type_contains": [
+          "DisplayStyle",
+          "RockVolumeFeature"
+        ]
+      },
+      "handler": "attribute_applicability",
+      "params": {
+        "rows": [
+          {
+            "class": "ElementStyle",
+            "selector": "Element",
+            "enum": "IndexableElement",
+            "allowed": {
+              "Symbol": [
+                "nodes",
+                "nodes per cell",
+                "nodes per edge",
+                "nodes per face",
+                "subnodes"
+              ],
+              "ShowEvery": [
+                "nodes",
+                "nodes per cell",
+                "nodes per edge",
+                "nodes per face",
+                "subnodes"
+              ],
+              "Size": [
+                "nodes",
+                "nodes per cell",
+                "nodes per edge",
+                "nodes per face",
+                "subnodes"
+              ],
+              "Line": [
+                "edges",
+                "edges per column",
+                "column edges",
+                "coordinate lines",
+                "interval edges",
+                "I0 edges",
+                "J0 edges",
+                "lines",
+                "pillars",
+                "contacts"
+              ],
+              "Side": [
+                "faces",
+                "faces per cell",
+                "triangles",
+                "patches"
+              ],
+              "Contour": [
+                "representation"
+              ]
+            }
+          },
+          {
+            "class": "RockVolumeFeature",
+            "selector": "Kind",
+            "enum": "RockVolumeKind",
+            "allowed": {
+              "GeobodyKind": [
+                "geobody"
+              ],
+              "Phase": [
+                "rock fluid unit"
+              ]
+            }
+          }
+        ]
+      },
+      "message": "Kind-specific attribute: {value}"
+    },
+    {
+      "id": "identity.element-key-unique",
+      "fix": "Make each row's key (Name / Index / code) unique within its owner; merge the duplicate rows or rename one.",
+      "aliases": [
+        "S47"
+      ],
+      "title": "Identified elements are unique on their key within one owner",
+      "category": "resqml_business_rule",
+      "severity": "error",
+      "source": "resqml30.yaml DisplayStyle.Element doc (\"one row per element kind\"; ElementStyle \"at most one row per Element\")",
+      "applies_to": {
+        "type_contains": [
+          "DisplayStyle"
+        ]
+      },
+      "handler": "unique_element_key",
+      "params": {
+        "rows": [
+          {
+            "class": "DisplayStyle",
+            "attr": "Element",
+            "key": "Element"
+          }
+        ]
+      },
+      "message": "Row key: {value}"
+    },
+    {
+      "id": "surface.subrep-indices-nonnegative",
+      "aliases": [
+        "S17"
+      ],
       "title": "SubRepresentation indices must be non-negative",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -889,11 +2321,15 @@
       "message": "SubRepresentation element indices must be non-negative"
     },
     {
-      "id": "S20",
+      "id": "array.axis-definition-rank",
+      "fix": "Give the property one AxisDefinition per array dimension except the element dimension (len(AxisDefinition) = rank - 1).",
+      "aliases": [
+        "S20"
+      ],
       "title": "AxisDefinition count must equal tensor rank - 1",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "model.yaml AxisDefinition doc (WP-3 D-31); ToDoEtpServer Stage 4",
+      "source": "model.yaml AxisDefinition doc",
       "applies_to": {
         "type_contains": [
           "Property"
@@ -903,11 +2339,15 @@
       "message": "Property must carry one AxisDefinition per non-element array dimension: len(AxisDefinition) must equal rank(ArrayParts.Dimensions) - 1, got {value}"
     },
     {
-      "id": "S21",
+      "id": "array.axis-definition-extent",
+      "fix": "Set each AxisDefinition.Count to the Dimensions entry at its Order position.",
+      "aliases": [
+        "S21"
+      ],
       "title": "AxisDefinition.Count must equal the matching Dimensions entry",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "model.yaml AxisDefinition.Count doc (WP-3 D-31)",
+      "source": "model.yaml AxisDefinition.Count doc",
       "applies_to": {
         "type_contains": [
           "Property"
@@ -917,11 +2357,15 @@
       "message": "AxisDefinition.Count must equal ArrayParts.Dimensions[Order] for every axis, got {value}"
     },
     {
-      "id": "S22",
+      "id": "array.axis-definition-order",
+      "fix": "Number AxisDefinition.Order 1..N without gaps or repeats.",
+      "aliases": [
+        "S22"
+      ],
       "title": "AxisDefinition.Order must be a 1..N permutation",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "model.yaml AxisDefinition.Order doc (WP-3 D-31)",
+      "source": "model.yaml AxisDefinition.Order doc",
       "applies_to": {
         "type_contains": [
           "Property"
@@ -931,7 +2375,10 @@
       "message": "AxisDefinition.Order values must be exactly 1..N (N = number of axes), unique and contiguous, got {value}"
     },
     {
-      "id": "S23",
+      "id": "marker.uncertainty-mode-is-pick",
+      "aliases": [
+        "S23"
+      ],
       "title": "Marker uncertainty Mode equals the pick depth of its domain",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -942,14 +2389,17 @@
         ]
       },
       "handler": "marker_uncertainty_mode",
-      "message": "WellboreMarker PositionUncertainty Mode must equal the pick depth of its Domain (same UoM): {value}"
+      "message": "WellboreMarker PositionUncertainty Mode must equal the pick depth of its Domain (compared in base units): {value}"
     },
     {
-      "id": "S24",
+      "id": "marker.uncertainty-bounds-around-mode",
+      "aliases": [
+        "S24"
+      ],
       "title": "Marker uncertainty bounds are ordered around the Mode",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "model.yaml Distribution LowerBound/UpperBound doc",
+      "source": "resqml30.yaml Distribution LowerBound/UpperBound doc",
       "applies_to": {
         "type_contains": [
           "WellboreMarkerFrame"
@@ -959,35 +2409,47 @@
       "message": "WellboreMarker PositionUncertainty bounds must satisfy LowerBound <= Mode <= UpperBound: {value}"
     },
     {
-      "id": "S25",
-      "title": "Pick copies on a WellboreIntervalSet row agree with the referenced WellboreMarker",
+      "id": "marker.pick-single-home",
+      "fix": "State a pick fact once: either on the WellboreIntervalSet row or on the referenced marker / boundary, not both.",
+      "aliases": [
+        "S25"
+      ],
+      "title": "A pick fact has one home on a WellboreIntervalSet row",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "model.yaml MarkerBoundary doc (\"when both are present they MUST agree\"); WellboreInterval StartMd / StopMd doc",
+      "source": "model.yaml MarkerBoundary doc (\"one home\"); WellboreInterval StartMd / StopMd doc",
       "applies_to": {
         "type_contains": [
           "WellboreIntervalSet"
         ]
       },
-      "handler": "marker_boundary_agreement",
-      "message": "WellboreIntervalSet row copy must agree with the referenced WellboreMarker (MarkerBoundary descriptors / BoundaryFeature vs Marker; Interval StartMd / StopMd vs StartMarker / StopMarker MeasuredDepth): {value}"
+      "handler": "pick_single_home",
+      "message": "WellboreIntervalSet row must not state a pick fact it also references (MarkerBoundary descriptors / BoundaryFeature with Marker; Interval StartMd / StopMd with StartMarker / StopMarker): {value}"
     },
     {
-      "id": "S26",
-      "title": "A RowReference's Owner agrees with the sibling DOR naming the same owner",
+      "id": "identity.element-reference-owner-agrees",
+      "fix": "Point ElementReference.Owner at the same object as the sibling owner DOR (or omit Owner and let the sibling DOR state it).",
+      "aliases": [
+        "S26"
+      ],
+      "title": "An ElementReference's Owner agrees with the sibling DOR naming the same owner",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "model.yaml WellboreIntervalSet.Rank doc (\"same owner when both are stated\"); MarkerBoundary.MarkerSet / Marker",
+      "source": "resqml30.yaml WellboreIntervalSet.Rank doc (\"same owner when both are stated\"); MarkerBoundary.MarkerSet / Marker",
       "applies_to": {
         "type_contains": [
           "WellboreIntervalSet"
         ]
       },
       "handler": "reference_agreement",
-      "message": "WellboreIntervalSet RowReference.Owner must equal the sibling owner DOR when both are stated: {value}"
+      "message": "WellboreIntervalSet ElementReference.Owner must equal the sibling owner DOR when both are stated: {value}"
     },
     {
-      "id": "S27",
+      "id": "marker.interval-md-ordered",
+      "fix": "Set StartMd <= StopMd (swap the two when the interval was written bottom-up).",
+      "aliases": [
+        "S27"
+      ],
       "title": "Interval StartMd <= StopMd",
       "category": "resqml_business_rule",
       "severity": "error",
@@ -1001,11 +2463,14 @@
       "message": "WellboreIntervalSet Interval StartMd must not exceed StopMd: {value}"
     },
     {
-      "id": "S28",
+      "id": "distribution.arrays-match-family",
+      "aliases": [
+        "S28"
+      ],
       "title": "Distribution arrays match the Family contract",
       "category": "resqml_business_rule",
       "severity": "error",
-      "source": "model.yaml Distribution Values / Weights / CumulativeProbability docs; DistributionFamily empirical / histogram",
+      "source": "resqml30.yaml Distribution Values / Weights / CumulativeProbability docs; DistributionFamily empirical / histogram",
       "applies_to": {
         "type_contains": [
           "Property",
@@ -1018,7 +2483,11 @@
       "message": "Distribution arrays must match the Family contract (empirical: Values[N]; histogram: Values[N+1] + Weights[N]; parametric: none): {value}"
     },
     {
-      "id": "D01",
+      "id": "dor.target-exists",
+      "fix": "Create or put the referenced object in the same transaction (or earlier) before the referrer; run resolve_objects first and reuse the existing UUID instead of minting a new one.",
+      "aliases": [
+        "D01"
+      ],
       "title": "DOR UUID must reference an existing object in the EPC",
       "category": "dor_integrity",
       "severity": "error",
@@ -1027,7 +2496,11 @@
       "message": "DOR references non-existent object: uuid='{value}'"
     },
     {
-      "id": "D02",
+      "id": "dor.title-matches-target",
+      "fix": "Copy the target's Citation.Title into the DataObjectReference.Title (build the DOR from the target object, never by hand).",
+      "aliases": [
+        "D02"
+      ],
       "title": "DOR Title should match referenced object's Citation.Title",
       "category": "dor_integrity",
       "severity": "warning",
@@ -1036,7 +2509,11 @@
       "message": "DOR Title does not match referenced object's Citation.Title"
     },
     {
-      "id": "D03",
+      "id": "dor.content-type-matches-target",
+      "fix": "Set the DOR ContentType to the target's own content type (derive it from the target object).",
+      "aliases": [
+        "D03"
+      ],
       "title": "DOR ContentType must match referenced object's content type",
       "category": "dor_integrity",
       "severity": "error",
@@ -1045,7 +2522,11 @@
       "message": "DOR ContentType does not match referenced object's content type"
     },
     {
-      "id": "D04",
+      "id": "dor.qualified-type-matches-target",
+      "fix": "Set the DOR QualifiedType to the target's qualified type, e.g. resqml30.Grid3d (derive it from the target object).",
+      "aliases": [
+        "D04"
+      ],
       "title": "DOR QualifiedType must match referenced object's qualified type",
       "category": "dor_integrity",
       "severity": "error",
@@ -1054,7 +2535,11 @@
       "message": "DOR QualifiedType does not match referenced object's qualified type"
     },
     {
-      "id": "D05",
+      "id": "dor.version-matches-target",
+      "fix": "Set the DOR ObjectVersion to the ObjectVersion of the target you mean, or omit it to reference the latest.",
+      "aliases": [
+        "D05"
+      ],
       "title": "DOR ObjectVersion should match referenced object's version",
       "category": "dor_integrity",
       "severity": "warning",
@@ -1063,7 +2548,11 @@
       "message": "DOR ObjectVersion does not match referenced object's version"
     },
     {
-      "id": "D06",
+      "id": "identity.uuid-unambiguous",
+      "fix": "Keep exactly one object per UUID in the package; remove the duplicate or give it its own UUID.",
+      "aliases": [
+        "D06"
+      ],
       "title": "Multiple objects with same UUID is ambiguous",
       "category": "dor_integrity",
       "severity": "warning",
@@ -1072,7 +2561,11 @@
       "message": "Multiple objects share UUID '{value}'"
     },
     {
-      "id": "D07",
+      "id": "dor.type-present",
+      "fix": "Fill QualifiedType (3.0: resqml30.{ObjectType}); ContentType is only needed for 2.x compatibility.",
+      "aliases": [
+        "D07"
+      ],
       "title": "DOR must have at least one of ContentType or QualifiedType",
       "category": "dor_integrity",
       "severity": "warning",
@@ -1081,7 +2574,11 @@
       "message": "DOR must have at least one of ContentType or QualifiedType"
     },
     {
-      "id": "D08",
+      "id": "property.kind-uuid-known",
+      "fix": "Reference a PropertyKind UUID from the Energistics standard dictionary, or put your own PropertyKind object in the package and reference that.",
+      "aliases": [
+        "D08"
+      ],
       "title": "Property kind UUID checked against Energistics standard dictionary",
       "category": "pwls",
       "severity": "info",
@@ -1090,16 +2587,24 @@
       "message": "PropertyKind UUID not found in Energistics standard dictionary"
     },
     {
-      "id": "D09",
+      "id": "dor.acl-closure",
+      "fix": "Give the target an OSDUIntegration viewer group that includes every viewer group of the referencing object, or drop the viewer restriction on the target.",
+      "aliases": [
+        "D09"
+      ],
       "title": "A DOR target must be visible to every reader of its source (ACL closure)",
       "category": "dor_integrity",
       "severity": "warning",
-      "source": "OSDU Storage ACL semantics / docs/ISSUES.md governance (2026-11-30)",
+      "source": "OSDU Storage ACL semantics",
       "handler": "dor_acl_closure",
       "message": "DOR target '{value}' is not visible to every viewer of the referencing object (ViewerGroup closure)"
     },
     {
-      "id": "X01",
+      "id": "identity.uuid-unique",
+      "fix": "Mint a fresh RFC 4122 UUID for the new object; to update an existing object keep its UUID and bump ObjectVersion instead of re-creating it.",
+      "aliases": [
+        "X01"
+      ],
       "title": "UUID must be unique across all objects in the EPC",
       "category": "cross_object",
       "severity": "error",
@@ -1108,7 +2613,10 @@
       "message": "Duplicate UUID '{value}' used by multiple objects"
     },
     {
-      "id": "E01",
+      "id": "epc.valid-zip",
+      "aliases": [
+        "E01"
+      ],
       "title": "EPC must be a valid ZIP file",
       "category": "epc_structure",
       "severity": "error",
@@ -1117,7 +2625,10 @@
       "message": "EPC is not a valid ZIP archive"
     },
     {
-      "id": "E02",
+      "id": "epc.content-types-present",
+      "aliases": [
+        "E02"
+      ],
       "title": "[Content_Types].xml must be present and well-formed",
       "category": "epc_structure",
       "severity": "error",
@@ -1126,7 +2637,10 @@
       "message": "[Content_Types].xml missing or malformed"
     },
     {
-      "id": "E03",
+      "id": "epc.root-rels-present",
+      "aliases": [
+        "E03"
+      ],
       "title": "_rels/.rels must be present",
       "category": "epc_structure",
       "severity": "warning",
@@ -1135,7 +2649,10 @@
       "message": "_rels/.rels is missing"
     },
     {
-      "id": "E04",
+      "id": "epc.partname-leading-slash",
+      "aliases": [
+        "E04"
+      ],
       "title": "PartName must start with '/' per OPC spec",
       "category": "epc_structure",
       "severity": "warning",
@@ -1144,7 +2661,10 @@
       "message": "PartName does not start with '/'"
     },
     {
-      "id": "E05",
+      "id": "epc.parts-exist",
+      "aliases": [
+        "E05"
+      ],
       "title": "Parts referenced in Content_Types must exist in ZIP",
       "category": "epc_structure",
       "severity": "warning",
@@ -1153,7 +2673,10 @@
       "message": "Content_Types references a part not present in the archive"
     },
     {
-      "id": "E06",
+      "id": "epc.rels-mirror-dor-graph",
+      "aliases": [
+        "E06"
+      ],
       "title": "Object relationships mirror the DataObjectReference graph",
       "category": "epc_structure",
       "severity": "error",
@@ -1162,7 +2685,10 @@
       "message": "a DataObjectReference edge A->B (B in package) requires a destinationObject relationship in A.rels (mlToExternalPartProxy when B is an external-part proxy); the part owning external arrays carries an externalResource relationship with TargetMode=External"
     },
     {
-      "id": "E07",
+      "id": "epc.rels-index-consistent",
+      "aliases": [
+        "E07"
+      ],
       "title": "Object relationship index is consistent",
       "category": "epc_structure",
       "severity": "warning",
@@ -1171,7 +2697,11 @@
       "message": "a DataObjectReference edge A->B lacks its sourceObject (externalPartProxyToMl) back-link in B.rels, or a sourceObject / destinationObject / proxy relationship has no DataObjectReference edge behind it or targets a part that does not exist"
     },
     {
-      "id": "H01",
+      "id": "hdf.path-leading-slash",
+      "fix": "Start the dataset path with '/' (e.g. /RESQML/<uuid>/points_patch0).",
+      "aliases": [
+        "H01"
+      ],
       "title": "HDF5 dataset paths should start with '/'",
       "category": "hdf5_reference",
       "severity": "warning",
@@ -1180,7 +2710,11 @@
       "message": "HDF5 dataset path should start with '/'"
     },
     {
-      "id": "H02",
+      "id": "hdf.dataset-exists",
+      "fix": "Write the array (put_arrays) at the exact path the DataArrayPart declares before publishing, or correct the path.",
+      "aliases": [
+        "H02"
+      ],
       "title": "Referenced HDF5 datasets must exist in the H5 file",
       "category": "hdf5_reference",
       "severity": "error",
@@ -1189,7 +2723,10 @@
       "message": "Referenced HDF5 dataset does not exist"
     },
     {
-      "id": "F01",
+      "id": "compat.fesapi-root-xsi-type",
+      "aliases": [
+        "F01"
+      ],
       "title": "xsi:type attribute recommended on root element",
       "category": "fesapi_compat",
       "severity": "warning",
@@ -1198,7 +2735,10 @@
       "message": "Root element should carry an xsi:type attribute"
     },
     {
-      "id": "F02",
+      "id": "compat.fesapi-no-obj-prefix",
+      "aliases": [
+        "F02"
+      ],
       "title": "Root element should not use obj_ prefix in tag name",
       "category": "fesapi_compat",
       "severity": "warning",
@@ -1207,7 +2747,10 @@
       "message": "Root element tag should not use the obj_ prefix"
     },
     {
-      "id": "F03",
+      "id": "compat.fesapi-extrametadata-last",
+      "aliases": [
+        "F03"
+      ],
       "title": "ExtraMetadata in XSD position (right after Citation)",
       "category": "fesapi_compat",
       "severity": "warning",
@@ -1216,7 +2759,10 @@
       "message": "ExtraMetadata follows type-specific elements; the 2.0.1 XSD sequence and fesapi's own writer place it right after Citation (fesapi reads either order, byte-level XSD validators reject this one)"
     },
     {
-      "id": "RC01",
+      "id": "compat.rddms-content-type-shape",
+      "aliases": [
+        "RC01"
+      ],
       "title": "ContentType must include version=2.0 and type=obj_",
       "category": "rddms_compat",
       "severity": "warning",
@@ -1225,7 +2771,10 @@
       "message": "ContentType should include version and an obj_ type token"
     },
     {
-      "id": "RC02",
+      "id": "compat.rddms-external-resource-rel",
+      "aliases": [
+        "RC02"
+      ],
       "title": "EPR .rels must map externalResource -> HDF5 with TargetMode=External",
       "category": "rddms_compat",
       "severity": "error",
@@ -1234,7 +2783,10 @@
       "message": "External HDF5 relationship must use TargetMode='External'"
     },
     {
-      "id": "RC03",
+      "id": "compat.rddms-root-xsi-type",
+      "aliases": [
+        "RC03"
+      ],
       "title": "Root element must have xsi:type for server-side deserialization",
       "category": "rddms_compat",
       "severity": "error",
@@ -1243,7 +2795,10 @@
       "message": "Root element must carry xsi:type for ETP deserialization"
     },
     {
-      "id": "RC04",
+      "id": "compat.rddms-tag-match",
+      "aliases": [
+        "RC04"
+      ],
       "title": "Opening/closing XML tags must match (no obj_ mismatch)",
       "category": "rddms_compat",
       "severity": "error",
@@ -1252,15 +2807,125 @@
       "message": "Opening/closing tag mismatch (obj_ prefix inconsistency)"
     },
     {
-      "id": "EN01",
+      "id": "generic.enum-governance",
+      "fix": "Use one of the enum's seeded codes; for an OPEN enum an extension must be written `namespace:value`; FIXED enums admit no extensions.",
+      "aliases": [
+        "EN01"
+      ],
       "title": "Enum literals honour the enum's governance (seeded code, or namespace:value when OPEN)",
       "category": "resqml_230_reference_data",
       "severity": "error",
-      "source": "model.yaml enum `governance` (rum.meta-schema.json); EML 2.3 EnumExtensionPattern",
+      "source": "resqml30.yaml enum `governance` (rum.meta-schema.json); EML 2.3 EnumExtensionPattern",
       "handler": "enum_governance",
       "message": "enum literal violates governance: {value}"
     }
   ],
+  "aliases": {
+    "D01": "dor.target-exists",
+    "D02": "dor.title-matches-target",
+    "D03": "dor.content-type-matches-target",
+    "D04": "dor.qualified-type-matches-target",
+    "D05": "dor.version-matches-target",
+    "D06": "identity.uuid-unambiguous",
+    "D07": "dor.type-present",
+    "D08": "property.kind-uuid-known",
+    "D09": "dor.acl-closure",
+    "E01": "epc.valid-zip",
+    "E02": "epc.content-types-present",
+    "E03": "epc.root-rels-present",
+    "E04": "epc.partname-leading-slash",
+    "E05": "epc.parts-exist",
+    "E06": "epc.rels-mirror-dor-graph",
+    "E07": "epc.rels-index-consistent",
+    "EN01": "generic.enum-governance",
+    "F01": "compat.fesapi-root-xsi-type",
+    "F02": "compat.fesapi-no-obj-prefix",
+    "F03": "compat.fesapi-extrametadata-last",
+    "H01": "hdf.path-leading-slash",
+    "H02": "hdf.dataset-exists",
+    "IC01": "reading.names-feature",
+    "IC04": "context.crs-axis-matches-domain",
+    "IC05": "context.reads-own-feature",
+    "IC06": "context.reads-every-feature-edge",
+    "IC07": "context.one-reading-per-feature",
+    "IC08": "strat.unit-stacking-consistent",
+    "IC09": "context.kind-attributes-applicable",
+    "IC10": "strat.unit-roles-subset-of-rank",
+    "IC11": "strat.boundary-age-from-units",
+    "IC12": "realization.index-matches-geometry",
+    "IC13": "realization.ensemble-scope-unique",
+    "IC14": "realization.draws-xor-aggregates",
+    "IC15": "seismic.lattice-geometry-one-way",
+    "IC16": "reading.master-feature-same-family",
+    "IC17": "reading.surfaces-distinguishable",
+    "IC18": "reading.default-child-belongs-to-owner",
+    "IC19": "crs.legacy-datum-bound",
+    "IC20": "strat.rank-order-top-first",
+    "IC21": "reading.inherited-value-only-if-different",
+    "IC22": "realization.index-stated",
+    "IC23": "context.typed-edge-in-closure",
+    "IC25": "context.one-interpretation-per-domain",
+    "IC26": "display.discrete-colormap-for-categorical",
+    "IC27": "display.clip-colours-need-range",
+    "IC28": "display.one-style-per-viewer",
+    "IC29": "reading.feature-kind-admitted",
+    "RC01": "compat.rddms-content-type-shape",
+    "RC02": "compat.rddms-external-resource-rel",
+    "RC03": "compat.rddms-root-xsi-type",
+    "RC04": "compat.rddms-tag-match",
+    "S01": "grid.ni-positive",
+    "S02": "grid.nj-positive",
+    "S03": "grid.nk-positive",
+    "S04": "grid.cell-count-positive",
+    "S06": "surface.at-least-one-patch",
+    "S07": "property.count-positive",
+    "S08": "property.supporting-representation-known",
+    "S09": "identity.uuid-rfc4122",
+    "S10": "citation.title-present",
+    "S11": "citation.creation-present",
+    "S12": "citation.schema-version-present",
+    "S13": "grid.references-feature",
+    "S15": "strat.rank-index-in-rank-list",
+    "S16": "grid.axis-counts-positive",
+    "S17": "surface.subrep-indices-nonnegative",
+    "S19": "surface.references-feature",
+    "S20": "array.axis-definition-rank",
+    "S21": "array.axis-definition-extent",
+    "S22": "array.axis-definition-order",
+    "S23": "marker.uncertainty-mode-is-pick",
+    "S24": "marker.uncertainty-bounds-around-mode",
+    "S25": "marker.pick-single-home",
+    "S26": "identity.element-reference-owner-agrees",
+    "S27": "marker.interval-md-ordered",
+    "S28": "distribution.arrays-match-family",
+    "S29": "reading.bounds-ordered",
+    "S30": "surface.sealed-contact-arity",
+    "S31": "array.declared-count-matches-list",
+    "S32": "grid.wellbore-alignment-counts",
+    "S33": "generic.attribute-copresence",
+    "S34": "property.index-selector-in-range",
+    "S35": "distribution.bounds-and-cdf-ordered",
+    "S36": "array.table-columns-same-row-count",
+    "S37": "property.values-fit-element-type",
+    "S38": "property.count-is-trailing-dimension",
+    "S39": "surface.envelope-bounds-ordered",
+    "S40": "distribution.value-in-interval",
+    "S41": "surface.supporting-geometry-contract",
+    "S42": "distribution.support-consistent",
+    "S43": "distribution.correlation-names-parameters",
+    "S44": "display.channel-constant-xor-values",
+    "S45": "display.colormap-shape-follows-kind",
+    "S46": "generic.attribute-applicability",
+    "S47": "identity.element-key-unique",
+    "S48": "seismic.picking-kind-requires-support",
+    "S90": "generic.related-attributes-agree",
+    "S91": "grid.ijk-counts-consistent",
+    "S92": "array.role-contract",
+    "S93": "time.series-ordered",
+    "S94": "time.series-parentage",
+    "S95": "distribution.correlation-matrix-psd",
+    "X01": "identity.uuid-unique"
+  },
   "lineage": {
     "types": {
       "BlockedWellboreRepresentation": "BlockedWellbore",
@@ -1280,33 +2945,38 @@
       "EarthModelInterpretation": "ModelInterpretation",
       "EpcExternalPartReference": "ExternalDataset",
       "FaultInterpretation": "ModelInterpretation",
+      "FluidBoundaryFeature": "BoundaryFeature",
       "FluidBoundaryInterpretation": "ModelInterpretation",
       "FrontierFeature": "BoundaryFeature",
+      "GeneticBoundaryFeature": "BoundaryFeature",
       "GeobodyBoundaryInterpretation": "ModelInterpretation",
+      "GeobodyFeature": "RockVolumeFeature",
       "GeobodyInterpretation": "ModelInterpretation",
+      "GeologicUnitFeature": "RockVolumeFeature",
       "GeologicUnitInterpretation": "ModelInterpretation",
       "GeologicUnitOccurrenceInterpretation": "ModelInterpretation",
-      "GpGridRepresentation": "RepresentationSet",
-      "GraphicalInformationSet": "DisplayInformationSet",
+      "GpGridRepresentation": "DataobjectCollection",
+      "GraphicalInformationSet": "DisplayStyle",
       "Grid2dRepresentation": "Grid2d",
-      "Grid2dSetRepresentation": "RepresentationSet",
+      "Grid2dSetRepresentation": "DataobjectCollection",
       "GridConnectionSetRepresentation": "GridConnectionSet",
       "HorizonInterpretation": "ModelInterpretation",
       "IjkGridRepresentation": "Grid3d",
       "LocalDepth3dCrs": "LocalEngineeringCompoundCrs",
-      "LocalGridSet": "RepresentationSet",
       "LocalTime3DCrs": "LocalEngineeringCompoundCrs",
       "LocalTime3dCrs": "LocalEngineeringCompoundCrs",
       "NonSealedSurfaceFrameworkRepresentation": "NonSealedSurfaceFramework",
       "OrganizationFeature": "Model",
       "PointSetRepresentation": "PointSet",
       "PointsProperty": "GeometryProperty",
-      "PolylineRepresentation": "Polyline",
+      "PolylineRepresentation": "PolylineSet",
       "PolylineSetRepresentation": "PolylineSet",
       "PropertyKindDictionary": "DataobjectCollection",
+      "PropertySet": "DataobjectCollection",
       "RedefinedGeometryRepresentation": "GeometryProperty",
-      "RepresentationSetRepresentation": "RepresentationSet",
+      "RepresentationSetRepresentation": "DataobjectCollection",
       "RockFluidOrganizationInterpretation": "ModelInterpretation",
+      "RockFluidUnitFeature": "RockVolumeFeature",
       "RockFluidUnitInterpretation": "ModelInterpretation",
       "SealedSurfaceFrameworkRepresentation": "SealedSurfaceFramework",
       "SealedVolumeFrameworkRepresentation": "SealedVolumeFramework",
@@ -1320,11 +2990,13 @@
       "StratigraphicColumnRankInterpretation": "ModelInterpretation",
       "StratigraphicOccurrenceInterpretation": "ModelInterpretation",
       "StratigraphicOrganizationInterpretation": "ModelInterpretation",
+      "StratigraphicUnitFeature": "RockVolumeFeature",
       "StratigraphicUnitInterpretation": "ModelInterpretation",
       "StreamlinesFeature": "Model",
       "StreamlinesRepresentation": "PolylineSet",
       "StringTableLookup": "Table",
       "StructuralOrganizationInterpretation": "ModelInterpretation",
+      "TectonicBoundaryFeature": "BoundaryFeature",
       "TriangulatedSetRepresentation": "TriangulatedSet",
       "TruncatedIjkGridRepresentation": "Grid3d",
       "TruncatedUnstructuredColumnLayerGridRepresentation": "Grid3d",
@@ -1381,7 +3053,16 @@
         "v300": "PatchCount",
         "count_of": [
           "LinePatch",
-          "Geometry"
+          "Geometry",
+          "NodePatch",
+          "NodePatchGeometry"
+        ]
+      },
+      {
+        "owner": "PolylineSet",
+        "v300": "ClosedPolylines",
+        "v2x": [
+          "IsClosed"
         ]
       },
       {
@@ -1399,37 +3080,38 @@
         ]
       },
       {
-        "v300": "Tags",
+        "v300": "System.Tags",
         "v2x": [
           "DescriptiveKeywords"
         ]
       },
       {
-        "v300": "StoreLastWrite",
+        "v300": "System.StoreLastWrite",
         "v2x": [
           "LastUpdate"
         ]
       },
       {
-        "v300": "ChangeReason",
+        "v300": "System.ChangeReason",
         "v2x": [
           "ObjectVersionReason"
         ]
       },
       {
-        "v300": "GeologicTime",
+        "v300": "Time.GeologicTime",
         "v2x": [
           "Time.DateTime"
         ]
       },
       {
-        "v300": "GeologicYearOffset",
+        "v300": "Time.GeologicYearOffset",
         "v2x": [
           "Time.YearOffset",
           "Time.AgeOffsetAttribute"
         ]
       },
       {
+        "owner": "GeometryProperty",
         "v300": "LocalCrs",
         "v2x": [
           "LocalCrs"
@@ -1461,7 +3143,7 @@
       },
       {
         "owner": "AbstractRepresentation",
-        "v300": "SeismicSupport",
+        "v300": "Seismic.Support",
         "agree": true,
         "v2x": [
           "SeismicLatticeRepresentation",
@@ -1482,20 +3164,6 @@
           "ColumnLayerGpGrid[].UnstructuredColumnLayerGpGridPatch[].Geometry.SeismicCoordinates.SeismicSupport",
           "Contacts[].Geometry.SeismicCoordinates.SeismicSupport",
           "Geometry.Geometry.SeismicCoordinates.SeismicSupport"
-        ]
-      },
-      {
-        "owner": "PropertySet",
-        "v300": "Property",
-        "v2x": [
-          "Properties"
-        ]
-      },
-      {
-        "owner": "PropertySet",
-        "v300": "ParentSet",
-        "v2x": [
-          "ParentSet"
         ]
       },
       {
@@ -1800,13 +3468,6 @@
       },
       {
         "owner": "AbstractProperty",
-        "v300": "Count",
-        "v2x": [
-          "ValueCountPerIndexableElement[0]"
-        ]
-      },
-      {
-        "owner": "AbstractProperty",
         "v300": "PatchIndex",
         "v2x": [
           "PatchOfValues.RepresentationPatchIndex"
@@ -1814,21 +3475,28 @@
       },
       {
         "owner": "AbstractProperty",
-        "v300": "TimeStep",
+        "v300": "Time.Step",
         "v2x": [
           "TimeIndex"
         ]
       },
       {
         "owner": "AbstractProperty",
-        "v300": "TimeStep.TimeSeries",
+        "v300": "RealizationIndex",
+        "v2x": [
+          "RealizationIndex"
+        ]
+      },
+      {
+        "owner": "AbstractProperty",
+        "v300": "Time.Step.TimeSeries",
         "v2x": [
           "TimeOrIntervalSeries.TimeSeries"
         ]
       },
       {
         "owner": "AbstractProperty",
-        "v300": "UseInterval",
+        "v300": "Time.UseInterval",
         "v2x": [
           "TimeOrIntervalSeries.UseInterval"
         ]
@@ -1843,7 +3511,7 @@
       },
       {
         "owner": "GeometryProperty",
-        "v300": "TimeStep",
+        "v300": "Time.Step",
         "agree": true,
         "v2x": [
           "PatchOfGeometry[].Geometry.TimeIndex"
@@ -1859,7 +3527,7 @@
       },
       {
         "owner": "GeometryProperty",
-        "v300": "ReferencedRepresentation",
+        "v300": "Reference.Representation",
         "agree": true,
         "v2x": [
           "PatchOfGeometry[].Geometry.Points.SupportingRepresentation"
@@ -2007,20 +3675,6 @@
         ]
       },
       {
-        "owner": "RepresentationSet",
-        "v300": "Representation",
-        "v2x": [
-          "ChildGrid"
-        ]
-      },
-      {
-        "owner": "RepresentationSet",
-        "v300": "Activation.ToggleIndex",
-        "v2x": [
-          "Activation.ActivationToggleIndices"
-        ]
-      },
-      {
         "owner": "DiscreteProperty",
         "v300": "Lookup",
         "v2x": [
@@ -2038,6 +3692,46 @@
   },
   "array_roles": {
     "AbstractProperty": {
+      "categorical_values": {
+        "carrier": "CategoricalProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "Count"
+        ],
+        "encodings": [
+          "external",
+          "constant",
+          "lattice",
+          "jagged",
+          "inline"
+        ],
+        "required": true,
+        "required_unless": [
+          "values",
+          "discrete_values"
+        ]
+      },
+      "discrete_values": {
+        "carrier": "DiscreteProperty",
+        "element_type": "int64",
+        "indexable": "cells",
+        "dims": [
+          "Count"
+        ],
+        "encodings": [
+          "external",
+          "constant",
+          "lattice",
+          "jagged",
+          "inline"
+        ],
+        "required": true,
+        "required_unless": [
+          "values",
+          "categorical_values"
+        ]
+      },
       "realization_indices": {
         "carrier": "DiscreteProperty",
         "element_type": "int64",
@@ -2049,19 +3743,6 @@
           "external",
           "inline",
           "lattice"
-        ],
-        "required": false
-      },
-      "value_count_per_element": {
-        "carrier": "DiscreteProperty",
-        "element_type": "int64",
-        "indexable": "representation",
-        "dims": [
-          "N"
-        ],
-        "encodings": [
-          "inline",
-          "constant"
         ],
         "required": false
       },
@@ -2079,7 +3760,11 @@
           "jagged",
           "inline"
         ],
-        "required": true
+        "required": true,
+        "required_unless": [
+          "discrete_values",
+          "categorical_values"
+        ]
       }
     },
     "BlockedWellbore": {
@@ -2352,7 +4037,7 @@
     "Grid3d": {
       "active_cells": {
         "carrier": "DiscreteProperty",
-        "element_type": "bool",
+        "element_type": "boolean",
         "indexable": "cells",
         "dims": [
           "CellCount"
@@ -2378,7 +4063,7 @@
       },
       "cell_defined": {
         "carrier": "DiscreteProperty",
-        "element_type": "bool",
+        "element_type": "boolean",
         "indexable": "cells",
         "dims": [
           "CellCount"
@@ -2392,7 +4077,7 @@
       },
       "cell_face_right_handed": {
         "carrier": "DiscreteProperty",
-        "element_type": "bool",
+        "element_type": "boolean",
         "indexable": "faces per cell",
         "dims": [
           "jagged"
@@ -2463,7 +4148,7 @@
       },
       "column_right_handed": {
         "carrier": "DiscreteProperty",
-        "element_type": "bool",
+        "element_type": "boolean",
         "indexable": "columns",
         "dims": [
           "ColumnCount"
@@ -2560,7 +4245,7 @@
       },
       "k_gaps": {
         "carrier": "DiscreteProperty",
-        "element_type": "bool",
+        "element_type": "boolean",
         "indexable": "layers",
         "dims": [
           "Nk-1"
@@ -2574,7 +4259,7 @@
       },
       "node_colocated_k": {
         "carrier": "DiscreteProperty",
-        "element_type": "bool",
+        "element_type": "boolean",
         "indexable": "nodes",
         "dims": [
           "N"
@@ -2588,7 +4273,7 @@
       },
       "node_colocated_k_edge": {
         "carrier": "DiscreteProperty",
-        "element_type": "bool",
+        "element_type": "boolean",
         "indexable": "nodes",
         "dims": [
           "N"
@@ -2700,7 +4385,7 @@
       },
       "pillar_defined": {
         "carrier": "DiscreteProperty",
-        "element_type": "bool",
+        "element_type": "boolean",
         "indexable": "pillars",
         "dims": [
           "PillarCount"
@@ -3184,7 +4869,7 @@
       },
       "truncation_face_right_handed": {
         "carrier": "DiscreteProperty",
-        "element_type": "bool",
+        "element_type": "boolean",
         "indexable": "faces",
         "dims": [
           "TruncationFaceCount"
@@ -3477,82 +5162,10 @@
         "required": false
       }
     },
-    "Polyline": {
-      "node_geometry": {
-        "carrier": "GeometryProperty",
-        "element_type": "double",
-        "indexable": "nodes",
-        "dims": [
-          "NodeCount",
-          3
-        ],
-        "encodings": [
-          "external"
-        ],
-        "required": true,
-        "primary_geometry": true
-      },
-      "seismic_crossline": {
-        "carrier": "ContinuousProperty",
-        "element_type": "double",
-        "indexable": "nodes",
-        "dims": [
-          "N"
-        ],
-        "encodings": [
-          "external",
-          "lattice",
-          "constant"
-        ],
-        "required": false
-      },
-      "seismic_inline": {
-        "carrier": "ContinuousProperty",
-        "element_type": "double",
-        "indexable": "nodes",
-        "dims": [
-          "N"
-        ],
-        "encodings": [
-          "external",
-          "lattice",
-          "constant"
-        ],
-        "required": false
-      },
-      "seismic_line_abscissa": {
-        "carrier": "ContinuousProperty",
-        "element_type": "double",
-        "indexable": "nodes",
-        "dims": [
-          "N"
-        ],
-        "encodings": [
-          "external",
-          "lattice",
-          "constant"
-        ],
-        "required": false
-      },
-      "seismic_vertical": {
-        "carrier": "ContinuousProperty",
-        "element_type": "double",
-        "indexable": "nodes",
-        "dims": [
-          "N"
-        ],
-        "encodings": [
-          "external",
-          "lattice",
-          "constant"
-        ],
-        "required": false
-      }
-    },
     "PolylineSet": {
       "closed_flags": {
         "carrier": "DiscreteProperty",
-        "element_type": "bool",
+        "element_type": "boolean",
         "indexable": "lines",
         "dims": [
           "LineCount"
@@ -3607,13 +5220,13 @@
         "element_type": "int64",
         "indexable": "lines",
         "dims": [
-          "jagged"
+          "LineCount"
         ],
         "encodings": [
-          "jagged",
-          "external"
+          "external",
+          "inline"
         ],
-        "required": true
+        "required": false
       },
       "node_geometry": {
         "carrier": "GeometryProperty",
@@ -3943,28 +5556,28 @@
     },
     "Table": {
       "key_column": {
-        "carrier": "ContinuousProperty",
+        "carrier": "TableColumn",
         "element_type": "double",
-        "indexable": "rows",
         "dims": [
           "RowCount"
         ],
         "encodings": [
           "external",
-          "lattice"
+          "lattice",
+          "inline"
         ],
-        "required": true
+        "required": false
       },
       "value_column": {
-        "carrier": "ContinuousProperty",
+        "carrier": "TableColumn",
         "element_type": "double",
-        "indexable": "rows",
         "dims": [
           "RowCount"
         ],
         "encodings": [
           "external",
-          "constant"
+          "constant",
+          "inline"
         ],
         "required": true
       }

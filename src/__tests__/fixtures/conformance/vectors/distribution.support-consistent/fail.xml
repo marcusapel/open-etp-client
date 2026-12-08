@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConformanceVector xmlns="urn:energistics:resqml30:conformance">
+  <resqml:ProvenanceActivity xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="2886588b-615a-504d-9155-8fcf1989c317" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>design</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <eml:ActivityDescriptor>
+      <eml:Uuid>8c7a90c5-ab57-5ab7-b791-d217effde61f</eml:Uuid>
+      <eml:QualifiedType>eml23.ActivityTemplate</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </eml:ActivityDescriptor>
+    <eml:Parameter xsi:type="resqml:UncertainQuantityParameter">
+      <eml:Title>owc</eml:Title>
+      <eml:IsUncertain>true</eml:IsUncertain>
+      <resqml:Distribution>
+        <resqml:Family>histogram</resqml:Family>
+        <resqml:Mode>7.0</resqml:Mode>
+        <resqml:LowerBound>0.0</resqml:LowerBound>
+        <resqml:UpperBound>3.0</resqml:UpperBound>
+        <resqml:Values>
+          <resqml:Encoding>inline</resqml:Encoding>
+          <resqml:ElementType>double</resqml:ElementType>
+          <resqml:Dimensions>4</resqml:Dimensions>
+          <resqml:Count>4</resqml:Count>
+          <resqml:InlineValues>0.0</resqml:InlineValues>
+          <resqml:InlineValues>1.0</resqml:InlineValues>
+          <resqml:InlineValues>2.0</resqml:InlineValues>
+          <resqml:InlineValues>3.0</resqml:InlineValues>
+        </resqml:Values>
+        <resqml:Weights>
+          <resqml:Encoding>inline</resqml:Encoding>
+          <resqml:ElementType>double</resqml:ElementType>
+          <resqml:Dimensions>4</resqml:Dimensions>
+          <resqml:Count>4</resqml:Count>
+          <resqml:InlineValues>0.0</resqml:InlineValues>
+          <resqml:InlineValues>0.0</resqml:InlineValues>
+          <resqml:InlineValues>0.0</resqml:InlineValues>
+          <resqml:InlineValues>0.0</resqml:InlineValues>
+        </resqml:Weights>
+      </resqml:Distribution>
+    </eml:Parameter>
+  </resqml:ProvenanceActivity>
+</ConformanceVector>

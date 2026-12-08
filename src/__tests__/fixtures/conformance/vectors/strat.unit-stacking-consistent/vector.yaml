@@ -1,0 +1,7 @@
+rule: strat.unit-stacking-consistent
+kind: objects
+expect:
+  pass: []
+  fail:
+  - strat.unit-stacking-consistent
+note: unit top and base boundaries differ and chain

@@ -1,0 +1,7 @@
+rule: dor.qualified-type-matches-target
+kind: objects
+expect:
+  pass: []
+  fail:
+  - dor.qualified-type-matches-target
+note: DOR QualifiedType differs from the target type

@@ -1,0 +1,7 @@
+rule: marker.interval-md-ordered
+kind: objects
+expect:
+  pass: []
+  fail:
+  - marker.interval-md-ordered
+note: StartMd < StopMd

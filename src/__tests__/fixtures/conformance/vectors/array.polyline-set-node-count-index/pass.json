@@ -1,0 +1,62 @@
+[
+  {
+    "$type": "PolylineSet",
+    "Uuid": "21edbcac-1c2f-5c33-9d91-2d693140a3c0",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "one closed line",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "PatchCount": 1,
+    "LineCount": 1,
+    "ClosedPolylines": true
+  },
+  {
+    "$type": "PolylineSet",
+    "Uuid": "1f402f87-f599-5743-90cd-88e88bfe7e74",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "two lines",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "PatchCount": 1,
+    "LineCount": 2
+  },
+  {
+    "$type": "DiscreteProperty",
+    "Uuid": "5080d92a-cc5b-5b7d-ac9f-b271af3874cf",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "node counts",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "IndexableElement": "lines",
+    "Count": 1,
+    "ArrayRole": "node_count_index",
+    "SupportingRepresentation": {
+      "Uuid": "1f402f87-f599-5743-90cd-88e88bfe7e74",
+      "QualifiedType": "resqml30.PolylineSet",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "inline",
+        "ElementType": "int64",
+        "Dimensions": [
+          2
+        ],
+        "Count": 2,
+        "InlineValues": [
+          3,
+          4
+        ]
+      }
+    ]
+  }
+]

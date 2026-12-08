@@ -1,0 +1,257 @@
+[
+  {
+    "$type": "Wellbore",
+    "Uuid": "dba8410f-2f4f-52e8-abb8-3fcca5f61a88",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "55/33-A-4",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    }
+  },
+  {
+    "$type": "BoundaryFeature",
+    "Uuid": "1aeab6d6-50a7-5f86-a02c-f9f5be3fce3d",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "Ha",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "horizon"
+  },
+  {
+    "$type": "BoundaryFeature",
+    "Uuid": "f5e49783-ba57-5935-8860-5a5282556188",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "Hb",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "horizon"
+  },
+  {
+    "$type": "BoundaryFeature",
+    "Uuid": "6e5c1c2e-d777-5a64-a44f-dcf26c611408",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "Hc",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "horizon"
+  },
+  {
+    "$type": "RockVolumeFeature",
+    "Uuid": "b4705d6b-aff3-5745-af6a-0acec7f1f905",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "A",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "stratigraphic unit"
+  },
+  {
+    "$type": "RockVolumeFeature",
+    "Uuid": "a7e0b8c9-eaef-533b-b083-73f385979646",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "C",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "stratigraphic unit"
+  },
+  {
+    "$type": "ModelInterpretation",
+    "Uuid": "a829a2ac-305c-5cc1-abcc-d37264d06324",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "column",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "stratigraphic",
+    "Domain": "depth",
+    "Feature": {
+      "Uuid": "1a21bfc4-0e12-5335-a58d-04ae5c36acdf",
+      "QualifiedType": "resqml30.Model",
+      "Title": "ref"
+    },
+    "OrderingCriteria": "age",
+    "Rank": [
+      {
+        "Uuid": "5c7d11ee-6c28-5d80-9532-5ec73fc22d91",
+        "RankIndex": 0,
+        "StratigraphicRole": [
+          "Chronostratigraphic"
+        ]
+      }
+    ],
+    "Unit": [
+      {
+        "Uuid": "db705ada-10d3-5a6e-888a-8c465e28f17d",
+        "Feature": {
+          "Uuid": "b4705d6b-aff3-5745-af6a-0acec7f1f905",
+          "QualifiedType": "resqml30.RockVolumeFeature",
+          "Title": "ref"
+        },
+        "RankIndex": 0,
+        "TopBoundary": {
+          "Uuid": "1aeab6d6-50a7-5f86-a02c-f9f5be3fce3d",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "BaseBoundary": {
+          "Uuid": "f5e49783-ba57-5935-8860-5a5282556188",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "StratigraphicRole": [
+          "Chronostratigraphic"
+        ]
+      },
+      {
+        "Uuid": "38fb23d7-5ef7-5e57-bcb7-c7a48b1cebed",
+        "Feature": {
+          "Uuid": "a7e0b8c9-eaef-533b-b083-73f385979646",
+          "QualifiedType": "resqml30.RockVolumeFeature",
+          "Title": "ref"
+        },
+        "RankIndex": 0,
+        "TopBoundary": {
+          "Uuid": "f5e49783-ba57-5935-8860-5a5282556188",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "BaseBoundary": {
+          "Uuid": "6e5c1c2e-d777-5a64-a44f-dcf26c611408",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "StratigraphicRole": [
+          "Chronostratigraphic"
+        ]
+      }
+    ],
+    "Boundary": [
+      {
+        "Uuid": "e0babf88-3e9d-5f82-82f7-94311bb8d0db",
+        "Feature": {
+          "Uuid": "1aeab6d6-50a7-5f86-a02c-f9f5be3fce3d",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        }
+      },
+      {
+        "Uuid": "6008f1b2-13f3-5092-8cca-fe5950727e80",
+        "Feature": {
+          "Uuid": "f5e49783-ba57-5935-8860-5a5282556188",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        }
+      },
+      {
+        "Uuid": "48692a73-ecd6-53aa-8c92-c7ce28f9f571",
+        "Feature": {
+          "Uuid": "6e5c1c2e-d777-5a64-a44f-dcf26c611408",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        }
+      }
+    ]
+  },
+  {
+    "$type": "ModelInterpretation",
+    "Uuid": "7f7ad2c6-575d-5833-a188-bfb267d3782e",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "structural framework",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "structural",
+    "Domain": "depth",
+    "Feature": {
+      "Uuid": "cea79174-cb3b-5ee6-9b1f-c6e49238b03f",
+      "QualifiedType": "resqml30.Model",
+      "Title": "ref"
+    }
+  },
+  {
+    "$type": "WellboreMarkerFrame",
+    "Uuid": "17fcbb69-bce2-592a-bb71-af363fa439ef",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "markers",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Feature": {
+      "Uuid": "dba8410f-2f4f-52e8-abb8-3fcca5f61a88",
+      "QualifiedType": "resqml30.Wellbore",
+      "Title": "ref"
+    },
+    "NodeCount": 1,
+    "MarkerEntry": [
+      {
+        "Uuid": "d45816f7-03d6-5f16-8752-76664c7b5d96",
+        "Name": "Top",
+        "MeasuredDepth": {
+          "value": 1736.0,
+          "uom": "m"
+        },
+        "SubSeaVerticalDepth": {
+          "value": 1612.2,
+          "uom": "m"
+        },
+        "BoundaryKind": "horizon",
+        "PositionUncertainty": [
+          {
+            "Domain": "measured depth",
+            "Distribution": {
+              "Family": "triangular",
+              "Uom": "m",
+              "Mode": 1736.0,
+              "LowerBound": 1729.0,
+              "UpperBound": 1746.5
+            }
+          },
+          {
+            "Domain": "true vertical depth",
+            "Distribution": {
+              "Family": "triangular",
+              "Uom": "m",
+              "Mode": 1612.2,
+              "LowerBound": 1606.0,
+              "UpperBound": 1621.0
+            }
+          }
+        ]
+      }
+    ],
+    "Context": [
+      {
+        "Uuid": "7f7ad2c6-575d-5833-a188-bfb267d3782e",
+        "QualifiedType": "resqml30.ModelInterpretation",
+        "Title": "ref"
+      }
+    ],
+    "StratigraphicInterpretation": {
+      "Uuid": "a829a2ac-305c-5cc1-abcc-d37264d06324",
+      "QualifiedType": "resqml30.ModelInterpretation",
+      "Title": "ref"
+    }
+  }
+]

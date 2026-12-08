@@ -5,6 +5,7 @@
  */
 import { ModelIndex, bareType } from "./ModelIndex";
 import { asList, byUuid, Corpus, Finding300, isObj, Obj, typeOf, uuidOf, FEATURE_ROOT, pyList } from "./common";
+import { refUuid, repr, walkTyped } from "./typedWalk";
 
 // ── IC15 ─────────────────────────────────────────────────────────────────────
 
@@ -144,6 +145,38 @@ export function checkDefaults(corpus: Corpus, rid: string): Finding300[] {
                     out.push({
                         ruleId: rid, objectType: cls, uuid: uuidOf(o), xpath: e.attr, field: e.attr,
                         value: `${tcls} ${tu} states ${e.back} = ${back ?? "none"}, not this object: a default child must belong to the object that prefers it (D-55)`,
+                    });
+                }
+            }
+        }
+    }
+    return out;
+}
+
+// --------------------------------------------------------------------------- #
+// reading.feature-kind-admitted - tabled DOR slots of nested readings name a feature of an admitted Kind
+// --------------------------------------------------------------------------- #
+export function checkReferencedKinds(corpus: Corpus, rid: string, p: any): Finding300[] {
+    const { index } = corpus;
+    const kindAttr: string = p.kind_attr ?? "Kind";
+    const slots: Array<{ class: string; attr: string; kinds?: string[] }> = p.slots ?? [];
+    const objs = corpus.objects.filter(o => isObj(o) && typeOf(o));
+    const byU = byUuid(objs);
+    const out: Finding300[] = [];
+    for (const o of objs) {
+        const cls = typeOf(o)!;
+        if (!index.has(cls)) continue;
+        for (const { path, cls: ncls, node } of walkTyped(o, cls, index)) {
+            for (const slot of slots) {
+                if (!index.isAOrMixes(ncls, slot.class)) continue;
+                const target = byU.get(refUuid(node[slot.attr]) ?? "");
+                if (!target) continue;
+                const kind = target[kindAttr] ?? null;
+                const admitted = slot.kinds ?? [];
+                if (!admitted.includes(kind)) {
+                    out.push({
+                        ruleId: rid, objectType: cls, uuid: uuidOf(o), xpath: `${path}${slot.attr}`,
+                        value: `${ncls}.${slot.attr} -> ${typeOf(target)} ${kindAttr} ${repr(kind)}, admitted ${pyList(admitted)}`,
                     });
                 }
             }

@@ -1,0 +1,8 @@
+rule: display.channel-constant-xor-values
+kind: objects
+expect:
+  pass: []
+  fail:
+  - display.channel-constant-xor-values
+note: 'a channel is constant XOR value-driven: ColorChannel gives exactly one of ConstantColor
+  / ColorMap'

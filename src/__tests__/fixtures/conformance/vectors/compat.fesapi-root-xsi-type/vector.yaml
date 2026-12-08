@@ -1,0 +1,8 @@
+rule: compat.fesapi-root-xsi-type
+kind: package
+expect:
+  pass: []
+  fail:
+  - compat.fesapi-root-xsi-type
+version: 2.0.1
+note: root needs xsi:type

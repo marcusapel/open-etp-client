@@ -1,0 +1,8 @@
+rule: dor.target-exists
+kind: package
+expect:
+  pass: []
+  fail:
+  - dor.target-exists
+version: 2.0.1
+note: DOR target absent from the package

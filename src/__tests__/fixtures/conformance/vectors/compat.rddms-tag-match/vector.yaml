@@ -1,0 +1,8 @@
+rule: compat.rddms-tag-match
+kind: package
+expect:
+  pass: []
+  fail:
+  - compat.rddms-tag-match
+version: 2.0.1
+note: opening and closing root tags must match

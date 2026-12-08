@@ -41,7 +41,7 @@ type Hit = [string, string, string]; // ruleId, xpath, message
 
 function refUuid(node: unknown): string | null {
     if (!isObj(node)) return null;
-    if (typeof node.RowUuid === "string") return node.RowUuid;
+    if (typeof node.ElementUuid === "string") return node.ElementUuid;
     return node.Uuid ? String(node.Uuid) : null;
 }
 
@@ -55,20 +55,6 @@ function close(a: number, b: number): boolean {
     return Math.abs(a - b) <= MODE_REL_TOL * Math.max(1, Math.abs(a), Math.abs(b));
 }
 
-function agree(index: ModelIndex, a: unknown, b: unknown): boolean {
-    if (isObj(a) && isObj(b)) {
-        if ("Uuid" in a || "Uuid" in b) return a.Uuid === b.Uuid;
-        if ("value" in a || "value" in b) {
-            const [va, ua] = measure(a), [vb, ub] = measure(b);
-            if (va === null || vb === null) return false;
-            if (ua === ub) return close(va, vb);
-            const ba = index.toBase(va, ua), bb = index.toBase(vb, ub);
-            return !!ba && !!bb && ba[1] === bb[1] && close(ba[0], bb[0]);
-        }
-    }
-    return a === b;
-}
-
 function show(v: unknown): string {
     if (isObj(v)) {
         if ("Uuid" in v) return String(v.Uuid);
@@ -77,13 +63,11 @@ function show(v: unknown): string {
     return String(v);
 }
 
-export function checkMarkerPick(marker: Obj, xpath: string, ids: MarkerRuleIds): Hit[] {
+export function checkMarkerPick(index: ModelIndex, marker: Obj, xpath: string, ids: MarkerRuleIds): Hit[] {
     const out: Hit[] = [];
-    const pu = marker.PositionUncertainty;
-    if (!isObj(pu)) return out;
-    asList(pu.Component).forEach((comp, i) => {
+    asList(marker.PositionUncertainty).forEach((comp, i) => {
         if (!isObj(comp)) return;
-        const cpath = `${xpath}.PositionUncertainty.Component[${i}]`;
+        const cpath = `${xpath}.PositionUncertainty[${i}]`;
         const dist: Obj = isObj(comp.Distribution) ? comp.Distribution : {};
         const mode = dist.Mode, lo = dist.LowerBound, hi = dist.UpperBound;
         if (ids.bounds) {
@@ -102,35 +86,39 @@ export function checkMarkerPick(marker: Obj, xpath: string, ids: MarkerRuleIds):
             out.push([ids.mode, `${cpath}.Distribution.Mode`, `Domain '${comp.Domain}' Mode ${g(mode)} given but the pick has no ${depthAttr}`]);
             return;
         }
-        const distUom = dist.Uom;
-        if (distUom && depthUom && distUom !== depthUom) {
-            out.push([ids.mode, `${cpath}.Distribution.Uom`, `Distribution Uom '${distUom}' != ${depthAttr} uom '${depthUom}'`]);
+        // ONE comparison policy for every measure pair: both sides in the base
+        // unit of their quantity class, relative tolerance; an unknown UoM
+        // falls back to the literal value.
+        const distUom = (typeof dist.Uom === "string" && dist.Uom) || depthUom;
+        const modeB = base(index, { value: mode, uom: distUom }), depthB = base(index, { value: depth, uom: depthUom });
+        if (modeB && depthB && modeB[1] !== depthB[1]) {
+            out.push([ids.mode, `${cpath}.Distribution.Uom`, `Distribution Uom '${distUom}' (${modeB[1]}) is not comparable with ${depthAttr} uom '${depthUom}' (${depthB[1]})`]);
+            return;
         }
-        if (!close(mode, depth)) {
-            out.push([ids.mode, `${cpath}.Distribution.Mode`, `Mode ${g(mode)} != ${depthAttr} ${g(depth)} (Domain '${comp.Domain}')`]);
+        const [lhs, rhs] = modeB && depthB ? [modeB[0], depthB[0]] : [mode, depth];
+        if (!close(lhs, rhs)) {
+            out.push([ids.mode, `${cpath}.Distribution.Mode`, `Mode ${g(mode)} ${distUom ?? ""} != ${depthAttr} ${g(depth)} ${depthUom ?? ""} (Domain '${comp.Domain}')`]);
         }
     });
     return out;
 }
 
-export function checkMarkerFrame(frame: Obj, xpath: string, ids: MarkerRuleIds): Hit[] {
-    return asList(frame.MarkerEntry).flatMap((m, i) => isObj(m) ? checkMarkerPick(m, `${xpath}.MarkerEntry[${i}]`, ids) : []);
+export function checkMarkerFrame(index: ModelIndex, frame: Obj, xpath: string, ids: MarkerRuleIds): Hit[] {
+    return asList(frame.MarkerEntry).flatMap((m, i) => isObj(m) ? checkMarkerPick(index, m, `${xpath}.MarkerEntry[${i}]`, ids) : []);
 }
 
-export function checkMarkerBoundaries(index: ModelIndex, set: Obj, xpath: string, resolveMarker: (u: string) => Obj | undefined, rid: string): Hit[] {
+/** marker.pick-single-home: a row that references a pick must not state the pick's fact itself. */
+export function checkMarkerBoundaries(set: Obj, xpath: string, rid: string): Hit[] {
     const out: Hit[] = [];
     for (const [rowAttr, copies] of Object.entries(PICK_COPIES)) {
         asList(set[rowAttr]).forEach((row, i) => {
             if (!isObj(row)) return;
             for (const c of copies) {
                 const pickUuid = refUuid(row[c.dorAttr]);
-                if (!pickUuid) continue;
-                const pick = resolveMarker(pickUuid);
-                if (!isObj(pick)) continue;
-                const rv = row[c.rowAttr], pv = pick[c.pickAttr];
-                if (rv !== null && rv !== undefined && pv !== null && pv !== undefined && !agree(index, rv, pv)) {
+                const rv = row[c.rowAttr];
+                if (pickUuid && rv !== null && rv !== undefined) {
                     out.push([rid, `${xpath}.${rowAttr}[${i}].${c.rowAttr}`,
-                        `${rowAttr}.${c.rowAttr} '${show(rv)}' != referenced WellboreMarker.${c.pickAttr} '${show(pv)}' (${c.dorAttr} ${pickUuid})`]);
+                        `${rowAttr}.${c.rowAttr} '${show(rv)}' stated although ${c.dorAttr} references WellboreMarker ${pickUuid} (its ${c.pickAttr} is the one home of this fact)`]);
                 }
             }
         });
@@ -196,15 +184,14 @@ export interface MarkerEngineIds extends MarkerRuleIds { owner?: string; ordered
 /** Every marker rule over the corpus; each caller filters by the rule ids it owns. */
 export function checkMarkers(corpus: Corpus, ids: MarkerEngineIds): Finding300[] {
     const objs = corpus.objects.filter(isObj);
-    const markers = nestedMarkers(objs);
     const out: Finding300[] = [];
     for (const o of objs) {
         const otype = typeOf(o);
         let hits: Hit[] = [];
-        if (otype === "WellboreMarkerFrame") hits = checkMarkerFrame(o, otype, ids);
+        if (otype === "WellboreMarkerFrame") hits = checkMarkerFrame(corpus.index, o, otype, ids);
         else if (otype === "WellboreIntervalSet") {
             hits = [
-                ...(ids.boundary ? checkMarkerBoundaries(corpus.index, o, otype, u => markers.get(u), ids.boundary) : []),
+                ...(ids.boundary ? checkMarkerBoundaries(o, otype, ids.boundary) : []),
                 ...checkReferenceAgreement(corpus.index, o, otype, ids),
             ];
         }

@@ -1,0 +1,7 @@
+rule: display.discrete-colormap-for-categorical
+kind: objects
+expect:
+  pass: []
+  fail:
+  - display.discrete-colormap-for-categorical
+note: a categorical / discrete property is coloured by a discrete legend

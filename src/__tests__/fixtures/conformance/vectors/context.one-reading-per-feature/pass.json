@@ -1,0 +1,42 @@
+[
+  {
+    "$type": "BoundaryFeature",
+    "Uuid": "f5a58a5d-ee3b-5f3c-ae83-2b0b0e924056",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "Top",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "horizon"
+  },
+  {
+    "$type": "ModelInterpretation",
+    "Uuid": "99ecb961-62d2-5a60-b778-68bc8481ca66",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "structural framework",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "structural",
+    "Domain": "depth",
+    "Feature": {
+      "Uuid": "cea79174-cb3b-5ee6-9b1f-c6e49238b03f",
+      "QualifiedType": "resqml30.Model",
+      "Title": "ref"
+    },
+    "Boundary": [
+      {
+        "Uuid": "57443f7f-3699-547e-903f-a1f2747ecccc",
+        "Feature": {
+          "Uuid": "f5a58a5d-ee3b-5f3c-ae83-2b0b0e924056",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        }
+      }
+    ]
+  }
+]

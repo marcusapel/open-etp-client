@@ -1,0 +1,7 @@
+rule: surface.sealed-contact-arity
+kind: objects
+expect:
+  pass: []
+  fail:
+  - surface.sealed-contact-arity
+note: a sealed contact joins >= 2 patches and has no geometry of its own

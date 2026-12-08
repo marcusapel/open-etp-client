@@ -1,0 +1,72 @@
+[
+  {
+    "$type": "GeometryProperty",
+    "Uuid": "252b0243-0047-50da-b343-9ecf418701cd",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "xy support",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Dimension": 2,
+    "IndexableElement": "nodes",
+    "Count": 1,
+    "SupportingRepresentation": {
+      "Uuid": "d2b31000-197c-5502-8e00-3c6fa3e04b73",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1,
+          2
+        ],
+        "Count": 2,
+        "ConstantValue": 0.0
+      }
+    ],
+    "IsPrimaryGeometry": false,
+    "ArrayRole": "supporting_geometry"
+  },
+  {
+    "$type": "GeometryProperty",
+    "Uuid": "bfccdaf8-f942-5c74-b818-a23ada748085",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "z over xy",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Dimension": 1,
+    "IndexableElement": "nodes",
+    "Count": 1,
+    "SupportingRepresentation": {
+      "Uuid": "d2b31000-197c-5502-8e00-3c6fa3e04b73",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1,
+          1
+        ],
+        "Count": 1,
+        "ConstantValue": 0.0
+      }
+    ],
+    "IsPrimaryGeometry": true,
+    "SupportingGeometry": {
+      "Uuid": "252b0243-0047-50da-b343-9ecf418701cd",
+      "QualifiedType": "resqml30.GeometryProperty",
+      "Title": "ref"
+    }
+  }
+]

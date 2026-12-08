@@ -1,0 +1,35 @@
+[
+  {
+    "$type": "Grid3d",
+    "Uuid": "97c1441a-97e9-58b3-a9bb-b801178b6a4c",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "coarse",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "NodeCount": 8,
+    "FaceCount": 6,
+    "CellCount": 1
+  },
+  {
+    "$type": "Grid3d",
+    "Uuid": "02e7046c-1fa6-5e96-8ad4-12a2cdbde2e3",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "lgr",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "NodeCount": 27,
+    "FaceCount": 36,
+    "CellCount": 8,
+    "ParentGrid": {
+      "Uuid": "97c1441a-97e9-58b3-a9bb-b801178b6a4c",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    }
+  }
+]

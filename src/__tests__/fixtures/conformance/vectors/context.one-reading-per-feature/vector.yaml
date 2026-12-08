@@ -1,0 +1,7 @@
+rule: context.one-reading-per-feature
+kind: objects
+expect:
+  pass: []
+  fail:
+  - context.one-reading-per-feature
+note: a feature is read at most once per model

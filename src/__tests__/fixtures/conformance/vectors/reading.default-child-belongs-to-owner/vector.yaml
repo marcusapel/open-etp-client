@@ -1,0 +1,7 @@
+rule: reading.default-child-belongs-to-owner
+kind: objects
+expect:
+  pass: []
+  fail:
+  - reading.default-child-belongs-to-owner
+note: DefaultRepresentation must represent its owner

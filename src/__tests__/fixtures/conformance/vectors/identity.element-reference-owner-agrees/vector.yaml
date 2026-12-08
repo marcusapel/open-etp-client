@@ -1,0 +1,7 @@
+rule: identity.element-reference-owner-agrees
+kind: objects
+expect:
+  pass: []
+  fail:
+  - identity.element-reference-owner-agrees
+note: Rank row owner must be the StratigraphicInterpretation

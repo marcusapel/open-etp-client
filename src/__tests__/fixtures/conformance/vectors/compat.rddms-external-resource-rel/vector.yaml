@@ -1,0 +1,8 @@
+rule: compat.rddms-external-resource-rel
+kind: package
+expect:
+  pass: []
+  fail:
+  - compat.rddms-external-resource-rel
+version: 2.0.1
+note: EPR needs an externalResource relationship (TargetMode=External)

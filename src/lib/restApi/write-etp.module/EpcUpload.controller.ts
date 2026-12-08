@@ -56,6 +56,8 @@ import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
 import { XMLParser } from "fast-xml-parser";
+import { ARRAY_CONTAINER_TYPES, datasetRefs } from "../../common/DatasetMarkers";
+import { storeOwnedClosure } from "../../common/StoreOwned";
 
 import {
     ArrayByteUuid,
@@ -864,7 +866,7 @@ export default class EpcUploadAPI {
                 entryName: string;
             }
 
-            const epcObjects: EpcObject[] = [];
+            let epcObjects: EpcObject[] = [];
             const epcExternalPartUuids = new Set<string>();
             const seenUuids = new Map<string, string>(); // uuid → entryName (for duplicate detection)
 
@@ -951,10 +953,24 @@ export default class EpcUploadAPI {
                     entryName: partName
                 });
 
-                // Track EpcExternalPartReference UUIDs - these map to the H5 file
-                if (dataType === "obj_EpcExternalPartReference") {
+                // Track array-container objects (EpcExternalPartReference /
+                // ExternalDataset) - these map to the H5 file
+                if (ARRAY_CONTAINER_TYPES.has(dataType)) {
                     epcExternalPartUuids.add(uuid);
                 }
+            }
+
+            // Store-owned housekeeping objects (and their dependents) are not
+            // user data: the store rewrites its own copy on import.
+            const storeOwned = storeOwnedClosure(epcObjects);
+            if (storeOwned.size > 0) {
+                const dropped = epcObjects.filter(o => storeOwned.has(o.uuid.toLowerCase()));
+                logger.info(
+                    `Excluding ${dropped.length} store-owned object(s): ` +
+                    dropped.map(o => `${o.dataType}(${o.uuid})`).join(", ")
+                );
+                epcObjects = epcObjects.filter(o => !storeOwned.has(o.uuid.toLowerCase()));
+                for (const o of dropped) epcExternalPartUuids.delete(o.uuid);
             }
 
             if (epcObjects.length === 0) {
@@ -1032,67 +1048,41 @@ export default class EpcUploadAPI {
                 pathInHdfFile: string;
                 /** UUID of the object that references this dataset */
                 objectUuid: string;
-                /** UUID of the EpcExternalPartReference (container for the array) */
+                /** UUID of the array container (proxy / dataset object, or the owner itself) */
                 externalPartUuid: string;
             }
 
+            // One rule for every schema line (DATASET_MARKERS): EML 2.0
+            // PathInHdfFile + HdfProxy, EML 2.3 PathInExternalFile (+ URI
+            // identity), RESQML 3.0 PathInResource / CumulativeLengthPath +
+            // ExternalDataset. No container reference = the owner is the
+            // container.
             const h5Refs: H5Reference[] = [];
-
-            // Pre-compiled regexes - hoisted out of the per-object loop
-            // v2.0.1 pattern: <PathInHdfFile>path</PathInHdfFile> + <HdfProxy><UUID>uuid</UUID></HdfProxy>
-            const pathRegex =
-                /<(?:[\w]+:)?PathInHdfFile[^>]*>([^<]+)<\/(?:[\w]+:)?PathInHdfFile>/g;
-            const hdfProxyRegex =
-                /<(?:[\w]+:)?HdfProxy[^>]*>[\s\S]*?<(?:[\w]+:)?UUID[^>]*>([0-9a-fA-F-]{36})<\/(?:[\w]+:)?UUID>/g;
-
-            // v2.2 pattern: <ExternalDataArrayPart>...<PathInExternalFile>path</PathInExternalFile>...<URI>file.h5</URI>...</ExternalDataArrayPart>
-            const pathInExternalFileRegex =
-                /<(?:[\w]+:)?PathInExternalFile[^>]*>([^<]+)<\/(?:[\w]+:)?PathInExternalFile>/g;
-
+            const datasetParser = new XMLParser({
+                ignoreAttributes: false,
+                attributeNamePrefix: "@_",
+                removeNSPrefix: true,
+                parseTagValue: false
+            });
             for (const obj of epcObjects) {
-                // Skip EpcExternalPartReference objects - they don't contain HDF references
-                if (obj.dataType === "obj_EpcExternalPartReference") continue;
-
-                const xmlStr = obj.xml;
-
-                // ── v2.0.1: PathInHdfFile + HdfProxy/UUID ──
-                pathRegex.lastIndex = 0;
-                let pathMatch;
-                while ((pathMatch = pathRegex.exec(xmlStr)) !== null) {
-                    const pathValue = pathMatch[1];
-                    hdfProxyRegex.lastIndex = pathMatch.index;
-                    const uuidMatch = hdfProxyRegex.exec(xmlStr);
-                    if (uuidMatch?.[1]) {
-                        h5Refs.push({
-                            pathInHdfFile: pathValue,
-                            objectUuid: obj.uuid,
-                            externalPartUuid: uuidMatch[1]
-                        });
-                    }
-                }
-
-                // ── v2.2: PathInExternalFile (ExternalDataArrayPart) ──
-                // In RESQML 2.2 / EML 2.3, arrays use ExternalDataArrayPart
-                // with PathInExternalFile and URI. No EpcExternalPartReference;
-                // the array container URI is the parent object's own URI.
-                pathInExternalFileRegex.lastIndex = 0;
-                while ((pathMatch = pathInExternalFileRegex.exec(xmlStr)) !== null) {
-                    const pathValue = pathMatch[1];
+                // Container objects hold no dataset references of their own
+                if (ARRAY_CONTAINER_TYPES.has(obj.dataType)) continue;
+                for (const ref of datasetRefs(datasetParser.parse(obj.xml))) {
                     h5Refs.push({
-                        pathInHdfFile: pathValue,
+                        pathInHdfFile: ref.path,
                         objectUuid: obj.uuid,
-                        externalPartUuid: obj.uuid // v2.2: object is its own container
+                        externalPartUuid: ref.containerUuid ?? obj.uuid
                     });
                 }
             }
 
             logger.info(`Found ${h5Refs.length} HDF5 dataset reference(s) in XML`);
 
-            // #4: Validate that all referenced EpcExternalPartReference UUIDs exist in the EPC
-            // (skip v2.2 refs where externalPartUuid === objectUuid - no EPR in v2.2)
+            // #4: Validate that every referenced array container exists in the EPC
+            // (an owner-contained array needs no separate container object)
             const danglingRefs = new Set<string>();
             for (const ref of h5Refs) {
-                if (ref.externalPartUuid === ref.objectUuid) continue; // v2.2: no EPR
+                if (ref.externalPartUuid === ref.objectUuid) continue; // owner is the container
                 if (!epcExternalPartUuids.has(ref.externalPartUuid)) {
                     danglingRefs.add(ref.externalPartUuid);
                 }
@@ -1257,13 +1247,13 @@ export default class EpcUploadAPI {
                 };
             };
 
-            // Split: EpcExternalPartReference objects must be stored first so
-            // that the ETP server accepts the subsequent PutDataArrays calls.
+            // Split: array-container objects must be stored first so that
+            // the ETP server accepts the subsequent PutDataArrays calls.
             const extPartObjects = epcObjects.filter(
-                o => o.dataType === "obj_EpcExternalPartReference"
+                o => ARRAY_CONTAINER_TYPES.has(o.dataType)
             );
             const remainingObjects = epcObjects.filter(
-                o => o.dataType !== "obj_EpcExternalPartReference"
+                o => !ARRAY_CONTAINER_TYPES.has(o.dataType)
             );
 
             // Build deduplicated array work items. Each item is keyed to the UUID
@@ -1315,35 +1305,26 @@ export default class EpcUploadAPI {
 
                 const values = ds.value;
 
-                // v2.0.1: container is the EpcExternalPartReference object
-                // v2.2/2.3: container is the parent RESQML object itself
-                let containerUri: string;
-                if (ref.externalPartUuid === ref.objectUuid) {
-                    const parentObj = epcObjects.find(o => o.uuid === ref.objectUuid);
-                    containerUri = parentObj
-                        ? EtpUri.createObjectUri(
-                            params.dataspaceId,
-                            parentObj.domainFamily,
-                            parentObj.domainVersion,
-                            parentObj.dataType,
-                            parentObj.uuid
-                        ).uri
-                        : EtpUri.createObjectUri(
-                            params.dataspaceId,
-                            "eml",
-                            "20",
-                            "obj_EpcExternalPartReference",
-                            ref.externalPartUuid
-                        ).uri;
-                } else {
-                    containerUri = EtpUri.createObjectUri(
+                // The container is the EPC object the reference names (proxy /
+                // dataset object, or the owner itself), addressed by its own
+                // family / version / type; a container missing from the EPC
+                // falls back to the legacy EML 2.0 proxy class.
+                const containerObj = epcObjects.find(o => o.uuid === ref.externalPartUuid);
+                const containerUri = containerObj
+                    ? EtpUri.createObjectUri(
+                        params.dataspaceId,
+                        containerObj.domainFamily,
+                        containerObj.domainVersion,
+                        containerObj.dataType,
+                        containerObj.uuid
+                    ).uri
+                    : EtpUri.createObjectUri(
                         params.dataspaceId,
                         "eml",
                         "20",
                         "obj_EpcExternalPartReference",
                         ref.externalPartUuid
                     ).uri;
-                }
 
                 const arrayId: IArrayId = {
                     uri: containerUri,

@@ -1,0 +1,140 @@
+[
+  {
+    "$type": "WellboreMarkerFrame",
+    "Uuid": "bbc41554-2bc6-5bac-8c14-3a404c7c63ff",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "markers",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Feature": {
+      "Uuid": "a7adf880-d314-578d-9346-7082c9160971",
+      "QualifiedType": "resqml30.Wellbore",
+      "Title": "ref"
+    },
+    "NodeCount": 1,
+    "MarkerEntry": [
+      {
+        "Uuid": "ad8f978f-f24a-5e6c-bd30-9fbd5eb00418",
+        "Name": "Top",
+        "MeasuredDepth": {
+          "value": 1736.0,
+          "uom": "m"
+        },
+        "SubSeaVerticalDepth": {
+          "value": 1612.2,
+          "uom": "m"
+        },
+        "BoundaryKind": "horizon",
+        "PositionUncertainty": [
+          {
+            "Domain": "measured depth",
+            "Distribution": {
+              "Family": "triangular",
+              "Uom": "m",
+              "Mode": 1736.0,
+              "LowerBound": 1729.0,
+              "UpperBound": 1746.5
+            }
+          },
+          {
+            "Domain": "true vertical depth",
+            "Distribution": {
+              "Family": "triangular",
+              "Uom": "m",
+              "Mode": 1612.2,
+              "LowerBound": 1606.0,
+              "UpperBound": 1621.0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "$type": "ModelInterpretation",
+    "Uuid": "c02f15e0-7400-52b0-bb48-3e760eb61e31",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "column",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "stratigraphic",
+    "Domain": "depth",
+    "Feature": {
+      "Uuid": "94b0f26b-f0f6-5481-9511-199564fa78cc",
+      "QualifiedType": "resqml30.Model",
+      "Title": "ref"
+    },
+    "OrderingCriteria": "age",
+    "Rank": [
+      {
+        "RankIndex": 0,
+        "Uuid": "fabfbba1-b8f2-5809-8e40-14483ff518f1"
+      }
+    ]
+  },
+  {
+    "$type": "WellboreIntervalSet",
+    "Uuid": "cfa1cfc4-4e9b-5136-a385-9560642b93dc",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "intervals",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Feature": {
+      "Uuid": "179049e1-8684-58a2-8ddc-eb19920278a2",
+      "QualifiedType": "resqml30.Wellbore",
+      "Title": "ref"
+    },
+    "Boundary": [
+      {
+        "Index": 0,
+        "Marker": {
+          "ElementUuid": "ad8f978f-f24a-5e6c-bd30-9fbd5eb00418",
+          "Owner": {
+            "Uuid": "bbc41554-2bc6-5bac-8c14-3a404c7c63ff",
+            "QualifiedType": "resqml30.WellboreMarkerFrame",
+            "Title": "ref"
+          }
+        },
+        "MarkerSet": {
+          "Uuid": "bbc41554-2bc6-5bac-8c14-3a404c7c63ff",
+          "QualifiedType": "resqml30.WellboreMarkerFrame",
+          "Title": "ref"
+        }
+      }
+    ],
+    "Interval": [
+      {
+        "StartMd": {
+          "value": 100.0,
+          "uom": "m"
+        },
+        "StopMd": {
+          "value": 200.0,
+          "uom": "m"
+        }
+      }
+    ],
+    "StratigraphicInterpretation": {
+      "Uuid": "c02f15e0-7400-52b0-bb48-3e760eb61e31",
+      "QualifiedType": "resqml30.ModelInterpretation",
+      "Title": "ref"
+    },
+    "Rank": {
+      "ElementUuid": "fabfbba1-b8f2-5809-8e40-14483ff518f1",
+      "Owner": {
+        "Uuid": "c02f15e0-7400-52b0-bb48-3e760eb61e31",
+        "QualifiedType": "resqml30.ModelInterpretation",
+        "Title": "ref"
+      }
+    }
+  }
+]

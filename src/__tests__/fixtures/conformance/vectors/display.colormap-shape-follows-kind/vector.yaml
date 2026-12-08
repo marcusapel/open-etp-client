@@ -1,0 +1,8 @@
+rule: display.colormap-shape-follows-kind
+kind: objects
+expect:
+  pass: []
+  fail:
+  - display.colormap-shape-follows-kind
+note: discrete map entries are integral, strictly increasing; continuous maps need
+  >= 2 entries

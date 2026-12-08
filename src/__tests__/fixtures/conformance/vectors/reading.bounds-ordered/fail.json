@@ -1,0 +1,202 @@
+[
+  {
+    "$type": "BoundaryFeature",
+    "Uuid": "ef996463-1aa7-5037-8fb8-17d474281b81",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "Ha",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "horizon"
+  },
+  {
+    "$type": "BoundaryFeature",
+    "Uuid": "73880fc8-f964-5cbf-b013-b9c267ee3dc5",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "Hb",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "horizon"
+  },
+  {
+    "$type": "BoundaryFeature",
+    "Uuid": "54b314fb-16fa-5e4e-85c3-32c9d108f668",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "Hc",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "horizon"
+  },
+  {
+    "$type": "RockVolumeFeature",
+    "Uuid": "0f4f7dda-0f9a-57b3-85a5-c0109c3094ac",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "A",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "stratigraphic unit"
+  },
+  {
+    "$type": "RockVolumeFeature",
+    "Uuid": "4d9c3c0c-f457-5f4c-ba7d-46804054ad2f",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "C",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "stratigraphic unit"
+  },
+  {
+    "$type": "ModelInterpretation",
+    "Uuid": "ff8ea12f-08b2-5a7d-bbd0-f87704ca0892",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "column",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "stratigraphic",
+    "Domain": "depth",
+    "Feature": {
+      "Uuid": "b1b496e0-651e-590c-a061-b886f772da14",
+      "QualifiedType": "resqml30.Model",
+      "Title": "ref"
+    },
+    "OrderingCriteria": "age",
+    "Rank": [
+      {
+        "Uuid": "477460cf-2553-52e4-b7c4-e88092be89a8",
+        "RankIndex": 0,
+        "StratigraphicRole": [
+          "Chronostratigraphic"
+        ]
+      }
+    ],
+    "Unit": [
+      {
+        "Uuid": "f2fa1aec-b4f5-5cd6-bc94-a3a330d7545f",
+        "Feature": {
+          "Uuid": "0f4f7dda-0f9a-57b3-85a5-c0109c3094ac",
+          "QualifiedType": "resqml30.RockVolumeFeature",
+          "Title": "ref"
+        },
+        "RankIndex": 0,
+        "TopBoundary": {
+          "Uuid": "ef996463-1aa7-5037-8fb8-17d474281b81",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "BaseBoundary": {
+          "Uuid": "73880fc8-f964-5cbf-b013-b9c267ee3dc5",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "StratigraphicRole": [
+          "Chronostratigraphic"
+        ],
+        "OlderPossibleAge": {
+          "value": 23.0,
+          "uom": "Ma[t]"
+        },
+        "YoungerPossibleAge": {
+          "value": 66.0,
+          "uom": "Ma[t]"
+        }
+      },
+      {
+        "Uuid": "dc1448d5-ae00-59a0-a946-29ac0451d921",
+        "Feature": {
+          "Uuid": "4d9c3c0c-f457-5f4c-ba7d-46804054ad2f",
+          "QualifiedType": "resqml30.RockVolumeFeature",
+          "Title": "ref"
+        },
+        "RankIndex": 0,
+        "TopBoundary": {
+          "Uuid": "73880fc8-f964-5cbf-b013-b9c267ee3dc5",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "BaseBoundary": {
+          "Uuid": "54b314fb-16fa-5e4e-85c3-32c9d108f668",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "StratigraphicRole": [
+          "Chronostratigraphic"
+        ],
+        "OlderPossibleAge": {
+          "value": 145.0,
+          "uom": "Ma[t]"
+        },
+        "YoungerPossibleAge": {
+          "value": 66.0,
+          "uom": "Ma[t]"
+        }
+      }
+    ],
+    "Boundary": [
+      {
+        "Uuid": "d9587564-6356-542d-aa2f-85303704b5b8",
+        "Feature": {
+          "Uuid": "ef996463-1aa7-5037-8fb8-17d474281b81",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "OlderPossibleAge": {
+          "value": 23.0,
+          "uom": "Ma[t]"
+        },
+        "YoungerPossibleAge": {
+          "value": 23.0,
+          "uom": "Ma[t]"
+        }
+      },
+      {
+        "Uuid": "e677dcd2-ac2f-5dfb-a575-fc4568fdbb1a",
+        "Feature": {
+          "Uuid": "73880fc8-f964-5cbf-b013-b9c267ee3dc5",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "OlderPossibleAge": {
+          "value": 66.0,
+          "uom": "Ma[t]"
+        },
+        "YoungerPossibleAge": {
+          "value": 66.0,
+          "uom": "Ma[t]"
+        }
+      },
+      {
+        "Uuid": "aac49568-8741-5696-9e38-96cdaf8df4b4",
+        "Feature": {
+          "Uuid": "54b314fb-16fa-5e4e-85c3-32c9d108f668",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "OlderPossibleAge": {
+          "value": 145.0,
+          "uom": "Ma[t]"
+        },
+        "YoungerPossibleAge": {
+          "value": 145.0,
+          "uom": "Ma[t]"
+        }
+      }
+    ]
+  }
+]

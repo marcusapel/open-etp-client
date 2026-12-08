@@ -1,7 +1,7 @@
 // RESQML 3.0.0 typed bindings - GENERATED, do not edit.
-// RESQML 3.0.0 data bindings and codecs generated from the RUM (model/model.yaml) through the codec IR (tools/sdkgen/ir.py). The RESQML data standard is governed by the Energistics Product License Agreement (http://www.energistics.org/product-license-agreement). This generated tooling code is Apache-2.0. Do not hand-edit; regenerate via tools/generate_sdks.py.
+// RESQML 3.0 data bindings and codecs generated from the RUM (model/resqml30.yaml) through the codec IR (tools/sdkgen/ir.py). The RESQML data standard is governed by the Energistics Product License Agreement (http://www.energistics.org/product-license-agreement). This generated tooling code is Apache-2.0. Do not hand-edit; regenerate via tools/generate_sdks.py.
 /**
- * Typed JSON / XML codecs for every RESQML 3.0.0 record: `toJson` / `fromJson`
+ * Typed JSON / XML codecs for every RESQML 3.0 record: `toJson` / `fromJson`
  * (canonical $type-JSON as plain objects) and `toXml` / `fromXml` (canonical
  * Energistics XML text). Generated from the codec IR; the only hand-written
  * part is `runtime` (lexical forms, XML tree).
@@ -18,14 +18,12 @@ export const NAMESPACES: Readonly<Record<string, string>> = {
   resqml: "http://www.energistics.org/energyml/data/resqmlv3",
   xsi: "http://www.w3.org/2001/XMLSchema-instance",
 };
-export const SCHEMA_VERSION: Readonly<Record<string, string>> = { resqml: "3.0.0", eml: "2.3" };
+export const SCHEMA_VERSION: Readonly<Record<string, string>> = { resqml: "3.0", eml: "2.3" };
 
 // -- enum code sets (of the enums some record member carries) -----------
 /** extension-literal shape every OPEN enum admits besides its codes */
 const EXTENSION_LITERAL = new RegExp("^(?:.*:.*)$");
-const E_GeneticBoundaryKind = rt.enumCodes(EXTENSION_LITERAL, ["horizon", "geobody boundary"]);
-const E_TectonicBoundaryKind = rt.enumCodes(EXTENSION_LITERAL, ["fault", "fracture"]);
-const E_BoundaryKind = rt.enumCodes(EXTENSION_LITERAL, ["horizon", "geobody boundary", "fault", "fracture"]);
+const E_BoundaryKind = rt.enumCodes(EXTENSION_LITERAL, ["horizon", "geobody boundary", "erosion surface", "intrusive boundary", "fault", "fracture", "free water contact", "gas oil contact", "gas water contact", "water oil contact", "seal"]);
 const E_SealState = rt.enumCodes(EXTENSION_LITERAL, ["sealed", "leaking", "partially sealed", "open", "unknown"]);
 const E_SaturationFunctionKind = rt.enumCodes(EXTENSION_LITERAL, ["relative permeability", "capillary pressure"]);
 const E_SaturationProcess = rt.enumCodes(EXTENSION_LITERAL, ["drainage", "imbibition"]);
@@ -47,7 +45,6 @@ const E_ArrayEncoding = rt.enumCodes(null, ["external", "constant", "lattice", "
 const E_ArrayStorageFormat = rt.enumCodes(null, ["hdf5", "parquet", "zarr", "jsonb"]);
 const E_ExternalResourceKind = rt.enumCodes(EXTENSION_LITERAL, ["epc-hdf5", "epca", "zarr", "parquet", "simulation-deck", "osdu-dataset", "etp-dataobject"]);
 const E_ChannelIndexKind = rt.enumCodes(null, ["measured depth", "true vertical depth", "pass indexed depth", "time", "elapsed time", "date time", "temperature", "pressure", "scalar"]);
-const E_TimeSetKind = rt.enumCodes(null, ["single time", "time series", "equivalent times", "unordered"]);
 const E_StatisticRole = rt.enumCodes(EXTENSION_LITERAL, ["p10", "p50", "p90", "average", "standard deviation"]);
 const E_GeologicRole = rt.enumCodes(EXTENSION_LITERAL, ["facies", "lithology", "depositional environment", "stratigraphic unit"]);
 const E_RegionRole = rt.enumCodes(EXTENSION_LITERAL, ["saturation", "pvt", "equilibration", "fluid in place", "rock", "aquifer"]);
@@ -87,16 +84,16 @@ const E_ColumnShape = rt.enumCodes(null, ["triangular", "quadrilateral", "polygo
 const E_PillarShape = rt.enumCodes(null, ["vertical", "straight", "curved"]);
 const E_KDirection = rt.enumCodes(EXTENSION_LITERAL, ["down", "up", "not monotonic"]);
 const E_RockFluidPhase = rt.enumCodes(EXTENSION_LITERAL, ["aquifer", "gas cap", "oil column", "seal"]);
+const E_RockVolumeKind = rt.enumCodes(EXTENSION_LITERAL, ["stratigraphic unit", "geobody", "rock fluid unit"]);
 const E_WellboreOpeningState = rt.enumCodes(EXTENSION_LITERAL, ["Open", "Closed", "Squeeze"]);
 const E_LoggingMethod = rt.enumCodes(EXTENSION_LITERAL, ["LWD", "MWD", "wireline", "slickline", "coiled tubing", "mud logging", "production logging", "computed"]);
 const E_AxisRole = rt.enumCodes(EXTENSION_LITERAL, ["tvd offset", "normal offset", "lateral offset", "along-hole offset", "tvdss", "radial distance", "toolface azimuth", "azimuth", "transmitter spacing", "frequency", "layer index", "component", "realization", "time"]);
 const E_WellboreTrajectoryType = rt.enumCodes(EXTENSION_LITERAL, ["Vertical", "Inclined", "Directional", "Horizontal", "Inclined.DeepInclined", "Inclined.SType", "Inclined.SlantHole", "Horizontal.Level", "Horizontal.ToeDown", "Horizontal.ToeUp", "Horizontal.Undulating"]);
 const E_WellActivityPhase = rt.enumCodes(EXTENSION_LITERAL, ["Location/Site Prep", "Conductor", "Surface", "Intermediate", "Production", "Completion", "Lower Completion", "Upper Completion", "Well Test", "Intervention/Workover", "Tieback", "Subsea", "Wellhead/Tree", "Clean/Displace", "Suspend", "Resume", "Temporary Abandonment", "Permanent Abandonment", "Rig Move", "Mobilisation", "Demobilise", "Prepare", "Non-Well"]);
 const E_ModelKind = rt.enumCodes(EXTENSION_LITERAL, ["structural", "stratigraphic", "stratigraphic-occurrence", "rock-fluid", "earth-model"]);
+const E_CaseKind = rt.enumCodes(EXTENSION_LITERAL, ["base", "alternative", "sensitivity", "realization"]);
 const E_OrderingCriteria = rt.enumCodes(null, ["age", "apparent depth", "measured depth"]);
-const E_ColorMapKind = rt.enumCodes(null, ["continuous", "discrete"]);
-const E_ColorInterpolationDomain = rt.enumCodes(null, ["rgb", "hsv"]);
-const E_ColorInterpolationMethod = rt.enumCodes(null, ["linear", "logarithmic"]);
+const E_FaceSide = rt.enumCodes(null, ["both", "right", "left"]);
 const E_ActivityParameterKind = rt.enumCodes(null, ["dataObject", "double", "integer", "string", "timestamp", "subActivity"]);
 const E_AxisDirectionKind = rt.enumCodes(null, ["aft", "away-from", "clockwise", "column-negative", "column-positive", "counter-clockwise", "display-down", "display-left", "display-right", "display-up", "down", "east", "east-north-east", "east-south-east", "forward", "future", "geocentric x", "geocentric y", "geocentric z", "north", "north-east", "north-north-east", "north-north-west", "north-west", "past", "port", "row-negative", "row-positive", "south", "south-east", "south-south-east", "south-south-west", "south-west", "starboard", "towards", "up", "west", "west-north-west", "west-south-west"]);
 const E_AxisOrder2d = rt.enumCodes(null, ["easting northing", "easting southing", "southing easting", "northing easting", "westing southing", "southing westing", "northing westing", "westing northing"]);
@@ -107,6 +104,13 @@ const E_NorthReferenceKind = rt.enumCodes(null, ["astronomic north", "compass no
 const E_OSDULineageRelationshipKind = rt.enumCodes(null, ["direct", "indirect", "reference"]);
 const E_VerticalDirection = rt.enumCodes(null, ["up", "down"]);
 const E_WellStatus = rt.enumCodes(null, ["abandoned", "active", "active -- injecting", "active -- producing", "completed", "drilling", "partially plugged", "permitted", "plugged and abandoned", "proposed", "sold", "suspended", "temporarily abandoned", "testing", "tight", "working over", "unknown"]);
+const E_ColorMapKind = rt.enumCodes(null, ["continuous", "discrete"]);
+const E_ColorInterpolationDomain = rt.enumCodes(null, ["rgb", "hsv"]);
+const E_ColorInterpolationMethod = rt.enumCodes(null, ["linear", "logarithmic"]);
+const E_ViewerKind = rt.enumCodes(EXTENSION_LITERAL, ["3d", "base map", "section", "well correlation"]);
+const E_NodeSymbol = rt.enumCodes(EXTENSION_LITERAL, ["circle", "cross", "cube", "diamond", "plus", "point", "pyramid", "sphere", "star", "tetrahedron"]);
+const E_EdgePattern = rt.enumCodes(EXTENSION_LITERAL, ["solid", "dashed", "dotted", "wavy"]);
+const E_DisplaySpace = rt.enumCodes(null, ["device", "model"]);
 
 function measureToJson(v: m.Measure): Record<string, unknown> {
   return { value: v.value, uom: v.uom };
@@ -1110,36 +1114,6 @@ function UncertaintyComponent_fromXml(el: XmlElement): m.UncertaintyComponent {
   };
 }
 
-function PositionUncertainty_toJson(o: m.PositionUncertainty): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  if (o.Component && o.Component.length) j.Component = o.Component.map((x) => UncertaintyComponent_toJson(x));
-  return j;
-}
-
-function PositionUncertainty_fromJson(j0: unknown): m.PositionUncertainty {
-  const j = rt.jsonObject(j0, "PositionUncertainty");
-  return {
-    $type: "PositionUncertainty",
-    Component: rt.has(j.Component) ? rt.jsonList(j.Component).map((x) => UncertaintyComponent_fromJson(x)) : [],
-  };
-}
-
-function PositionUncertainty_toXml(o: m.PositionUncertainty, el: XmlElement): void {
-  for (const x of o.Component ?? []) UncertaintyComponent_toXml(x, el.child(NAMESPACES.resqml, "Component"));
-}
-
-function PositionUncertainty_fromXml(el: XmlElement): m.PositionUncertainty {
-  const v_Component: m.UncertaintyComponent[] = [];
-  for (const x of el.children) {
-    if (x.name === "Component") v_Component.push(UncertaintyComponent_fromXml(x));
-    else throw new CodecError(`PositionUncertainty: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "PositionUncertainty",
-    Component: v_Component,
-  };
-}
-
 function ParameterCorrelation_toJson(o: m.ParameterCorrelation): Record<string, unknown> {
   const j: Record<string, unknown> = {};
   j.FirstParameter = rt.req(o.FirstParameter, "ParameterCorrelation.FirstParameter");
@@ -1191,9 +1165,14 @@ function ParameterCorrelation_fromXml(el: XmlElement): m.ParameterCorrelation {
 function StratigraphicRank_toJson(o: m.StratigraphicRank): Record<string, unknown> {
   const j: Record<string, unknown> = {};
   j.Uuid = rt.req(o.Uuid, "StratigraphicRank.Uuid");
+  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
+  if (rt.has(o.Citation)) j.Citation = Citation_toJson(o.Citation);
+  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
+  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   j.RankIndex = rt.req(o.RankIndex, "StratigraphicRank.RankIndex");
   if (rt.has(o.Name)) j.Name = o.Name;
   if (rt.has(o.RankKind)) j.RankKind = o.RankKind;
+  if (rt.has(o.Domain)) j.Domain = o.Domain;
   if (o.StratigraphicRole && o.StratigraphicRole.length) j.StratigraphicRole = o.StratigraphicRole.map((x) => x);
   return j;
 }
@@ -1203,78 +1182,103 @@ function StratigraphicRank_fromJson(j0: unknown): m.StratigraphicRank {
   return {
     $type: "StratigraphicRank",
     Uuid: rt.jsonText(rt.get(j, "Uuid", "StratigraphicRank")),
+    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
+    Citation: rt.has(j.Citation) ? Citation_fromJson(j.Citation) : undefined,
+    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
+    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     RankIndex: rt.jsonInteger(rt.get(j, "RankIndex", "StratigraphicRank")),
     Name: rt.has(j.Name) ? rt.jsonText(j.Name) : undefined,
     RankKind: rt.has(j.RankKind) ? rt.jsonEnum(j.RankKind, E_StratigraphicRankKind, "StratigraphicRankKind") as m.StratigraphicRankKind : undefined,
+    Domain: rt.has(j.Domain) ? rt.jsonEnum(j.Domain, E_InterpretationDomain, "InterpretationDomain") as m.InterpretationDomain : undefined,
     StratigraphicRole: rt.has(j.StratigraphicRole) ? rt.jsonList(j.StratigraphicRole).map((x) => rt.jsonEnum(x, E_StratigraphicRole, "StratigraphicRole") as m.StratigraphicRole) : [],
   };
 }
 
 function StratigraphicRank_toXml(o: m.StratigraphicRank, el: XmlElement): void {
   { const x = rt.req(o.Uuid, "StratigraphicRank.Uuid"); el.child(NAMESPACES.resqml, "Uuid").text = x; }
+  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.resqml, "Aliases"));
+  if (rt.has(o.Citation)) { const x = o.Citation; Citation_toXml(x, el.child(NAMESPACES.resqml, "Citation")); }
+  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.resqml, "ExtensionNameValue"));
+  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.resqml, "CustomData")); }
   { const x = rt.req(o.RankIndex, "StratigraphicRank.RankIndex"); el.child(NAMESPACES.resqml, "RankIndex").text = rt.formatInteger(x); }
   if (rt.has(o.Name)) { const x = o.Name; el.child(NAMESPACES.resqml, "Name").text = x; }
   if (rt.has(o.RankKind)) { const x = o.RankKind; el.child(NAMESPACES.resqml, "RankKind").text = x; }
+  if (rt.has(o.Domain)) { const x = o.Domain; el.child(NAMESPACES.resqml, "Domain").text = x; }
   for (const x of o.StratigraphicRole ?? []) el.child(NAMESPACES.resqml, "StratigraphicRole").text = x;
 }
 
 function StratigraphicRank_fromXml(el: XmlElement): m.StratigraphicRank {
   let v_Uuid: string | undefined;
+  const v_Aliases: m.ObjectAlias[] = [];
+  let v_Citation: m.Citation | undefined;
+  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
+  let v_CustomData: m.CustomData | undefined;
   let v_RankIndex: number | undefined;
   let v_Name: string | undefined;
   let v_RankKind: m.StratigraphicRankKind | undefined;
+  let v_Domain: m.InterpretationDomain | undefined;
   const v_StratigraphicRole: m.StratigraphicRole[] = [];
   for (const x of el.children) {
     if (x.name === "Uuid") v_Uuid = x.leafText();
+    else if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
+    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
+    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
+    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "RankIndex") v_RankIndex = rt.parseInteger(x.leafText());
     else if (x.name === "Name") v_Name = x.leafText();
     else if (x.name === "RankKind") v_RankKind = rt.textEnum(x.leafText(), E_StratigraphicRankKind, "StratigraphicRankKind") as m.StratigraphicRankKind;
+    else if (x.name === "Domain") v_Domain = rt.textEnum(x.leafText(), E_InterpretationDomain, "InterpretationDomain") as m.InterpretationDomain;
     else if (x.name === "StratigraphicRole") v_StratigraphicRole.push(rt.textEnum(x.leafText(), E_StratigraphicRole, "StratigraphicRole") as m.StratigraphicRole);
     else throw new CodecError(`StratigraphicRank: unexpected element ${x.name}`);
   }
   return {
     $type: "StratigraphicRank",
     Uuid: rt.req(v_Uuid, "StratigraphicRank.Uuid"),
+    Aliases: v_Aliases,
+    Citation: v_Citation,
+    ExtensionNameValue: v_ExtensionNameValue,
+    CustomData: v_CustomData,
     RankIndex: rt.req(v_RankIndex, "StratigraphicRank.RankIndex"),
     Name: v_Name,
     RankKind: v_RankKind,
+    Domain: v_Domain,
     StratigraphicRole: v_StratigraphicRole,
   };
 }
 
-function RowReference_toJson(o: m.RowReference): Record<string, unknown> {
+function ElementReference_toJson(o: m.ElementReference): Record<string, unknown> {
   const j: Record<string, unknown> = {};
-  j.Owner = DataObjectReference_toJson(rt.req(o.Owner, "RowReference.Owner"));
-  j.RowUuid = rt.req(o.RowUuid, "RowReference.RowUuid");
+  j.Owner = DataObjectReference_toJson(rt.req(o.Owner, "ElementReference.Owner"));
+  j.ElementUuid = rt.req(o.ElementUuid, "ElementReference.ElementUuid");
   return j;
 }
 
-function RowReference_fromJson(j0: unknown): m.RowReference {
-  const j = rt.jsonObject(j0, "RowReference");
+function ElementReference_fromJson(j0: unknown): m.ElementReference {
+  const j = rt.jsonObject(j0, "ElementReference");
   return {
-    $type: "RowReference",
-    Owner: DataObjectReference_fromJson(rt.get(j, "Owner", "RowReference")),
-    RowUuid: rt.jsonText(rt.get(j, "RowUuid", "RowReference")),
+    $type: "ElementReference",
+    Owner: DataObjectReference_fromJson(rt.get(j, "Owner", "ElementReference")),
+    ElementUuid: rt.jsonText(rt.get(j, "ElementUuid", "ElementReference")),
   };
 }
 
-function RowReference_toXml(o: m.RowReference, el: XmlElement): void {
-  { const x = rt.req(o.Owner, "RowReference.Owner"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Owner")); }
-  { const x = rt.req(o.RowUuid, "RowReference.RowUuid"); el.child(NAMESPACES.resqml, "RowUuid").text = x; }
+function ElementReference_toXml(o: m.ElementReference, el: XmlElement): void {
+  { const x = rt.req(o.Owner, "ElementReference.Owner"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Owner")); }
+  { const x = rt.req(o.ElementUuid, "ElementReference.ElementUuid"); el.child(NAMESPACES.resqml, "ElementUuid").text = x; }
 }
 
-function RowReference_fromXml(el: XmlElement): m.RowReference {
+function ElementReference_fromXml(el: XmlElement): m.ElementReference {
   let v_Owner: m.DataObjectReference | undefined;
-  let v_RowUuid: string | undefined;
+  let v_ElementUuid: string | undefined;
   for (const x of el.children) {
     if (x.name === "Owner") v_Owner = DataObjectReference_fromXml(x);
-    else if (x.name === "RowUuid") v_RowUuid = x.leafText();
-    else throw new CodecError(`RowReference: unexpected element ${x.name}`);
+    else if (x.name === "ElementUuid") v_ElementUuid = x.leafText();
+    else throw new CodecError(`ElementReference: unexpected element ${x.name}`);
   }
   return {
-    $type: "RowReference",
-    Owner: rt.req(v_Owner, "RowReference.Owner"),
-    RowUuid: rt.req(v_RowUuid, "RowReference.RowUuid"),
+    $type: "ElementReference",
+    Owner: rt.req(v_Owner, "ElementReference.Owner"),
+    ElementUuid: rt.req(v_ElementUuid, "ElementReference.ElementUuid"),
   };
 }
 
@@ -1340,6 +1344,7 @@ function VerticalMeasurement_fromXml(el: XmlElement): m.VerticalMeasurement {
 
 function LogCurveMetadata_toJson(o: m.LogCurveMetadata): Record<string, unknown> {
   const j: Record<string, unknown> = {};
+  if (rt.has(o.Mnemonic)) j.Mnemonic = o.Mnemonic;
   if (rt.has(o.NullValue)) j.NullValue = o.NullValue;
   if (rt.has(o.LongName)) j.LongName = o.LongName;
   if (rt.has(o.ApiCode)) j.ApiCode = o.ApiCode;
@@ -1358,6 +1363,7 @@ function LogCurveMetadata_fromJson(j0: unknown): m.LogCurveMetadata {
   const j = rt.jsonObject(j0, "LogCurveMetadata");
   return {
     $type: "LogCurveMetadata",
+    Mnemonic: rt.has(j.Mnemonic) ? rt.jsonText(j.Mnemonic) : undefined,
     NullValue: rt.has(j.NullValue) ? rt.jsonDouble(j.NullValue) : undefined,
     LongName: rt.has(j.LongName) ? rt.jsonText(j.LongName) : undefined,
     ApiCode: rt.has(j.ApiCode) ? rt.jsonText(j.ApiCode) : undefined,
@@ -1373,6 +1379,7 @@ function LogCurveMetadata_fromJson(j0: unknown): m.LogCurveMetadata {
 }
 
 function LogCurveMetadata_toXml(o: m.LogCurveMetadata, el: XmlElement): void {
+  if (rt.has(o.Mnemonic)) { const x = o.Mnemonic; el.child(NAMESPACES.resqml, "Mnemonic").text = x; }
   if (rt.has(o.NullValue)) { const x = o.NullValue; el.child(NAMESPACES.resqml, "NullValue").text = rt.formatDouble(x); }
   if (rt.has(o.LongName)) { const x = o.LongName; el.child(NAMESPACES.resqml, "LongName").text = x; }
   if (rt.has(o.ApiCode)) { const x = o.ApiCode; el.child(NAMESPACES.resqml, "ApiCode").text = x; }
@@ -1387,6 +1394,7 @@ function LogCurveMetadata_toXml(o: m.LogCurveMetadata, el: XmlElement): void {
 }
 
 function LogCurveMetadata_fromXml(el: XmlElement): m.LogCurveMetadata {
+  let v_Mnemonic: string | undefined;
   let v_NullValue: number | undefined;
   let v_LongName: string | undefined;
   let v_ApiCode: string | undefined;
@@ -1399,7 +1407,8 @@ function LogCurveMetadata_fromXml(el: XmlElement): m.LogCurveMetadata {
   let v_LoggingMethod: m.LoggingMethod | undefined;
   let v_SensorOffset: m.Measure | undefined;
   for (const x of el.children) {
-    if (x.name === "NullValue") v_NullValue = rt.parseDouble(x.leafText());
+    if (x.name === "Mnemonic") v_Mnemonic = x.leafText();
+    else if (x.name === "NullValue") v_NullValue = rt.parseDouble(x.leafText());
     else if (x.name === "LongName") v_LongName = x.leafText();
     else if (x.name === "ApiCode") v_ApiCode = x.leafText();
     else if (x.name === "ServiceCompany") v_ServiceCompany = x.leafText();
@@ -1414,6 +1423,7 @@ function LogCurveMetadata_fromXml(el: XmlElement): m.LogCurveMetadata {
   }
   return {
     $type: "LogCurveMetadata",
+    Mnemonic: v_Mnemonic,
     NullValue: v_NullValue,
     LongName: v_LongName,
     ApiCode: v_ApiCode,
@@ -1428,19 +1438,134 @@ function LogCurveMetadata_fromXml(el: XmlElement): m.LogCurveMetadata {
   };
 }
 
-function BoundaryFeature_toJson(o: m.BoundaryFeature): Record<string, unknown> {
+function TimeAttachment_toJson(o: m.TimeAttachment): Record<string, unknown> {
   const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "BoundaryFeature.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "BoundaryFeature.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "BoundaryFeature.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
+  if (rt.has(o.Step)) j.Step = TimeIndex_toJson(o.Step);
+  if (rt.has(o.GeologicTime)) j.GeologicTime = o.GeologicTime;
+  if (rt.has(o.GeologicYearOffset)) j.GeologicYearOffset = o.GeologicYearOffset;
+  if (rt.has(o.UseInterval)) j.UseInterval = o.UseInterval;
+  return j;
+}
+
+function TimeAttachment_fromJson(j0: unknown): m.TimeAttachment {
+  const j = rt.jsonObject(j0, "TimeAttachment");
+  return {
+    $type: "TimeAttachment",
+    Step: rt.has(j.Step) ? TimeIndex_fromJson(j.Step) : undefined,
+    GeologicTime: rt.has(j.GeologicTime) ? rt.jsonText(j.GeologicTime) : undefined,
+    GeologicYearOffset: rt.has(j.GeologicYearOffset) ? rt.jsonInteger(j.GeologicYearOffset) : undefined,
+    UseInterval: rt.has(j.UseInterval) ? rt.jsonBoolean(j.UseInterval) : undefined,
+  };
+}
+
+function TimeAttachment_toXml(o: m.TimeAttachment, el: XmlElement): void {
+  if (rt.has(o.Step)) { const x = o.Step; TimeIndex_toXml(x, el.child(NAMESPACES.resqml, "Step")); }
+  if (rt.has(o.GeologicTime)) { const x = o.GeologicTime; el.child(NAMESPACES.resqml, "GeologicTime").text = x; }
+  if (rt.has(o.GeologicYearOffset)) { const x = o.GeologicYearOffset; el.child(NAMESPACES.resqml, "GeologicYearOffset").text = rt.formatInteger(x); }
+  if (rt.has(o.UseInterval)) { const x = o.UseInterval; el.child(NAMESPACES.resqml, "UseInterval").text = rt.formatBoolean(x); }
+}
+
+function TimeAttachment_fromXml(el: XmlElement): m.TimeAttachment {
+  let v_Step: m.TimeIndex | undefined;
+  let v_GeologicTime: string | undefined;
+  let v_GeologicYearOffset: number | undefined;
+  let v_UseInterval: boolean | undefined;
+  for (const x of el.children) {
+    if (x.name === "Step") v_Step = TimeIndex_fromXml(x);
+    else if (x.name === "GeologicTime") v_GeologicTime = x.leafText();
+    else if (x.name === "GeologicYearOffset") v_GeologicYearOffset = rt.parseInteger(x.leafText());
+    else if (x.name === "UseInterval") v_UseInterval = rt.parseBoolean(x.leafText());
+    else throw new CodecError(`TimeAttachment: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "TimeAttachment",
+    Step: v_Step,
+    GeologicTime: v_GeologicTime,
+    GeologicYearOffset: v_GeologicYearOffset,
+    UseInterval: v_UseInterval,
+  };
+}
+
+function ReferenceSupport_toJson(o: m.ReferenceSupport): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  if (rt.has(o.Element)) j.Element = o.Element;
+  if (rt.has(o.Representation)) j.Representation = DataObjectReference_toJson(o.Representation);
+  return j;
+}
+
+function ReferenceSupport_fromJson(j0: unknown): m.ReferenceSupport {
+  const j = rt.jsonObject(j0, "ReferenceSupport");
+  return {
+    $type: "ReferenceSupport",
+    Element: rt.has(j.Element) ? rt.jsonEnum(j.Element, E_IndexableElement, "IndexableElement") as m.IndexableElement : undefined,
+    Representation: rt.has(j.Representation) ? DataObjectReference_fromJson(j.Representation) : undefined,
+  };
+}
+
+function ReferenceSupport_toXml(o: m.ReferenceSupport, el: XmlElement): void {
+  if (rt.has(o.Element)) { const x = o.Element; el.child(NAMESPACES.resqml, "Element").text = x; }
+  if (rt.has(o.Representation)) { const x = o.Representation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Representation")); }
+}
+
+function ReferenceSupport_fromXml(el: XmlElement): m.ReferenceSupport {
+  let v_Element: m.IndexableElement | undefined;
+  let v_Representation: m.DataObjectReference | undefined;
+  for (const x of el.children) {
+    if (x.name === "Element") v_Element = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
+    else if (x.name === "Representation") v_Representation = DataObjectReference_fromXml(x);
+    else throw new CodecError(`ReferenceSupport: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "ReferenceSupport",
+    Element: v_Element,
+    Representation: v_Representation,
+  };
+}
+
+function SeismicContext_toJson(o: m.SeismicContext): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  if (rt.has(o.Support)) j.Support = DataObjectReference_toJson(o.Support);
+  if (rt.has(o.PickingKind)) j.PickingKind = o.PickingKind;
+  if (rt.has(o.HorizonKind)) j.HorizonKind = o.HorizonKind;
+  return j;
+}
+
+function SeismicContext_fromJson(j0: unknown): m.SeismicContext {
+  const j = rt.jsonObject(j0, "SeismicContext");
+  return {
+    $type: "SeismicContext",
+    Support: rt.has(j.Support) ? DataObjectReference_fromJson(j.Support) : undefined,
+    PickingKind: rt.has(j.PickingKind) ? rt.jsonEnum(j.PickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    HorizonKind: rt.has(j.HorizonKind) ? rt.jsonEnum(j.HorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
+  };
+}
+
+function SeismicContext_toXml(o: m.SeismicContext, el: XmlElement): void {
+  if (rt.has(o.Support)) { const x = o.Support; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Support")); }
+  if (rt.has(o.PickingKind)) { const x = o.PickingKind; el.child(NAMESPACES.resqml, "PickingKind").text = x; }
+  if (rt.has(o.HorizonKind)) { const x = o.HorizonKind; el.child(NAMESPACES.resqml, "HorizonKind").text = x; }
+}
+
+function SeismicContext_fromXml(el: XmlElement): m.SeismicContext {
+  let v_Support: m.DataObjectReference | undefined;
+  let v_PickingKind: m.SeismicPickingKind | undefined;
+  let v_HorizonKind: m.SeismicHorizonKind | undefined;
+  for (const x of el.children) {
+    if (x.name === "Support") v_Support = DataObjectReference_fromXml(x);
+    else if (x.name === "PickingKind") v_PickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "HorizonKind") v_HorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
+    else throw new CodecError(`SeismicContext: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "SeismicContext",
+    Support: v_Support,
+    PickingKind: v_PickingKind,
+    HorizonKind: v_HorizonKind,
+  };
+}
+
+function SystemEnvelope_toJson(o: m.SystemEnvelope): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
   if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
   if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
   if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
@@ -1462,27 +1587,13 @@ function BoundaryFeature_toJson(o: m.BoundaryFeature): Record<string, unknown> {
   if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
   if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
   if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
-  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
-  if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
   return j;
 }
 
-function BoundaryFeature_fromJson(j0: unknown): m.BoundaryFeature {
-  const j = rt.jsonObject(j0, "BoundaryFeature");
+function SystemEnvelope_fromJson(j0: unknown): m.SystemEnvelope {
+  const j = rt.jsonObject(j0, "SystemEnvelope");
   return {
-    $type: "BoundaryFeature",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "BoundaryFeature")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "BoundaryFeature")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "BoundaryFeature")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
+    $type: "SystemEnvelope",
     Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
     Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
     OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
@@ -1504,24 +1615,10 @@ function BoundaryFeature_fromJson(j0: unknown): m.BoundaryFeature {
     WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
     WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
     Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
-    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
-    IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
   };
 }
 
-function BoundaryFeature_toXml(o: m.BoundaryFeature, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "BoundaryFeature.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "BoundaryFeature.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "BoundaryFeature.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
+function SystemEnvelope_toXml(o: m.SystemEnvelope, el: XmlElement): void {
   for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
   for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
   for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
@@ -1543,24 +1640,9 @@ function BoundaryFeature_toXml(o: m.BoundaryFeature, el: XmlElement): void {
   for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
   if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
   if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
-  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
-  if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
 }
 
-function BoundaryFeature_fromXml(el: XmlElement): m.BoundaryFeature {
-  const v_Uuid: string = rt.req(el.get("uuid"), "BoundaryFeature.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "BoundaryFeature.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
+function SystemEnvelope_fromXml(el: XmlElement): m.SystemEnvelope {
   const v_Field: string[] = [];
   const v_Country: string[] = [];
   const v_OwnerGroup: string[] = [];
@@ -1582,19 +1664,8 @@ function BoundaryFeature_fromXml(el: XmlElement): m.BoundaryFeature {
   const v_WasDerivedFrom: m.DataObjectReference[] = [];
   let v_WasGeneratedBy: m.DataObjectReference | undefined;
   let v_Iri: string | undefined;
-  let v_MasterFeature: m.DataObjectReference | undefined;
-  let v_DefaultRepresentation: m.DataObjectReference | undefined;
-  let v_IsWellKnown: boolean | undefined;
   for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
+    if (x.name === "Field") v_Field.push(x.leafText());
     else if (x.name === "Country") v_Country.push(x.leafText());
     else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
     else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
@@ -1615,24 +1686,10 @@ function BoundaryFeature_fromXml(el: XmlElement): m.BoundaryFeature {
     else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
     else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
     else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
-    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
-    else throw new CodecError(`BoundaryFeature: unexpected element ${x.name}`);
+    else throw new CodecError(`SystemEnvelope: unexpected element ${x.name}`);
   }
   return {
-    $type: "BoundaryFeature",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "BoundaryFeature.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
+    $type: "SystemEnvelope",
     Field: v_Field,
     Country: v_Country,
     OwnerGroup: v_OwnerGroup,
@@ -1654,9 +1711,124 @@ function BoundaryFeature_fromXml(el: XmlElement): m.BoundaryFeature {
     WasDerivedFrom: v_WasDerivedFrom,
     WasGeneratedBy: v_WasGeneratedBy,
     Iri: v_Iri,
+  };
+}
+
+function BoundaryFeature_toJson(o: m.BoundaryFeature): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  j.Uuid = rt.req(o.Uuid, "BoundaryFeature.Uuid");
+  j.SchemaVersion = rt.req(o.SchemaVersion, "BoundaryFeature.SchemaVersion");
+  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
+  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
+  j.Citation = Citation_toJson(rt.req(o.Citation, "BoundaryFeature.Citation"));
+  if (rt.has(o.Existence)) j.Existence = o.Existence;
+  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
+  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
+  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
+  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
+  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
+  if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
+  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
+  if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
+  if (rt.has(o.Kind)) j.Kind = o.Kind;
+  return j;
+}
+
+function BoundaryFeature_fromJson(j0: unknown): m.BoundaryFeature {
+  const j = rt.jsonObject(j0, "BoundaryFeature");
+  return {
+    $type: "BoundaryFeature",
+    Uuid: rt.jsonText(rt.get(j, "Uuid", "BoundaryFeature")),
+    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "BoundaryFeature")),
+    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
+    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
+    Citation: Citation_fromJson(rt.get(j, "Citation", "BoundaryFeature")),
+    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
+    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
+    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
+    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
+    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
+    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
+    MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
+    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
+    IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
+    Kind: rt.has(j.Kind) ? rt.jsonEnum(j.Kind, E_BoundaryKind, "BoundaryKind") as m.BoundaryKind : undefined,
+  };
+}
+
+function BoundaryFeature_toXml(o: m.BoundaryFeature, el: XmlElement): void {
+  el.set("uuid", rt.req(o.Uuid, "BoundaryFeature.Uuid"));
+  el.set("schemaVersion", rt.req(o.SchemaVersion, "BoundaryFeature.SchemaVersion"));
+  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
+  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
+  { const x = rt.req(o.Citation, "BoundaryFeature.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
+  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
+  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
+  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
+  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
+  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
+  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
+  if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
+  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
+  if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
+  if (rt.has(o.Kind)) { const x = o.Kind; el.child(NAMESPACES.resqml, "Kind").text = x; }
+}
+
+function BoundaryFeature_fromXml(el: XmlElement): m.BoundaryFeature {
+  const v_Uuid: string = rt.req(el.get("uuid"), "BoundaryFeature.uuid");
+  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "BoundaryFeature.schemaVersion");
+  const a_ObjectVersion = el.get("objectVersion");
+  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
+  const v_Aliases: m.ObjectAlias[] = [];
+  let v_Citation: m.Citation | undefined;
+  let v_Existence: string | undefined;
+  let v_ObjectVersionReason: string | undefined;
+  const v_BusinessActivityHistory: string[] = [];
+  let v_OSDUIntegration: m.OSDUIntegration | undefined;
+  let v_CustomData: m.CustomData | undefined;
+  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
+  let v_System: m.SystemEnvelope | undefined;
+  let v_MasterFeature: m.DataObjectReference | undefined;
+  let v_DefaultRepresentation: m.DataObjectReference | undefined;
+  let v_IsWellKnown: boolean | undefined;
+  let v_Kind: m.BoundaryKind | undefined;
+  for (const x of el.children) {
+    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
+    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
+    else if (x.name === "Existence") v_Existence = x.leafText();
+    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
+    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
+    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
+    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
+    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
+    else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
+    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
+    else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
+    else if (x.name === "Kind") v_Kind = rt.textEnum(x.leafText(), E_BoundaryKind, "BoundaryKind") as m.BoundaryKind;
+    else throw new CodecError(`BoundaryFeature: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "BoundaryFeature",
+    Uuid: v_Uuid,
+    SchemaVersion: v_SchemaVersion,
+    ObjectVersion: v_ObjectVersion,
+    Aliases: v_Aliases,
+    Citation: rt.req(v_Citation, "BoundaryFeature.Citation"),
+    Existence: v_Existence,
+    ObjectVersionReason: v_ObjectVersionReason,
+    BusinessActivityHistory: v_BusinessActivityHistory,
+    OSDUIntegration: v_OSDUIntegration,
+    CustomData: v_CustomData,
+    ExtensionNameValue: v_ExtensionNameValue,
+    System: v_System,
     MasterFeature: v_MasterFeature,
     DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
+    Kind: v_Kind,
   };
 }
 
@@ -1673,27 +1845,7 @@ function Wellbore_toJson(o: m.Wellbore): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
   if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
@@ -1725,27 +1877,7 @@ function Wellbore_fromJson(j0: unknown): m.Wellbore {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
     DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
@@ -1774,27 +1906,7 @@ function Wellbore_toXml(o: m.Wellbore, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
   if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
@@ -1823,27 +1935,7 @@ function Wellbore_fromXml(el: XmlElement): m.Wellbore {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
   let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
@@ -1866,27 +1958,7 @@ function Wellbore_fromXml(el: XmlElement): m.Wellbore {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
     else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
@@ -1915,27 +1987,7 @@ function Wellbore_fromXml(el: XmlElement): m.Wellbore {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
+    System: v_System,
     MasterFeature: v_MasterFeature,
     DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
@@ -1965,27 +2017,7 @@ function SeismicLatticeFeature_toJson(o: m.SeismicLatticeFeature): Record<string
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
   if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
@@ -2020,27 +2052,7 @@ function SeismicLatticeFeature_fromJson(j0: unknown): m.SeismicLatticeFeature {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
     DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
@@ -2072,27 +2084,7 @@ function SeismicLatticeFeature_toXml(o: m.SeismicLatticeFeature, el: XmlElement)
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
   if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
@@ -2124,27 +2116,7 @@ function SeismicLatticeFeature_fromXml(el: XmlElement): m.SeismicLatticeFeature 
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
   let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
@@ -2170,27 +2142,7 @@ function SeismicLatticeFeature_fromXml(el: XmlElement): m.SeismicLatticeFeature 
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
     else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
@@ -2222,27 +2174,7 @@ function SeismicLatticeFeature_fromXml(el: XmlElement): m.SeismicLatticeFeature 
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
+    System: v_System,
     MasterFeature: v_MasterFeature,
     DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
@@ -2275,35 +2207,12 @@ function ModelInterpretation_toJson(o: m.ModelInterpretation): Record<string, un
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.OlderPossibleAge)) j.OlderPossibleAge = measureToJson(o.OlderPossibleAge);
-  if (rt.has(o.YoungerPossibleAge)) j.YoungerPossibleAge = measureToJson(o.YoungerPossibleAge);
-  if (rt.has(o.MeanPossibleAge)) j.MeanPossibleAge = measureToJson(o.MeanPossibleAge);
-  if (rt.has(o.ChronoTop)) j.ChronoTop = DataObjectReference_toJson(o.ChronoTop);
-  if (rt.has(o.ChronoBottom)) j.ChronoBottom = DataObjectReference_toJson(o.ChronoBottom);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   j.Kind = rt.req(o.Kind, "ModelInterpretation.Kind");
   if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Domain)) j.Domain = o.Domain;
+  if (rt.has(o.Case)) j.Case = o.Case;
+  if (rt.has(o.RealizationIndex)) j.RealizationIndex = o.RealizationIndex;
   if (rt.has(o.OrderingCriteria)) j.OrderingCriteria = o.OrderingCriteria;
   if (rt.has(o.TectonicSetting)) j.TectonicSetting = o.TectonicSetting;
   if (o.Fault && o.Fault.length) j.Fault = o.Fault.map((x) => FaultReading_toJson(x));
@@ -2316,7 +2225,7 @@ function ModelInterpretation_toJson(o: m.ModelInterpretation): Record<string, un
   if (o.BottomFrontier && o.BottomFrontier.length) j.BottomFrontier = o.BottomFrontier.map((x) => DataObjectReference_toJson(x));
   if (o.SideFrontier && o.SideFrontier.length) j.SideFrontier = o.SideFrontier.map((x) => DataObjectReference_toJson(x));
   if (o.SubInterpretation && o.SubInterpretation.length) j.SubInterpretation = o.SubInterpretation.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.OccurrenceOf)) j.OccurrenceOf = RowReference_toJson(o.OccurrenceOf);
+  if (rt.has(o.OccurrenceOf)) j.OccurrenceOf = ElementReference_toJson(o.OccurrenceOf);
   return j;
 }
 
@@ -2335,35 +2244,12 @@ function ModelInterpretation_fromJson(j0: unknown): m.ModelInterpretation {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    OlderPossibleAge: rt.has(j.OlderPossibleAge) ? measureFromJson(j.OlderPossibleAge) : undefined,
-    YoungerPossibleAge: rt.has(j.YoungerPossibleAge) ? measureFromJson(j.YoungerPossibleAge) : undefined,
-    MeanPossibleAge: rt.has(j.MeanPossibleAge) ? measureFromJson(j.MeanPossibleAge) : undefined,
-    ChronoTop: rt.has(j.ChronoTop) ? DataObjectReference_fromJson(j.ChronoTop) : undefined,
-    ChronoBottom: rt.has(j.ChronoBottom) ? DataObjectReference_fromJson(j.ChronoBottom) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Kind: rt.jsonEnum(rt.get(j, "Kind", "ModelInterpretation"), E_ModelKind, "ModelKind") as m.ModelKind,
     Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Domain: rt.has(j.Domain) ? rt.jsonEnum(j.Domain, E_InterpretationDomain, "InterpretationDomain") as m.InterpretationDomain : undefined,
+    Case: rt.has(j.Case) ? rt.jsonEnum(j.Case, E_CaseKind, "CaseKind") as m.CaseKind : undefined,
+    RealizationIndex: rt.has(j.RealizationIndex) ? rt.jsonInteger(j.RealizationIndex) : undefined,
     OrderingCriteria: rt.has(j.OrderingCriteria) ? rt.jsonEnum(j.OrderingCriteria, E_OrderingCriteria, "OrderingCriteria") as m.OrderingCriteria : undefined,
     TectonicSetting: rt.has(j.TectonicSetting) ? rt.jsonText(j.TectonicSetting) : undefined,
     Fault: rt.has(j.Fault) ? rt.jsonList(j.Fault).map((x) => FaultReading_fromJson(x)) : [],
@@ -2376,7 +2262,7 @@ function ModelInterpretation_fromJson(j0: unknown): m.ModelInterpretation {
     BottomFrontier: rt.has(j.BottomFrontier) ? rt.jsonList(j.BottomFrontier).map((x) => DataObjectReference_fromJson(x)) : [],
     SideFrontier: rt.has(j.SideFrontier) ? rt.jsonList(j.SideFrontier).map((x) => DataObjectReference_fromJson(x)) : [],
     SubInterpretation: rt.has(j.SubInterpretation) ? rt.jsonList(j.SubInterpretation).map((x) => DataObjectReference_fromJson(x)) : [],
-    OccurrenceOf: rt.has(j.OccurrenceOf) ? RowReference_fromJson(j.OccurrenceOf) : undefined,
+    OccurrenceOf: rt.has(j.OccurrenceOf) ? ElementReference_fromJson(j.OccurrenceOf) : undefined,
   };
 }
 
@@ -2392,35 +2278,12 @@ function ModelInterpretation_toXml(o: m.ModelInterpretation, el: XmlElement): vo
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.OlderPossibleAge)) { const x = o.OlderPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "OlderPossibleAge")); }
-  if (rt.has(o.YoungerPossibleAge)) { const x = o.YoungerPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "YoungerPossibleAge")); }
-  if (rt.has(o.MeanPossibleAge)) { const x = o.MeanPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "MeanPossibleAge")); }
-  if (rt.has(o.ChronoTop)) { const x = o.ChronoTop; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ChronoTop")); }
-  if (rt.has(o.ChronoBottom)) { const x = o.ChronoBottom; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ChronoBottom")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   { const x = rt.req(o.Kind, "ModelInterpretation.Kind"); el.child(NAMESPACES.resqml, "Kind").text = x; }
   if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Domain)) { const x = o.Domain; el.child(NAMESPACES.resqml, "Domain").text = x; }
+  if (rt.has(o.Case)) { const x = o.Case; el.child(NAMESPACES.resqml, "Case").text = x; }
+  if (rt.has(o.RealizationIndex)) { const x = o.RealizationIndex; el.child(NAMESPACES.resqml, "RealizationIndex").text = rt.formatInteger(x); }
   if (rt.has(o.OrderingCriteria)) { const x = o.OrderingCriteria; el.child(NAMESPACES.resqml, "OrderingCriteria").text = x; }
   if (rt.has(o.TectonicSetting)) { const x = o.TectonicSetting; el.child(NAMESPACES.resqml, "TectonicSetting").text = x; }
   for (const x of o.Fault ?? []) FaultReading_toXml(x, el.child(NAMESPACES.resqml, "Fault"));
@@ -2433,7 +2296,7 @@ function ModelInterpretation_toXml(o: m.ModelInterpretation, el: XmlElement): vo
   for (const x of o.BottomFrontier ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "BottomFrontier"));
   for (const x of o.SideFrontier ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SideFrontier"));
   for (const x of o.SubInterpretation ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SubInterpretation"));
-  if (rt.has(o.OccurrenceOf)) { const x = o.OccurrenceOf; RowReference_toXml(x, el.child(NAMESPACES.resqml, "OccurrenceOf")); }
+  if (rt.has(o.OccurrenceOf)) { const x = o.OccurrenceOf; ElementReference_toXml(x, el.child(NAMESPACES.resqml, "OccurrenceOf")); }
 }
 
 function ModelInterpretation_fromXml(el: XmlElement): m.ModelInterpretation {
@@ -2449,35 +2312,12 @@ function ModelInterpretation_fromXml(el: XmlElement): m.ModelInterpretation {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_OlderPossibleAge: m.Measure | undefined;
-  let v_YoungerPossibleAge: m.Measure | undefined;
-  let v_MeanPossibleAge: m.Measure | undefined;
-  let v_ChronoTop: m.DataObjectReference | undefined;
-  let v_ChronoBottom: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   let v_Kind: m.ModelKind | undefined;
   let v_Feature: m.DataObjectReference | undefined;
   let v_Domain: m.InterpretationDomain | undefined;
+  let v_Case: m.CaseKind | undefined;
+  let v_RealizationIndex: number | undefined;
   let v_OrderingCriteria: m.OrderingCriteria | undefined;
   let v_TectonicSetting: string | undefined;
   const v_Fault: m.FaultReading[] = [];
@@ -2490,7 +2330,7 @@ function ModelInterpretation_fromXml(el: XmlElement): m.ModelInterpretation {
   const v_BottomFrontier: m.DataObjectReference[] = [];
   const v_SideFrontier: m.DataObjectReference[] = [];
   const v_SubInterpretation: m.DataObjectReference[] = [];
-  let v_OccurrenceOf: m.RowReference | undefined;
+  let v_OccurrenceOf: m.ElementReference | undefined;
   for (const x of el.children) {
     if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
     else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
@@ -2500,35 +2340,12 @@ function ModelInterpretation_fromXml(el: XmlElement): m.ModelInterpretation {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "OlderPossibleAge") v_OlderPossibleAge = measureFromXml(x);
-    else if (x.name === "YoungerPossibleAge") v_YoungerPossibleAge = measureFromXml(x);
-    else if (x.name === "MeanPossibleAge") v_MeanPossibleAge = measureFromXml(x);
-    else if (x.name === "ChronoTop") v_ChronoTop = DataObjectReference_fromXml(x);
-    else if (x.name === "ChronoBottom") v_ChronoBottom = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Kind") v_Kind = rt.textEnum(x.leafText(), E_ModelKind, "ModelKind") as m.ModelKind;
     else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Domain") v_Domain = rt.textEnum(x.leafText(), E_InterpretationDomain, "InterpretationDomain") as m.InterpretationDomain;
+    else if (x.name === "Case") v_Case = rt.textEnum(x.leafText(), E_CaseKind, "CaseKind") as m.CaseKind;
+    else if (x.name === "RealizationIndex") v_RealizationIndex = rt.parseInteger(x.leafText());
     else if (x.name === "OrderingCriteria") v_OrderingCriteria = rt.textEnum(x.leafText(), E_OrderingCriteria, "OrderingCriteria") as m.OrderingCriteria;
     else if (x.name === "TectonicSetting") v_TectonicSetting = x.leafText();
     else if (x.name === "Fault") v_Fault.push(FaultReading_fromXml(x));
@@ -2541,7 +2358,7 @@ function ModelInterpretation_fromXml(el: XmlElement): m.ModelInterpretation {
     else if (x.name === "BottomFrontier") v_BottomFrontier.push(DataObjectReference_fromXml(x));
     else if (x.name === "SideFrontier") v_SideFrontier.push(DataObjectReference_fromXml(x));
     else if (x.name === "SubInterpretation") v_SubInterpretation.push(DataObjectReference_fromXml(x));
-    else if (x.name === "OccurrenceOf") v_OccurrenceOf = RowReference_fromXml(x);
+    else if (x.name === "OccurrenceOf") v_OccurrenceOf = ElementReference_fromXml(x);
     else throw new CodecError(`ModelInterpretation: unexpected element ${x.name}`);
   }
   return {
@@ -2557,35 +2374,12 @@ function ModelInterpretation_fromXml(el: XmlElement): m.ModelInterpretation {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    OlderPossibleAge: v_OlderPossibleAge,
-    YoungerPossibleAge: v_YoungerPossibleAge,
-    MeanPossibleAge: v_MeanPossibleAge,
-    ChronoTop: v_ChronoTop,
-    ChronoBottom: v_ChronoBottom,
+    System: v_System,
     Kind: rt.req(v_Kind, "ModelInterpretation.Kind"),
     Feature: v_Feature,
     Domain: v_Domain,
+    Case: v_Case,
+    RealizationIndex: v_RealizationIndex,
     OrderingCriteria: v_OrderingCriteria,
     TectonicSetting: v_TectonicSetting,
     Fault: v_Fault,
@@ -2604,12 +2398,17 @@ function ModelInterpretation_fromXml(el: XmlElement): m.ModelInterpretation {
 
 function FaultReading_toJson(o: m.FaultReading): Record<string, unknown> {
   const j: Record<string, unknown> = {};
+  if (rt.has(o.Domain)) j.Domain = o.Domain;
   if (rt.has(o.OlderPossibleAge)) j.OlderPossibleAge = measureToJson(o.OlderPossibleAge);
   if (rt.has(o.YoungerPossibleAge)) j.YoungerPossibleAge = measureToJson(o.YoungerPossibleAge);
   if (rt.has(o.MeanPossibleAge)) j.MeanPossibleAge = measureToJson(o.MeanPossibleAge);
   if (rt.has(o.ChronoTop)) j.ChronoTop = DataObjectReference_toJson(o.ChronoTop);
   if (rt.has(o.ChronoBottom)) j.ChronoBottom = DataObjectReference_toJson(o.ChronoBottom);
   j.Uuid = rt.req(o.Uuid, "FaultReading.Uuid");
+  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
+  if (rt.has(o.Citation)) j.Citation = Citation_toJson(o.Citation);
+  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
+  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   j.Feature = DataObjectReference_toJson(rt.req(o.Feature, "FaultReading.Feature"));
   if (rt.has(o.IsListric)) j.IsListric = o.IsListric;
   if (rt.has(o.IsSealed)) j.IsSealed = o.IsSealed;
@@ -2631,12 +2430,17 @@ function FaultReading_fromJson(j0: unknown): m.FaultReading {
   const j = rt.jsonObject(j0, "FaultReading");
   return {
     $type: "FaultReading",
+    Domain: rt.has(j.Domain) ? rt.jsonEnum(j.Domain, E_InterpretationDomain, "InterpretationDomain") as m.InterpretationDomain : undefined,
     OlderPossibleAge: rt.has(j.OlderPossibleAge) ? measureFromJson(j.OlderPossibleAge) : undefined,
     YoungerPossibleAge: rt.has(j.YoungerPossibleAge) ? measureFromJson(j.YoungerPossibleAge) : undefined,
     MeanPossibleAge: rt.has(j.MeanPossibleAge) ? measureFromJson(j.MeanPossibleAge) : undefined,
     ChronoTop: rt.has(j.ChronoTop) ? DataObjectReference_fromJson(j.ChronoTop) : undefined,
     ChronoBottom: rt.has(j.ChronoBottom) ? DataObjectReference_fromJson(j.ChronoBottom) : undefined,
     Uuid: rt.jsonText(rt.get(j, "Uuid", "FaultReading")),
+    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
+    Citation: rt.has(j.Citation) ? Citation_fromJson(j.Citation) : undefined,
+    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
+    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     Feature: DataObjectReference_fromJson(rt.get(j, "Feature", "FaultReading")),
     IsListric: rt.has(j.IsListric) ? rt.jsonBoolean(j.IsListric) : undefined,
     IsSealed: rt.has(j.IsSealed) ? rt.jsonBoolean(j.IsSealed) : undefined,
@@ -2655,12 +2459,17 @@ function FaultReading_fromJson(j0: unknown): m.FaultReading {
 }
 
 function FaultReading_toXml(o: m.FaultReading, el: XmlElement): void {
+  if (rt.has(o.Domain)) { const x = o.Domain; el.child(NAMESPACES.resqml, "Domain").text = x; }
   if (rt.has(o.OlderPossibleAge)) { const x = o.OlderPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "OlderPossibleAge")); }
   if (rt.has(o.YoungerPossibleAge)) { const x = o.YoungerPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "YoungerPossibleAge")); }
   if (rt.has(o.MeanPossibleAge)) { const x = o.MeanPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "MeanPossibleAge")); }
   if (rt.has(o.ChronoTop)) { const x = o.ChronoTop; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ChronoTop")); }
   if (rt.has(o.ChronoBottom)) { const x = o.ChronoBottom; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ChronoBottom")); }
   { const x = rt.req(o.Uuid, "FaultReading.Uuid"); el.child(NAMESPACES.resqml, "Uuid").text = x; }
+  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.resqml, "Aliases"));
+  if (rt.has(o.Citation)) { const x = o.Citation; Citation_toXml(x, el.child(NAMESPACES.resqml, "Citation")); }
+  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.resqml, "ExtensionNameValue"));
+  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.resqml, "CustomData")); }
   { const x = rt.req(o.Feature, "FaultReading.Feature"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.IsListric)) { const x = o.IsListric; el.child(NAMESPACES.resqml, "IsListric").text = rt.formatBoolean(x); }
   if (rt.has(o.IsSealed)) { const x = o.IsSealed; el.child(NAMESPACES.resqml, "IsSealed").text = rt.formatBoolean(x); }
@@ -2678,12 +2487,17 @@ function FaultReading_toXml(o: m.FaultReading, el: XmlElement): void {
 }
 
 function FaultReading_fromXml(el: XmlElement): m.FaultReading {
+  let v_Domain: m.InterpretationDomain | undefined;
   let v_OlderPossibleAge: m.Measure | undefined;
   let v_YoungerPossibleAge: m.Measure | undefined;
   let v_MeanPossibleAge: m.Measure | undefined;
   let v_ChronoTop: m.DataObjectReference | undefined;
   let v_ChronoBottom: m.DataObjectReference | undefined;
   let v_Uuid: string | undefined;
+  const v_Aliases: m.ObjectAlias[] = [];
+  let v_Citation: m.Citation | undefined;
+  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
+  let v_CustomData: m.CustomData | undefined;
   let v_Feature: m.DataObjectReference | undefined;
   let v_IsListric: boolean | undefined;
   let v_IsSealed: boolean | undefined;
@@ -2699,12 +2513,17 @@ function FaultReading_fromXml(el: XmlElement): m.FaultReading {
   let v_RepresentativeDipDirection: m.Measure | undefined;
   let v_DipDirectionNorthReference: m.NorthReferenceKind | undefined;
   for (const x of el.children) {
-    if (x.name === "OlderPossibleAge") v_OlderPossibleAge = measureFromXml(x);
+    if (x.name === "Domain") v_Domain = rt.textEnum(x.leafText(), E_InterpretationDomain, "InterpretationDomain") as m.InterpretationDomain;
+    else if (x.name === "OlderPossibleAge") v_OlderPossibleAge = measureFromXml(x);
     else if (x.name === "YoungerPossibleAge") v_YoungerPossibleAge = measureFromXml(x);
     else if (x.name === "MeanPossibleAge") v_MeanPossibleAge = measureFromXml(x);
     else if (x.name === "ChronoTop") v_ChronoTop = DataObjectReference_fromXml(x);
     else if (x.name === "ChronoBottom") v_ChronoBottom = DataObjectReference_fromXml(x);
     else if (x.name === "Uuid") v_Uuid = x.leafText();
+    else if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
+    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
+    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
+    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "IsListric") v_IsListric = rt.parseBoolean(x.leafText());
     else if (x.name === "IsSealed") v_IsSealed = rt.parseBoolean(x.leafText());
@@ -2723,12 +2542,17 @@ function FaultReading_fromXml(el: XmlElement): m.FaultReading {
   }
   return {
     $type: "FaultReading",
+    Domain: v_Domain,
     OlderPossibleAge: v_OlderPossibleAge,
     YoungerPossibleAge: v_YoungerPossibleAge,
     MeanPossibleAge: v_MeanPossibleAge,
     ChronoTop: v_ChronoTop,
     ChronoBottom: v_ChronoBottom,
     Uuid: rt.req(v_Uuid, "FaultReading.Uuid"),
+    Aliases: v_Aliases,
+    Citation: v_Citation,
+    ExtensionNameValue: v_ExtensionNameValue,
+    CustomData: v_CustomData,
     Feature: rt.req(v_Feature, "FaultReading.Feature"),
     IsListric: v_IsListric,
     IsSealed: v_IsSealed,
@@ -2748,18 +2572,22 @@ function FaultReading_fromXml(el: XmlElement): m.FaultReading {
 
 function BoundaryReading_toJson(o: m.BoundaryReading): Record<string, unknown> {
   const j: Record<string, unknown> = {};
+  if (rt.has(o.Domain)) j.Domain = o.Domain;
   if (rt.has(o.OlderPossibleAge)) j.OlderPossibleAge = measureToJson(o.OlderPossibleAge);
   if (rt.has(o.YoungerPossibleAge)) j.YoungerPossibleAge = measureToJson(o.YoungerPossibleAge);
   if (rt.has(o.MeanPossibleAge)) j.MeanPossibleAge = measureToJson(o.MeanPossibleAge);
   if (rt.has(o.ChronoTop)) j.ChronoTop = DataObjectReference_toJson(o.ChronoTop);
   if (rt.has(o.ChronoBottom)) j.ChronoBottom = DataObjectReference_toJson(o.ChronoBottom);
   j.Uuid = rt.req(o.Uuid, "BoundaryReading.Uuid");
+  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
+  if (rt.has(o.Citation)) j.Citation = Citation_toJson(o.Citation);
+  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
+  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   j.Feature = DataObjectReference_toJson(rt.req(o.Feature, "BoundaryReading.Feature"));
   if (rt.has(o.RankIndex)) j.RankIndex = o.RankIndex;
-  if (o.BoundaryRelation && o.BoundaryRelation.length) j.BoundaryRelation = o.BoundaryRelation.map((x) => x);
+  if (rt.has(o.RelationAbove)) j.RelationAbove = o.RelationAbove;
+  if (rt.has(o.RelationBelow)) j.RelationBelow = o.RelationBelow;
   if (rt.has(o.SequenceSurface)) j.SequenceSurface = o.SequenceSurface;
-  if (rt.has(o.IsConformableAbove)) j.IsConformableAbove = o.IsConformableAbove;
-  if (rt.has(o.IsConformableBelow)) j.IsConformableBelow = o.IsConformableBelow;
   if (o.StratigraphicRole && o.StratigraphicRole.length) j.StratigraphicRole = o.StratigraphicRole.map((x) => x);
   if (rt.has(o.SurfaceArea)) j.SurfaceArea = measureToJson(o.SurfaceArea);
   return j;
@@ -2769,86 +2597,106 @@ function BoundaryReading_fromJson(j0: unknown): m.BoundaryReading {
   const j = rt.jsonObject(j0, "BoundaryReading");
   return {
     $type: "BoundaryReading",
+    Domain: rt.has(j.Domain) ? rt.jsonEnum(j.Domain, E_InterpretationDomain, "InterpretationDomain") as m.InterpretationDomain : undefined,
     OlderPossibleAge: rt.has(j.OlderPossibleAge) ? measureFromJson(j.OlderPossibleAge) : undefined,
     YoungerPossibleAge: rt.has(j.YoungerPossibleAge) ? measureFromJson(j.YoungerPossibleAge) : undefined,
     MeanPossibleAge: rt.has(j.MeanPossibleAge) ? measureFromJson(j.MeanPossibleAge) : undefined,
     ChronoTop: rt.has(j.ChronoTop) ? DataObjectReference_fromJson(j.ChronoTop) : undefined,
     ChronoBottom: rt.has(j.ChronoBottom) ? DataObjectReference_fromJson(j.ChronoBottom) : undefined,
     Uuid: rt.jsonText(rt.get(j, "Uuid", "BoundaryReading")),
+    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
+    Citation: rt.has(j.Citation) ? Citation_fromJson(j.Citation) : undefined,
+    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
+    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     Feature: DataObjectReference_fromJson(rt.get(j, "Feature", "BoundaryReading")),
     RankIndex: rt.has(j.RankIndex) ? rt.jsonInteger(j.RankIndex) : undefined,
-    BoundaryRelation: rt.has(j.BoundaryRelation) ? rt.jsonList(j.BoundaryRelation).map((x) => rt.jsonEnum(x, E_BoundaryRelation, "BoundaryRelation") as m.BoundaryRelation) : [],
+    RelationAbove: rt.has(j.RelationAbove) ? rt.jsonEnum(j.RelationAbove, E_BoundaryRelation, "BoundaryRelation") as m.BoundaryRelation : undefined,
+    RelationBelow: rt.has(j.RelationBelow) ? rt.jsonEnum(j.RelationBelow, E_BoundaryRelation, "BoundaryRelation") as m.BoundaryRelation : undefined,
     SequenceSurface: rt.has(j.SequenceSurface) ? rt.jsonEnum(j.SequenceSurface, E_SequenceSurfaceKind, "SequenceSurfaceKind") as m.SequenceSurfaceKind : undefined,
-    IsConformableAbove: rt.has(j.IsConformableAbove) ? rt.jsonBoolean(j.IsConformableAbove) : undefined,
-    IsConformableBelow: rt.has(j.IsConformableBelow) ? rt.jsonBoolean(j.IsConformableBelow) : undefined,
     StratigraphicRole: rt.has(j.StratigraphicRole) ? rt.jsonList(j.StratigraphicRole).map((x) => rt.jsonEnum(x, E_StratigraphicRole, "StratigraphicRole") as m.StratigraphicRole) : [],
     SurfaceArea: rt.has(j.SurfaceArea) ? measureFromJson(j.SurfaceArea) : undefined,
   };
 }
 
 function BoundaryReading_toXml(o: m.BoundaryReading, el: XmlElement): void {
+  if (rt.has(o.Domain)) { const x = o.Domain; el.child(NAMESPACES.resqml, "Domain").text = x; }
   if (rt.has(o.OlderPossibleAge)) { const x = o.OlderPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "OlderPossibleAge")); }
   if (rt.has(o.YoungerPossibleAge)) { const x = o.YoungerPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "YoungerPossibleAge")); }
   if (rt.has(o.MeanPossibleAge)) { const x = o.MeanPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "MeanPossibleAge")); }
   if (rt.has(o.ChronoTop)) { const x = o.ChronoTop; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ChronoTop")); }
   if (rt.has(o.ChronoBottom)) { const x = o.ChronoBottom; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ChronoBottom")); }
   { const x = rt.req(o.Uuid, "BoundaryReading.Uuid"); el.child(NAMESPACES.resqml, "Uuid").text = x; }
+  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.resqml, "Aliases"));
+  if (rt.has(o.Citation)) { const x = o.Citation; Citation_toXml(x, el.child(NAMESPACES.resqml, "Citation")); }
+  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.resqml, "ExtensionNameValue"));
+  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.resqml, "CustomData")); }
   { const x = rt.req(o.Feature, "BoundaryReading.Feature"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.RankIndex)) { const x = o.RankIndex; el.child(NAMESPACES.resqml, "RankIndex").text = rt.formatInteger(x); }
-  for (const x of o.BoundaryRelation ?? []) el.child(NAMESPACES.resqml, "BoundaryRelation").text = x;
+  if (rt.has(o.RelationAbove)) { const x = o.RelationAbove; el.child(NAMESPACES.resqml, "RelationAbove").text = x; }
+  if (rt.has(o.RelationBelow)) { const x = o.RelationBelow; el.child(NAMESPACES.resqml, "RelationBelow").text = x; }
   if (rt.has(o.SequenceSurface)) { const x = o.SequenceSurface; el.child(NAMESPACES.resqml, "SequenceSurface").text = x; }
-  if (rt.has(o.IsConformableAbove)) { const x = o.IsConformableAbove; el.child(NAMESPACES.resqml, "IsConformableAbove").text = rt.formatBoolean(x); }
-  if (rt.has(o.IsConformableBelow)) { const x = o.IsConformableBelow; el.child(NAMESPACES.resqml, "IsConformableBelow").text = rt.formatBoolean(x); }
   for (const x of o.StratigraphicRole ?? []) el.child(NAMESPACES.resqml, "StratigraphicRole").text = x;
   if (rt.has(o.SurfaceArea)) { const x = o.SurfaceArea; measureToXml(x, el.child(NAMESPACES.resqml, "SurfaceArea")); }
 }
 
 function BoundaryReading_fromXml(el: XmlElement): m.BoundaryReading {
+  let v_Domain: m.InterpretationDomain | undefined;
   let v_OlderPossibleAge: m.Measure | undefined;
   let v_YoungerPossibleAge: m.Measure | undefined;
   let v_MeanPossibleAge: m.Measure | undefined;
   let v_ChronoTop: m.DataObjectReference | undefined;
   let v_ChronoBottom: m.DataObjectReference | undefined;
   let v_Uuid: string | undefined;
+  const v_Aliases: m.ObjectAlias[] = [];
+  let v_Citation: m.Citation | undefined;
+  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
+  let v_CustomData: m.CustomData | undefined;
   let v_Feature: m.DataObjectReference | undefined;
   let v_RankIndex: number | undefined;
-  const v_BoundaryRelation: m.BoundaryRelation[] = [];
+  let v_RelationAbove: m.BoundaryRelation | undefined;
+  let v_RelationBelow: m.BoundaryRelation | undefined;
   let v_SequenceSurface: m.SequenceSurfaceKind | undefined;
-  let v_IsConformableAbove: boolean | undefined;
-  let v_IsConformableBelow: boolean | undefined;
   const v_StratigraphicRole: m.StratigraphicRole[] = [];
   let v_SurfaceArea: m.Measure | undefined;
   for (const x of el.children) {
-    if (x.name === "OlderPossibleAge") v_OlderPossibleAge = measureFromXml(x);
+    if (x.name === "Domain") v_Domain = rt.textEnum(x.leafText(), E_InterpretationDomain, "InterpretationDomain") as m.InterpretationDomain;
+    else if (x.name === "OlderPossibleAge") v_OlderPossibleAge = measureFromXml(x);
     else if (x.name === "YoungerPossibleAge") v_YoungerPossibleAge = measureFromXml(x);
     else if (x.name === "MeanPossibleAge") v_MeanPossibleAge = measureFromXml(x);
     else if (x.name === "ChronoTop") v_ChronoTop = DataObjectReference_fromXml(x);
     else if (x.name === "ChronoBottom") v_ChronoBottom = DataObjectReference_fromXml(x);
     else if (x.name === "Uuid") v_Uuid = x.leafText();
+    else if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
+    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
+    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
+    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "RankIndex") v_RankIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "BoundaryRelation") v_BoundaryRelation.push(rt.textEnum(x.leafText(), E_BoundaryRelation, "BoundaryRelation") as m.BoundaryRelation);
+    else if (x.name === "RelationAbove") v_RelationAbove = rt.textEnum(x.leafText(), E_BoundaryRelation, "BoundaryRelation") as m.BoundaryRelation;
+    else if (x.name === "RelationBelow") v_RelationBelow = rt.textEnum(x.leafText(), E_BoundaryRelation, "BoundaryRelation") as m.BoundaryRelation;
     else if (x.name === "SequenceSurface") v_SequenceSurface = rt.textEnum(x.leafText(), E_SequenceSurfaceKind, "SequenceSurfaceKind") as m.SequenceSurfaceKind;
-    else if (x.name === "IsConformableAbove") v_IsConformableAbove = rt.parseBoolean(x.leafText());
-    else if (x.name === "IsConformableBelow") v_IsConformableBelow = rt.parseBoolean(x.leafText());
     else if (x.name === "StratigraphicRole") v_StratigraphicRole.push(rt.textEnum(x.leafText(), E_StratigraphicRole, "StratigraphicRole") as m.StratigraphicRole);
     else if (x.name === "SurfaceArea") v_SurfaceArea = measureFromXml(x);
     else throw new CodecError(`BoundaryReading: unexpected element ${x.name}`);
   }
   return {
     $type: "BoundaryReading",
+    Domain: v_Domain,
     OlderPossibleAge: v_OlderPossibleAge,
     YoungerPossibleAge: v_YoungerPossibleAge,
     MeanPossibleAge: v_MeanPossibleAge,
     ChronoTop: v_ChronoTop,
     ChronoBottom: v_ChronoBottom,
     Uuid: rt.req(v_Uuid, "BoundaryReading.Uuid"),
+    Aliases: v_Aliases,
+    Citation: v_Citation,
+    ExtensionNameValue: v_ExtensionNameValue,
+    CustomData: v_CustomData,
     Feature: rt.req(v_Feature, "BoundaryReading.Feature"),
     RankIndex: v_RankIndex,
-    BoundaryRelation: v_BoundaryRelation,
+    RelationAbove: v_RelationAbove,
+    RelationBelow: v_RelationBelow,
     SequenceSurface: v_SequenceSurface,
-    IsConformableAbove: v_IsConformableAbove,
-    IsConformableBelow: v_IsConformableBelow,
     StratigraphicRole: v_StratigraphicRole,
     SurfaceArea: v_SurfaceArea,
   };
@@ -2856,6 +2704,7 @@ function BoundaryReading_fromXml(el: XmlElement): m.BoundaryReading {
 
 function UnitReading_toJson(o: m.UnitReading): Record<string, unknown> {
   const j: Record<string, unknown> = {};
+  if (rt.has(o.Domain)) j.Domain = o.Domain;
   if (rt.has(o.OlderPossibleAge)) j.OlderPossibleAge = measureToJson(o.OlderPossibleAge);
   if (rt.has(o.YoungerPossibleAge)) j.YoungerPossibleAge = measureToJson(o.YoungerPossibleAge);
   if (rt.has(o.MeanPossibleAge)) j.MeanPossibleAge = measureToJson(o.MeanPossibleAge);
@@ -2865,6 +2714,10 @@ function UnitReading_toJson(o: m.UnitReading): Record<string, unknown> {
   if (rt.has(o.DepositionalSubEnvironment)) j.DepositionalSubEnvironment = o.DepositionalSubEnvironment;
   if (rt.has(o.DepositionalSystemType)) j.DepositionalSystemType = o.DepositionalSystemType;
   j.Uuid = rt.req(o.Uuid, "UnitReading.Uuid");
+  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
+  if (rt.has(o.Citation)) j.Citation = Citation_toJson(o.Citation);
+  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
+  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   j.Feature = DataObjectReference_toJson(rt.req(o.Feature, "UnitReading.Feature"));
   if (rt.has(o.RankIndex)) j.RankIndex = o.RankIndex;
   if (rt.has(o.MinimumThickness)) j.MinimumThickness = measureToJson(o.MinimumThickness);
@@ -2885,6 +2738,7 @@ function UnitReading_fromJson(j0: unknown): m.UnitReading {
   const j = rt.jsonObject(j0, "UnitReading");
   return {
     $type: "UnitReading",
+    Domain: rt.has(j.Domain) ? rt.jsonEnum(j.Domain, E_InterpretationDomain, "InterpretationDomain") as m.InterpretationDomain : undefined,
     OlderPossibleAge: rt.has(j.OlderPossibleAge) ? measureFromJson(j.OlderPossibleAge) : undefined,
     YoungerPossibleAge: rt.has(j.YoungerPossibleAge) ? measureFromJson(j.YoungerPossibleAge) : undefined,
     MeanPossibleAge: rt.has(j.MeanPossibleAge) ? measureFromJson(j.MeanPossibleAge) : undefined,
@@ -2894,6 +2748,10 @@ function UnitReading_fromJson(j0: unknown): m.UnitReading {
     DepositionalSubEnvironment: rt.has(j.DepositionalSubEnvironment) ? rt.jsonEnum(j.DepositionalSubEnvironment, E_DepositionalSubEnvironment, "DepositionalSubEnvironment") as m.DepositionalSubEnvironment : undefined,
     DepositionalSystemType: rt.has(j.DepositionalSystemType) ? rt.jsonEnum(j.DepositionalSystemType, E_DepositionalSystemType, "DepositionalSystemType") as m.DepositionalSystemType : undefined,
     Uuid: rt.jsonText(rt.get(j, "Uuid", "UnitReading")),
+    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
+    Citation: rt.has(j.Citation) ? Citation_fromJson(j.Citation) : undefined,
+    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
+    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     Feature: DataObjectReference_fromJson(rt.get(j, "Feature", "UnitReading")),
     RankIndex: rt.has(j.RankIndex) ? rt.jsonInteger(j.RankIndex) : undefined,
     MinimumThickness: rt.has(j.MinimumThickness) ? measureFromJson(j.MinimumThickness) : undefined,
@@ -2911,6 +2769,7 @@ function UnitReading_fromJson(j0: unknown): m.UnitReading {
 }
 
 function UnitReading_toXml(o: m.UnitReading, el: XmlElement): void {
+  if (rt.has(o.Domain)) { const x = o.Domain; el.child(NAMESPACES.resqml, "Domain").text = x; }
   if (rt.has(o.OlderPossibleAge)) { const x = o.OlderPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "OlderPossibleAge")); }
   if (rt.has(o.YoungerPossibleAge)) { const x = o.YoungerPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "YoungerPossibleAge")); }
   if (rt.has(o.MeanPossibleAge)) { const x = o.MeanPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "MeanPossibleAge")); }
@@ -2920,6 +2779,10 @@ function UnitReading_toXml(o: m.UnitReading, el: XmlElement): void {
   if (rt.has(o.DepositionalSubEnvironment)) { const x = o.DepositionalSubEnvironment; el.child(NAMESPACES.resqml, "DepositionalSubEnvironment").text = x; }
   if (rt.has(o.DepositionalSystemType)) { const x = o.DepositionalSystemType; el.child(NAMESPACES.resqml, "DepositionalSystemType").text = x; }
   { const x = rt.req(o.Uuid, "UnitReading.Uuid"); el.child(NAMESPACES.resqml, "Uuid").text = x; }
+  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.resqml, "Aliases"));
+  if (rt.has(o.Citation)) { const x = o.Citation; Citation_toXml(x, el.child(NAMESPACES.resqml, "Citation")); }
+  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.resqml, "ExtensionNameValue"));
+  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.resqml, "CustomData")); }
   { const x = rt.req(o.Feature, "UnitReading.Feature"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.RankIndex)) { const x = o.RankIndex; el.child(NAMESPACES.resqml, "RankIndex").text = rt.formatInteger(x); }
   if (rt.has(o.MinimumThickness)) { const x = o.MinimumThickness; measureToXml(x, el.child(NAMESPACES.resqml, "MinimumThickness")); }
@@ -2936,6 +2799,7 @@ function UnitReading_toXml(o: m.UnitReading, el: XmlElement): void {
 }
 
 function UnitReading_fromXml(el: XmlElement): m.UnitReading {
+  let v_Domain: m.InterpretationDomain | undefined;
   let v_OlderPossibleAge: m.Measure | undefined;
   let v_YoungerPossibleAge: m.Measure | undefined;
   let v_MeanPossibleAge: m.Measure | undefined;
@@ -2945,6 +2809,10 @@ function UnitReading_fromXml(el: XmlElement): m.UnitReading {
   let v_DepositionalSubEnvironment: m.DepositionalSubEnvironment | undefined;
   let v_DepositionalSystemType: m.DepositionalSystemType | undefined;
   let v_Uuid: string | undefined;
+  const v_Aliases: m.ObjectAlias[] = [];
+  let v_Citation: m.Citation | undefined;
+  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
+  let v_CustomData: m.CustomData | undefined;
   let v_Feature: m.DataObjectReference | undefined;
   let v_RankIndex: number | undefined;
   let v_MinimumThickness: m.Measure | undefined;
@@ -2959,7 +2827,8 @@ function UnitReading_fromXml(el: XmlElement): m.UnitReading {
   let v_TopBoundary: m.DataObjectReference | undefined;
   let v_BaseBoundary: m.DataObjectReference | undefined;
   for (const x of el.children) {
-    if (x.name === "OlderPossibleAge") v_OlderPossibleAge = measureFromXml(x);
+    if (x.name === "Domain") v_Domain = rt.textEnum(x.leafText(), E_InterpretationDomain, "InterpretationDomain") as m.InterpretationDomain;
+    else if (x.name === "OlderPossibleAge") v_OlderPossibleAge = measureFromXml(x);
     else if (x.name === "YoungerPossibleAge") v_YoungerPossibleAge = measureFromXml(x);
     else if (x.name === "MeanPossibleAge") v_MeanPossibleAge = measureFromXml(x);
     else if (x.name === "ChronoTop") v_ChronoTop = DataObjectReference_fromXml(x);
@@ -2968,6 +2837,10 @@ function UnitReading_fromXml(el: XmlElement): m.UnitReading {
     else if (x.name === "DepositionalSubEnvironment") v_DepositionalSubEnvironment = rt.textEnum(x.leafText(), E_DepositionalSubEnvironment, "DepositionalSubEnvironment") as m.DepositionalSubEnvironment;
     else if (x.name === "DepositionalSystemType") v_DepositionalSystemType = rt.textEnum(x.leafText(), E_DepositionalSystemType, "DepositionalSystemType") as m.DepositionalSystemType;
     else if (x.name === "Uuid") v_Uuid = x.leafText();
+    else if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
+    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
+    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
+    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "RankIndex") v_RankIndex = rt.parseInteger(x.leafText());
     else if (x.name === "MinimumThickness") v_MinimumThickness = measureFromXml(x);
@@ -2985,6 +2858,7 @@ function UnitReading_fromXml(el: XmlElement): m.UnitReading {
   }
   return {
     $type: "UnitReading",
+    Domain: v_Domain,
     OlderPossibleAge: v_OlderPossibleAge,
     YoungerPossibleAge: v_YoungerPossibleAge,
     MeanPossibleAge: v_MeanPossibleAge,
@@ -2994,6 +2868,10 @@ function UnitReading_fromXml(el: XmlElement): m.UnitReading {
     DepositionalSubEnvironment: v_DepositionalSubEnvironment,
     DepositionalSystemType: v_DepositionalSystemType,
     Uuid: rt.req(v_Uuid, "UnitReading.Uuid"),
+    Aliases: v_Aliases,
+    Citation: v_Citation,
+    ExtensionNameValue: v_ExtensionNameValue,
+    CustomData: v_CustomData,
     Feature: rt.req(v_Feature, "UnitReading.Feature"),
     RankIndex: v_RankIndex,
     MinimumThickness: v_MinimumThickness,
@@ -3012,12 +2890,17 @@ function UnitReading_fromXml(el: XmlElement): m.UnitReading {
 
 function FeatureReading_toJson(o: m.FeatureReading): Record<string, unknown> {
   const j: Record<string, unknown> = {};
+  if (rt.has(o.Domain)) j.Domain = o.Domain;
   if (rt.has(o.OlderPossibleAge)) j.OlderPossibleAge = measureToJson(o.OlderPossibleAge);
   if (rt.has(o.YoungerPossibleAge)) j.YoungerPossibleAge = measureToJson(o.YoungerPossibleAge);
   if (rt.has(o.MeanPossibleAge)) j.MeanPossibleAge = measureToJson(o.MeanPossibleAge);
   if (rt.has(o.ChronoTop)) j.ChronoTop = DataObjectReference_toJson(o.ChronoTop);
   if (rt.has(o.ChronoBottom)) j.ChronoBottom = DataObjectReference_toJson(o.ChronoBottom);
   j.Uuid = rt.req(o.Uuid, "FeatureReading.Uuid");
+  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
+  if (rt.has(o.Citation)) j.Citation = Citation_toJson(o.Citation);
+  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
+  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   j.Feature = DataObjectReference_toJson(rt.req(o.Feature, "FeatureReading.Feature"));
   return j;
 }
@@ -3026,52 +2909,77 @@ function FeatureReading_fromJson(j0: unknown): m.FeatureReading {
   const j = rt.jsonObject(j0, "FeatureReading");
   return {
     $type: "FeatureReading",
+    Domain: rt.has(j.Domain) ? rt.jsonEnum(j.Domain, E_InterpretationDomain, "InterpretationDomain") as m.InterpretationDomain : undefined,
     OlderPossibleAge: rt.has(j.OlderPossibleAge) ? measureFromJson(j.OlderPossibleAge) : undefined,
     YoungerPossibleAge: rt.has(j.YoungerPossibleAge) ? measureFromJson(j.YoungerPossibleAge) : undefined,
     MeanPossibleAge: rt.has(j.MeanPossibleAge) ? measureFromJson(j.MeanPossibleAge) : undefined,
     ChronoTop: rt.has(j.ChronoTop) ? DataObjectReference_fromJson(j.ChronoTop) : undefined,
     ChronoBottom: rt.has(j.ChronoBottom) ? DataObjectReference_fromJson(j.ChronoBottom) : undefined,
     Uuid: rt.jsonText(rt.get(j, "Uuid", "FeatureReading")),
+    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
+    Citation: rt.has(j.Citation) ? Citation_fromJson(j.Citation) : undefined,
+    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
+    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     Feature: DataObjectReference_fromJson(rt.get(j, "Feature", "FeatureReading")),
   };
 }
 
 function FeatureReading_toXml(o: m.FeatureReading, el: XmlElement): void {
+  if (rt.has(o.Domain)) { const x = o.Domain; el.child(NAMESPACES.resqml, "Domain").text = x; }
   if (rt.has(o.OlderPossibleAge)) { const x = o.OlderPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "OlderPossibleAge")); }
   if (rt.has(o.YoungerPossibleAge)) { const x = o.YoungerPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "YoungerPossibleAge")); }
   if (rt.has(o.MeanPossibleAge)) { const x = o.MeanPossibleAge; measureToXml(x, el.child(NAMESPACES.resqml, "MeanPossibleAge")); }
   if (rt.has(o.ChronoTop)) { const x = o.ChronoTop; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ChronoTop")); }
   if (rt.has(o.ChronoBottom)) { const x = o.ChronoBottom; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ChronoBottom")); }
   { const x = rt.req(o.Uuid, "FeatureReading.Uuid"); el.child(NAMESPACES.resqml, "Uuid").text = x; }
+  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.resqml, "Aliases"));
+  if (rt.has(o.Citation)) { const x = o.Citation; Citation_toXml(x, el.child(NAMESPACES.resqml, "Citation")); }
+  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.resqml, "ExtensionNameValue"));
+  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.resqml, "CustomData")); }
   { const x = rt.req(o.Feature, "FeatureReading.Feature"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
 }
 
 function FeatureReading_fromXml(el: XmlElement): m.FeatureReading {
+  let v_Domain: m.InterpretationDomain | undefined;
   let v_OlderPossibleAge: m.Measure | undefined;
   let v_YoungerPossibleAge: m.Measure | undefined;
   let v_MeanPossibleAge: m.Measure | undefined;
   let v_ChronoTop: m.DataObjectReference | undefined;
   let v_ChronoBottom: m.DataObjectReference | undefined;
   let v_Uuid: string | undefined;
+  const v_Aliases: m.ObjectAlias[] = [];
+  let v_Citation: m.Citation | undefined;
+  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
+  let v_CustomData: m.CustomData | undefined;
   let v_Feature: m.DataObjectReference | undefined;
   for (const x of el.children) {
-    if (x.name === "OlderPossibleAge") v_OlderPossibleAge = measureFromXml(x);
+    if (x.name === "Domain") v_Domain = rt.textEnum(x.leafText(), E_InterpretationDomain, "InterpretationDomain") as m.InterpretationDomain;
+    else if (x.name === "OlderPossibleAge") v_OlderPossibleAge = measureFromXml(x);
     else if (x.name === "YoungerPossibleAge") v_YoungerPossibleAge = measureFromXml(x);
     else if (x.name === "MeanPossibleAge") v_MeanPossibleAge = measureFromXml(x);
     else if (x.name === "ChronoTop") v_ChronoTop = DataObjectReference_fromXml(x);
     else if (x.name === "ChronoBottom") v_ChronoBottom = DataObjectReference_fromXml(x);
     else if (x.name === "Uuid") v_Uuid = x.leafText();
+    else if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
+    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
+    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
+    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else throw new CodecError(`FeatureReading: unexpected element ${x.name}`);
   }
   return {
     $type: "FeatureReading",
+    Domain: v_Domain,
     OlderPossibleAge: v_OlderPossibleAge,
     YoungerPossibleAge: v_YoungerPossibleAge,
     MeanPossibleAge: v_MeanPossibleAge,
     ChronoTop: v_ChronoTop,
     ChronoBottom: v_ChronoBottom,
     Uuid: rt.req(v_Uuid, "FeatureReading.Uuid"),
+    Aliases: v_Aliases,
+    Citation: v_Citation,
+    ExtensionNameValue: v_ExtensionNameValue,
+    CustomData: v_CustomData,
     Feature: rt.req(v_Feature, "FeatureReading.Feature"),
   };
 }
@@ -3185,34 +3093,12 @@ function TriangulatedSet_toJson(o: m.TriangulatedSet): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.SurfaceRole)) j.SurfaceRole = o.SurfaceRole;
   j.PatchCount = rt.req(o.PatchCount, "TriangulatedSet.PatchCount");
@@ -3235,34 +3121,12 @@ function TriangulatedSet_fromJson(j0: unknown): m.TriangulatedSet {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     SurfaceRole: rt.has(j.SurfaceRole) ? rt.jsonEnum(j.SurfaceRole, E_SurfaceRole, "SurfaceRole") as m.SurfaceRole : undefined,
     PatchCount: rt.jsonInteger(rt.get(j, "PatchCount", "TriangulatedSet")),
@@ -3282,34 +3146,12 @@ function TriangulatedSet_toXml(o: m.TriangulatedSet, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.SurfaceRole)) { const x = o.SurfaceRole; el.child(NAMESPACES.resqml, "SurfaceRole").text = x; }
   { const x = rt.req(o.PatchCount, "TriangulatedSet.PatchCount"); el.child(NAMESPACES.resqml, "PatchCount").text = rt.formatInteger(x); }
@@ -3329,34 +3171,12 @@ function TriangulatedSet_fromXml(el: XmlElement): m.TriangulatedSet {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_SurfaceRole: m.SurfaceRole | undefined;
   let v_PatchCount: number | undefined;
@@ -3370,34 +3190,12 @@ function TriangulatedSet_fromXml(el: XmlElement): m.TriangulatedSet {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "SurfaceRole") v_SurfaceRole = rt.textEnum(x.leafText(), E_SurfaceRole, "SurfaceRole") as m.SurfaceRole;
     else if (x.name === "PatchCount") v_PatchCount = rt.parseInteger(x.leafText());
@@ -3417,34 +3215,12 @@ function TriangulatedSet_fromXml(el: XmlElement): m.TriangulatedSet {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     SurfaceRole: v_SurfaceRole,
     PatchCount: rt.req(v_PatchCount, "TriangulatedSet.PatchCount"),
@@ -3465,34 +3241,12 @@ function WellboreFrame_toJson(o: m.WellboreFrame): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.VerticalReference)) j.VerticalReference = VerticalMeasurement_toJson(o.VerticalReference);
   if (rt.has(o.Trajectory)) j.Trajectory = DataObjectReference_toJson(o.Trajectory);
@@ -3533,34 +3287,12 @@ function WellboreFrame_fromJson(j0: unknown): m.WellboreFrame {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     VerticalReference: rt.has(j.VerticalReference) ? VerticalMeasurement_fromJson(j.VerticalReference) : undefined,
     Trajectory: rt.has(j.Trajectory) ? DataObjectReference_fromJson(j.Trajectory) : undefined,
@@ -3598,34 +3330,12 @@ function WellboreFrame_toXml(o: m.WellboreFrame, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.VerticalReference)) { const x = o.VerticalReference; VerticalMeasurement_toXml(x, el.child(NAMESPACES.resqml, "VerticalReference")); }
   if (rt.has(o.Trajectory)) { const x = o.Trajectory; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Trajectory")); }
@@ -3663,34 +3373,12 @@ function WellboreFrame_fromXml(el: XmlElement): m.WellboreFrame {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_VerticalReference: m.VerticalMeasurement | undefined;
   let v_Trajectory: m.DataObjectReference | undefined;
@@ -3722,34 +3410,12 @@ function WellboreFrame_fromXml(el: XmlElement): m.WellboreFrame {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "VerticalReference") v_VerticalReference = VerticalMeasurement_fromXml(x);
     else if (x.name === "Trajectory") v_Trajectory = DataObjectReference_fromXml(x);
@@ -3787,34 +3453,12 @@ function WellboreFrame_fromXml(el: XmlElement): m.WellboreFrame {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     VerticalReference: v_VerticalReference,
     Trajectory: v_Trajectory,
@@ -3853,38 +3497,18 @@ function WellboreTrajectory_toJson(o: m.WellboreTrajectory): Record<string, unkn
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.VerticalReference)) j.VerticalReference = VerticalMeasurement_toJson(o.VerticalReference);
-  if (rt.has(o.WitsmlTrajectory)) j.WitsmlTrajectory = DataObjectReference_toJson(o.WitsmlTrajectory);
   if (rt.has(o.MdDatum)) j.MdDatum = DataObjectReference_toJson(o.MdDatum);
+  if (rt.has(o.StartMd)) j.StartMd = measureToJson(o.StartMd);
+  if (rt.has(o.FinishMd)) j.FinishMd = measureToJson(o.FinishMd);
+  if (rt.has(o.WitsmlTrajectory)) j.WitsmlTrajectory = DataObjectReference_toJson(o.WitsmlTrajectory);
   if (rt.has(o.MdDomain)) j.MdDomain = o.MdDomain;
   if (rt.has(o.AzimuthReference)) j.AzimuthReference = o.AzimuthReference;
   if (rt.has(o.SurveyType)) j.SurveyType = o.SurveyType;
@@ -3896,8 +3520,6 @@ function WellboreTrajectory_toJson(o: m.WellboreTrajectory): Record<string, unkn
   if (rt.has(o.ParentTrajectory)) j.ParentTrajectory = DataObjectReference_toJson(o.ParentTrajectory);
   if (rt.has(o.KickoffMd)) j.KickoffMd = measureToJson(o.KickoffMd);
   if (rt.has(o.ParentMd)) j.ParentMd = measureToJson(o.ParentMd);
-  if (rt.has(o.StartMd)) j.StartMd = measureToJson(o.StartMd);
-  if (rt.has(o.FinishMd)) j.FinishMd = measureToJson(o.FinishMd);
   return j;
 }
 
@@ -3916,38 +3538,18 @@ function WellboreTrajectory_fromJson(j0: unknown): m.WellboreTrajectory {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     VerticalReference: rt.has(j.VerticalReference) ? VerticalMeasurement_fromJson(j.VerticalReference) : undefined,
-    WitsmlTrajectory: rt.has(j.WitsmlTrajectory) ? DataObjectReference_fromJson(j.WitsmlTrajectory) : undefined,
     MdDatum: rt.has(j.MdDatum) ? DataObjectReference_fromJson(j.MdDatum) : undefined,
+    StartMd: rt.has(j.StartMd) ? measureFromJson(j.StartMd) : undefined,
+    FinishMd: rt.has(j.FinishMd) ? measureFromJson(j.FinishMd) : undefined,
+    WitsmlTrajectory: rt.has(j.WitsmlTrajectory) ? DataObjectReference_fromJson(j.WitsmlTrajectory) : undefined,
     MdDomain: rt.has(j.MdDomain) ? rt.jsonEnum(j.MdDomain, E_MdDomain, "MdDomain") as m.MdDomain : undefined,
     AzimuthReference: rt.has(j.AzimuthReference) ? rt.jsonEnum(j.AzimuthReference, E_NorthReferenceKind, "NorthReferenceKind") as m.NorthReferenceKind : undefined,
     SurveyType: rt.has(j.SurveyType) ? rt.jsonText(j.SurveyType) : undefined,
@@ -3959,8 +3561,6 @@ function WellboreTrajectory_fromJson(j0: unknown): m.WellboreTrajectory {
     ParentTrajectory: rt.has(j.ParentTrajectory) ? DataObjectReference_fromJson(j.ParentTrajectory) : undefined,
     KickoffMd: rt.has(j.KickoffMd) ? measureFromJson(j.KickoffMd) : undefined,
     ParentMd: rt.has(j.ParentMd) ? measureFromJson(j.ParentMd) : undefined,
-    StartMd: rt.has(j.StartMd) ? measureFromJson(j.StartMd) : undefined,
-    FinishMd: rt.has(j.FinishMd) ? measureFromJson(j.FinishMd) : undefined,
   };
 }
 
@@ -3976,38 +3576,18 @@ function WellboreTrajectory_toXml(o: m.WellboreTrajectory, el: XmlElement): void
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.VerticalReference)) { const x = o.VerticalReference; VerticalMeasurement_toXml(x, el.child(NAMESPACES.resqml, "VerticalReference")); }
-  if (rt.has(o.WitsmlTrajectory)) { const x = o.WitsmlTrajectory; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WitsmlTrajectory")); }
   if (rt.has(o.MdDatum)) { const x = o.MdDatum; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MdDatum")); }
+  if (rt.has(o.StartMd)) { const x = o.StartMd; measureToXml(x, el.child(NAMESPACES.resqml, "StartMd")); }
+  if (rt.has(o.FinishMd)) { const x = o.FinishMd; measureToXml(x, el.child(NAMESPACES.resqml, "FinishMd")); }
+  if (rt.has(o.WitsmlTrajectory)) { const x = o.WitsmlTrajectory; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WitsmlTrajectory")); }
   if (rt.has(o.MdDomain)) { const x = o.MdDomain; el.child(NAMESPACES.resqml, "MdDomain").text = x; }
   if (rt.has(o.AzimuthReference)) { const x = o.AzimuthReference; el.child(NAMESPACES.resqml, "AzimuthReference").text = x; }
   if (rt.has(o.SurveyType)) { const x = o.SurveyType; el.child(NAMESPACES.resqml, "SurveyType").text = x; }
@@ -4019,8 +3599,6 @@ function WellboreTrajectory_toXml(o: m.WellboreTrajectory, el: XmlElement): void
   if (rt.has(o.ParentTrajectory)) { const x = o.ParentTrajectory; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ParentTrajectory")); }
   if (rt.has(o.KickoffMd)) { const x = o.KickoffMd; measureToXml(x, el.child(NAMESPACES.resqml, "KickoffMd")); }
   if (rt.has(o.ParentMd)) { const x = o.ParentMd; measureToXml(x, el.child(NAMESPACES.resqml, "ParentMd")); }
-  if (rt.has(o.StartMd)) { const x = o.StartMd; measureToXml(x, el.child(NAMESPACES.resqml, "StartMd")); }
-  if (rt.has(o.FinishMd)) { const x = o.FinishMd; measureToXml(x, el.child(NAMESPACES.resqml, "FinishMd")); }
 }
 
 function WellboreTrajectory_fromXml(el: XmlElement): m.WellboreTrajectory {
@@ -4036,38 +3614,18 @@ function WellboreTrajectory_fromXml(el: XmlElement): m.WellboreTrajectory {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_VerticalReference: m.VerticalMeasurement | undefined;
-  let v_WitsmlTrajectory: m.DataObjectReference | undefined;
   let v_MdDatum: m.DataObjectReference | undefined;
+  let v_StartMd: m.Measure | undefined;
+  let v_FinishMd: m.Measure | undefined;
+  let v_WitsmlTrajectory: m.DataObjectReference | undefined;
   let v_MdDomain: m.MdDomain | undefined;
   let v_AzimuthReference: m.NorthReferenceKind | undefined;
   let v_SurveyType: string | undefined;
@@ -4079,8 +3637,6 @@ function WellboreTrajectory_fromXml(el: XmlElement): m.WellboreTrajectory {
   let v_ParentTrajectory: m.DataObjectReference | undefined;
   let v_KickoffMd: m.Measure | undefined;
   let v_ParentMd: m.Measure | undefined;
-  let v_StartMd: m.Measure | undefined;
-  let v_FinishMd: m.Measure | undefined;
   for (const x of el.children) {
     if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
     else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
@@ -4090,38 +3646,18 @@ function WellboreTrajectory_fromXml(el: XmlElement): m.WellboreTrajectory {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "VerticalReference") v_VerticalReference = VerticalMeasurement_fromXml(x);
-    else if (x.name === "WitsmlTrajectory") v_WitsmlTrajectory = DataObjectReference_fromXml(x);
     else if (x.name === "MdDatum") v_MdDatum = DataObjectReference_fromXml(x);
+    else if (x.name === "StartMd") v_StartMd = measureFromXml(x);
+    else if (x.name === "FinishMd") v_FinishMd = measureFromXml(x);
+    else if (x.name === "WitsmlTrajectory") v_WitsmlTrajectory = DataObjectReference_fromXml(x);
     else if (x.name === "MdDomain") v_MdDomain = rt.textEnum(x.leafText(), E_MdDomain, "MdDomain") as m.MdDomain;
     else if (x.name === "AzimuthReference") v_AzimuthReference = rt.textEnum(x.leafText(), E_NorthReferenceKind, "NorthReferenceKind") as m.NorthReferenceKind;
     else if (x.name === "SurveyType") v_SurveyType = x.leafText();
@@ -4133,8 +3669,6 @@ function WellboreTrajectory_fromXml(el: XmlElement): m.WellboreTrajectory {
     else if (x.name === "ParentTrajectory") v_ParentTrajectory = DataObjectReference_fromXml(x);
     else if (x.name === "KickoffMd") v_KickoffMd = measureFromXml(x);
     else if (x.name === "ParentMd") v_ParentMd = measureFromXml(x);
-    else if (x.name === "StartMd") v_StartMd = measureFromXml(x);
-    else if (x.name === "FinishMd") v_FinishMd = measureFromXml(x);
     else throw new CodecError(`WellboreTrajectory: unexpected element ${x.name}`);
   }
   return {
@@ -4150,38 +3684,18 @@ function WellboreTrajectory_fromXml(el: XmlElement): m.WellboreTrajectory {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     VerticalReference: v_VerticalReference,
-    WitsmlTrajectory: v_WitsmlTrajectory,
     MdDatum: v_MdDatum,
+    StartMd: v_StartMd,
+    FinishMd: v_FinishMd,
+    WitsmlTrajectory: v_WitsmlTrajectory,
     MdDomain: v_MdDomain,
     AzimuthReference: v_AzimuthReference,
     SurveyType: v_SurveyType,
@@ -4193,8 +3707,6 @@ function WellboreTrajectory_fromXml(el: XmlElement): m.WellboreTrajectory {
     ParentTrajectory: v_ParentTrajectory,
     KickoffMd: v_KickoffMd,
     ParentMd: v_ParentMd,
-    StartMd: v_StartMd,
-    FinishMd: v_FinishMd,
   };
 }
 
@@ -4211,46 +3723,20 @@ function ContinuousProperty_toJson(o: m.ContinuousProperty): Record<string, unkn
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
+  if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
   j.Count = rt.req(o.Count, "ContinuousProperty.Count");
   j.IndexableElement = rt.req(o.IndexableElement, "ContinuousProperty.IndexableElement");
   j.SupportingRepresentation = DataObjectReference_toJson(rt.req(o.SupportingRepresentation, "ContinuousProperty.SupportingRepresentation"));
-  if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
   if (rt.has(o.PropertyKind)) j.PropertyKind = DataObjectReference_toJson(o.PropertyKind);
-  if (rt.has(o.Mnemonic)) j.Mnemonic = o.Mnemonic;
-  if (rt.has(o.LogMetadata)) j.LogMetadata = LogCurveMetadata_toJson(o.LogMetadata);
-  if (rt.has(o.RealizationIndex)) j.RealizationIndex = o.RealizationIndex;
-  if (o.Facet && o.Facet.length) j.Facet = o.Facet.map((x) => PropertyFacet_toJson(x));
-  if (rt.has(o.GeologicTime)) j.GeologicTime = o.GeologicTime;
-  if (rt.has(o.GeologicYearOffset)) j.GeologicYearOffset = o.GeologicYearOffset;
-  if (rt.has(o.UseInterval)) j.UseInterval = o.UseInterval;
-  if (o.LabelPerComponent && o.LabelPerComponent.length) j.LabelPerComponent = o.LabelPerComponent.map((x) => x);
-  if (rt.has(o.LocalCrs)) j.LocalCrs = DataObjectReference_toJson(o.LocalCrs);
-  if (rt.has(o.TimeStep)) j.TimeStep = TimeIndex_toJson(o.TimeStep);
-  if (o.ArrayParts && o.ArrayParts.length) j.ArrayParts = o.ArrayParts.map((x) => DataArrayPart_toJson(x));
   if (rt.has(o.PatchIndex)) j.PatchIndex = o.PatchIndex;
-  if (rt.has(o.ReferencedElement)) j.ReferencedElement = o.ReferencedElement;
-  if (rt.has(o.ReferencedRepresentation)) j.ReferencedRepresentation = DataObjectReference_toJson(o.ReferencedRepresentation);
+  if (o.Facet && o.Facet.length) j.Facet = o.Facet.map((x) => PropertyFacet_toJson(x));
+  if (o.LabelPerComponent && o.LabelPerComponent.length) j.LabelPerComponent = o.LabelPerComponent.map((x) => x);
+  if (o.ArrayParts && o.ArrayParts.length) j.ArrayParts = o.ArrayParts.map((x) => DataArrayPart_toJson(x));
+  if (rt.has(o.Log)) j.Log = LogCurveMetadata_toJson(o.Log);
+  if (rt.has(o.Time)) j.Time = TimeAttachment_toJson(o.Time);
+  if (rt.has(o.RealizationIndex)) j.RealizationIndex = o.RealizationIndex;
+  if (rt.has(o.Reference)) j.Reference = ReferenceSupport_toJson(o.Reference);
   if (rt.has(o.ArrayRole)) j.ArrayRole = o.ArrayRole;
   if (o.AxisDefinition && o.AxisDefinition.length) j.AxisDefinition = o.AxisDefinition.map((x) => AxisDefinition_toJson(x));
   j.Uom = rt.req(o.Uom, "ContinuousProperty.Uom");
@@ -4273,46 +3759,20 @@ function ContinuousProperty_fromJson(j0: unknown): m.ContinuousProperty {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
+    Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
     Count: rt.jsonInteger(rt.get(j, "Count", "ContinuousProperty")),
     IndexableElement: rt.jsonEnum(rt.get(j, "IndexableElement", "ContinuousProperty"), E_IndexableElement, "IndexableElement") as m.IndexableElement,
     SupportingRepresentation: DataObjectReference_fromJson(rt.get(j, "SupportingRepresentation", "ContinuousProperty")),
-    Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
     PropertyKind: rt.has(j.PropertyKind) ? DataObjectReference_fromJson(j.PropertyKind) : undefined,
-    Mnemonic: rt.has(j.Mnemonic) ? rt.jsonText(j.Mnemonic) : undefined,
-    LogMetadata: rt.has(j.LogMetadata) ? LogCurveMetadata_fromJson(j.LogMetadata) : undefined,
-    RealizationIndex: rt.has(j.RealizationIndex) ? rt.jsonInteger(j.RealizationIndex) : undefined,
-    Facet: rt.has(j.Facet) ? rt.jsonList(j.Facet).map((x) => PropertyFacet_fromJson(x)) : [],
-    GeologicTime: rt.has(j.GeologicTime) ? rt.jsonText(j.GeologicTime) : undefined,
-    GeologicYearOffset: rt.has(j.GeologicYearOffset) ? rt.jsonInteger(j.GeologicYearOffset) : undefined,
-    UseInterval: rt.has(j.UseInterval) ? rt.jsonBoolean(j.UseInterval) : undefined,
-    LabelPerComponent: rt.has(j.LabelPerComponent) ? rt.jsonList(j.LabelPerComponent).map((x) => rt.jsonText(x)) : [],
-    LocalCrs: rt.has(j.LocalCrs) ? DataObjectReference_fromJson(j.LocalCrs) : undefined,
-    TimeStep: rt.has(j.TimeStep) ? TimeIndex_fromJson(j.TimeStep) : undefined,
-    ArrayParts: rt.has(j.ArrayParts) ? rt.jsonList(j.ArrayParts).map((x) => DataArrayPart_fromJson(x)) : [],
     PatchIndex: rt.has(j.PatchIndex) ? rt.jsonInteger(j.PatchIndex) : undefined,
-    ReferencedElement: rt.has(j.ReferencedElement) ? rt.jsonEnum(j.ReferencedElement, E_IndexableElement, "IndexableElement") as m.IndexableElement : undefined,
-    ReferencedRepresentation: rt.has(j.ReferencedRepresentation) ? DataObjectReference_fromJson(j.ReferencedRepresentation) : undefined,
+    Facet: rt.has(j.Facet) ? rt.jsonList(j.Facet).map((x) => PropertyFacet_fromJson(x)) : [],
+    LabelPerComponent: rt.has(j.LabelPerComponent) ? rt.jsonList(j.LabelPerComponent).map((x) => rt.jsonText(x)) : [],
+    ArrayParts: rt.has(j.ArrayParts) ? rt.jsonList(j.ArrayParts).map((x) => DataArrayPart_fromJson(x)) : [],
+    Log: rt.has(j.Log) ? LogCurveMetadata_fromJson(j.Log) : undefined,
+    Time: rt.has(j.Time) ? TimeAttachment_fromJson(j.Time) : undefined,
+    RealizationIndex: rt.has(j.RealizationIndex) ? rt.jsonInteger(j.RealizationIndex) : undefined,
+    Reference: rt.has(j.Reference) ? ReferenceSupport_fromJson(j.Reference) : undefined,
     ArrayRole: rt.has(j.ArrayRole) ? rt.jsonText(j.ArrayRole) : undefined,
     AxisDefinition: rt.has(j.AxisDefinition) ? rt.jsonList(j.AxisDefinition).map((x) => AxisDefinition_fromJson(x)) : [],
     Uom: rt.jsonText(rt.get(j, "Uom", "ContinuousProperty")),
@@ -4332,46 +3792,20 @@ function ContinuousProperty_toXml(o: m.ContinuousProperty, el: XmlElement): void
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
+  for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
   { const x = rt.req(o.Count, "ContinuousProperty.Count"); el.child(NAMESPACES.resqml, "Count").text = rt.formatInteger(x); }
   { const x = rt.req(o.IndexableElement, "ContinuousProperty.IndexableElement"); el.child(NAMESPACES.resqml, "IndexableElement").text = x; }
   { const x = rt.req(o.SupportingRepresentation, "ContinuousProperty.SupportingRepresentation"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupportingRepresentation")); }
-  for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
   if (rt.has(o.PropertyKind)) { const x = o.PropertyKind; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "PropertyKind")); }
-  if (rt.has(o.Mnemonic)) { const x = o.Mnemonic; el.child(NAMESPACES.resqml, "Mnemonic").text = x; }
-  if (rt.has(o.LogMetadata)) { const x = o.LogMetadata; LogCurveMetadata_toXml(x, el.child(NAMESPACES.resqml, "LogMetadata")); }
-  if (rt.has(o.RealizationIndex)) { const x = o.RealizationIndex; el.child(NAMESPACES.resqml, "RealizationIndex").text = rt.formatInteger(x); }
-  for (const x of o.Facet ?? []) PropertyFacet_toXml(x, el.child(NAMESPACES.resqml, "Facet"));
-  if (rt.has(o.GeologicTime)) { const x = o.GeologicTime; el.child(NAMESPACES.resqml, "GeologicTime").text = x; }
-  if (rt.has(o.GeologicYearOffset)) { const x = o.GeologicYearOffset; el.child(NAMESPACES.resqml, "GeologicYearOffset").text = rt.formatInteger(x); }
-  if (rt.has(o.UseInterval)) { const x = o.UseInterval; el.child(NAMESPACES.resqml, "UseInterval").text = rt.formatBoolean(x); }
-  for (const x of o.LabelPerComponent ?? []) el.child(NAMESPACES.resqml, "LabelPerComponent").text = x;
-  if (rt.has(o.LocalCrs)) { const x = o.LocalCrs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "LocalCrs")); }
-  if (rt.has(o.TimeStep)) { const x = o.TimeStep; TimeIndex_toXml(x, el.child(NAMESPACES.resqml, "TimeStep")); }
-  for (const x of o.ArrayParts ?? []) DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "ArrayParts"));
   if (rt.has(o.PatchIndex)) { const x = o.PatchIndex; el.child(NAMESPACES.resqml, "PatchIndex").text = rt.formatInteger(x); }
-  if (rt.has(o.ReferencedElement)) { const x = o.ReferencedElement; el.child(NAMESPACES.resqml, "ReferencedElement").text = x; }
-  if (rt.has(o.ReferencedRepresentation)) { const x = o.ReferencedRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ReferencedRepresentation")); }
+  for (const x of o.Facet ?? []) PropertyFacet_toXml(x, el.child(NAMESPACES.resqml, "Facet"));
+  for (const x of o.LabelPerComponent ?? []) el.child(NAMESPACES.resqml, "LabelPerComponent").text = x;
+  for (const x of o.ArrayParts ?? []) DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "ArrayParts"));
+  if (rt.has(o.Log)) { const x = o.Log; LogCurveMetadata_toXml(x, el.child(NAMESPACES.resqml, "Log")); }
+  if (rt.has(o.Time)) { const x = o.Time; TimeAttachment_toXml(x, el.child(NAMESPACES.resqml, "Time")); }
+  if (rt.has(o.RealizationIndex)) { const x = o.RealizationIndex; el.child(NAMESPACES.resqml, "RealizationIndex").text = rt.formatInteger(x); }
+  if (rt.has(o.Reference)) { const x = o.Reference; ReferenceSupport_toXml(x, el.child(NAMESPACES.resqml, "Reference")); }
   if (rt.has(o.ArrayRole)) { const x = o.ArrayRole; el.child(NAMESPACES.resqml, "ArrayRole").text = x; }
   for (const x of o.AxisDefinition ?? []) AxisDefinition_toXml(x, el.child(NAMESPACES.resqml, "AxisDefinition"));
   { const x = rt.req(o.Uom, "ContinuousProperty.Uom"); el.child(NAMESPACES.resqml, "Uom").text = x; }
@@ -4391,46 +3825,20 @@ function ContinuousProperty_fromXml(el: XmlElement): m.ContinuousProperty {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
+  let v_System: m.SystemEnvelope | undefined;
+  const v_Context: m.DataObjectReference[] = [];
   let v_Count: number | undefined;
   let v_IndexableElement: m.IndexableElement | undefined;
   let v_SupportingRepresentation: m.DataObjectReference | undefined;
-  const v_Context: m.DataObjectReference[] = [];
   let v_PropertyKind: m.DataObjectReference | undefined;
-  let v_Mnemonic: string | undefined;
-  let v_LogMetadata: m.LogCurveMetadata | undefined;
-  let v_RealizationIndex: number | undefined;
-  const v_Facet: m.PropertyFacet[] = [];
-  let v_GeologicTime: string | undefined;
-  let v_GeologicYearOffset: number | undefined;
-  let v_UseInterval: boolean | undefined;
-  const v_LabelPerComponent: string[] = [];
-  let v_LocalCrs: m.DataObjectReference | undefined;
-  let v_TimeStep: m.TimeIndex | undefined;
-  const v_ArrayParts: m.DataArrayPart[] = [];
   let v_PatchIndex: number | undefined;
-  let v_ReferencedElement: m.IndexableElement | undefined;
-  let v_ReferencedRepresentation: m.DataObjectReference | undefined;
+  const v_Facet: m.PropertyFacet[] = [];
+  const v_LabelPerComponent: string[] = [];
+  const v_ArrayParts: m.DataArrayPart[] = [];
+  let v_Log: m.LogCurveMetadata | undefined;
+  let v_Time: m.TimeAttachment | undefined;
+  let v_RealizationIndex: number | undefined;
+  let v_Reference: m.ReferenceSupport | undefined;
   let v_ArrayRole: string | undefined;
   const v_AxisDefinition: m.AxisDefinition[] = [];
   let v_Uom: string | undefined;
@@ -4444,46 +3852,20 @@ function ContinuousProperty_fromXml(el: XmlElement): m.ContinuousProperty {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
+    else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
     else if (x.name === "Count") v_Count = rt.parseInteger(x.leafText());
     else if (x.name === "IndexableElement") v_IndexableElement = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
     else if (x.name === "SupportingRepresentation") v_SupportingRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
     else if (x.name === "PropertyKind") v_PropertyKind = DataObjectReference_fromXml(x);
-    else if (x.name === "Mnemonic") v_Mnemonic = x.leafText();
-    else if (x.name === "LogMetadata") v_LogMetadata = LogCurveMetadata_fromXml(x);
-    else if (x.name === "RealizationIndex") v_RealizationIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "Facet") v_Facet.push(PropertyFacet_fromXml(x));
-    else if (x.name === "GeologicTime") v_GeologicTime = x.leafText();
-    else if (x.name === "GeologicYearOffset") v_GeologicYearOffset = rt.parseInteger(x.leafText());
-    else if (x.name === "UseInterval") v_UseInterval = rt.parseBoolean(x.leafText());
-    else if (x.name === "LabelPerComponent") v_LabelPerComponent.push(x.leafText());
-    else if (x.name === "LocalCrs") v_LocalCrs = DataObjectReference_fromXml(x);
-    else if (x.name === "TimeStep") v_TimeStep = TimeIndex_fromXml(x);
-    else if (x.name === "ArrayParts") v_ArrayParts.push(DataArrayPart_fromXml(x));
     else if (x.name === "PatchIndex") v_PatchIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "ReferencedElement") v_ReferencedElement = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
-    else if (x.name === "ReferencedRepresentation") v_ReferencedRepresentation = DataObjectReference_fromXml(x);
+    else if (x.name === "Facet") v_Facet.push(PropertyFacet_fromXml(x));
+    else if (x.name === "LabelPerComponent") v_LabelPerComponent.push(x.leafText());
+    else if (x.name === "ArrayParts") v_ArrayParts.push(DataArrayPart_fromXml(x));
+    else if (x.name === "Log") v_Log = LogCurveMetadata_fromXml(x);
+    else if (x.name === "Time") v_Time = TimeAttachment_fromXml(x);
+    else if (x.name === "RealizationIndex") v_RealizationIndex = rt.parseInteger(x.leafText());
+    else if (x.name === "Reference") v_Reference = ReferenceSupport_fromXml(x);
     else if (x.name === "ArrayRole") v_ArrayRole = x.leafText();
     else if (x.name === "AxisDefinition") v_AxisDefinition.push(AxisDefinition_fromXml(x));
     else if (x.name === "Uom") v_Uom = x.leafText();
@@ -4503,46 +3885,20 @@ function ContinuousProperty_fromXml(el: XmlElement): m.ContinuousProperty {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
+    System: v_System,
+    Context: v_Context,
     Count: rt.req(v_Count, "ContinuousProperty.Count"),
     IndexableElement: rt.req(v_IndexableElement, "ContinuousProperty.IndexableElement"),
     SupportingRepresentation: rt.req(v_SupportingRepresentation, "ContinuousProperty.SupportingRepresentation"),
-    Context: v_Context,
     PropertyKind: v_PropertyKind,
-    Mnemonic: v_Mnemonic,
-    LogMetadata: v_LogMetadata,
-    RealizationIndex: v_RealizationIndex,
-    Facet: v_Facet,
-    GeologicTime: v_GeologicTime,
-    GeologicYearOffset: v_GeologicYearOffset,
-    UseInterval: v_UseInterval,
-    LabelPerComponent: v_LabelPerComponent,
-    LocalCrs: v_LocalCrs,
-    TimeStep: v_TimeStep,
-    ArrayParts: v_ArrayParts,
     PatchIndex: v_PatchIndex,
-    ReferencedElement: v_ReferencedElement,
-    ReferencedRepresentation: v_ReferencedRepresentation,
+    Facet: v_Facet,
+    LabelPerComponent: v_LabelPerComponent,
+    ArrayParts: v_ArrayParts,
+    Log: v_Log,
+    Time: v_Time,
+    RealizationIndex: v_RealizationIndex,
+    Reference: v_Reference,
     ArrayRole: v_ArrayRole,
     AxisDefinition: v_AxisDefinition,
     Uom: rt.req(v_Uom, "ContinuousProperty.Uom"),
@@ -4556,7 +3912,6 @@ function SaturationFunction_toJson(o: m.SaturationFunction): Record<string, unkn
   if (rt.has(o.Process)) j.Process = o.Process;
   j.WettingPhase = rt.req(o.WettingPhase, "SaturationFunction.WettingPhase");
   j.NonWettingPhase = rt.req(o.NonWettingPhase, "SaturationFunction.NonWettingPhase");
-  j.Table = DataObjectReference_toJson(rt.req(o.Table, "SaturationFunction.Table"));
   return j;
 }
 
@@ -4568,7 +3923,6 @@ function SaturationFunction_fromJson(j0: unknown): m.SaturationFunction {
     Process: rt.has(j.Process) ? rt.jsonEnum(j.Process, E_SaturationProcess, "SaturationProcess") as m.SaturationProcess : undefined,
     WettingPhase: rt.jsonEnum(rt.get(j, "WettingPhase", "SaturationFunction"), E_FluidPhase, "FluidPhase") as m.FluidPhase,
     NonWettingPhase: rt.jsonEnum(rt.get(j, "NonWettingPhase", "SaturationFunction"), E_FluidPhase, "FluidPhase") as m.FluidPhase,
-    Table: DataObjectReference_fromJson(rt.get(j, "Table", "SaturationFunction")),
   };
 }
 
@@ -4577,7 +3931,6 @@ function SaturationFunction_toXml(o: m.SaturationFunction, el: XmlElement): void
   if (rt.has(o.Process)) { const x = o.Process; el.child(NAMESPACES.resqml, "Process").text = x; }
   { const x = rt.req(o.WettingPhase, "SaturationFunction.WettingPhase"); el.child(NAMESPACES.resqml, "WettingPhase").text = x; }
   { const x = rt.req(o.NonWettingPhase, "SaturationFunction.NonWettingPhase"); el.child(NAMESPACES.resqml, "NonWettingPhase").text = x; }
-  { const x = rt.req(o.Table, "SaturationFunction.Table"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Table")); }
 }
 
 function SaturationFunction_fromXml(el: XmlElement): m.SaturationFunction {
@@ -4585,13 +3938,11 @@ function SaturationFunction_fromXml(el: XmlElement): m.SaturationFunction {
   let v_Process: m.SaturationProcess | undefined;
   let v_WettingPhase: m.FluidPhase | undefined;
   let v_NonWettingPhase: m.FluidPhase | undefined;
-  let v_Table: m.DataObjectReference | undefined;
   for (const x of el.children) {
     if (x.name === "FunctionKind") v_FunctionKind = rt.textEnum(x.leafText(), E_SaturationFunctionKind, "SaturationFunctionKind") as m.SaturationFunctionKind;
     else if (x.name === "Process") v_Process = rt.textEnum(x.leafText(), E_SaturationProcess, "SaturationProcess") as m.SaturationProcess;
     else if (x.name === "WettingPhase") v_WettingPhase = rt.textEnum(x.leafText(), E_FluidPhase, "FluidPhase") as m.FluidPhase;
     else if (x.name === "NonWettingPhase") v_NonWettingPhase = rt.textEnum(x.leafText(), E_FluidPhase, "FluidPhase") as m.FluidPhase;
-    else if (x.name === "Table") v_Table = DataObjectReference_fromXml(x);
     else throw new CodecError(`SaturationFunction: unexpected element ${x.name}`);
   }
   return {
@@ -4600,233 +3951,6 @@ function SaturationFunction_fromXml(el: XmlElement): m.SaturationFunction {
     Process: v_Process,
     WettingPhase: rt.req(v_WettingPhase, "SaturationFunction.WettingPhase"),
     NonWettingPhase: rt.req(v_NonWettingPhase, "SaturationFunction.NonWettingPhase"),
-    Table: rt.req(v_Table, "SaturationFunction.Table"),
-  };
-}
-
-function SaturationFunctionSet_toJson(o: m.SaturationFunctionSet): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "SaturationFunctionSet.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "SaturationFunctionSet.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "SaturationFunctionSet.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (o.Function && o.Function.length) j.Function = o.Function.map((x) => SaturationFunction_toJson(x));
-  if (rt.has(o.FluidCharacterization)) j.FluidCharacterization = DataObjectReference_toJson(o.FluidCharacterization);
-  return j;
-}
-
-function SaturationFunctionSet_fromJson(j0: unknown): m.SaturationFunctionSet {
-  const j = rt.jsonObject(j0, "SaturationFunctionSet");
-  return {
-    $type: "SaturationFunctionSet",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "SaturationFunctionSet")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "SaturationFunctionSet")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "SaturationFunctionSet")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Function: rt.has(j.Function) ? rt.jsonList(j.Function).map((x) => SaturationFunction_fromJson(x)) : [],
-    FluidCharacterization: rt.has(j.FluidCharacterization) ? DataObjectReference_fromJson(j.FluidCharacterization) : undefined,
-  };
-}
-
-function SaturationFunctionSet_toXml(o: m.SaturationFunctionSet, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "SaturationFunctionSet.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "SaturationFunctionSet.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "SaturationFunctionSet.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  for (const x of o.Function ?? []) SaturationFunction_toXml(x, el.child(NAMESPACES.resqml, "Function"));
-  if (rt.has(o.FluidCharacterization)) { const x = o.FluidCharacterization; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "FluidCharacterization")); }
-}
-
-function SaturationFunctionSet_fromXml(el: XmlElement): m.SaturationFunctionSet {
-  const v_Uuid: string = rt.req(el.get("uuid"), "SaturationFunctionSet.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "SaturationFunctionSet.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  const v_Function: m.SaturationFunction[] = [];
-  let v_FluidCharacterization: m.DataObjectReference | undefined;
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Function") v_Function.push(SaturationFunction_fromXml(x));
-    else if (x.name === "FluidCharacterization") v_FluidCharacterization = DataObjectReference_fromXml(x);
-    else throw new CodecError(`SaturationFunctionSet: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "SaturationFunctionSet",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "SaturationFunctionSet.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Function: v_Function,
-    FluidCharacterization: v_FluidCharacterization,
   };
 }
 
@@ -5038,1660 +4162,6 @@ function ProvenanceActivity_fromXml(el: XmlElement): m.ProvenanceActivity {
   };
 }
 
-function GeneticBoundaryFeature_toJson(o: m.GeneticBoundaryFeature): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "GeneticBoundaryFeature.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "GeneticBoundaryFeature.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "GeneticBoundaryFeature.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
-  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
-  if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
-  if (rt.has(o.GeneticKind)) j.GeneticKind = o.GeneticKind;
-  return j;
-}
-
-function GeneticBoundaryFeature_fromJson(j0: unknown): m.GeneticBoundaryFeature {
-  const j = rt.jsonObject(j0, "GeneticBoundaryFeature");
-  return {
-    $type: "GeneticBoundaryFeature",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "GeneticBoundaryFeature")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "GeneticBoundaryFeature")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "GeneticBoundaryFeature")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
-    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
-    IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
-    GeneticKind: rt.has(j.GeneticKind) ? rt.jsonEnum(j.GeneticKind, E_GeneticBoundaryKind, "GeneticBoundaryKind") as m.GeneticBoundaryKind : undefined,
-  };
-}
-
-function GeneticBoundaryFeature_toXml(o: m.GeneticBoundaryFeature, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "GeneticBoundaryFeature.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "GeneticBoundaryFeature.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "GeneticBoundaryFeature.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
-  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
-  if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
-  if (rt.has(o.GeneticKind)) { const x = o.GeneticKind; el.child(NAMESPACES.resqml, "GeneticKind").text = x; }
-}
-
-function GeneticBoundaryFeature_fromXml(el: XmlElement): m.GeneticBoundaryFeature {
-  const v_Uuid: string = rt.req(el.get("uuid"), "GeneticBoundaryFeature.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "GeneticBoundaryFeature.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_MasterFeature: m.DataObjectReference | undefined;
-  let v_DefaultRepresentation: m.DataObjectReference | undefined;
-  let v_IsWellKnown: boolean | undefined;
-  let v_GeneticKind: m.GeneticBoundaryKind | undefined;
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
-    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
-    else if (x.name === "GeneticKind") v_GeneticKind = rt.textEnum(x.leafText(), E_GeneticBoundaryKind, "GeneticBoundaryKind") as m.GeneticBoundaryKind;
-    else throw new CodecError(`GeneticBoundaryFeature: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "GeneticBoundaryFeature",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "GeneticBoundaryFeature.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    MasterFeature: v_MasterFeature,
-    DefaultRepresentation: v_DefaultRepresentation,
-    IsWellKnown: v_IsWellKnown,
-    GeneticKind: v_GeneticKind,
-  };
-}
-
-function TectonicBoundaryFeature_toJson(o: m.TectonicBoundaryFeature): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "TectonicBoundaryFeature.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "TectonicBoundaryFeature.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "TectonicBoundaryFeature.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
-  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
-  if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
-  if (rt.has(o.TectonicKind)) j.TectonicKind = o.TectonicKind;
-  return j;
-}
-
-function TectonicBoundaryFeature_fromJson(j0: unknown): m.TectonicBoundaryFeature {
-  const j = rt.jsonObject(j0, "TectonicBoundaryFeature");
-  return {
-    $type: "TectonicBoundaryFeature",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "TectonicBoundaryFeature")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "TectonicBoundaryFeature")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "TectonicBoundaryFeature")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
-    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
-    IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
-    TectonicKind: rt.has(j.TectonicKind) ? rt.jsonEnum(j.TectonicKind, E_TectonicBoundaryKind, "TectonicBoundaryKind") as m.TectonicBoundaryKind : undefined,
-  };
-}
-
-function TectonicBoundaryFeature_toXml(o: m.TectonicBoundaryFeature, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "TectonicBoundaryFeature.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "TectonicBoundaryFeature.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "TectonicBoundaryFeature.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
-  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
-  if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
-  if (rt.has(o.TectonicKind)) { const x = o.TectonicKind; el.child(NAMESPACES.resqml, "TectonicKind").text = x; }
-}
-
-function TectonicBoundaryFeature_fromXml(el: XmlElement): m.TectonicBoundaryFeature {
-  const v_Uuid: string = rt.req(el.get("uuid"), "TectonicBoundaryFeature.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "TectonicBoundaryFeature.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_MasterFeature: m.DataObjectReference | undefined;
-  let v_DefaultRepresentation: m.DataObjectReference | undefined;
-  let v_IsWellKnown: boolean | undefined;
-  let v_TectonicKind: m.TectonicBoundaryKind | undefined;
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
-    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
-    else if (x.name === "TectonicKind") v_TectonicKind = rt.textEnum(x.leafText(), E_TectonicBoundaryKind, "TectonicBoundaryKind") as m.TectonicBoundaryKind;
-    else throw new CodecError(`TectonicBoundaryFeature: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "TectonicBoundaryFeature",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "TectonicBoundaryFeature.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    MasterFeature: v_MasterFeature,
-    DefaultRepresentation: v_DefaultRepresentation,
-    IsWellKnown: v_IsWellKnown,
-    TectonicKind: v_TectonicKind,
-  };
-}
-
-function FluidBoundaryFeature_toJson(o: m.FluidBoundaryFeature): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "FluidBoundaryFeature.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "FluidBoundaryFeature.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "FluidBoundaryFeature.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
-  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
-  if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
-  j.FluidContact = rt.req(o.FluidContact, "FluidBoundaryFeature.FluidContact");
-  return j;
-}
-
-function FluidBoundaryFeature_fromJson(j0: unknown): m.FluidBoundaryFeature {
-  const j = rt.jsonObject(j0, "FluidBoundaryFeature");
-  return {
-    $type: "FluidBoundaryFeature",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "FluidBoundaryFeature")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "FluidBoundaryFeature")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "FluidBoundaryFeature")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
-    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
-    IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
-    FluidContact: rt.jsonEnum(rt.get(j, "FluidContact", "FluidBoundaryFeature"), E_FluidContact, "FluidContact") as m.FluidContact,
-  };
-}
-
-function FluidBoundaryFeature_toXml(o: m.FluidBoundaryFeature, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "FluidBoundaryFeature.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "FluidBoundaryFeature.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "FluidBoundaryFeature.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
-  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
-  if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
-  { const x = rt.req(o.FluidContact, "FluidBoundaryFeature.FluidContact"); el.child(NAMESPACES.resqml, "FluidContact").text = x; }
-}
-
-function FluidBoundaryFeature_fromXml(el: XmlElement): m.FluidBoundaryFeature {
-  const v_Uuid: string = rt.req(el.get("uuid"), "FluidBoundaryFeature.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "FluidBoundaryFeature.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_MasterFeature: m.DataObjectReference | undefined;
-  let v_DefaultRepresentation: m.DataObjectReference | undefined;
-  let v_IsWellKnown: boolean | undefined;
-  let v_FluidContact: m.FluidContact | undefined;
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
-    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
-    else if (x.name === "FluidContact") v_FluidContact = rt.textEnum(x.leafText(), E_FluidContact, "FluidContact") as m.FluidContact;
-    else throw new CodecError(`FluidBoundaryFeature: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "FluidBoundaryFeature",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "FluidBoundaryFeature.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    MasterFeature: v_MasterFeature,
-    DefaultRepresentation: v_DefaultRepresentation,
-    IsWellKnown: v_IsWellKnown,
-    FluidContact: rt.req(v_FluidContact, "FluidBoundaryFeature.FluidContact"),
-  };
-}
-
-function GeobodyFeature_toJson(o: m.GeobodyFeature): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "GeobodyFeature.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "GeobodyFeature.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "GeobodyFeature.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
-  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
-  if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
-  if (rt.has(o.GeobodyKind)) j.GeobodyKind = o.GeobodyKind;
-  return j;
-}
-
-function GeobodyFeature_fromJson(j0: unknown): m.GeobodyFeature {
-  const j = rt.jsonObject(j0, "GeobodyFeature");
-  return {
-    $type: "GeobodyFeature",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "GeobodyFeature")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "GeobodyFeature")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "GeobodyFeature")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
-    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
-    IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
-    GeobodyKind: rt.has(j.GeobodyKind) ? rt.jsonText(j.GeobodyKind) : undefined,
-  };
-}
-
-function GeobodyFeature_toXml(o: m.GeobodyFeature, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "GeobodyFeature.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "GeobodyFeature.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "GeobodyFeature.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
-  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
-  if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
-  if (rt.has(o.GeobodyKind)) { const x = o.GeobodyKind; el.child(NAMESPACES.resqml, "GeobodyKind").text = x; }
-}
-
-function GeobodyFeature_fromXml(el: XmlElement): m.GeobodyFeature {
-  const v_Uuid: string = rt.req(el.get("uuid"), "GeobodyFeature.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "GeobodyFeature.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_MasterFeature: m.DataObjectReference | undefined;
-  let v_DefaultRepresentation: m.DataObjectReference | undefined;
-  let v_IsWellKnown: boolean | undefined;
-  let v_GeobodyKind: string | undefined;
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
-    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
-    else if (x.name === "GeobodyKind") v_GeobodyKind = x.leafText();
-    else throw new CodecError(`GeobodyFeature: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "GeobodyFeature",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "GeobodyFeature.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    MasterFeature: v_MasterFeature,
-    DefaultRepresentation: v_DefaultRepresentation,
-    IsWellKnown: v_IsWellKnown,
-    GeobodyKind: v_GeobodyKind,
-  };
-}
-
-function GeologicUnitFeature_toJson(o: m.GeologicUnitFeature): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "GeologicUnitFeature.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "GeologicUnitFeature.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "GeologicUnitFeature.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
-  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
-  if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
-  return j;
-}
-
-function GeologicUnitFeature_fromJson(j0: unknown): m.GeologicUnitFeature {
-  const j = rt.jsonObject(j0, "GeologicUnitFeature");
-  return {
-    $type: "GeologicUnitFeature",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "GeologicUnitFeature")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "GeologicUnitFeature")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "GeologicUnitFeature")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
-    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
-    IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
-  };
-}
-
-function GeologicUnitFeature_toXml(o: m.GeologicUnitFeature, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "GeologicUnitFeature.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "GeologicUnitFeature.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "GeologicUnitFeature.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
-  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
-  if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
-}
-
-function GeologicUnitFeature_fromXml(el: XmlElement): m.GeologicUnitFeature {
-  const v_Uuid: string = rt.req(el.get("uuid"), "GeologicUnitFeature.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "GeologicUnitFeature.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_MasterFeature: m.DataObjectReference | undefined;
-  let v_DefaultRepresentation: m.DataObjectReference | undefined;
-  let v_IsWellKnown: boolean | undefined;
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
-    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
-    else throw new CodecError(`GeologicUnitFeature: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "GeologicUnitFeature",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "GeologicUnitFeature.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    MasterFeature: v_MasterFeature,
-    DefaultRepresentation: v_DefaultRepresentation,
-    IsWellKnown: v_IsWellKnown,
-  };
-}
-
-function StratigraphicUnitFeature_toJson(o: m.StratigraphicUnitFeature): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "StratigraphicUnitFeature.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "StratigraphicUnitFeature.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "StratigraphicUnitFeature.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
-  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
-  if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
-  return j;
-}
-
-function StratigraphicUnitFeature_fromJson(j0: unknown): m.StratigraphicUnitFeature {
-  const j = rt.jsonObject(j0, "StratigraphicUnitFeature");
-  return {
-    $type: "StratigraphicUnitFeature",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "StratigraphicUnitFeature")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "StratigraphicUnitFeature")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "StratigraphicUnitFeature")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
-    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
-    IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
-  };
-}
-
-function StratigraphicUnitFeature_toXml(o: m.StratigraphicUnitFeature, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "StratigraphicUnitFeature.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "StratigraphicUnitFeature.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "StratigraphicUnitFeature.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
-  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
-  if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
-}
-
-function StratigraphicUnitFeature_fromXml(el: XmlElement): m.StratigraphicUnitFeature {
-  const v_Uuid: string = rt.req(el.get("uuid"), "StratigraphicUnitFeature.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "StratigraphicUnitFeature.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_MasterFeature: m.DataObjectReference | undefined;
-  let v_DefaultRepresentation: m.DataObjectReference | undefined;
-  let v_IsWellKnown: boolean | undefined;
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
-    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
-    else throw new CodecError(`StratigraphicUnitFeature: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "StratigraphicUnitFeature",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "StratigraphicUnitFeature.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    MasterFeature: v_MasterFeature,
-    DefaultRepresentation: v_DefaultRepresentation,
-    IsWellKnown: v_IsWellKnown,
-  };
-}
-
-function RockFluidUnitFeature_toJson(o: m.RockFluidUnitFeature): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "RockFluidUnitFeature.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "RockFluidUnitFeature.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "RockFluidUnitFeature.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
-  if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
-  if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
-  if (rt.has(o.Phase)) j.Phase = o.Phase;
-  return j;
-}
-
-function RockFluidUnitFeature_fromJson(j0: unknown): m.RockFluidUnitFeature {
-  const j = rt.jsonObject(j0, "RockFluidUnitFeature");
-  return {
-    $type: "RockFluidUnitFeature",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "RockFluidUnitFeature")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "RockFluidUnitFeature")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "RockFluidUnitFeature")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
-    DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
-    IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
-    Phase: rt.has(j.Phase) ? rt.jsonEnum(j.Phase, E_RockFluidPhase, "RockFluidPhase") as m.RockFluidPhase : undefined,
-  };
-}
-
-function RockFluidUnitFeature_toXml(o: m.RockFluidUnitFeature, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "RockFluidUnitFeature.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "RockFluidUnitFeature.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "RockFluidUnitFeature.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
-  if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
-  if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
-  if (rt.has(o.Phase)) { const x = o.Phase; el.child(NAMESPACES.resqml, "Phase").text = x; }
-}
-
-function RockFluidUnitFeature_fromXml(el: XmlElement): m.RockFluidUnitFeature {
-  const v_Uuid: string = rt.req(el.get("uuid"), "RockFluidUnitFeature.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "RockFluidUnitFeature.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_MasterFeature: m.DataObjectReference | undefined;
-  let v_DefaultRepresentation: m.DataObjectReference | undefined;
-  let v_IsWellKnown: boolean | undefined;
-  let v_Phase: m.RockFluidPhase | undefined;
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
-    else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
-    else if (x.name === "Phase") v_Phase = rt.textEnum(x.leafText(), E_RockFluidPhase, "RockFluidPhase") as m.RockFluidPhase;
-    else throw new CodecError(`RockFluidUnitFeature: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "RockFluidUnitFeature",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "RockFluidUnitFeature.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    MasterFeature: v_MasterFeature,
-    DefaultRepresentation: v_DefaultRepresentation,
-    IsWellKnown: v_IsWellKnown,
-    Phase: v_Phase,
-  };
-}
-
 function SeismicLineFeature_toJson(o: m.SeismicLineFeature): Record<string, unknown> {
   const j: Record<string, unknown> = {};
   j.Uuid = rt.req(o.Uuid, "SeismicLineFeature.Uuid");
@@ -6705,27 +4175,7 @@ function SeismicLineFeature_toJson(o: m.SeismicLineFeature): Record<string, unkn
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
   if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
@@ -6753,27 +4203,7 @@ function SeismicLineFeature_fromJson(j0: unknown): m.SeismicLineFeature {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
     DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
@@ -6798,27 +4228,7 @@ function SeismicLineFeature_toXml(o: m.SeismicLineFeature, el: XmlElement): void
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
   if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
@@ -6843,27 +4253,7 @@ function SeismicLineFeature_fromXml(el: XmlElement): m.SeismicLineFeature {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
   let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
@@ -6882,27 +4272,7 @@ function SeismicLineFeature_fromXml(el: XmlElement): m.SeismicLineFeature {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
     else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
@@ -6927,27 +4297,7 @@ function SeismicLineFeature_fromXml(el: XmlElement): m.SeismicLineFeature {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
+    System: v_System,
     MasterFeature: v_MasterFeature,
     DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
@@ -6973,42 +4323,21 @@ function Grid3d_toJson(o: m.Grid3d): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
-  if (rt.has(o.CellCount)) j.CellCount = o.CellCount;
+  j.CellCount = rt.req(o.CellCount, "Grid3d.CellCount");
   j.NodeCount = rt.req(o.NodeCount, "Grid3d.NodeCount");
   j.FaceCount = rt.req(o.FaceCount, "Grid3d.FaceCount");
   if (rt.has(o.Ijk)) j.Ijk = IjkOption_toJson(o.Ijk);
   if (rt.has(o.CellShape)) j.CellShape = o.CellShape;
   if (rt.has(o.ParentGrid)) j.ParentGrid = DataObjectReference_toJson(o.ParentGrid);
   if (rt.has(o.ParentWindow)) j.ParentWindow = ParentWindow_toJson(o.ParentWindow);
+  if (rt.has(o.ChildGridActivation)) j.ChildGridActivation = Activation_toJson(o.ChildGridActivation);
   if (rt.has(o.StratigraphicInterpretation)) j.StratigraphicInterpretation = DataObjectReference_toJson(o.StratigraphicInterpretation);
   if (rt.has(o.RockFluidInterpretation)) j.RockFluidInterpretation = DataObjectReference_toJson(o.RockFluidInterpretation);
   if (o.OriginalGrid && o.OriginalGrid.length) j.OriginalGrid = o.OriginalGrid.map((x) => DataObjectReference_toJson(x));
@@ -7034,42 +4363,21 @@ function Grid3d_fromJson(j0: unknown): m.Grid3d {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
-    CellCount: rt.has(j.CellCount) ? rt.jsonInteger(j.CellCount) : undefined,
+    CellCount: rt.jsonInteger(rt.get(j, "CellCount", "Grid3d")),
     NodeCount: rt.jsonInteger(rt.get(j, "NodeCount", "Grid3d")),
     FaceCount: rt.jsonInteger(rt.get(j, "FaceCount", "Grid3d")),
     Ijk: rt.has(j.Ijk) ? IjkOption_fromJson(j.Ijk) : undefined,
     CellShape: rt.has(j.CellShape) ? rt.jsonEnum(j.CellShape, E_CellShape, "CellShape") as m.CellShape : undefined,
     ParentGrid: rt.has(j.ParentGrid) ? DataObjectReference_fromJson(j.ParentGrid) : undefined,
     ParentWindow: rt.has(j.ParentWindow) ? ParentWindow_fromJson(j.ParentWindow) : undefined,
+    ChildGridActivation: rt.has(j.ChildGridActivation) ? Activation_fromJson(j.ChildGridActivation) : undefined,
     StratigraphicInterpretation: rt.has(j.StratigraphicInterpretation) ? DataObjectReference_fromJson(j.StratigraphicInterpretation) : undefined,
     RockFluidInterpretation: rt.has(j.RockFluidInterpretation) ? DataObjectReference_fromJson(j.RockFluidInterpretation) : undefined,
     OriginalGrid: rt.has(j.OriginalGrid) ? rt.jsonList(j.OriginalGrid).map((x) => DataObjectReference_fromJson(x)) : [],
@@ -7092,42 +4400,21 @@ function Grid3d_toXml(o: m.Grid3d, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
-  if (rt.has(o.CellCount)) { const x = o.CellCount; el.child(NAMESPACES.resqml, "CellCount").text = rt.formatInteger(x); }
+  { const x = rt.req(o.CellCount, "Grid3d.CellCount"); el.child(NAMESPACES.resqml, "CellCount").text = rt.formatInteger(x); }
   { const x = rt.req(o.NodeCount, "Grid3d.NodeCount"); el.child(NAMESPACES.resqml, "NodeCount").text = rt.formatInteger(x); }
   { const x = rt.req(o.FaceCount, "Grid3d.FaceCount"); el.child(NAMESPACES.resqml, "FaceCount").text = rt.formatInteger(x); }
   if (rt.has(o.Ijk)) { const x = o.Ijk; IjkOption_toXml(x, el.child(NAMESPACES.resqml, "Ijk")); }
   if (rt.has(o.CellShape)) { const x = o.CellShape; el.child(NAMESPACES.resqml, "CellShape").text = x; }
   if (rt.has(o.ParentGrid)) { const x = o.ParentGrid; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ParentGrid")); }
   if (rt.has(o.ParentWindow)) { const x = o.ParentWindow; ParentWindow_toXml(x, el.child(NAMESPACES.resqml, "ParentWindow")); }
+  if (rt.has(o.ChildGridActivation)) { const x = o.ChildGridActivation; Activation_toXml(x, el.child(NAMESPACES.resqml, "ChildGridActivation")); }
   if (rt.has(o.StratigraphicInterpretation)) { const x = o.StratigraphicInterpretation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "StratigraphicInterpretation")); }
   if (rt.has(o.RockFluidInterpretation)) { const x = o.RockFluidInterpretation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "RockFluidInterpretation")); }
   for (const x of o.OriginalGrid ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "OriginalGrid"));
@@ -7150,34 +4437,12 @@ function Grid3d_fromXml(el: XmlElement): m.Grid3d {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_CellCount: number | undefined;
   let v_NodeCount: number | undefined;
@@ -7186,6 +4451,7 @@ function Grid3d_fromXml(el: XmlElement): m.Grid3d {
   let v_CellShape: m.CellShape | undefined;
   let v_ParentGrid: m.DataObjectReference | undefined;
   let v_ParentWindow: m.ParentWindow | undefined;
+  let v_ChildGridActivation: m.Activation | undefined;
   let v_StratigraphicInterpretation: m.DataObjectReference | undefined;
   let v_RockFluidInterpretation: m.DataObjectReference | undefined;
   const v_OriginalGrid: m.DataObjectReference[] = [];
@@ -7202,34 +4468,12 @@ function Grid3d_fromXml(el: XmlElement): m.Grid3d {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "CellCount") v_CellCount = rt.parseInteger(x.leafText());
     else if (x.name === "NodeCount") v_NodeCount = rt.parseInteger(x.leafText());
@@ -7238,6 +4482,7 @@ function Grid3d_fromXml(el: XmlElement): m.Grid3d {
     else if (x.name === "CellShape") v_CellShape = rt.textEnum(x.leafText(), E_CellShape, "CellShape") as m.CellShape;
     else if (x.name === "ParentGrid") v_ParentGrid = DataObjectReference_fromXml(x);
     else if (x.name === "ParentWindow") v_ParentWindow = ParentWindow_fromXml(x);
+    else if (x.name === "ChildGridActivation") v_ChildGridActivation = Activation_fromXml(x);
     else if (x.name === "StratigraphicInterpretation") v_StratigraphicInterpretation = DataObjectReference_fromXml(x);
     else if (x.name === "RockFluidInterpretation") v_RockFluidInterpretation = DataObjectReference_fromXml(x);
     else if (x.name === "OriginalGrid") v_OriginalGrid.push(DataObjectReference_fromXml(x));
@@ -7260,42 +4505,21 @@ function Grid3d_fromXml(el: XmlElement): m.Grid3d {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
-    CellCount: v_CellCount,
+    CellCount: rt.req(v_CellCount, "Grid3d.CellCount"),
     NodeCount: rt.req(v_NodeCount, "Grid3d.NodeCount"),
     FaceCount: rt.req(v_FaceCount, "Grid3d.FaceCount"),
     Ijk: v_Ijk,
     CellShape: v_CellShape,
     ParentGrid: v_ParentGrid,
     ParentWindow: v_ParentWindow,
+    ChildGridActivation: v_ChildGridActivation,
     StratigraphicInterpretation: v_StratigraphicInterpretation,
     RockFluidInterpretation: v_RockFluidInterpretation,
     OriginalGrid: v_OriginalGrid,
@@ -7469,34 +4693,12 @@ function Grid2d_toJson(o: m.Grid2d): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.SurfaceRole)) j.SurfaceRole = o.SurfaceRole;
   j.FastAxisCount = rt.req(o.FastAxisCount, "Grid2d.FastAxisCount");
@@ -7521,34 +4723,12 @@ function Grid2d_fromJson(j0: unknown): m.Grid2d {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     SurfaceRole: rt.has(j.SurfaceRole) ? rt.jsonEnum(j.SurfaceRole, E_SurfaceRole, "SurfaceRole") as m.SurfaceRole : undefined,
     FastAxisCount: rt.jsonInteger(rt.get(j, "FastAxisCount", "Grid2d")),
@@ -7570,34 +4750,12 @@ function Grid2d_toXml(o: m.Grid2d, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.SurfaceRole)) { const x = o.SurfaceRole; el.child(NAMESPACES.resqml, "SurfaceRole").text = x; }
   { const x = rt.req(o.FastAxisCount, "Grid2d.FastAxisCount"); el.child(NAMESPACES.resqml, "FastAxisCount").text = rt.formatInteger(x); }
@@ -7619,34 +4777,12 @@ function Grid2d_fromXml(el: XmlElement): m.Grid2d {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_SurfaceRole: m.SurfaceRole | undefined;
   let v_FastAxisCount: number | undefined;
@@ -7662,34 +4798,12 @@ function Grid2d_fromXml(el: XmlElement): m.Grid2d {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "SurfaceRole") v_SurfaceRole = rt.textEnum(x.leafText(), E_SurfaceRole, "SurfaceRole") as m.SurfaceRole;
     else if (x.name === "FastAxisCount") v_FastAxisCount = rt.parseInteger(x.leafText());
@@ -7711,34 +4825,12 @@ function Grid2d_fromXml(el: XmlElement): m.Grid2d {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     SurfaceRole: v_SurfaceRole,
     FastAxisCount: rt.req(v_FastAxisCount, "Grid2d.FastAxisCount"),
@@ -7761,34 +4853,12 @@ function PointSet_toJson(o: m.PointSet): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   j.NodeCount = rt.req(o.NodeCount, "PointSet.NodeCount");
   return j;
@@ -7809,34 +4879,12 @@ function PointSet_fromJson(j0: unknown): m.PointSet {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     NodeCount: rt.jsonInteger(rt.get(j, "NodeCount", "PointSet")),
   };
@@ -7854,34 +4902,12 @@ function PointSet_toXml(o: m.PointSet, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   { const x = rt.req(o.NodeCount, "PointSet.NodeCount"); el.child(NAMESPACES.resqml, "NodeCount").text = rt.formatInteger(x); }
 }
@@ -7899,34 +4925,12 @@ function PointSet_fromXml(el: XmlElement): m.PointSet {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_NodeCount: number | undefined;
   for (const x of el.children) {
@@ -7938,34 +4942,12 @@ function PointSet_fromXml(el: XmlElement): m.PointSet {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "NodeCount") v_NodeCount = rt.parseInteger(x.leafText());
     else throw new CodecError(`PointSet: unexpected element ${x.name}`);
@@ -7983,34 +4965,12 @@ function PointSet_fromXml(el: XmlElement): m.PointSet {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     NodeCount: rt.req(v_NodeCount, "PointSet.NodeCount"),
   };
@@ -8029,34 +4989,12 @@ function PolylineSet_toJson(o: m.PolylineSet): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   j.PatchCount = rt.req(o.PatchCount, "PolylineSet.PatchCount");
   if (rt.has(o.ClosedPolylines)) j.ClosedPolylines = o.ClosedPolylines;
@@ -8084,34 +5022,12 @@ function PolylineSet_fromJson(j0: unknown): m.PolylineSet {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     PatchCount: rt.jsonInteger(rt.get(j, "PatchCount", "PolylineSet")),
     ClosedPolylines: rt.has(j.ClosedPolylines) ? rt.jsonBoolean(j.ClosedPolylines) : undefined,
@@ -8136,34 +5052,12 @@ function PolylineSet_toXml(o: m.PolylineSet, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   { const x = rt.req(o.PatchCount, "PolylineSet.PatchCount"); el.child(NAMESPACES.resqml, "PatchCount").text = rt.formatInteger(x); }
   if (rt.has(o.ClosedPolylines)) { const x = o.ClosedPolylines; el.child(NAMESPACES.resqml, "ClosedPolylines").text = rt.formatBoolean(x); }
@@ -8188,34 +5082,12 @@ function PolylineSet_fromXml(el: XmlElement): m.PolylineSet {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_PatchCount: number | undefined;
   let v_ClosedPolylines: boolean | undefined;
@@ -8234,34 +5106,12 @@ function PolylineSet_fromXml(el: XmlElement): m.PolylineSet {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "PatchCount") v_PatchCount = rt.parseInteger(x.leafText());
     else if (x.name === "ClosedPolylines") v_ClosedPolylines = rt.parseBoolean(x.leafText());
@@ -8286,34 +5136,12 @@ function PolylineSet_fromXml(el: XmlElement): m.PolylineSet {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     PatchCount: rt.req(v_PatchCount, "PolylineSet.PatchCount"),
     ClosedPolylines: v_ClosedPolylines,
@@ -8323,286 +5151,6 @@ function PolylineSet_fromXml(el: XmlElement): m.PolylineSet {
     StreamlineTimeStep: v_StreamlineTimeStep,
     StreamlineWellbore: v_StreamlineWellbore,
     Grid: v_Grid,
-  };
-}
-
-function Polyline_toJson(o: m.Polyline): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "Polyline.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "Polyline.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "Polyline.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
-  if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
-  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
-  if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
-  j.NodeCount = rt.req(o.NodeCount, "Polyline.NodeCount");
-  if (rt.has(o.IsClosed)) j.IsClosed = o.IsClosed;
-  if (rt.has(o.LineRole)) j.LineRole = o.LineRole;
-  return j;
-}
-
-function Polyline_fromJson(j0: unknown): m.Polyline {
-  const j = rt.jsonObject(j0, "Polyline");
-  return {
-    $type: "Polyline",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "Polyline")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "Polyline")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "Polyline")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
-    Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
-    Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
-    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
-    Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
-    NodeCount: rt.jsonInteger(rt.get(j, "NodeCount", "Polyline")),
-    IsClosed: rt.has(j.IsClosed) ? rt.jsonBoolean(j.IsClosed) : undefined,
-    LineRole: rt.has(j.LineRole) ? rt.jsonEnum(j.LineRole, E_LineRole, "LineRole") as m.LineRole : undefined,
-  };
-}
-
-function Polyline_toXml(o: m.Polyline, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "Polyline.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "Polyline.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "Polyline.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
-  for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
-  if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
-  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
-  if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
-  { const x = rt.req(o.NodeCount, "Polyline.NodeCount"); el.child(NAMESPACES.resqml, "NodeCount").text = rt.formatInteger(x); }
-  if (rt.has(o.IsClosed)) { const x = o.IsClosed; el.child(NAMESPACES.resqml, "IsClosed").text = rt.formatBoolean(x); }
-  if (rt.has(o.LineRole)) { const x = o.LineRole; el.child(NAMESPACES.resqml, "LineRole").text = x; }
-}
-
-function Polyline_fromXml(el: XmlElement): m.Polyline {
-  const v_Uuid: string = rt.req(el.get("uuid"), "Polyline.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "Polyline.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
-  const v_Context: m.DataObjectReference[] = [];
-  let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
-  let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
-  let v_Envelope: m.SpatialEnvelope | undefined;
-  let v_NodeCount: number | undefined;
-  let v_IsClosed: boolean | undefined;
-  let v_LineRole: m.LineRole | undefined;
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
-    else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
-    else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
-    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
-    else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
-    else if (x.name === "NodeCount") v_NodeCount = rt.parseInteger(x.leafText());
-    else if (x.name === "IsClosed") v_IsClosed = rt.parseBoolean(x.leafText());
-    else if (x.name === "LineRole") v_LineRole = rt.textEnum(x.leafText(), E_LineRole, "LineRole") as m.LineRole;
-    else throw new CodecError(`Polyline: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "Polyline",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "Polyline.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
-    Context: v_Context,
-    Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
-    DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
-    Envelope: v_Envelope,
-    NodeCount: rt.req(v_NodeCount, "Polyline.NodeCount"),
-    IsClosed: v_IsClosed,
-    LineRole: v_LineRole,
   };
 }
 
@@ -8619,34 +5167,12 @@ function SubRepresentation_toJson(o: m.SubRepresentation): Record<string, unknow
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   j.ElementCount = rt.req(o.ElementCount, "SubRepresentation.ElementCount");
   j.SupportingRepresentation = DataObjectReference_toJson(rt.req(o.SupportingRepresentation, "SubRepresentation.SupportingRepresentation"));
@@ -8669,34 +5195,12 @@ function SubRepresentation_fromJson(j0: unknown): m.SubRepresentation {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     ElementCount: rt.jsonInteger(rt.get(j, "ElementCount", "SubRepresentation")),
     SupportingRepresentation: DataObjectReference_fromJson(rt.get(j, "SupportingRepresentation", "SubRepresentation")),
@@ -8716,34 +5220,12 @@ function SubRepresentation_toXml(o: m.SubRepresentation, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   { const x = rt.req(o.ElementCount, "SubRepresentation.ElementCount"); el.child(NAMESPACES.resqml, "ElementCount").text = rt.formatInteger(x); }
   { const x = rt.req(o.SupportingRepresentation, "SubRepresentation.SupportingRepresentation"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupportingRepresentation")); }
@@ -8763,34 +5245,12 @@ function SubRepresentation_fromXml(el: XmlElement): m.SubRepresentation {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_ElementCount: number | undefined;
   let v_SupportingRepresentation: m.DataObjectReference | undefined;
@@ -8804,34 +5264,12 @@ function SubRepresentation_fromXml(el: XmlElement): m.SubRepresentation {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "ElementCount") v_ElementCount = rt.parseInteger(x.leafText());
     else if (x.name === "SupportingRepresentation") v_SupportingRepresentation = DataObjectReference_fromXml(x);
@@ -8851,34 +5289,12 @@ function SubRepresentation_fromXml(el: XmlElement): m.SubRepresentation {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     ElementCount: rt.req(v_ElementCount, "SubRepresentation.ElementCount"),
     SupportingRepresentation: rt.req(v_SupportingRepresentation, "SubRepresentation.SupportingRepresentation"),
@@ -8899,34 +5315,12 @@ function GridConnectionSet_toJson(o: m.GridConnectionSet): Record<string, unknow
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   j.ConnectionCount = rt.req(o.ConnectionCount, "GridConnectionSet.ConnectionCount");
   if (o.Grid && o.Grid.length) j.Grid = o.Grid.map((x) => DataObjectReference_toJson(x));
@@ -8949,34 +5343,12 @@ function GridConnectionSet_fromJson(j0: unknown): m.GridConnectionSet {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     ConnectionCount: rt.jsonInteger(rt.get(j, "ConnectionCount", "GridConnectionSet")),
     Grid: rt.has(j.Grid) ? rt.jsonList(j.Grid).map((x) => DataObjectReference_fromJson(x)) : [],
@@ -8996,34 +5368,12 @@ function GridConnectionSet_toXml(o: m.GridConnectionSet, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   { const x = rt.req(o.ConnectionCount, "GridConnectionSet.ConnectionCount"); el.child(NAMESPACES.resqml, "ConnectionCount").text = rt.formatInteger(x); }
   for (const x of o.Grid ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Grid"));
@@ -9043,34 +5393,12 @@ function GridConnectionSet_fromXml(el: XmlElement): m.GridConnectionSet {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_ConnectionCount: number | undefined;
   const v_Grid: m.DataObjectReference[] = [];
@@ -9084,34 +5412,12 @@ function GridConnectionSet_fromXml(el: XmlElement): m.GridConnectionSet {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "ConnectionCount") v_ConnectionCount = rt.parseInteger(x.leafText());
     else if (x.name === "Grid") v_Grid.push(DataObjectReference_fromXml(x));
@@ -9131,318 +5437,16 @@ function GridConnectionSet_fromXml(el: XmlElement): m.GridConnectionSet {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     ConnectionCount: rt.req(v_ConnectionCount, "GridConnectionSet.ConnectionCount"),
     Grid: v_Grid,
     ConnectionFeature: v_ConnectionFeature,
-  };
-}
-
-function RepresentationSet_toJson(o: m.RepresentationSet): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "RepresentationSet.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "RepresentationSet.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "RepresentationSet.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
-  if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
-  if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
-  if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
-  if (o.Representation && o.Representation.length) j.Representation = o.Representation.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.IsHomogeneous)) j.IsHomogeneous = o.IsHomogeneous;
-  if (rt.has(o.Activation)) j.Activation = Activation_toJson(o.Activation);
-  return j;
-}
-
-function RepresentationSet_fromJson(j0: unknown): m.RepresentationSet {
-  const j = rt.jsonObject(j0, "RepresentationSet");
-  return {
-    $type: "RepresentationSet",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "RepresentationSet")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "RepresentationSet")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "RepresentationSet")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
-    Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
-    Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
-    DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
-    Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
-    Representation: rt.has(j.Representation) ? rt.jsonList(j.Representation).map((x) => DataObjectReference_fromJson(x)) : [],
-    IsHomogeneous: rt.has(j.IsHomogeneous) ? rt.jsonBoolean(j.IsHomogeneous) : undefined,
-    Activation: rt.has(j.Activation) ? Activation_fromJson(j.Activation) : undefined,
-  };
-}
-
-function RepresentationSet_toXml(o: m.RepresentationSet, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "RepresentationSet.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "RepresentationSet.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "RepresentationSet.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
-  for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
-  if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
-  if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
-  if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
-  for (const x of o.Representation ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Representation"));
-  if (rt.has(o.IsHomogeneous)) { const x = o.IsHomogeneous; el.child(NAMESPACES.resqml, "IsHomogeneous").text = rt.formatBoolean(x); }
-  if (rt.has(o.Activation)) { const x = o.Activation; Activation_toXml(x, el.child(NAMESPACES.resqml, "Activation")); }
-}
-
-function RepresentationSet_fromXml(el: XmlElement): m.RepresentationSet {
-  const v_Uuid: string = rt.req(el.get("uuid"), "RepresentationSet.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "RepresentationSet.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
-  const v_Context: m.DataObjectReference[] = [];
-  let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
-  let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
-  let v_Envelope: m.SpatialEnvelope | undefined;
-  const v_Representation: m.DataObjectReference[] = [];
-  let v_IsHomogeneous: boolean | undefined;
-  let v_Activation: m.Activation | undefined;
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
-    else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
-    else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
-    else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
-    else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
-    else if (x.name === "Representation") v_Representation.push(DataObjectReference_fromXml(x));
-    else if (x.name === "IsHomogeneous") v_IsHomogeneous = rt.parseBoolean(x.leafText());
-    else if (x.name === "Activation") v_Activation = Activation_fromXml(x);
-    else throw new CodecError(`RepresentationSet: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "RepresentationSet",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "RepresentationSet.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
-    Context: v_Context,
-    Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
-    DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
-    Envelope: v_Envelope,
-    Representation: v_Representation,
-    IsHomogeneous: v_IsHomogeneous,
-    Activation: v_Activation,
   };
 }
 
@@ -9459,34 +5463,12 @@ function WellboreMarkerFrame_toJson(o: m.WellboreMarkerFrame): Record<string, un
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.VerticalReference)) j.VerticalReference = VerticalMeasurement_toJson(o.VerticalReference);
   if (rt.has(o.Trajectory)) j.Trajectory = DataObjectReference_toJson(o.Trajectory);
@@ -9518,34 +5500,12 @@ function WellboreMarkerFrame_fromJson(j0: unknown): m.WellboreMarkerFrame {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     VerticalReference: rt.has(j.VerticalReference) ? VerticalMeasurement_fromJson(j.VerticalReference) : undefined,
     Trajectory: rt.has(j.Trajectory) ? DataObjectReference_fromJson(j.Trajectory) : undefined,
@@ -9574,34 +5534,12 @@ function WellboreMarkerFrame_toXml(o: m.WellboreMarkerFrame, el: XmlElement): vo
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.VerticalReference)) { const x = o.VerticalReference; VerticalMeasurement_toXml(x, el.child(NAMESPACES.resqml, "VerticalReference")); }
   if (rt.has(o.Trajectory)) { const x = o.Trajectory; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Trajectory")); }
@@ -9630,34 +5568,12 @@ function WellboreMarkerFrame_fromXml(el: XmlElement): m.WellboreMarkerFrame {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_VerticalReference: m.VerticalMeasurement | undefined;
   let v_Trajectory: m.DataObjectReference | undefined;
@@ -9680,34 +5596,12 @@ function WellboreMarkerFrame_fromXml(el: XmlElement): m.WellboreMarkerFrame {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "VerticalReference") v_VerticalReference = VerticalMeasurement_fromXml(x);
     else if (x.name === "Trajectory") v_Trajectory = DataObjectReference_fromXml(x);
@@ -9736,34 +5630,12 @@ function WellboreMarkerFrame_fromXml(el: XmlElement): m.WellboreMarkerFrame {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     VerticalReference: v_VerticalReference,
     Trajectory: v_Trajectory,
@@ -9783,6 +5655,10 @@ function WellboreMarkerFrame_fromXml(el: XmlElement): m.WellboreMarkerFrame {
 function WellboreMarker_toJson(o: m.WellboreMarker): Record<string, unknown> {
   const j: Record<string, unknown> = {};
   j.Uuid = rt.req(o.Uuid, "WellboreMarker.Uuid");
+  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
+  if (rt.has(o.Citation)) j.Citation = Citation_toJson(o.Citation);
+  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
+  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   j.Name = rt.req(o.Name, "WellboreMarker.Name");
   if (rt.has(o.MeasuredDepth)) j.MeasuredDepth = measureToJson(o.MeasuredDepth);
   if (rt.has(o.SubSeaVerticalDepth)) j.SubSeaVerticalDepth = measureToJson(o.SubSeaVerticalDepth);
@@ -9803,7 +5679,7 @@ function WellboreMarker_toJson(o: m.WellboreMarker): Record<string, unknown> {
   if (rt.has(o.BoundaryKind)) j.BoundaryKind = o.BoundaryKind;
   if (rt.has(o.FluidContact)) j.FluidContact = o.FluidContact;
   if (rt.has(o.Qualifier)) j.Qualifier = o.Qualifier;
-  if (rt.has(o.PositionUncertainty)) j.PositionUncertainty = PositionUncertainty_toJson(o.PositionUncertainty);
+  if (o.PositionUncertainty && o.PositionUncertainty.length) j.PositionUncertainty = o.PositionUncertainty.map((x) => UncertaintyComponent_toJson(x));
   return j;
 }
 
@@ -9812,6 +5688,10 @@ function WellboreMarker_fromJson(j0: unknown): m.WellboreMarker {
   return {
     $type: "WellboreMarker",
     Uuid: rt.jsonText(rt.get(j, "Uuid", "WellboreMarker")),
+    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
+    Citation: rt.has(j.Citation) ? Citation_fromJson(j.Citation) : undefined,
+    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
+    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     Name: rt.jsonText(rt.get(j, "Name", "WellboreMarker")),
     MeasuredDepth: rt.has(j.MeasuredDepth) ? measureFromJson(j.MeasuredDepth) : undefined,
     SubSeaVerticalDepth: rt.has(j.SubSeaVerticalDepth) ? measureFromJson(j.SubSeaVerticalDepth) : undefined,
@@ -9832,12 +5712,16 @@ function WellboreMarker_fromJson(j0: unknown): m.WellboreMarker {
     BoundaryKind: rt.has(j.BoundaryKind) ? rt.jsonEnum(j.BoundaryKind, E_BoundaryKind, "BoundaryKind") as m.BoundaryKind : undefined,
     FluidContact: rt.has(j.FluidContact) ? rt.jsonEnum(j.FluidContact, E_FluidContact, "FluidContact") as m.FluidContact : undefined,
     Qualifier: rt.has(j.Qualifier) ? rt.jsonEnum(j.Qualifier, E_BoundaryRelation, "BoundaryRelation") as m.BoundaryRelation : undefined,
-    PositionUncertainty: rt.has(j.PositionUncertainty) ? PositionUncertainty_fromJson(j.PositionUncertainty) : undefined,
+    PositionUncertainty: rt.has(j.PositionUncertainty) ? rt.jsonList(j.PositionUncertainty).map((x) => UncertaintyComponent_fromJson(x)) : [],
   };
 }
 
 function WellboreMarker_toXml(o: m.WellboreMarker, el: XmlElement): void {
   { const x = rt.req(o.Uuid, "WellboreMarker.Uuid"); el.child(NAMESPACES.resqml, "Uuid").text = x; }
+  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.resqml, "Aliases"));
+  if (rt.has(o.Citation)) { const x = o.Citation; Citation_toXml(x, el.child(NAMESPACES.resqml, "Citation")); }
+  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.resqml, "ExtensionNameValue"));
+  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.resqml, "CustomData")); }
   { const x = rt.req(o.Name, "WellboreMarker.Name"); el.child(NAMESPACES.resqml, "Name").text = x; }
   if (rt.has(o.MeasuredDepth)) { const x = o.MeasuredDepth; measureToXml(x, el.child(NAMESPACES.resqml, "MeasuredDepth")); }
   if (rt.has(o.SubSeaVerticalDepth)) { const x = o.SubSeaVerticalDepth; measureToXml(x, el.child(NAMESPACES.resqml, "SubSeaVerticalDepth")); }
@@ -9858,11 +5742,15 @@ function WellboreMarker_toXml(o: m.WellboreMarker, el: XmlElement): void {
   if (rt.has(o.BoundaryKind)) { const x = o.BoundaryKind; el.child(NAMESPACES.resqml, "BoundaryKind").text = x; }
   if (rt.has(o.FluidContact)) { const x = o.FluidContact; el.child(NAMESPACES.resqml, "FluidContact").text = x; }
   if (rt.has(o.Qualifier)) { const x = o.Qualifier; el.child(NAMESPACES.resqml, "Qualifier").text = x; }
-  if (rt.has(o.PositionUncertainty)) { const x = o.PositionUncertainty; PositionUncertainty_toXml(x, el.child(NAMESPACES.resqml, "PositionUncertainty")); }
+  for (const x of o.PositionUncertainty ?? []) UncertaintyComponent_toXml(x, el.child(NAMESPACES.resqml, "PositionUncertainty"));
 }
 
 function WellboreMarker_fromXml(el: XmlElement): m.WellboreMarker {
   let v_Uuid: string | undefined;
+  const v_Aliases: m.ObjectAlias[] = [];
+  let v_Citation: m.Citation | undefined;
+  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
+  let v_CustomData: m.CustomData | undefined;
   let v_Name: string | undefined;
   let v_MeasuredDepth: m.Measure | undefined;
   let v_SubSeaVerticalDepth: m.Measure | undefined;
@@ -9883,9 +5771,13 @@ function WellboreMarker_fromXml(el: XmlElement): m.WellboreMarker {
   let v_BoundaryKind: m.BoundaryKind | undefined;
   let v_FluidContact: m.FluidContact | undefined;
   let v_Qualifier: m.BoundaryRelation | undefined;
-  let v_PositionUncertainty: m.PositionUncertainty | undefined;
+  const v_PositionUncertainty: m.UncertaintyComponent[] = [];
   for (const x of el.children) {
     if (x.name === "Uuid") v_Uuid = x.leafText();
+    else if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
+    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
+    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
+    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "Name") v_Name = x.leafText();
     else if (x.name === "MeasuredDepth") v_MeasuredDepth = measureFromXml(x);
     else if (x.name === "SubSeaVerticalDepth") v_SubSeaVerticalDepth = measureFromXml(x);
@@ -9906,12 +5798,16 @@ function WellboreMarker_fromXml(el: XmlElement): m.WellboreMarker {
     else if (x.name === "BoundaryKind") v_BoundaryKind = rt.textEnum(x.leafText(), E_BoundaryKind, "BoundaryKind") as m.BoundaryKind;
     else if (x.name === "FluidContact") v_FluidContact = rt.textEnum(x.leafText(), E_FluidContact, "FluidContact") as m.FluidContact;
     else if (x.name === "Qualifier") v_Qualifier = rt.textEnum(x.leafText(), E_BoundaryRelation, "BoundaryRelation") as m.BoundaryRelation;
-    else if (x.name === "PositionUncertainty") v_PositionUncertainty = PositionUncertainty_fromXml(x);
+    else if (x.name === "PositionUncertainty") v_PositionUncertainty.push(UncertaintyComponent_fromXml(x));
     else throw new CodecError(`WellboreMarker: unexpected element ${x.name}`);
   }
   return {
     $type: "WellboreMarker",
     Uuid: rt.req(v_Uuid, "WellboreMarker.Uuid"),
+    Aliases: v_Aliases,
+    Citation: v_Citation,
+    ExtensionNameValue: v_ExtensionNameValue,
+    CustomData: v_CustomData,
     Name: rt.req(v_Name, "WellboreMarker.Name"),
     MeasuredDepth: v_MeasuredDepth,
     SubSeaVerticalDepth: v_SubSeaVerticalDepth,
@@ -9944,7 +5840,7 @@ function MarkerBoundary_toJson(o: m.MarkerBoundary): Record<string, unknown> {
   if (rt.has(o.FluidContact)) j.FluidContact = o.FluidContact;
   if (rt.has(o.FluidMarker)) j.FluidMarker = o.FluidMarker;
   if (rt.has(o.Qualifier)) j.Qualifier = o.Qualifier;
-  if (rt.has(o.Marker)) j.Marker = RowReference_toJson(o.Marker);
+  if (rt.has(o.Marker)) j.Marker = ElementReference_toJson(o.Marker);
   if (rt.has(o.WitsmlMarker)) j.WitsmlMarker = DataObjectReference_toJson(o.WitsmlMarker);
   if (rt.has(o.WitsmlMarkerSet)) j.WitsmlMarkerSet = DataObjectReference_toJson(o.WitsmlMarkerSet);
   if (rt.has(o.BoundaryFeature)) j.BoundaryFeature = DataObjectReference_toJson(o.BoundaryFeature);
@@ -9961,7 +5857,7 @@ function MarkerBoundary_fromJson(j0: unknown): m.MarkerBoundary {
     FluidContact: rt.has(j.FluidContact) ? rt.jsonEnum(j.FluidContact, E_FluidContact, "FluidContact") as m.FluidContact : undefined,
     FluidMarker: rt.has(j.FluidMarker) ? rt.jsonEnum(j.FluidMarker, E_FluidMarker, "FluidMarker") as m.FluidMarker : undefined,
     Qualifier: rt.has(j.Qualifier) ? rt.jsonEnum(j.Qualifier, E_BoundaryRelation, "BoundaryRelation") as m.BoundaryRelation : undefined,
-    Marker: rt.has(j.Marker) ? RowReference_fromJson(j.Marker) : undefined,
+    Marker: rt.has(j.Marker) ? ElementReference_fromJson(j.Marker) : undefined,
     WitsmlMarker: rt.has(j.WitsmlMarker) ? DataObjectReference_fromJson(j.WitsmlMarker) : undefined,
     WitsmlMarkerSet: rt.has(j.WitsmlMarkerSet) ? DataObjectReference_fromJson(j.WitsmlMarkerSet) : undefined,
     BoundaryFeature: rt.has(j.BoundaryFeature) ? DataObjectReference_fromJson(j.BoundaryFeature) : undefined,
@@ -9975,7 +5871,7 @@ function MarkerBoundary_toXml(o: m.MarkerBoundary, el: XmlElement): void {
   if (rt.has(o.FluidContact)) { const x = o.FluidContact; el.child(NAMESPACES.resqml, "FluidContact").text = x; }
   if (rt.has(o.FluidMarker)) { const x = o.FluidMarker; el.child(NAMESPACES.resqml, "FluidMarker").text = x; }
   if (rt.has(o.Qualifier)) { const x = o.Qualifier; el.child(NAMESPACES.resqml, "Qualifier").text = x; }
-  if (rt.has(o.Marker)) { const x = o.Marker; RowReference_toXml(x, el.child(NAMESPACES.resqml, "Marker")); }
+  if (rt.has(o.Marker)) { const x = o.Marker; ElementReference_toXml(x, el.child(NAMESPACES.resqml, "Marker")); }
   if (rt.has(o.WitsmlMarker)) { const x = o.WitsmlMarker; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WitsmlMarker")); }
   if (rt.has(o.WitsmlMarkerSet)) { const x = o.WitsmlMarkerSet; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WitsmlMarkerSet")); }
   if (rt.has(o.BoundaryFeature)) { const x = o.BoundaryFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "BoundaryFeature")); }
@@ -9988,7 +5884,7 @@ function MarkerBoundary_fromXml(el: XmlElement): m.MarkerBoundary {
   let v_FluidContact: m.FluidContact | undefined;
   let v_FluidMarker: m.FluidMarker | undefined;
   let v_Qualifier: m.BoundaryRelation | undefined;
-  let v_Marker: m.RowReference | undefined;
+  let v_Marker: m.ElementReference | undefined;
   let v_WitsmlMarker: m.DataObjectReference | undefined;
   let v_WitsmlMarkerSet: m.DataObjectReference | undefined;
   let v_BoundaryFeature: m.DataObjectReference | undefined;
@@ -9999,7 +5895,7 @@ function MarkerBoundary_fromXml(el: XmlElement): m.MarkerBoundary {
     else if (x.name === "FluidContact") v_FluidContact = rt.textEnum(x.leafText(), E_FluidContact, "FluidContact") as m.FluidContact;
     else if (x.name === "FluidMarker") v_FluidMarker = rt.textEnum(x.leafText(), E_FluidMarker, "FluidMarker") as m.FluidMarker;
     else if (x.name === "Qualifier") v_Qualifier = rt.textEnum(x.leafText(), E_BoundaryRelation, "BoundaryRelation") as m.BoundaryRelation;
-    else if (x.name === "Marker") v_Marker = RowReference_fromXml(x);
+    else if (x.name === "Marker") v_Marker = ElementReference_fromXml(x);
     else if (x.name === "WitsmlMarker") v_WitsmlMarker = DataObjectReference_fromXml(x);
     else if (x.name === "WitsmlMarkerSet") v_WitsmlMarkerSet = DataObjectReference_fromXml(x);
     else if (x.name === "BoundaryFeature") v_BoundaryFeature = DataObjectReference_fromXml(x);
@@ -10033,34 +5929,12 @@ function BlockedWellbore_toJson(o: m.BlockedWellbore): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.Trajectory)) j.Trajectory = DataObjectReference_toJson(o.Trajectory);
   if (rt.has(o.StratigraphicInterpretation)) j.StratigraphicInterpretation = DataObjectReference_toJson(o.StratigraphicInterpretation);
@@ -10090,34 +5964,12 @@ function BlockedWellbore_fromJson(j0: unknown): m.BlockedWellbore {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     Trajectory: rt.has(j.Trajectory) ? DataObjectReference_fromJson(j.Trajectory) : undefined,
     StratigraphicInterpretation: rt.has(j.StratigraphicInterpretation) ? DataObjectReference_fromJson(j.StratigraphicInterpretation) : undefined,
@@ -10144,34 +5996,12 @@ function BlockedWellbore_toXml(o: m.BlockedWellbore, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.Trajectory)) { const x = o.Trajectory; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Trajectory")); }
   if (rt.has(o.StratigraphicInterpretation)) { const x = o.StratigraphicInterpretation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "StratigraphicInterpretation")); }
@@ -10198,34 +6028,12 @@ function BlockedWellbore_fromXml(el: XmlElement): m.BlockedWellbore {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_Trajectory: m.DataObjectReference | undefined;
   let v_StratigraphicInterpretation: m.DataObjectReference | undefined;
@@ -10246,34 +6054,12 @@ function BlockedWellbore_fromXml(el: XmlElement): m.BlockedWellbore {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "Trajectory") v_Trajectory = DataObjectReference_fromXml(x);
     else if (x.name === "StratigraphicInterpretation") v_StratigraphicInterpretation = DataObjectReference_fromXml(x);
@@ -10300,34 +6086,12 @@ function BlockedWellbore_fromXml(el: XmlElement): m.BlockedWellbore {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     Trajectory: v_Trajectory,
     StratigraphicInterpretation: v_StratigraphicInterpretation,
@@ -10355,44 +6119,22 @@ function DeviationSurvey_toJson(o: m.DeviationSurvey): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.VerticalReference)) j.VerticalReference = VerticalMeasurement_toJson(o.VerticalReference);
-  j.StationCount = rt.req(o.StationCount, "DeviationSurvey.StationCount");
   if (rt.has(o.MdDatum)) j.MdDatum = DataObjectReference_toJson(o.MdDatum);
+  if (rt.has(o.StartMd)) j.StartMd = measureToJson(o.StartMd);
+  if (rt.has(o.FinishMd)) j.FinishMd = measureToJson(o.FinishMd);
+  j.StationCount = rt.req(o.StationCount, "DeviationSurvey.StationCount");
   if (rt.has(o.IsFinal)) j.IsFinal = o.IsFinal;
   if (rt.has(o.SurveyTool)) j.SurveyTool = o.SurveyTool;
   if (rt.has(o.AzimuthReference)) j.AzimuthReference = o.AzimuthReference;
   if (rt.has(o.FirstStationLocation)) j.FirstStationLocation = Point3d_toJson(o.FirstStationLocation);
-  if (rt.has(o.StartMd)) j.StartMd = measureToJson(o.StartMd);
-  if (rt.has(o.FinishMd)) j.FinishMd = measureToJson(o.FinishMd);
   if (rt.has(o.TimeStep)) j.TimeStep = TimeIndex_toJson(o.TimeStep);
   if (rt.has(o.WitsmlDeviationSurvey)) j.WitsmlDeviationSurvey = DataObjectReference_toJson(o.WitsmlDeviationSurvey);
   return j;
@@ -10413,44 +6155,22 @@ function DeviationSurvey_fromJson(j0: unknown): m.DeviationSurvey {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     VerticalReference: rt.has(j.VerticalReference) ? VerticalMeasurement_fromJson(j.VerticalReference) : undefined,
-    StationCount: rt.jsonInteger(rt.get(j, "StationCount", "DeviationSurvey")),
     MdDatum: rt.has(j.MdDatum) ? DataObjectReference_fromJson(j.MdDatum) : undefined,
+    StartMd: rt.has(j.StartMd) ? measureFromJson(j.StartMd) : undefined,
+    FinishMd: rt.has(j.FinishMd) ? measureFromJson(j.FinishMd) : undefined,
+    StationCount: rt.jsonInteger(rt.get(j, "StationCount", "DeviationSurvey")),
     IsFinal: rt.has(j.IsFinal) ? rt.jsonBoolean(j.IsFinal) : undefined,
     SurveyTool: rt.has(j.SurveyTool) ? rt.jsonEnum(j.SurveyTool, E_SurveyToolKind, "SurveyToolKind") as m.SurveyToolKind : undefined,
     AzimuthReference: rt.has(j.AzimuthReference) ? rt.jsonEnum(j.AzimuthReference, E_NorthReferenceKind, "NorthReferenceKind") as m.NorthReferenceKind : undefined,
     FirstStationLocation: rt.has(j.FirstStationLocation) ? Point3d_fromJson(j.FirstStationLocation) : undefined,
-    StartMd: rt.has(j.StartMd) ? measureFromJson(j.StartMd) : undefined,
-    FinishMd: rt.has(j.FinishMd) ? measureFromJson(j.FinishMd) : undefined,
     TimeStep: rt.has(j.TimeStep) ? TimeIndex_fromJson(j.TimeStep) : undefined,
     WitsmlDeviationSurvey: rt.has(j.WitsmlDeviationSurvey) ? DataObjectReference_fromJson(j.WitsmlDeviationSurvey) : undefined,
   };
@@ -10468,44 +6188,22 @@ function DeviationSurvey_toXml(o: m.DeviationSurvey, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.VerticalReference)) { const x = o.VerticalReference; VerticalMeasurement_toXml(x, el.child(NAMESPACES.resqml, "VerticalReference")); }
-  { const x = rt.req(o.StationCount, "DeviationSurvey.StationCount"); el.child(NAMESPACES.resqml, "StationCount").text = rt.formatInteger(x); }
   if (rt.has(o.MdDatum)) { const x = o.MdDatum; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MdDatum")); }
+  if (rt.has(o.StartMd)) { const x = o.StartMd; measureToXml(x, el.child(NAMESPACES.resqml, "StartMd")); }
+  if (rt.has(o.FinishMd)) { const x = o.FinishMd; measureToXml(x, el.child(NAMESPACES.resqml, "FinishMd")); }
+  { const x = rt.req(o.StationCount, "DeviationSurvey.StationCount"); el.child(NAMESPACES.resqml, "StationCount").text = rt.formatInteger(x); }
   if (rt.has(o.IsFinal)) { const x = o.IsFinal; el.child(NAMESPACES.resqml, "IsFinal").text = rt.formatBoolean(x); }
   if (rt.has(o.SurveyTool)) { const x = o.SurveyTool; el.child(NAMESPACES.resqml, "SurveyTool").text = x; }
   if (rt.has(o.AzimuthReference)) { const x = o.AzimuthReference; el.child(NAMESPACES.resqml, "AzimuthReference").text = x; }
   if (rt.has(o.FirstStationLocation)) { const x = o.FirstStationLocation; Point3d_toXml(x, el.child(NAMESPACES.resqml, "FirstStationLocation")); }
-  if (rt.has(o.StartMd)) { const x = o.StartMd; measureToXml(x, el.child(NAMESPACES.resqml, "StartMd")); }
-  if (rt.has(o.FinishMd)) { const x = o.FinishMd; measureToXml(x, el.child(NAMESPACES.resqml, "FinishMd")); }
   if (rt.has(o.TimeStep)) { const x = o.TimeStep; TimeIndex_toXml(x, el.child(NAMESPACES.resqml, "TimeStep")); }
   if (rt.has(o.WitsmlDeviationSurvey)) { const x = o.WitsmlDeviationSurvey; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WitsmlDeviationSurvey")); }
 }
@@ -10523,44 +6221,22 @@ function DeviationSurvey_fromXml(el: XmlElement): m.DeviationSurvey {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_VerticalReference: m.VerticalMeasurement | undefined;
-  let v_StationCount: number | undefined;
   let v_MdDatum: m.DataObjectReference | undefined;
+  let v_StartMd: m.Measure | undefined;
+  let v_FinishMd: m.Measure | undefined;
+  let v_StationCount: number | undefined;
   let v_IsFinal: boolean | undefined;
   let v_SurveyTool: m.SurveyToolKind | undefined;
   let v_AzimuthReference: m.NorthReferenceKind | undefined;
   let v_FirstStationLocation: m.Point3d | undefined;
-  let v_StartMd: m.Measure | undefined;
-  let v_FinishMd: m.Measure | undefined;
   let v_TimeStep: m.TimeIndex | undefined;
   let v_WitsmlDeviationSurvey: m.DataObjectReference | undefined;
   for (const x of el.children) {
@@ -10572,44 +6248,22 @@ function DeviationSurvey_fromXml(el: XmlElement): m.DeviationSurvey {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "VerticalReference") v_VerticalReference = VerticalMeasurement_fromXml(x);
-    else if (x.name === "StationCount") v_StationCount = rt.parseInteger(x.leafText());
     else if (x.name === "MdDatum") v_MdDatum = DataObjectReference_fromXml(x);
+    else if (x.name === "StartMd") v_StartMd = measureFromXml(x);
+    else if (x.name === "FinishMd") v_FinishMd = measureFromXml(x);
+    else if (x.name === "StationCount") v_StationCount = rt.parseInteger(x.leafText());
     else if (x.name === "IsFinal") v_IsFinal = rt.parseBoolean(x.leafText());
     else if (x.name === "SurveyTool") v_SurveyTool = rt.textEnum(x.leafText(), E_SurveyToolKind, "SurveyToolKind") as m.SurveyToolKind;
     else if (x.name === "AzimuthReference") v_AzimuthReference = rt.textEnum(x.leafText(), E_NorthReferenceKind, "NorthReferenceKind") as m.NorthReferenceKind;
     else if (x.name === "FirstStationLocation") v_FirstStationLocation = Point3d_fromXml(x);
-    else if (x.name === "StartMd") v_StartMd = measureFromXml(x);
-    else if (x.name === "FinishMd") v_FinishMd = measureFromXml(x);
     else if (x.name === "TimeStep") v_TimeStep = TimeIndex_fromXml(x);
     else if (x.name === "WitsmlDeviationSurvey") v_WitsmlDeviationSurvey = DataObjectReference_fromXml(x);
     else throw new CodecError(`DeviationSurvey: unexpected element ${x.name}`);
@@ -10627,44 +6281,22 @@ function DeviationSurvey_fromXml(el: XmlElement): m.DeviationSurvey {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     VerticalReference: v_VerticalReference,
-    StationCount: rt.req(v_StationCount, "DeviationSurvey.StationCount"),
     MdDatum: v_MdDatum,
+    StartMd: v_StartMd,
+    FinishMd: v_FinishMd,
+    StationCount: rt.req(v_StationCount, "DeviationSurvey.StationCount"),
     IsFinal: v_IsFinal,
     SurveyTool: v_SurveyTool,
     AzimuthReference: v_AzimuthReference,
     FirstStationLocation: v_FirstStationLocation,
-    StartMd: v_StartMd,
-    FinishMd: v_FinishMd,
     TimeStep: v_TimeStep,
     WitsmlDeviationSurvey: v_WitsmlDeviationSurvey,
   };
@@ -10683,38 +6315,14 @@ function SealedSurfaceFramework_toJson(o: m.SealedSurfaceFramework): Record<stri
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (o.Representation && o.Representation.length) j.Representation = o.Representation.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.IsHomogeneous)) j.IsHomogeneous = o.IsHomogeneous;
-  if (rt.has(o.Activation)) j.Activation = Activation_toJson(o.Activation);
   if (o.Contact && o.Contact.length) j.Contact = o.Contact.map((x) => FrameworkContact_toJson(x));
   if (o.ContactIdentity && o.ContactIdentity.length) j.ContactIdentity = o.ContactIdentity.map((x) => ContactIdentity_toJson(x));
   return j;
@@ -10735,38 +6343,14 @@ function SealedSurfaceFramework_fromJson(j0: unknown): m.SealedSurfaceFramework 
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     Representation: rt.has(j.Representation) ? rt.jsonList(j.Representation).map((x) => DataObjectReference_fromJson(x)) : [],
-    IsHomogeneous: rt.has(j.IsHomogeneous) ? rt.jsonBoolean(j.IsHomogeneous) : undefined,
-    Activation: rt.has(j.Activation) ? Activation_fromJson(j.Activation) : undefined,
     Contact: rt.has(j.Contact) ? rt.jsonList(j.Contact).map((x) => FrameworkContact_fromJson(x)) : [],
     ContactIdentity: rt.has(j.ContactIdentity) ? rt.jsonList(j.ContactIdentity).map((x) => ContactIdentity_fromJson(x)) : [],
   };
@@ -10784,38 +6368,14 @@ function SealedSurfaceFramework_toXml(o: m.SealedSurfaceFramework, el: XmlElemen
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   for (const x of o.Representation ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Representation"));
-  if (rt.has(o.IsHomogeneous)) { const x = o.IsHomogeneous; el.child(NAMESPACES.resqml, "IsHomogeneous").text = rt.formatBoolean(x); }
-  if (rt.has(o.Activation)) { const x = o.Activation; Activation_toXml(x, el.child(NAMESPACES.resqml, "Activation")); }
   for (const x of o.Contact ?? []) FrameworkContact_toXml(x, el.child(NAMESPACES.resqml, "Contact"));
   for (const x of o.ContactIdentity ?? []) ContactIdentity_toXml(x, el.child(NAMESPACES.resqml, "ContactIdentity"));
 }
@@ -10833,38 +6393,14 @@ function SealedSurfaceFramework_fromXml(el: XmlElement): m.SealedSurfaceFramewor
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   const v_Representation: m.DataObjectReference[] = [];
-  let v_IsHomogeneous: boolean | undefined;
-  let v_Activation: m.Activation | undefined;
   const v_Contact: m.FrameworkContact[] = [];
   const v_ContactIdentity: m.ContactIdentity[] = [];
   for (const x of el.children) {
@@ -10876,38 +6412,14 @@ function SealedSurfaceFramework_fromXml(el: XmlElement): m.SealedSurfaceFramewor
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "Representation") v_Representation.push(DataObjectReference_fromXml(x));
-    else if (x.name === "IsHomogeneous") v_IsHomogeneous = rt.parseBoolean(x.leafText());
-    else if (x.name === "Activation") v_Activation = Activation_fromXml(x);
     else if (x.name === "Contact") v_Contact.push(FrameworkContact_fromXml(x));
     else if (x.name === "ContactIdentity") v_ContactIdentity.push(ContactIdentity_fromXml(x));
     else throw new CodecError(`SealedSurfaceFramework: unexpected element ${x.name}`);
@@ -10925,38 +6437,14 @@ function SealedSurfaceFramework_fromXml(el: XmlElement): m.SealedSurfaceFramewor
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     Representation: v_Representation,
-    IsHomogeneous: v_IsHomogeneous,
-    Activation: v_Activation,
     Contact: v_Contact,
     ContactIdentity: v_ContactIdentity,
   };
@@ -11107,38 +6595,14 @@ function NonSealedSurfaceFramework_toJson(o: m.NonSealedSurfaceFramework): Recor
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (o.Representation && o.Representation.length) j.Representation = o.Representation.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.IsHomogeneous)) j.IsHomogeneous = o.IsHomogeneous;
-  if (rt.has(o.Activation)) j.Activation = Activation_toJson(o.Activation);
   if (o.Contact && o.Contact.length) j.Contact = o.Contact.map((x) => FrameworkContact_toJson(x));
   return j;
 }
@@ -11158,38 +6622,14 @@ function NonSealedSurfaceFramework_fromJson(j0: unknown): m.NonSealedSurfaceFram
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     Representation: rt.has(j.Representation) ? rt.jsonList(j.Representation).map((x) => DataObjectReference_fromJson(x)) : [],
-    IsHomogeneous: rt.has(j.IsHomogeneous) ? rt.jsonBoolean(j.IsHomogeneous) : undefined,
-    Activation: rt.has(j.Activation) ? Activation_fromJson(j.Activation) : undefined,
     Contact: rt.has(j.Contact) ? rt.jsonList(j.Contact).map((x) => FrameworkContact_fromJson(x)) : [],
   };
 }
@@ -11206,38 +6646,14 @@ function NonSealedSurfaceFramework_toXml(o: m.NonSealedSurfaceFramework, el: Xml
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   for (const x of o.Representation ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Representation"));
-  if (rt.has(o.IsHomogeneous)) { const x = o.IsHomogeneous; el.child(NAMESPACES.resqml, "IsHomogeneous").text = rt.formatBoolean(x); }
-  if (rt.has(o.Activation)) { const x = o.Activation; Activation_toXml(x, el.child(NAMESPACES.resqml, "Activation")); }
   for (const x of o.Contact ?? []) FrameworkContact_toXml(x, el.child(NAMESPACES.resqml, "Contact"));
 }
 
@@ -11254,38 +6670,14 @@ function NonSealedSurfaceFramework_fromXml(el: XmlElement): m.NonSealedSurfaceFr
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   const v_Representation: m.DataObjectReference[] = [];
-  let v_IsHomogeneous: boolean | undefined;
-  let v_Activation: m.Activation | undefined;
   const v_Contact: m.FrameworkContact[] = [];
   for (const x of el.children) {
     if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
@@ -11296,38 +6688,14 @@ function NonSealedSurfaceFramework_fromXml(el: XmlElement): m.NonSealedSurfaceFr
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "Representation") v_Representation.push(DataObjectReference_fromXml(x));
-    else if (x.name === "IsHomogeneous") v_IsHomogeneous = rt.parseBoolean(x.leafText());
-    else if (x.name === "Activation") v_Activation = Activation_fromXml(x);
     else if (x.name === "Contact") v_Contact.push(FrameworkContact_fromXml(x));
     else throw new CodecError(`NonSealedSurfaceFramework: unexpected element ${x.name}`);
   }
@@ -11344,38 +6712,14 @@ function NonSealedSurfaceFramework_fromXml(el: XmlElement): m.NonSealedSurfaceFr
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     Representation: v_Representation,
-    IsHomogeneous: v_IsHomogeneous,
-    Activation: v_Activation,
     Contact: v_Contact,
   };
 }
@@ -11393,38 +6737,14 @@ function SealedVolumeFramework_toJson(o: m.SealedVolumeFramework): Record<string
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (o.Representation && o.Representation.length) j.Representation = o.Representation.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.IsHomogeneous)) j.IsHomogeneous = o.IsHomogeneous;
-  if (rt.has(o.Activation)) j.Activation = Activation_toJson(o.Activation);
   if (o.Contact && o.Contact.length) j.Contact = o.Contact.map((x) => FrameworkContact_toJson(x));
   if (o.ContactIdentity && o.ContactIdentity.length) j.ContactIdentity = o.ContactIdentity.map((x) => ContactIdentity_toJson(x));
   if (rt.has(o.VolumeRegionCount)) j.VolumeRegionCount = o.VolumeRegionCount;
@@ -11448,38 +6768,14 @@ function SealedVolumeFramework_fromJson(j0: unknown): m.SealedVolumeFramework {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     Representation: rt.has(j.Representation) ? rt.jsonList(j.Representation).map((x) => DataObjectReference_fromJson(x)) : [],
-    IsHomogeneous: rt.has(j.IsHomogeneous) ? rt.jsonBoolean(j.IsHomogeneous) : undefined,
-    Activation: rt.has(j.Activation) ? Activation_fromJson(j.Activation) : undefined,
     Contact: rt.has(j.Contact) ? rt.jsonList(j.Contact).map((x) => FrameworkContact_fromJson(x)) : [],
     ContactIdentity: rt.has(j.ContactIdentity) ? rt.jsonList(j.ContactIdentity).map((x) => ContactIdentity_fromJson(x)) : [],
     VolumeRegionCount: rt.has(j.VolumeRegionCount) ? rt.jsonInteger(j.VolumeRegionCount) : undefined,
@@ -11500,38 +6796,14 @@ function SealedVolumeFramework_toXml(o: m.SealedVolumeFramework, el: XmlElement)
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   for (const x of o.Representation ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Representation"));
-  if (rt.has(o.IsHomogeneous)) { const x = o.IsHomogeneous; el.child(NAMESPACES.resqml, "IsHomogeneous").text = rt.formatBoolean(x); }
-  if (rt.has(o.Activation)) { const x = o.Activation; Activation_toXml(x, el.child(NAMESPACES.resqml, "Activation")); }
   for (const x of o.Contact ?? []) FrameworkContact_toXml(x, el.child(NAMESPACES.resqml, "Contact"));
   for (const x of o.ContactIdentity ?? []) ContactIdentity_toXml(x, el.child(NAMESPACES.resqml, "ContactIdentity"));
   if (rt.has(o.VolumeRegionCount)) { const x = o.VolumeRegionCount; el.child(NAMESPACES.resqml, "VolumeRegionCount").text = rt.formatInteger(x); }
@@ -11552,38 +6824,14 @@ function SealedVolumeFramework_fromXml(el: XmlElement): m.SealedVolumeFramework 
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   const v_Representation: m.DataObjectReference[] = [];
-  let v_IsHomogeneous: boolean | undefined;
-  let v_Activation: m.Activation | undefined;
   const v_Contact: m.FrameworkContact[] = [];
   const v_ContactIdentity: m.ContactIdentity[] = [];
   let v_VolumeRegionCount: number | undefined;
@@ -11598,38 +6846,14 @@ function SealedVolumeFramework_fromXml(el: XmlElement): m.SealedVolumeFramework 
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "Representation") v_Representation.push(DataObjectReference_fromXml(x));
-    else if (x.name === "IsHomogeneous") v_IsHomogeneous = rt.parseBoolean(x.leafText());
-    else if (x.name === "Activation") v_Activation = Activation_fromXml(x);
     else if (x.name === "Contact") v_Contact.push(FrameworkContact_fromXml(x));
     else if (x.name === "ContactIdentity") v_ContactIdentity.push(ContactIdentity_fromXml(x));
     else if (x.name === "VolumeRegionCount") v_VolumeRegionCount = rt.parseInteger(x.leafText());
@@ -11650,38 +6874,14 @@ function SealedVolumeFramework_fromXml(el: XmlElement): m.SealedVolumeFramework 
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     Representation: v_Representation,
-    IsHomogeneous: v_IsHomogeneous,
-    Activation: v_Activation,
     Contact: v_Contact,
     ContactIdentity: v_ContactIdentity,
     VolumeRegionCount: v_VolumeRegionCount,
@@ -11835,46 +7035,20 @@ function DiscreteProperty_toJson(o: m.DiscreteProperty): Record<string, unknown>
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
+  if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
   j.Count = rt.req(o.Count, "DiscreteProperty.Count");
   j.IndexableElement = rt.req(o.IndexableElement, "DiscreteProperty.IndexableElement");
   j.SupportingRepresentation = DataObjectReference_toJson(rt.req(o.SupportingRepresentation, "DiscreteProperty.SupportingRepresentation"));
-  if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
   if (rt.has(o.PropertyKind)) j.PropertyKind = DataObjectReference_toJson(o.PropertyKind);
-  if (rt.has(o.Mnemonic)) j.Mnemonic = o.Mnemonic;
-  if (rt.has(o.LogMetadata)) j.LogMetadata = LogCurveMetadata_toJson(o.LogMetadata);
-  if (rt.has(o.RealizationIndex)) j.RealizationIndex = o.RealizationIndex;
-  if (o.Facet && o.Facet.length) j.Facet = o.Facet.map((x) => PropertyFacet_toJson(x));
-  if (rt.has(o.GeologicTime)) j.GeologicTime = o.GeologicTime;
-  if (rt.has(o.GeologicYearOffset)) j.GeologicYearOffset = o.GeologicYearOffset;
-  if (rt.has(o.UseInterval)) j.UseInterval = o.UseInterval;
-  if (o.LabelPerComponent && o.LabelPerComponent.length) j.LabelPerComponent = o.LabelPerComponent.map((x) => x);
-  if (rt.has(o.LocalCrs)) j.LocalCrs = DataObjectReference_toJson(o.LocalCrs);
-  if (rt.has(o.TimeStep)) j.TimeStep = TimeIndex_toJson(o.TimeStep);
-  if (o.ArrayParts && o.ArrayParts.length) j.ArrayParts = o.ArrayParts.map((x) => DataArrayPart_toJson(x));
   if (rt.has(o.PatchIndex)) j.PatchIndex = o.PatchIndex;
-  if (rt.has(o.ReferencedElement)) j.ReferencedElement = o.ReferencedElement;
-  if (rt.has(o.ReferencedRepresentation)) j.ReferencedRepresentation = DataObjectReference_toJson(o.ReferencedRepresentation);
+  if (o.Facet && o.Facet.length) j.Facet = o.Facet.map((x) => PropertyFacet_toJson(x));
+  if (o.LabelPerComponent && o.LabelPerComponent.length) j.LabelPerComponent = o.LabelPerComponent.map((x) => x);
+  if (o.ArrayParts && o.ArrayParts.length) j.ArrayParts = o.ArrayParts.map((x) => DataArrayPart_toJson(x));
+  if (rt.has(o.Log)) j.Log = LogCurveMetadata_toJson(o.Log);
+  if (rt.has(o.Time)) j.Time = TimeAttachment_toJson(o.Time);
+  if (rt.has(o.RealizationIndex)) j.RealizationIndex = o.RealizationIndex;
+  if (rt.has(o.Reference)) j.Reference = ReferenceSupport_toJson(o.Reference);
   if (rt.has(o.ArrayRole)) j.ArrayRole = o.ArrayRole;
   if (o.AxisDefinition && o.AxisDefinition.length) j.AxisDefinition = o.AxisDefinition.map((x) => AxisDefinition_toJson(x));
   if (rt.has(o.NullValue)) j.NullValue = o.NullValue;
@@ -11898,46 +7072,20 @@ function DiscreteProperty_fromJson(j0: unknown): m.DiscreteProperty {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
+    Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
     Count: rt.jsonInteger(rt.get(j, "Count", "DiscreteProperty")),
     IndexableElement: rt.jsonEnum(rt.get(j, "IndexableElement", "DiscreteProperty"), E_IndexableElement, "IndexableElement") as m.IndexableElement,
     SupportingRepresentation: DataObjectReference_fromJson(rt.get(j, "SupportingRepresentation", "DiscreteProperty")),
-    Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
     PropertyKind: rt.has(j.PropertyKind) ? DataObjectReference_fromJson(j.PropertyKind) : undefined,
-    Mnemonic: rt.has(j.Mnemonic) ? rt.jsonText(j.Mnemonic) : undefined,
-    LogMetadata: rt.has(j.LogMetadata) ? LogCurveMetadata_fromJson(j.LogMetadata) : undefined,
-    RealizationIndex: rt.has(j.RealizationIndex) ? rt.jsonInteger(j.RealizationIndex) : undefined,
-    Facet: rt.has(j.Facet) ? rt.jsonList(j.Facet).map((x) => PropertyFacet_fromJson(x)) : [],
-    GeologicTime: rt.has(j.GeologicTime) ? rt.jsonText(j.GeologicTime) : undefined,
-    GeologicYearOffset: rt.has(j.GeologicYearOffset) ? rt.jsonInteger(j.GeologicYearOffset) : undefined,
-    UseInterval: rt.has(j.UseInterval) ? rt.jsonBoolean(j.UseInterval) : undefined,
-    LabelPerComponent: rt.has(j.LabelPerComponent) ? rt.jsonList(j.LabelPerComponent).map((x) => rt.jsonText(x)) : [],
-    LocalCrs: rt.has(j.LocalCrs) ? DataObjectReference_fromJson(j.LocalCrs) : undefined,
-    TimeStep: rt.has(j.TimeStep) ? TimeIndex_fromJson(j.TimeStep) : undefined,
-    ArrayParts: rt.has(j.ArrayParts) ? rt.jsonList(j.ArrayParts).map((x) => DataArrayPart_fromJson(x)) : [],
     PatchIndex: rt.has(j.PatchIndex) ? rt.jsonInteger(j.PatchIndex) : undefined,
-    ReferencedElement: rt.has(j.ReferencedElement) ? rt.jsonEnum(j.ReferencedElement, E_IndexableElement, "IndexableElement") as m.IndexableElement : undefined,
-    ReferencedRepresentation: rt.has(j.ReferencedRepresentation) ? DataObjectReference_fromJson(j.ReferencedRepresentation) : undefined,
+    Facet: rt.has(j.Facet) ? rt.jsonList(j.Facet).map((x) => PropertyFacet_fromJson(x)) : [],
+    LabelPerComponent: rt.has(j.LabelPerComponent) ? rt.jsonList(j.LabelPerComponent).map((x) => rt.jsonText(x)) : [],
+    ArrayParts: rt.has(j.ArrayParts) ? rt.jsonList(j.ArrayParts).map((x) => DataArrayPart_fromJson(x)) : [],
+    Log: rt.has(j.Log) ? LogCurveMetadata_fromJson(j.Log) : undefined,
+    Time: rt.has(j.Time) ? TimeAttachment_fromJson(j.Time) : undefined,
+    RealizationIndex: rt.has(j.RealizationIndex) ? rt.jsonInteger(j.RealizationIndex) : undefined,
+    Reference: rt.has(j.Reference) ? ReferenceSupport_fromJson(j.Reference) : undefined,
     ArrayRole: rt.has(j.ArrayRole) ? rt.jsonText(j.ArrayRole) : undefined,
     AxisDefinition: rt.has(j.AxisDefinition) ? rt.jsonList(j.AxisDefinition).map((x) => AxisDefinition_fromJson(x)) : [],
     NullValue: rt.has(j.NullValue) ? rt.jsonInteger(j.NullValue) : undefined,
@@ -11958,46 +7106,20 @@ function DiscreteProperty_toXml(o: m.DiscreteProperty, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
+  for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
   { const x = rt.req(o.Count, "DiscreteProperty.Count"); el.child(NAMESPACES.resqml, "Count").text = rt.formatInteger(x); }
   { const x = rt.req(o.IndexableElement, "DiscreteProperty.IndexableElement"); el.child(NAMESPACES.resqml, "IndexableElement").text = x; }
   { const x = rt.req(o.SupportingRepresentation, "DiscreteProperty.SupportingRepresentation"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupportingRepresentation")); }
-  for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
   if (rt.has(o.PropertyKind)) { const x = o.PropertyKind; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "PropertyKind")); }
-  if (rt.has(o.Mnemonic)) { const x = o.Mnemonic; el.child(NAMESPACES.resqml, "Mnemonic").text = x; }
-  if (rt.has(o.LogMetadata)) { const x = o.LogMetadata; LogCurveMetadata_toXml(x, el.child(NAMESPACES.resqml, "LogMetadata")); }
-  if (rt.has(o.RealizationIndex)) { const x = o.RealizationIndex; el.child(NAMESPACES.resqml, "RealizationIndex").text = rt.formatInteger(x); }
-  for (const x of o.Facet ?? []) PropertyFacet_toXml(x, el.child(NAMESPACES.resqml, "Facet"));
-  if (rt.has(o.GeologicTime)) { const x = o.GeologicTime; el.child(NAMESPACES.resqml, "GeologicTime").text = x; }
-  if (rt.has(o.GeologicYearOffset)) { const x = o.GeologicYearOffset; el.child(NAMESPACES.resqml, "GeologicYearOffset").text = rt.formatInteger(x); }
-  if (rt.has(o.UseInterval)) { const x = o.UseInterval; el.child(NAMESPACES.resqml, "UseInterval").text = rt.formatBoolean(x); }
-  for (const x of o.LabelPerComponent ?? []) el.child(NAMESPACES.resqml, "LabelPerComponent").text = x;
-  if (rt.has(o.LocalCrs)) { const x = o.LocalCrs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "LocalCrs")); }
-  if (rt.has(o.TimeStep)) { const x = o.TimeStep; TimeIndex_toXml(x, el.child(NAMESPACES.resqml, "TimeStep")); }
-  for (const x of o.ArrayParts ?? []) DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "ArrayParts"));
   if (rt.has(o.PatchIndex)) { const x = o.PatchIndex; el.child(NAMESPACES.resqml, "PatchIndex").text = rt.formatInteger(x); }
-  if (rt.has(o.ReferencedElement)) { const x = o.ReferencedElement; el.child(NAMESPACES.resqml, "ReferencedElement").text = x; }
-  if (rt.has(o.ReferencedRepresentation)) { const x = o.ReferencedRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ReferencedRepresentation")); }
+  for (const x of o.Facet ?? []) PropertyFacet_toXml(x, el.child(NAMESPACES.resqml, "Facet"));
+  for (const x of o.LabelPerComponent ?? []) el.child(NAMESPACES.resqml, "LabelPerComponent").text = x;
+  for (const x of o.ArrayParts ?? []) DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "ArrayParts"));
+  if (rt.has(o.Log)) { const x = o.Log; LogCurveMetadata_toXml(x, el.child(NAMESPACES.resqml, "Log")); }
+  if (rt.has(o.Time)) { const x = o.Time; TimeAttachment_toXml(x, el.child(NAMESPACES.resqml, "Time")); }
+  if (rt.has(o.RealizationIndex)) { const x = o.RealizationIndex; el.child(NAMESPACES.resqml, "RealizationIndex").text = rt.formatInteger(x); }
+  if (rt.has(o.Reference)) { const x = o.Reference; ReferenceSupport_toXml(x, el.child(NAMESPACES.resqml, "Reference")); }
   if (rt.has(o.ArrayRole)) { const x = o.ArrayRole; el.child(NAMESPACES.resqml, "ArrayRole").text = x; }
   for (const x of o.AxisDefinition ?? []) AxisDefinition_toXml(x, el.child(NAMESPACES.resqml, "AxisDefinition"));
   if (rt.has(o.NullValue)) { const x = o.NullValue; el.child(NAMESPACES.resqml, "NullValue").text = rt.formatInteger(x); }
@@ -12018,46 +7140,20 @@ function DiscreteProperty_fromXml(el: XmlElement): m.DiscreteProperty {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
+  let v_System: m.SystemEnvelope | undefined;
+  const v_Context: m.DataObjectReference[] = [];
   let v_Count: number | undefined;
   let v_IndexableElement: m.IndexableElement | undefined;
   let v_SupportingRepresentation: m.DataObjectReference | undefined;
-  const v_Context: m.DataObjectReference[] = [];
   let v_PropertyKind: m.DataObjectReference | undefined;
-  let v_Mnemonic: string | undefined;
-  let v_LogMetadata: m.LogCurveMetadata | undefined;
-  let v_RealizationIndex: number | undefined;
-  const v_Facet: m.PropertyFacet[] = [];
-  let v_GeologicTime: string | undefined;
-  let v_GeologicYearOffset: number | undefined;
-  let v_UseInterval: boolean | undefined;
-  const v_LabelPerComponent: string[] = [];
-  let v_LocalCrs: m.DataObjectReference | undefined;
-  let v_TimeStep: m.TimeIndex | undefined;
-  const v_ArrayParts: m.DataArrayPart[] = [];
   let v_PatchIndex: number | undefined;
-  let v_ReferencedElement: m.IndexableElement | undefined;
-  let v_ReferencedRepresentation: m.DataObjectReference | undefined;
+  const v_Facet: m.PropertyFacet[] = [];
+  const v_LabelPerComponent: string[] = [];
+  const v_ArrayParts: m.DataArrayPart[] = [];
+  let v_Log: m.LogCurveMetadata | undefined;
+  let v_Time: m.TimeAttachment | undefined;
+  let v_RealizationIndex: number | undefined;
+  let v_Reference: m.ReferenceSupport | undefined;
   let v_ArrayRole: string | undefined;
   const v_AxisDefinition: m.AxisDefinition[] = [];
   let v_NullValue: number | undefined;
@@ -12072,46 +7168,20 @@ function DiscreteProperty_fromXml(el: XmlElement): m.DiscreteProperty {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
+    else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
     else if (x.name === "Count") v_Count = rt.parseInteger(x.leafText());
     else if (x.name === "IndexableElement") v_IndexableElement = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
     else if (x.name === "SupportingRepresentation") v_SupportingRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
     else if (x.name === "PropertyKind") v_PropertyKind = DataObjectReference_fromXml(x);
-    else if (x.name === "Mnemonic") v_Mnemonic = x.leafText();
-    else if (x.name === "LogMetadata") v_LogMetadata = LogCurveMetadata_fromXml(x);
-    else if (x.name === "RealizationIndex") v_RealizationIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "Facet") v_Facet.push(PropertyFacet_fromXml(x));
-    else if (x.name === "GeologicTime") v_GeologicTime = x.leafText();
-    else if (x.name === "GeologicYearOffset") v_GeologicYearOffset = rt.parseInteger(x.leafText());
-    else if (x.name === "UseInterval") v_UseInterval = rt.parseBoolean(x.leafText());
-    else if (x.name === "LabelPerComponent") v_LabelPerComponent.push(x.leafText());
-    else if (x.name === "LocalCrs") v_LocalCrs = DataObjectReference_fromXml(x);
-    else if (x.name === "TimeStep") v_TimeStep = TimeIndex_fromXml(x);
-    else if (x.name === "ArrayParts") v_ArrayParts.push(DataArrayPart_fromXml(x));
     else if (x.name === "PatchIndex") v_PatchIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "ReferencedElement") v_ReferencedElement = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
-    else if (x.name === "ReferencedRepresentation") v_ReferencedRepresentation = DataObjectReference_fromXml(x);
+    else if (x.name === "Facet") v_Facet.push(PropertyFacet_fromXml(x));
+    else if (x.name === "LabelPerComponent") v_LabelPerComponent.push(x.leafText());
+    else if (x.name === "ArrayParts") v_ArrayParts.push(DataArrayPart_fromXml(x));
+    else if (x.name === "Log") v_Log = LogCurveMetadata_fromXml(x);
+    else if (x.name === "Time") v_Time = TimeAttachment_fromXml(x);
+    else if (x.name === "RealizationIndex") v_RealizationIndex = rt.parseInteger(x.leafText());
+    else if (x.name === "Reference") v_Reference = ReferenceSupport_fromXml(x);
     else if (x.name === "ArrayRole") v_ArrayRole = x.leafText();
     else if (x.name === "AxisDefinition") v_AxisDefinition.push(AxisDefinition_fromXml(x));
     else if (x.name === "NullValue") v_NullValue = rt.parseInteger(x.leafText());
@@ -12132,46 +7202,20 @@ function DiscreteProperty_fromXml(el: XmlElement): m.DiscreteProperty {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
+    System: v_System,
+    Context: v_Context,
     Count: rt.req(v_Count, "DiscreteProperty.Count"),
     IndexableElement: rt.req(v_IndexableElement, "DiscreteProperty.IndexableElement"),
     SupportingRepresentation: rt.req(v_SupportingRepresentation, "DiscreteProperty.SupportingRepresentation"),
-    Context: v_Context,
     PropertyKind: v_PropertyKind,
-    Mnemonic: v_Mnemonic,
-    LogMetadata: v_LogMetadata,
-    RealizationIndex: v_RealizationIndex,
-    Facet: v_Facet,
-    GeologicTime: v_GeologicTime,
-    GeologicYearOffset: v_GeologicYearOffset,
-    UseInterval: v_UseInterval,
-    LabelPerComponent: v_LabelPerComponent,
-    LocalCrs: v_LocalCrs,
-    TimeStep: v_TimeStep,
-    ArrayParts: v_ArrayParts,
     PatchIndex: v_PatchIndex,
-    ReferencedElement: v_ReferencedElement,
-    ReferencedRepresentation: v_ReferencedRepresentation,
+    Facet: v_Facet,
+    LabelPerComponent: v_LabelPerComponent,
+    ArrayParts: v_ArrayParts,
+    Log: v_Log,
+    Time: v_Time,
+    RealizationIndex: v_RealizationIndex,
+    Reference: v_Reference,
     ArrayRole: v_ArrayRole,
     AxisDefinition: v_AxisDefinition,
     NullValue: v_NullValue,
@@ -12193,46 +7237,20 @@ function CategoricalProperty_toJson(o: m.CategoricalProperty): Record<string, un
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
+  if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
   j.Count = rt.req(o.Count, "CategoricalProperty.Count");
   j.IndexableElement = rt.req(o.IndexableElement, "CategoricalProperty.IndexableElement");
   j.SupportingRepresentation = DataObjectReference_toJson(rt.req(o.SupportingRepresentation, "CategoricalProperty.SupportingRepresentation"));
-  if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
   if (rt.has(o.PropertyKind)) j.PropertyKind = DataObjectReference_toJson(o.PropertyKind);
-  if (rt.has(o.Mnemonic)) j.Mnemonic = o.Mnemonic;
-  if (rt.has(o.LogMetadata)) j.LogMetadata = LogCurveMetadata_toJson(o.LogMetadata);
-  if (rt.has(o.RealizationIndex)) j.RealizationIndex = o.RealizationIndex;
-  if (o.Facet && o.Facet.length) j.Facet = o.Facet.map((x) => PropertyFacet_toJson(x));
-  if (rt.has(o.GeologicTime)) j.GeologicTime = o.GeologicTime;
-  if (rt.has(o.GeologicYearOffset)) j.GeologicYearOffset = o.GeologicYearOffset;
-  if (rt.has(o.UseInterval)) j.UseInterval = o.UseInterval;
-  if (o.LabelPerComponent && o.LabelPerComponent.length) j.LabelPerComponent = o.LabelPerComponent.map((x) => x);
-  if (rt.has(o.LocalCrs)) j.LocalCrs = DataObjectReference_toJson(o.LocalCrs);
-  if (rt.has(o.TimeStep)) j.TimeStep = TimeIndex_toJson(o.TimeStep);
-  if (o.ArrayParts && o.ArrayParts.length) j.ArrayParts = o.ArrayParts.map((x) => DataArrayPart_toJson(x));
   if (rt.has(o.PatchIndex)) j.PatchIndex = o.PatchIndex;
-  if (rt.has(o.ReferencedElement)) j.ReferencedElement = o.ReferencedElement;
-  if (rt.has(o.ReferencedRepresentation)) j.ReferencedRepresentation = DataObjectReference_toJson(o.ReferencedRepresentation);
+  if (o.Facet && o.Facet.length) j.Facet = o.Facet.map((x) => PropertyFacet_toJson(x));
+  if (o.LabelPerComponent && o.LabelPerComponent.length) j.LabelPerComponent = o.LabelPerComponent.map((x) => x);
+  if (o.ArrayParts && o.ArrayParts.length) j.ArrayParts = o.ArrayParts.map((x) => DataArrayPart_toJson(x));
+  if (rt.has(o.Log)) j.Log = LogCurveMetadata_toJson(o.Log);
+  if (rt.has(o.Time)) j.Time = TimeAttachment_toJson(o.Time);
+  if (rt.has(o.RealizationIndex)) j.RealizationIndex = o.RealizationIndex;
+  if (rt.has(o.Reference)) j.Reference = ReferenceSupport_toJson(o.Reference);
   if (rt.has(o.ArrayRole)) j.ArrayRole = o.ArrayRole;
   if (o.AxisDefinition && o.AxisDefinition.length) j.AxisDefinition = o.AxisDefinition.map((x) => AxisDefinition_toJson(x));
   j.Lookup = DataObjectReference_toJson(rt.req(o.Lookup, "CategoricalProperty.Lookup"));
@@ -12255,46 +7273,20 @@ function CategoricalProperty_fromJson(j0: unknown): m.CategoricalProperty {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
+    Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
     Count: rt.jsonInteger(rt.get(j, "Count", "CategoricalProperty")),
     IndexableElement: rt.jsonEnum(rt.get(j, "IndexableElement", "CategoricalProperty"), E_IndexableElement, "IndexableElement") as m.IndexableElement,
     SupportingRepresentation: DataObjectReference_fromJson(rt.get(j, "SupportingRepresentation", "CategoricalProperty")),
-    Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
     PropertyKind: rt.has(j.PropertyKind) ? DataObjectReference_fromJson(j.PropertyKind) : undefined,
-    Mnemonic: rt.has(j.Mnemonic) ? rt.jsonText(j.Mnemonic) : undefined,
-    LogMetadata: rt.has(j.LogMetadata) ? LogCurveMetadata_fromJson(j.LogMetadata) : undefined,
-    RealizationIndex: rt.has(j.RealizationIndex) ? rt.jsonInteger(j.RealizationIndex) : undefined,
-    Facet: rt.has(j.Facet) ? rt.jsonList(j.Facet).map((x) => PropertyFacet_fromJson(x)) : [],
-    GeologicTime: rt.has(j.GeologicTime) ? rt.jsonText(j.GeologicTime) : undefined,
-    GeologicYearOffset: rt.has(j.GeologicYearOffset) ? rt.jsonInteger(j.GeologicYearOffset) : undefined,
-    UseInterval: rt.has(j.UseInterval) ? rt.jsonBoolean(j.UseInterval) : undefined,
-    LabelPerComponent: rt.has(j.LabelPerComponent) ? rt.jsonList(j.LabelPerComponent).map((x) => rt.jsonText(x)) : [],
-    LocalCrs: rt.has(j.LocalCrs) ? DataObjectReference_fromJson(j.LocalCrs) : undefined,
-    TimeStep: rt.has(j.TimeStep) ? TimeIndex_fromJson(j.TimeStep) : undefined,
-    ArrayParts: rt.has(j.ArrayParts) ? rt.jsonList(j.ArrayParts).map((x) => DataArrayPart_fromJson(x)) : [],
     PatchIndex: rt.has(j.PatchIndex) ? rt.jsonInteger(j.PatchIndex) : undefined,
-    ReferencedElement: rt.has(j.ReferencedElement) ? rt.jsonEnum(j.ReferencedElement, E_IndexableElement, "IndexableElement") as m.IndexableElement : undefined,
-    ReferencedRepresentation: rt.has(j.ReferencedRepresentation) ? DataObjectReference_fromJson(j.ReferencedRepresentation) : undefined,
+    Facet: rt.has(j.Facet) ? rt.jsonList(j.Facet).map((x) => PropertyFacet_fromJson(x)) : [],
+    LabelPerComponent: rt.has(j.LabelPerComponent) ? rt.jsonList(j.LabelPerComponent).map((x) => rt.jsonText(x)) : [],
+    ArrayParts: rt.has(j.ArrayParts) ? rt.jsonList(j.ArrayParts).map((x) => DataArrayPart_fromJson(x)) : [],
+    Log: rt.has(j.Log) ? LogCurveMetadata_fromJson(j.Log) : undefined,
+    Time: rt.has(j.Time) ? TimeAttachment_fromJson(j.Time) : undefined,
+    RealizationIndex: rt.has(j.RealizationIndex) ? rt.jsonInteger(j.RealizationIndex) : undefined,
+    Reference: rt.has(j.Reference) ? ReferenceSupport_fromJson(j.Reference) : undefined,
     ArrayRole: rt.has(j.ArrayRole) ? rt.jsonText(j.ArrayRole) : undefined,
     AxisDefinition: rt.has(j.AxisDefinition) ? rt.jsonList(j.AxisDefinition).map((x) => AxisDefinition_fromJson(x)) : [],
     Lookup: DataObjectReference_fromJson(rt.get(j, "Lookup", "CategoricalProperty")),
@@ -12314,46 +7306,20 @@ function CategoricalProperty_toXml(o: m.CategoricalProperty, el: XmlElement): vo
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
+  for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
   { const x = rt.req(o.Count, "CategoricalProperty.Count"); el.child(NAMESPACES.resqml, "Count").text = rt.formatInteger(x); }
   { const x = rt.req(o.IndexableElement, "CategoricalProperty.IndexableElement"); el.child(NAMESPACES.resqml, "IndexableElement").text = x; }
   { const x = rt.req(o.SupportingRepresentation, "CategoricalProperty.SupportingRepresentation"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupportingRepresentation")); }
-  for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
   if (rt.has(o.PropertyKind)) { const x = o.PropertyKind; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "PropertyKind")); }
-  if (rt.has(o.Mnemonic)) { const x = o.Mnemonic; el.child(NAMESPACES.resqml, "Mnemonic").text = x; }
-  if (rt.has(o.LogMetadata)) { const x = o.LogMetadata; LogCurveMetadata_toXml(x, el.child(NAMESPACES.resqml, "LogMetadata")); }
-  if (rt.has(o.RealizationIndex)) { const x = o.RealizationIndex; el.child(NAMESPACES.resqml, "RealizationIndex").text = rt.formatInteger(x); }
-  for (const x of o.Facet ?? []) PropertyFacet_toXml(x, el.child(NAMESPACES.resqml, "Facet"));
-  if (rt.has(o.GeologicTime)) { const x = o.GeologicTime; el.child(NAMESPACES.resqml, "GeologicTime").text = x; }
-  if (rt.has(o.GeologicYearOffset)) { const x = o.GeologicYearOffset; el.child(NAMESPACES.resqml, "GeologicYearOffset").text = rt.formatInteger(x); }
-  if (rt.has(o.UseInterval)) { const x = o.UseInterval; el.child(NAMESPACES.resqml, "UseInterval").text = rt.formatBoolean(x); }
-  for (const x of o.LabelPerComponent ?? []) el.child(NAMESPACES.resqml, "LabelPerComponent").text = x;
-  if (rt.has(o.LocalCrs)) { const x = o.LocalCrs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "LocalCrs")); }
-  if (rt.has(o.TimeStep)) { const x = o.TimeStep; TimeIndex_toXml(x, el.child(NAMESPACES.resqml, "TimeStep")); }
-  for (const x of o.ArrayParts ?? []) DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "ArrayParts"));
   if (rt.has(o.PatchIndex)) { const x = o.PatchIndex; el.child(NAMESPACES.resqml, "PatchIndex").text = rt.formatInteger(x); }
-  if (rt.has(o.ReferencedElement)) { const x = o.ReferencedElement; el.child(NAMESPACES.resqml, "ReferencedElement").text = x; }
-  if (rt.has(o.ReferencedRepresentation)) { const x = o.ReferencedRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ReferencedRepresentation")); }
+  for (const x of o.Facet ?? []) PropertyFacet_toXml(x, el.child(NAMESPACES.resqml, "Facet"));
+  for (const x of o.LabelPerComponent ?? []) el.child(NAMESPACES.resqml, "LabelPerComponent").text = x;
+  for (const x of o.ArrayParts ?? []) DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "ArrayParts"));
+  if (rt.has(o.Log)) { const x = o.Log; LogCurveMetadata_toXml(x, el.child(NAMESPACES.resqml, "Log")); }
+  if (rt.has(o.Time)) { const x = o.Time; TimeAttachment_toXml(x, el.child(NAMESPACES.resqml, "Time")); }
+  if (rt.has(o.RealizationIndex)) { const x = o.RealizationIndex; el.child(NAMESPACES.resqml, "RealizationIndex").text = rt.formatInteger(x); }
+  if (rt.has(o.Reference)) { const x = o.Reference; ReferenceSupport_toXml(x, el.child(NAMESPACES.resqml, "Reference")); }
   if (rt.has(o.ArrayRole)) { const x = o.ArrayRole; el.child(NAMESPACES.resqml, "ArrayRole").text = x; }
   for (const x of o.AxisDefinition ?? []) AxisDefinition_toXml(x, el.child(NAMESPACES.resqml, "AxisDefinition"));
   { const x = rt.req(o.Lookup, "CategoricalProperty.Lookup"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Lookup")); }
@@ -12373,46 +7339,20 @@ function CategoricalProperty_fromXml(el: XmlElement): m.CategoricalProperty {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
+  let v_System: m.SystemEnvelope | undefined;
+  const v_Context: m.DataObjectReference[] = [];
   let v_Count: number | undefined;
   let v_IndexableElement: m.IndexableElement | undefined;
   let v_SupportingRepresentation: m.DataObjectReference | undefined;
-  const v_Context: m.DataObjectReference[] = [];
   let v_PropertyKind: m.DataObjectReference | undefined;
-  let v_Mnemonic: string | undefined;
-  let v_LogMetadata: m.LogCurveMetadata | undefined;
-  let v_RealizationIndex: number | undefined;
-  const v_Facet: m.PropertyFacet[] = [];
-  let v_GeologicTime: string | undefined;
-  let v_GeologicYearOffset: number | undefined;
-  let v_UseInterval: boolean | undefined;
-  const v_LabelPerComponent: string[] = [];
-  let v_LocalCrs: m.DataObjectReference | undefined;
-  let v_TimeStep: m.TimeIndex | undefined;
-  const v_ArrayParts: m.DataArrayPart[] = [];
   let v_PatchIndex: number | undefined;
-  let v_ReferencedElement: m.IndexableElement | undefined;
-  let v_ReferencedRepresentation: m.DataObjectReference | undefined;
+  const v_Facet: m.PropertyFacet[] = [];
+  const v_LabelPerComponent: string[] = [];
+  const v_ArrayParts: m.DataArrayPart[] = [];
+  let v_Log: m.LogCurveMetadata | undefined;
+  let v_Time: m.TimeAttachment | undefined;
+  let v_RealizationIndex: number | undefined;
+  let v_Reference: m.ReferenceSupport | undefined;
   let v_ArrayRole: string | undefined;
   const v_AxisDefinition: m.AxisDefinition[] = [];
   let v_Lookup: m.DataObjectReference | undefined;
@@ -12426,46 +7366,20 @@ function CategoricalProperty_fromXml(el: XmlElement): m.CategoricalProperty {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
+    else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
     else if (x.name === "Count") v_Count = rt.parseInteger(x.leafText());
     else if (x.name === "IndexableElement") v_IndexableElement = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
     else if (x.name === "SupportingRepresentation") v_SupportingRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
     else if (x.name === "PropertyKind") v_PropertyKind = DataObjectReference_fromXml(x);
-    else if (x.name === "Mnemonic") v_Mnemonic = x.leafText();
-    else if (x.name === "LogMetadata") v_LogMetadata = LogCurveMetadata_fromXml(x);
-    else if (x.name === "RealizationIndex") v_RealizationIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "Facet") v_Facet.push(PropertyFacet_fromXml(x));
-    else if (x.name === "GeologicTime") v_GeologicTime = x.leafText();
-    else if (x.name === "GeologicYearOffset") v_GeologicYearOffset = rt.parseInteger(x.leafText());
-    else if (x.name === "UseInterval") v_UseInterval = rt.parseBoolean(x.leafText());
-    else if (x.name === "LabelPerComponent") v_LabelPerComponent.push(x.leafText());
-    else if (x.name === "LocalCrs") v_LocalCrs = DataObjectReference_fromXml(x);
-    else if (x.name === "TimeStep") v_TimeStep = TimeIndex_fromXml(x);
-    else if (x.name === "ArrayParts") v_ArrayParts.push(DataArrayPart_fromXml(x));
     else if (x.name === "PatchIndex") v_PatchIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "ReferencedElement") v_ReferencedElement = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
-    else if (x.name === "ReferencedRepresentation") v_ReferencedRepresentation = DataObjectReference_fromXml(x);
+    else if (x.name === "Facet") v_Facet.push(PropertyFacet_fromXml(x));
+    else if (x.name === "LabelPerComponent") v_LabelPerComponent.push(x.leafText());
+    else if (x.name === "ArrayParts") v_ArrayParts.push(DataArrayPart_fromXml(x));
+    else if (x.name === "Log") v_Log = LogCurveMetadata_fromXml(x);
+    else if (x.name === "Time") v_Time = TimeAttachment_fromXml(x);
+    else if (x.name === "RealizationIndex") v_RealizationIndex = rt.parseInteger(x.leafText());
+    else if (x.name === "Reference") v_Reference = ReferenceSupport_fromXml(x);
     else if (x.name === "ArrayRole") v_ArrayRole = x.leafText();
     else if (x.name === "AxisDefinition") v_AxisDefinition.push(AxisDefinition_fromXml(x));
     else if (x.name === "Lookup") v_Lookup = DataObjectReference_fromXml(x);
@@ -12485,46 +7399,20 @@ function CategoricalProperty_fromXml(el: XmlElement): m.CategoricalProperty {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
+    System: v_System,
+    Context: v_Context,
     Count: rt.req(v_Count, "CategoricalProperty.Count"),
     IndexableElement: rt.req(v_IndexableElement, "CategoricalProperty.IndexableElement"),
     SupportingRepresentation: rt.req(v_SupportingRepresentation, "CategoricalProperty.SupportingRepresentation"),
-    Context: v_Context,
     PropertyKind: v_PropertyKind,
-    Mnemonic: v_Mnemonic,
-    LogMetadata: v_LogMetadata,
-    RealizationIndex: v_RealizationIndex,
-    Facet: v_Facet,
-    GeologicTime: v_GeologicTime,
-    GeologicYearOffset: v_GeologicYearOffset,
-    UseInterval: v_UseInterval,
-    LabelPerComponent: v_LabelPerComponent,
-    LocalCrs: v_LocalCrs,
-    TimeStep: v_TimeStep,
-    ArrayParts: v_ArrayParts,
     PatchIndex: v_PatchIndex,
-    ReferencedElement: v_ReferencedElement,
-    ReferencedRepresentation: v_ReferencedRepresentation,
+    Facet: v_Facet,
+    LabelPerComponent: v_LabelPerComponent,
+    ArrayParts: v_ArrayParts,
+    Log: v_Log,
+    Time: v_Time,
+    RealizationIndex: v_RealizationIndex,
+    Reference: v_Reference,
     ArrayRole: v_ArrayRole,
     AxisDefinition: v_AxisDefinition,
     Lookup: rt.req(v_Lookup, "CategoricalProperty.Lookup"),
@@ -12545,46 +7433,20 @@ function CommentProperty_toJson(o: m.CommentProperty): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
+  if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
   j.Count = rt.req(o.Count, "CommentProperty.Count");
   j.IndexableElement = rt.req(o.IndexableElement, "CommentProperty.IndexableElement");
   j.SupportingRepresentation = DataObjectReference_toJson(rt.req(o.SupportingRepresentation, "CommentProperty.SupportingRepresentation"));
-  if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
   if (rt.has(o.PropertyKind)) j.PropertyKind = DataObjectReference_toJson(o.PropertyKind);
-  if (rt.has(o.Mnemonic)) j.Mnemonic = o.Mnemonic;
-  if (rt.has(o.LogMetadata)) j.LogMetadata = LogCurveMetadata_toJson(o.LogMetadata);
-  if (rt.has(o.RealizationIndex)) j.RealizationIndex = o.RealizationIndex;
-  if (o.Facet && o.Facet.length) j.Facet = o.Facet.map((x) => PropertyFacet_toJson(x));
-  if (rt.has(o.GeologicTime)) j.GeologicTime = o.GeologicTime;
-  if (rt.has(o.GeologicYearOffset)) j.GeologicYearOffset = o.GeologicYearOffset;
-  if (rt.has(o.UseInterval)) j.UseInterval = o.UseInterval;
-  if (o.LabelPerComponent && o.LabelPerComponent.length) j.LabelPerComponent = o.LabelPerComponent.map((x) => x);
-  if (rt.has(o.LocalCrs)) j.LocalCrs = DataObjectReference_toJson(o.LocalCrs);
-  if (rt.has(o.TimeStep)) j.TimeStep = TimeIndex_toJson(o.TimeStep);
-  if (o.ArrayParts && o.ArrayParts.length) j.ArrayParts = o.ArrayParts.map((x) => DataArrayPart_toJson(x));
   if (rt.has(o.PatchIndex)) j.PatchIndex = o.PatchIndex;
-  if (rt.has(o.ReferencedElement)) j.ReferencedElement = o.ReferencedElement;
-  if (rt.has(o.ReferencedRepresentation)) j.ReferencedRepresentation = DataObjectReference_toJson(o.ReferencedRepresentation);
+  if (o.Facet && o.Facet.length) j.Facet = o.Facet.map((x) => PropertyFacet_toJson(x));
+  if (o.LabelPerComponent && o.LabelPerComponent.length) j.LabelPerComponent = o.LabelPerComponent.map((x) => x);
+  if (o.ArrayParts && o.ArrayParts.length) j.ArrayParts = o.ArrayParts.map((x) => DataArrayPart_toJson(x));
+  if (rt.has(o.Log)) j.Log = LogCurveMetadata_toJson(o.Log);
+  if (rt.has(o.Time)) j.Time = TimeAttachment_toJson(o.Time);
+  if (rt.has(o.RealizationIndex)) j.RealizationIndex = o.RealizationIndex;
+  if (rt.has(o.Reference)) j.Reference = ReferenceSupport_toJson(o.Reference);
   if (rt.has(o.ArrayRole)) j.ArrayRole = o.ArrayRole;
   if (o.AxisDefinition && o.AxisDefinition.length) j.AxisDefinition = o.AxisDefinition.map((x) => AxisDefinition_toJson(x));
   if (rt.has(o.Language)) j.Language = o.Language;
@@ -12607,46 +7469,20 @@ function CommentProperty_fromJson(j0: unknown): m.CommentProperty {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
+    Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
     Count: rt.jsonInteger(rt.get(j, "Count", "CommentProperty")),
     IndexableElement: rt.jsonEnum(rt.get(j, "IndexableElement", "CommentProperty"), E_IndexableElement, "IndexableElement") as m.IndexableElement,
     SupportingRepresentation: DataObjectReference_fromJson(rt.get(j, "SupportingRepresentation", "CommentProperty")),
-    Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
     PropertyKind: rt.has(j.PropertyKind) ? DataObjectReference_fromJson(j.PropertyKind) : undefined,
-    Mnemonic: rt.has(j.Mnemonic) ? rt.jsonText(j.Mnemonic) : undefined,
-    LogMetadata: rt.has(j.LogMetadata) ? LogCurveMetadata_fromJson(j.LogMetadata) : undefined,
-    RealizationIndex: rt.has(j.RealizationIndex) ? rt.jsonInteger(j.RealizationIndex) : undefined,
-    Facet: rt.has(j.Facet) ? rt.jsonList(j.Facet).map((x) => PropertyFacet_fromJson(x)) : [],
-    GeologicTime: rt.has(j.GeologicTime) ? rt.jsonText(j.GeologicTime) : undefined,
-    GeologicYearOffset: rt.has(j.GeologicYearOffset) ? rt.jsonInteger(j.GeologicYearOffset) : undefined,
-    UseInterval: rt.has(j.UseInterval) ? rt.jsonBoolean(j.UseInterval) : undefined,
-    LabelPerComponent: rt.has(j.LabelPerComponent) ? rt.jsonList(j.LabelPerComponent).map((x) => rt.jsonText(x)) : [],
-    LocalCrs: rt.has(j.LocalCrs) ? DataObjectReference_fromJson(j.LocalCrs) : undefined,
-    TimeStep: rt.has(j.TimeStep) ? TimeIndex_fromJson(j.TimeStep) : undefined,
-    ArrayParts: rt.has(j.ArrayParts) ? rt.jsonList(j.ArrayParts).map((x) => DataArrayPart_fromJson(x)) : [],
     PatchIndex: rt.has(j.PatchIndex) ? rt.jsonInteger(j.PatchIndex) : undefined,
-    ReferencedElement: rt.has(j.ReferencedElement) ? rt.jsonEnum(j.ReferencedElement, E_IndexableElement, "IndexableElement") as m.IndexableElement : undefined,
-    ReferencedRepresentation: rt.has(j.ReferencedRepresentation) ? DataObjectReference_fromJson(j.ReferencedRepresentation) : undefined,
+    Facet: rt.has(j.Facet) ? rt.jsonList(j.Facet).map((x) => PropertyFacet_fromJson(x)) : [],
+    LabelPerComponent: rt.has(j.LabelPerComponent) ? rt.jsonList(j.LabelPerComponent).map((x) => rt.jsonText(x)) : [],
+    ArrayParts: rt.has(j.ArrayParts) ? rt.jsonList(j.ArrayParts).map((x) => DataArrayPart_fromJson(x)) : [],
+    Log: rt.has(j.Log) ? LogCurveMetadata_fromJson(j.Log) : undefined,
+    Time: rt.has(j.Time) ? TimeAttachment_fromJson(j.Time) : undefined,
+    RealizationIndex: rt.has(j.RealizationIndex) ? rt.jsonInteger(j.RealizationIndex) : undefined,
+    Reference: rt.has(j.Reference) ? ReferenceSupport_fromJson(j.Reference) : undefined,
     ArrayRole: rt.has(j.ArrayRole) ? rt.jsonText(j.ArrayRole) : undefined,
     AxisDefinition: rt.has(j.AxisDefinition) ? rt.jsonList(j.AxisDefinition).map((x) => AxisDefinition_fromJson(x)) : [],
     Language: rt.has(j.Language) ? rt.jsonText(j.Language) : undefined,
@@ -12666,46 +7502,20 @@ function CommentProperty_toXml(o: m.CommentProperty, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
+  for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
   { const x = rt.req(o.Count, "CommentProperty.Count"); el.child(NAMESPACES.resqml, "Count").text = rt.formatInteger(x); }
   { const x = rt.req(o.IndexableElement, "CommentProperty.IndexableElement"); el.child(NAMESPACES.resqml, "IndexableElement").text = x; }
   { const x = rt.req(o.SupportingRepresentation, "CommentProperty.SupportingRepresentation"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupportingRepresentation")); }
-  for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
   if (rt.has(o.PropertyKind)) { const x = o.PropertyKind; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "PropertyKind")); }
-  if (rt.has(o.Mnemonic)) { const x = o.Mnemonic; el.child(NAMESPACES.resqml, "Mnemonic").text = x; }
-  if (rt.has(o.LogMetadata)) { const x = o.LogMetadata; LogCurveMetadata_toXml(x, el.child(NAMESPACES.resqml, "LogMetadata")); }
-  if (rt.has(o.RealizationIndex)) { const x = o.RealizationIndex; el.child(NAMESPACES.resqml, "RealizationIndex").text = rt.formatInteger(x); }
-  for (const x of o.Facet ?? []) PropertyFacet_toXml(x, el.child(NAMESPACES.resqml, "Facet"));
-  if (rt.has(o.GeologicTime)) { const x = o.GeologicTime; el.child(NAMESPACES.resqml, "GeologicTime").text = x; }
-  if (rt.has(o.GeologicYearOffset)) { const x = o.GeologicYearOffset; el.child(NAMESPACES.resqml, "GeologicYearOffset").text = rt.formatInteger(x); }
-  if (rt.has(o.UseInterval)) { const x = o.UseInterval; el.child(NAMESPACES.resqml, "UseInterval").text = rt.formatBoolean(x); }
-  for (const x of o.LabelPerComponent ?? []) el.child(NAMESPACES.resqml, "LabelPerComponent").text = x;
-  if (rt.has(o.LocalCrs)) { const x = o.LocalCrs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "LocalCrs")); }
-  if (rt.has(o.TimeStep)) { const x = o.TimeStep; TimeIndex_toXml(x, el.child(NAMESPACES.resqml, "TimeStep")); }
-  for (const x of o.ArrayParts ?? []) DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "ArrayParts"));
   if (rt.has(o.PatchIndex)) { const x = o.PatchIndex; el.child(NAMESPACES.resqml, "PatchIndex").text = rt.formatInteger(x); }
-  if (rt.has(o.ReferencedElement)) { const x = o.ReferencedElement; el.child(NAMESPACES.resqml, "ReferencedElement").text = x; }
-  if (rt.has(o.ReferencedRepresentation)) { const x = o.ReferencedRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ReferencedRepresentation")); }
+  for (const x of o.Facet ?? []) PropertyFacet_toXml(x, el.child(NAMESPACES.resqml, "Facet"));
+  for (const x of o.LabelPerComponent ?? []) el.child(NAMESPACES.resqml, "LabelPerComponent").text = x;
+  for (const x of o.ArrayParts ?? []) DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "ArrayParts"));
+  if (rt.has(o.Log)) { const x = o.Log; LogCurveMetadata_toXml(x, el.child(NAMESPACES.resqml, "Log")); }
+  if (rt.has(o.Time)) { const x = o.Time; TimeAttachment_toXml(x, el.child(NAMESPACES.resqml, "Time")); }
+  if (rt.has(o.RealizationIndex)) { const x = o.RealizationIndex; el.child(NAMESPACES.resqml, "RealizationIndex").text = rt.formatInteger(x); }
+  if (rt.has(o.Reference)) { const x = o.Reference; ReferenceSupport_toXml(x, el.child(NAMESPACES.resqml, "Reference")); }
   if (rt.has(o.ArrayRole)) { const x = o.ArrayRole; el.child(NAMESPACES.resqml, "ArrayRole").text = x; }
   for (const x of o.AxisDefinition ?? []) AxisDefinition_toXml(x, el.child(NAMESPACES.resqml, "AxisDefinition"));
   if (rt.has(o.Language)) { const x = o.Language; el.child(NAMESPACES.resqml, "Language").text = x; }
@@ -12725,46 +7535,20 @@ function CommentProperty_fromXml(el: XmlElement): m.CommentProperty {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
+  let v_System: m.SystemEnvelope | undefined;
+  const v_Context: m.DataObjectReference[] = [];
   let v_Count: number | undefined;
   let v_IndexableElement: m.IndexableElement | undefined;
   let v_SupportingRepresentation: m.DataObjectReference | undefined;
-  const v_Context: m.DataObjectReference[] = [];
   let v_PropertyKind: m.DataObjectReference | undefined;
-  let v_Mnemonic: string | undefined;
-  let v_LogMetadata: m.LogCurveMetadata | undefined;
-  let v_RealizationIndex: number | undefined;
-  const v_Facet: m.PropertyFacet[] = [];
-  let v_GeologicTime: string | undefined;
-  let v_GeologicYearOffset: number | undefined;
-  let v_UseInterval: boolean | undefined;
-  const v_LabelPerComponent: string[] = [];
-  let v_LocalCrs: m.DataObjectReference | undefined;
-  let v_TimeStep: m.TimeIndex | undefined;
-  const v_ArrayParts: m.DataArrayPart[] = [];
   let v_PatchIndex: number | undefined;
-  let v_ReferencedElement: m.IndexableElement | undefined;
-  let v_ReferencedRepresentation: m.DataObjectReference | undefined;
+  const v_Facet: m.PropertyFacet[] = [];
+  const v_LabelPerComponent: string[] = [];
+  const v_ArrayParts: m.DataArrayPart[] = [];
+  let v_Log: m.LogCurveMetadata | undefined;
+  let v_Time: m.TimeAttachment | undefined;
+  let v_RealizationIndex: number | undefined;
+  let v_Reference: m.ReferenceSupport | undefined;
   let v_ArrayRole: string | undefined;
   const v_AxisDefinition: m.AxisDefinition[] = [];
   let v_Language: string | undefined;
@@ -12778,46 +7562,20 @@ function CommentProperty_fromXml(el: XmlElement): m.CommentProperty {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
+    else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
     else if (x.name === "Count") v_Count = rt.parseInteger(x.leafText());
     else if (x.name === "IndexableElement") v_IndexableElement = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
     else if (x.name === "SupportingRepresentation") v_SupportingRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
     else if (x.name === "PropertyKind") v_PropertyKind = DataObjectReference_fromXml(x);
-    else if (x.name === "Mnemonic") v_Mnemonic = x.leafText();
-    else if (x.name === "LogMetadata") v_LogMetadata = LogCurveMetadata_fromXml(x);
-    else if (x.name === "RealizationIndex") v_RealizationIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "Facet") v_Facet.push(PropertyFacet_fromXml(x));
-    else if (x.name === "GeologicTime") v_GeologicTime = x.leafText();
-    else if (x.name === "GeologicYearOffset") v_GeologicYearOffset = rt.parseInteger(x.leafText());
-    else if (x.name === "UseInterval") v_UseInterval = rt.parseBoolean(x.leafText());
-    else if (x.name === "LabelPerComponent") v_LabelPerComponent.push(x.leafText());
-    else if (x.name === "LocalCrs") v_LocalCrs = DataObjectReference_fromXml(x);
-    else if (x.name === "TimeStep") v_TimeStep = TimeIndex_fromXml(x);
-    else if (x.name === "ArrayParts") v_ArrayParts.push(DataArrayPart_fromXml(x));
     else if (x.name === "PatchIndex") v_PatchIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "ReferencedElement") v_ReferencedElement = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
-    else if (x.name === "ReferencedRepresentation") v_ReferencedRepresentation = DataObjectReference_fromXml(x);
+    else if (x.name === "Facet") v_Facet.push(PropertyFacet_fromXml(x));
+    else if (x.name === "LabelPerComponent") v_LabelPerComponent.push(x.leafText());
+    else if (x.name === "ArrayParts") v_ArrayParts.push(DataArrayPart_fromXml(x));
+    else if (x.name === "Log") v_Log = LogCurveMetadata_fromXml(x);
+    else if (x.name === "Time") v_Time = TimeAttachment_fromXml(x);
+    else if (x.name === "RealizationIndex") v_RealizationIndex = rt.parseInteger(x.leafText());
+    else if (x.name === "Reference") v_Reference = ReferenceSupport_fromXml(x);
     else if (x.name === "ArrayRole") v_ArrayRole = x.leafText();
     else if (x.name === "AxisDefinition") v_AxisDefinition.push(AxisDefinition_fromXml(x));
     else if (x.name === "Language") v_Language = x.leafText();
@@ -12837,46 +7595,20 @@ function CommentProperty_fromXml(el: XmlElement): m.CommentProperty {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
+    System: v_System,
+    Context: v_Context,
     Count: rt.req(v_Count, "CommentProperty.Count"),
     IndexableElement: rt.req(v_IndexableElement, "CommentProperty.IndexableElement"),
     SupportingRepresentation: rt.req(v_SupportingRepresentation, "CommentProperty.SupportingRepresentation"),
-    Context: v_Context,
     PropertyKind: v_PropertyKind,
-    Mnemonic: v_Mnemonic,
-    LogMetadata: v_LogMetadata,
-    RealizationIndex: v_RealizationIndex,
-    Facet: v_Facet,
-    GeologicTime: v_GeologicTime,
-    GeologicYearOffset: v_GeologicYearOffset,
-    UseInterval: v_UseInterval,
-    LabelPerComponent: v_LabelPerComponent,
-    LocalCrs: v_LocalCrs,
-    TimeStep: v_TimeStep,
-    ArrayParts: v_ArrayParts,
     PatchIndex: v_PatchIndex,
-    ReferencedElement: v_ReferencedElement,
-    ReferencedRepresentation: v_ReferencedRepresentation,
+    Facet: v_Facet,
+    LabelPerComponent: v_LabelPerComponent,
+    ArrayParts: v_ArrayParts,
+    Log: v_Log,
+    Time: v_Time,
+    RealizationIndex: v_RealizationIndex,
+    Reference: v_Reference,
     ArrayRole: v_ArrayRole,
     AxisDefinition: v_AxisDefinition,
     Language: v_Language,
@@ -12897,54 +7629,29 @@ function GeometryProperty_toJson(o: m.GeometryProperty): Record<string, unknown>
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
+  if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
   j.Count = rt.req(o.Count, "GeometryProperty.Count");
   j.IndexableElement = rt.req(o.IndexableElement, "GeometryProperty.IndexableElement");
   j.SupportingRepresentation = DataObjectReference_toJson(rt.req(o.SupportingRepresentation, "GeometryProperty.SupportingRepresentation"));
-  if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
   if (rt.has(o.PropertyKind)) j.PropertyKind = DataObjectReference_toJson(o.PropertyKind);
-  if (rt.has(o.Mnemonic)) j.Mnemonic = o.Mnemonic;
-  if (rt.has(o.LogMetadata)) j.LogMetadata = LogCurveMetadata_toJson(o.LogMetadata);
-  if (rt.has(o.RealizationIndex)) j.RealizationIndex = o.RealizationIndex;
-  if (o.Facet && o.Facet.length) j.Facet = o.Facet.map((x) => PropertyFacet_toJson(x));
-  if (rt.has(o.GeologicTime)) j.GeologicTime = o.GeologicTime;
-  if (rt.has(o.GeologicYearOffset)) j.GeologicYearOffset = o.GeologicYearOffset;
-  if (rt.has(o.UseInterval)) j.UseInterval = o.UseInterval;
-  if (o.LabelPerComponent && o.LabelPerComponent.length) j.LabelPerComponent = o.LabelPerComponent.map((x) => x);
-  if (rt.has(o.LocalCrs)) j.LocalCrs = DataObjectReference_toJson(o.LocalCrs);
-  if (rt.has(o.TimeStep)) j.TimeStep = TimeIndex_toJson(o.TimeStep);
-  if (o.ArrayParts && o.ArrayParts.length) j.ArrayParts = o.ArrayParts.map((x) => DataArrayPart_toJson(x));
   if (rt.has(o.PatchIndex)) j.PatchIndex = o.PatchIndex;
-  if (rt.has(o.ReferencedElement)) j.ReferencedElement = o.ReferencedElement;
-  if (rt.has(o.ReferencedRepresentation)) j.ReferencedRepresentation = DataObjectReference_toJson(o.ReferencedRepresentation);
+  if (o.Facet && o.Facet.length) j.Facet = o.Facet.map((x) => PropertyFacet_toJson(x));
+  if (o.LabelPerComponent && o.LabelPerComponent.length) j.LabelPerComponent = o.LabelPerComponent.map((x) => x);
+  if (o.ArrayParts && o.ArrayParts.length) j.ArrayParts = o.ArrayParts.map((x) => DataArrayPart_toJson(x));
+  if (rt.has(o.Log)) j.Log = LogCurveMetadata_toJson(o.Log);
+  if (rt.has(o.Time)) j.Time = TimeAttachment_toJson(o.Time);
+  if (rt.has(o.RealizationIndex)) j.RealizationIndex = o.RealizationIndex;
+  if (rt.has(o.Reference)) j.Reference = ReferenceSupport_toJson(o.Reference);
   if (rt.has(o.ArrayRole)) j.ArrayRole = o.ArrayRole;
   if (o.AxisDefinition && o.AxisDefinition.length) j.AxisDefinition = o.AxisDefinition.map((x) => AxisDefinition_toJson(x));
   if (rt.has(o.Dimension)) j.Dimension = o.Dimension;
+  if (rt.has(o.LocalCrs)) j.LocalCrs = DataObjectReference_toJson(o.LocalCrs);
   if (rt.has(o.IsPrimaryGeometry)) j.IsPrimaryGeometry = o.IsPrimaryGeometry;
   if (rt.has(o.Lattice)) j.Lattice = PointLattice_toJson(o.Lattice);
   if (rt.has(o.SupportingGeometry)) j.SupportingGeometry = DataObjectReference_toJson(o.SupportingGeometry);
   if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.PositionUncertainty)) j.PositionUncertainty = PositionUncertainty_toJson(o.PositionUncertainty);
+  if (o.PositionUncertainty && o.PositionUncertainty.length) j.PositionUncertainty = o.PositionUncertainty.map((x) => UncertaintyComponent_toJson(x));
   return j;
 }
 
@@ -12963,54 +7670,29 @@ function GeometryProperty_fromJson(j0: unknown): m.GeometryProperty {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
+    Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
     Count: rt.jsonInteger(rt.get(j, "Count", "GeometryProperty")),
     IndexableElement: rt.jsonEnum(rt.get(j, "IndexableElement", "GeometryProperty"), E_IndexableElement, "IndexableElement") as m.IndexableElement,
     SupportingRepresentation: DataObjectReference_fromJson(rt.get(j, "SupportingRepresentation", "GeometryProperty")),
-    Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
     PropertyKind: rt.has(j.PropertyKind) ? DataObjectReference_fromJson(j.PropertyKind) : undefined,
-    Mnemonic: rt.has(j.Mnemonic) ? rt.jsonText(j.Mnemonic) : undefined,
-    LogMetadata: rt.has(j.LogMetadata) ? LogCurveMetadata_fromJson(j.LogMetadata) : undefined,
-    RealizationIndex: rt.has(j.RealizationIndex) ? rt.jsonInteger(j.RealizationIndex) : undefined,
-    Facet: rt.has(j.Facet) ? rt.jsonList(j.Facet).map((x) => PropertyFacet_fromJson(x)) : [],
-    GeologicTime: rt.has(j.GeologicTime) ? rt.jsonText(j.GeologicTime) : undefined,
-    GeologicYearOffset: rt.has(j.GeologicYearOffset) ? rt.jsonInteger(j.GeologicYearOffset) : undefined,
-    UseInterval: rt.has(j.UseInterval) ? rt.jsonBoolean(j.UseInterval) : undefined,
-    LabelPerComponent: rt.has(j.LabelPerComponent) ? rt.jsonList(j.LabelPerComponent).map((x) => rt.jsonText(x)) : [],
-    LocalCrs: rt.has(j.LocalCrs) ? DataObjectReference_fromJson(j.LocalCrs) : undefined,
-    TimeStep: rt.has(j.TimeStep) ? TimeIndex_fromJson(j.TimeStep) : undefined,
-    ArrayParts: rt.has(j.ArrayParts) ? rt.jsonList(j.ArrayParts).map((x) => DataArrayPart_fromJson(x)) : [],
     PatchIndex: rt.has(j.PatchIndex) ? rt.jsonInteger(j.PatchIndex) : undefined,
-    ReferencedElement: rt.has(j.ReferencedElement) ? rt.jsonEnum(j.ReferencedElement, E_IndexableElement, "IndexableElement") as m.IndexableElement : undefined,
-    ReferencedRepresentation: rt.has(j.ReferencedRepresentation) ? DataObjectReference_fromJson(j.ReferencedRepresentation) : undefined,
+    Facet: rt.has(j.Facet) ? rt.jsonList(j.Facet).map((x) => PropertyFacet_fromJson(x)) : [],
+    LabelPerComponent: rt.has(j.LabelPerComponent) ? rt.jsonList(j.LabelPerComponent).map((x) => rt.jsonText(x)) : [],
+    ArrayParts: rt.has(j.ArrayParts) ? rt.jsonList(j.ArrayParts).map((x) => DataArrayPart_fromJson(x)) : [],
+    Log: rt.has(j.Log) ? LogCurveMetadata_fromJson(j.Log) : undefined,
+    Time: rt.has(j.Time) ? TimeAttachment_fromJson(j.Time) : undefined,
+    RealizationIndex: rt.has(j.RealizationIndex) ? rt.jsonInteger(j.RealizationIndex) : undefined,
+    Reference: rt.has(j.Reference) ? ReferenceSupport_fromJson(j.Reference) : undefined,
     ArrayRole: rt.has(j.ArrayRole) ? rt.jsonText(j.ArrayRole) : undefined,
     AxisDefinition: rt.has(j.AxisDefinition) ? rt.jsonList(j.AxisDefinition).map((x) => AxisDefinition_fromJson(x)) : [],
     Dimension: rt.has(j.Dimension) ? rt.jsonInteger(j.Dimension) : undefined,
+    LocalCrs: rt.has(j.LocalCrs) ? DataObjectReference_fromJson(j.LocalCrs) : undefined,
     IsPrimaryGeometry: rt.has(j.IsPrimaryGeometry) ? rt.jsonBoolean(j.IsPrimaryGeometry) : undefined,
     Lattice: rt.has(j.Lattice) ? PointLattice_fromJson(j.Lattice) : undefined,
     SupportingGeometry: rt.has(j.SupportingGeometry) ? DataObjectReference_fromJson(j.SupportingGeometry) : undefined,
     SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    PositionUncertainty: rt.has(j.PositionUncertainty) ? PositionUncertainty_fromJson(j.PositionUncertainty) : undefined,
+    PositionUncertainty: rt.has(j.PositionUncertainty) ? rt.jsonList(j.PositionUncertainty).map((x) => UncertaintyComponent_fromJson(x)) : [],
   };
 }
 
@@ -13026,54 +7708,29 @@ function GeometryProperty_toXml(o: m.GeometryProperty, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
+  for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
   { const x = rt.req(o.Count, "GeometryProperty.Count"); el.child(NAMESPACES.resqml, "Count").text = rt.formatInteger(x); }
   { const x = rt.req(o.IndexableElement, "GeometryProperty.IndexableElement"); el.child(NAMESPACES.resqml, "IndexableElement").text = x; }
   { const x = rt.req(o.SupportingRepresentation, "GeometryProperty.SupportingRepresentation"); DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupportingRepresentation")); }
-  for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
   if (rt.has(o.PropertyKind)) { const x = o.PropertyKind; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "PropertyKind")); }
-  if (rt.has(o.Mnemonic)) { const x = o.Mnemonic; el.child(NAMESPACES.resqml, "Mnemonic").text = x; }
-  if (rt.has(o.LogMetadata)) { const x = o.LogMetadata; LogCurveMetadata_toXml(x, el.child(NAMESPACES.resqml, "LogMetadata")); }
-  if (rt.has(o.RealizationIndex)) { const x = o.RealizationIndex; el.child(NAMESPACES.resqml, "RealizationIndex").text = rt.formatInteger(x); }
-  for (const x of o.Facet ?? []) PropertyFacet_toXml(x, el.child(NAMESPACES.resqml, "Facet"));
-  if (rt.has(o.GeologicTime)) { const x = o.GeologicTime; el.child(NAMESPACES.resqml, "GeologicTime").text = x; }
-  if (rt.has(o.GeologicYearOffset)) { const x = o.GeologicYearOffset; el.child(NAMESPACES.resqml, "GeologicYearOffset").text = rt.formatInteger(x); }
-  if (rt.has(o.UseInterval)) { const x = o.UseInterval; el.child(NAMESPACES.resqml, "UseInterval").text = rt.formatBoolean(x); }
-  for (const x of o.LabelPerComponent ?? []) el.child(NAMESPACES.resqml, "LabelPerComponent").text = x;
-  if (rt.has(o.LocalCrs)) { const x = o.LocalCrs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "LocalCrs")); }
-  if (rt.has(o.TimeStep)) { const x = o.TimeStep; TimeIndex_toXml(x, el.child(NAMESPACES.resqml, "TimeStep")); }
-  for (const x of o.ArrayParts ?? []) DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "ArrayParts"));
   if (rt.has(o.PatchIndex)) { const x = o.PatchIndex; el.child(NAMESPACES.resqml, "PatchIndex").text = rt.formatInteger(x); }
-  if (rt.has(o.ReferencedElement)) { const x = o.ReferencedElement; el.child(NAMESPACES.resqml, "ReferencedElement").text = x; }
-  if (rt.has(o.ReferencedRepresentation)) { const x = o.ReferencedRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ReferencedRepresentation")); }
+  for (const x of o.Facet ?? []) PropertyFacet_toXml(x, el.child(NAMESPACES.resqml, "Facet"));
+  for (const x of o.LabelPerComponent ?? []) el.child(NAMESPACES.resqml, "LabelPerComponent").text = x;
+  for (const x of o.ArrayParts ?? []) DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "ArrayParts"));
+  if (rt.has(o.Log)) { const x = o.Log; LogCurveMetadata_toXml(x, el.child(NAMESPACES.resqml, "Log")); }
+  if (rt.has(o.Time)) { const x = o.Time; TimeAttachment_toXml(x, el.child(NAMESPACES.resqml, "Time")); }
+  if (rt.has(o.RealizationIndex)) { const x = o.RealizationIndex; el.child(NAMESPACES.resqml, "RealizationIndex").text = rt.formatInteger(x); }
+  if (rt.has(o.Reference)) { const x = o.Reference; ReferenceSupport_toXml(x, el.child(NAMESPACES.resqml, "Reference")); }
   if (rt.has(o.ArrayRole)) { const x = o.ArrayRole; el.child(NAMESPACES.resqml, "ArrayRole").text = x; }
   for (const x of o.AxisDefinition ?? []) AxisDefinition_toXml(x, el.child(NAMESPACES.resqml, "AxisDefinition"));
   if (rt.has(o.Dimension)) { const x = o.Dimension; el.child(NAMESPACES.resqml, "Dimension").text = rt.formatInteger(x); }
+  if (rt.has(o.LocalCrs)) { const x = o.LocalCrs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "LocalCrs")); }
   if (rt.has(o.IsPrimaryGeometry)) { const x = o.IsPrimaryGeometry; el.child(NAMESPACES.resqml, "IsPrimaryGeometry").text = rt.formatBoolean(x); }
   if (rt.has(o.Lattice)) { const x = o.Lattice; PointLattice_toXml(x, el.child(NAMESPACES.resqml, "Lattice")); }
   if (rt.has(o.SupportingGeometry)) { const x = o.SupportingGeometry; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupportingGeometry")); }
   if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.PositionUncertainty)) { const x = o.PositionUncertainty; PositionUncertainty_toXml(x, el.child(NAMESPACES.resqml, "PositionUncertainty")); }
+  for (const x of o.PositionUncertainty ?? []) UncertaintyComponent_toXml(x, el.child(NAMESPACES.resqml, "PositionUncertainty"));
 }
 
 function GeometryProperty_fromXml(el: XmlElement): m.GeometryProperty {
@@ -13089,54 +7746,29 @@ function GeometryProperty_fromXml(el: XmlElement): m.GeometryProperty {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
+  let v_System: m.SystemEnvelope | undefined;
+  const v_Context: m.DataObjectReference[] = [];
   let v_Count: number | undefined;
   let v_IndexableElement: m.IndexableElement | undefined;
   let v_SupportingRepresentation: m.DataObjectReference | undefined;
-  const v_Context: m.DataObjectReference[] = [];
   let v_PropertyKind: m.DataObjectReference | undefined;
-  let v_Mnemonic: string | undefined;
-  let v_LogMetadata: m.LogCurveMetadata | undefined;
-  let v_RealizationIndex: number | undefined;
-  const v_Facet: m.PropertyFacet[] = [];
-  let v_GeologicTime: string | undefined;
-  let v_GeologicYearOffset: number | undefined;
-  let v_UseInterval: boolean | undefined;
-  const v_LabelPerComponent: string[] = [];
-  let v_LocalCrs: m.DataObjectReference | undefined;
-  let v_TimeStep: m.TimeIndex | undefined;
-  const v_ArrayParts: m.DataArrayPart[] = [];
   let v_PatchIndex: number | undefined;
-  let v_ReferencedElement: m.IndexableElement | undefined;
-  let v_ReferencedRepresentation: m.DataObjectReference | undefined;
+  const v_Facet: m.PropertyFacet[] = [];
+  const v_LabelPerComponent: string[] = [];
+  const v_ArrayParts: m.DataArrayPart[] = [];
+  let v_Log: m.LogCurveMetadata | undefined;
+  let v_Time: m.TimeAttachment | undefined;
+  let v_RealizationIndex: number | undefined;
+  let v_Reference: m.ReferenceSupport | undefined;
   let v_ArrayRole: string | undefined;
   const v_AxisDefinition: m.AxisDefinition[] = [];
   let v_Dimension: number | undefined;
+  let v_LocalCrs: m.DataObjectReference | undefined;
   let v_IsPrimaryGeometry: boolean | undefined;
   let v_Lattice: m.PointLattice | undefined;
   let v_SupportingGeometry: m.DataObjectReference | undefined;
   let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_PositionUncertainty: m.PositionUncertainty | undefined;
+  const v_PositionUncertainty: m.UncertaintyComponent[] = [];
   for (const x of el.children) {
     if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
     else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
@@ -13146,54 +7778,29 @@ function GeometryProperty_fromXml(el: XmlElement): m.GeometryProperty {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
+    else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
     else if (x.name === "Count") v_Count = rt.parseInteger(x.leafText());
     else if (x.name === "IndexableElement") v_IndexableElement = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
     else if (x.name === "SupportingRepresentation") v_SupportingRepresentation = DataObjectReference_fromXml(x);
-    else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
     else if (x.name === "PropertyKind") v_PropertyKind = DataObjectReference_fromXml(x);
-    else if (x.name === "Mnemonic") v_Mnemonic = x.leafText();
-    else if (x.name === "LogMetadata") v_LogMetadata = LogCurveMetadata_fromXml(x);
-    else if (x.name === "RealizationIndex") v_RealizationIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "Facet") v_Facet.push(PropertyFacet_fromXml(x));
-    else if (x.name === "GeologicTime") v_GeologicTime = x.leafText();
-    else if (x.name === "GeologicYearOffset") v_GeologicYearOffset = rt.parseInteger(x.leafText());
-    else if (x.name === "UseInterval") v_UseInterval = rt.parseBoolean(x.leafText());
-    else if (x.name === "LabelPerComponent") v_LabelPerComponent.push(x.leafText());
-    else if (x.name === "LocalCrs") v_LocalCrs = DataObjectReference_fromXml(x);
-    else if (x.name === "TimeStep") v_TimeStep = TimeIndex_fromXml(x);
-    else if (x.name === "ArrayParts") v_ArrayParts.push(DataArrayPart_fromXml(x));
     else if (x.name === "PatchIndex") v_PatchIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "ReferencedElement") v_ReferencedElement = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
-    else if (x.name === "ReferencedRepresentation") v_ReferencedRepresentation = DataObjectReference_fromXml(x);
+    else if (x.name === "Facet") v_Facet.push(PropertyFacet_fromXml(x));
+    else if (x.name === "LabelPerComponent") v_LabelPerComponent.push(x.leafText());
+    else if (x.name === "ArrayParts") v_ArrayParts.push(DataArrayPart_fromXml(x));
+    else if (x.name === "Log") v_Log = LogCurveMetadata_fromXml(x);
+    else if (x.name === "Time") v_Time = TimeAttachment_fromXml(x);
+    else if (x.name === "RealizationIndex") v_RealizationIndex = rt.parseInteger(x.leafText());
+    else if (x.name === "Reference") v_Reference = ReferenceSupport_fromXml(x);
     else if (x.name === "ArrayRole") v_ArrayRole = x.leafText();
     else if (x.name === "AxisDefinition") v_AxisDefinition.push(AxisDefinition_fromXml(x));
     else if (x.name === "Dimension") v_Dimension = rt.parseInteger(x.leafText());
+    else if (x.name === "LocalCrs") v_LocalCrs = DataObjectReference_fromXml(x);
     else if (x.name === "IsPrimaryGeometry") v_IsPrimaryGeometry = rt.parseBoolean(x.leafText());
     else if (x.name === "Lattice") v_Lattice = PointLattice_fromXml(x);
     else if (x.name === "SupportingGeometry") v_SupportingGeometry = DataObjectReference_fromXml(x);
     else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "PositionUncertainty") v_PositionUncertainty = PositionUncertainty_fromXml(x);
+    else if (x.name === "PositionUncertainty") v_PositionUncertainty.push(UncertaintyComponent_fromXml(x));
     else throw new CodecError(`GeometryProperty: unexpected element ${x.name}`);
   }
   return {
@@ -13209,292 +7816,29 @@ function GeometryProperty_fromXml(el: XmlElement): m.GeometryProperty {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
+    System: v_System,
+    Context: v_Context,
     Count: rt.req(v_Count, "GeometryProperty.Count"),
     IndexableElement: rt.req(v_IndexableElement, "GeometryProperty.IndexableElement"),
     SupportingRepresentation: rt.req(v_SupportingRepresentation, "GeometryProperty.SupportingRepresentation"),
-    Context: v_Context,
     PropertyKind: v_PropertyKind,
-    Mnemonic: v_Mnemonic,
-    LogMetadata: v_LogMetadata,
-    RealizationIndex: v_RealizationIndex,
-    Facet: v_Facet,
-    GeologicTime: v_GeologicTime,
-    GeologicYearOffset: v_GeologicYearOffset,
-    UseInterval: v_UseInterval,
-    LabelPerComponent: v_LabelPerComponent,
-    LocalCrs: v_LocalCrs,
-    TimeStep: v_TimeStep,
-    ArrayParts: v_ArrayParts,
     PatchIndex: v_PatchIndex,
-    ReferencedElement: v_ReferencedElement,
-    ReferencedRepresentation: v_ReferencedRepresentation,
+    Facet: v_Facet,
+    LabelPerComponent: v_LabelPerComponent,
+    ArrayParts: v_ArrayParts,
+    Log: v_Log,
+    Time: v_Time,
+    RealizationIndex: v_RealizationIndex,
+    Reference: v_Reference,
     ArrayRole: v_ArrayRole,
     AxisDefinition: v_AxisDefinition,
     Dimension: v_Dimension,
+    LocalCrs: v_LocalCrs,
     IsPrimaryGeometry: v_IsPrimaryGeometry,
     Lattice: v_Lattice,
     SupportingGeometry: v_SupportingGeometry,
     SeismicSupport: v_SeismicSupport,
     PositionUncertainty: v_PositionUncertainty,
-  };
-}
-
-function PropertySet_toJson(o: m.PropertySet): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "PropertySet.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "PropertySet.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "PropertySet.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.TimeSetKind)) j.TimeSetKind = o.TimeSetKind;
-  if (rt.has(o.HasMultipleRealizations)) j.HasMultipleRealizations = o.HasMultipleRealizations;
-  if (o.Property && o.Property.length) j.Property = o.Property.map((x) => DataObjectReference_toJson(x));
-  if (o.ParentSet && o.ParentSet.length) j.ParentSet = o.ParentSet.map((x) => DataObjectReference_toJson(x));
-  return j;
-}
-
-function PropertySet_fromJson(j0: unknown): m.PropertySet {
-  const j = rt.jsonObject(j0, "PropertySet");
-  return {
-    $type: "PropertySet",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "PropertySet")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "PropertySet")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "PropertySet")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    TimeSetKind: rt.has(j.TimeSetKind) ? rt.jsonEnum(j.TimeSetKind, E_TimeSetKind, "TimeSetKind") as m.TimeSetKind : undefined,
-    HasMultipleRealizations: rt.has(j.HasMultipleRealizations) ? rt.jsonBoolean(j.HasMultipleRealizations) : undefined,
-    Property: rt.has(j.Property) ? rt.jsonList(j.Property).map((x) => DataObjectReference_fromJson(x)) : [],
-    ParentSet: rt.has(j.ParentSet) ? rt.jsonList(j.ParentSet).map((x) => DataObjectReference_fromJson(x)) : [],
-  };
-}
-
-function PropertySet_toXml(o: m.PropertySet, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "PropertySet.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "PropertySet.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "PropertySet.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.TimeSetKind)) { const x = o.TimeSetKind; el.child(NAMESPACES.resqml, "TimeSetKind").text = x; }
-  if (rt.has(o.HasMultipleRealizations)) { const x = o.HasMultipleRealizations; el.child(NAMESPACES.resqml, "HasMultipleRealizations").text = rt.formatBoolean(x); }
-  for (const x of o.Property ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Property"));
-  for (const x of o.ParentSet ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ParentSet"));
-}
-
-function PropertySet_fromXml(el: XmlElement): m.PropertySet {
-  const v_Uuid: string = rt.req(el.get("uuid"), "PropertySet.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "PropertySet.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_TimeSetKind: m.TimeSetKind | undefined;
-  let v_HasMultipleRealizations: boolean | undefined;
-  const v_Property: m.DataObjectReference[] = [];
-  const v_ParentSet: m.DataObjectReference[] = [];
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "TimeSetKind") v_TimeSetKind = rt.textEnum(x.leafText(), E_TimeSetKind, "TimeSetKind") as m.TimeSetKind;
-    else if (x.name === "HasMultipleRealizations") v_HasMultipleRealizations = rt.parseBoolean(x.leafText());
-    else if (x.name === "Property") v_Property.push(DataObjectReference_fromXml(x));
-    else if (x.name === "ParentSet") v_ParentSet.push(DataObjectReference_fromXml(x));
-    else throw new CodecError(`PropertySet: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "PropertySet",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "PropertySet.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    TimeSetKind: v_TimeSetKind,
-    HasMultipleRealizations: v_HasMultipleRealizations,
-    Property: v_Property,
-    ParentSet: v_ParentSet,
   };
 }
 
@@ -13511,30 +7855,13 @@ function RockVolumeFeature_toJson(o: m.RockVolumeFeature): Record<string, unknow
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
   if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
+  if (rt.has(o.Kind)) j.Kind = o.Kind;
+  if (rt.has(o.GeobodyKind)) j.GeobodyKind = o.GeobodyKind;
+  if (rt.has(o.Phase)) j.Phase = o.Phase;
   return j;
 }
 
@@ -13553,30 +7880,13 @@ function RockVolumeFeature_fromJson(j0: unknown): m.RockVolumeFeature {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
     DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
+    Kind: rt.has(j.Kind) ? rt.jsonEnum(j.Kind, E_RockVolumeKind, "RockVolumeKind") as m.RockVolumeKind : undefined,
+    GeobodyKind: rt.has(j.GeobodyKind) ? rt.jsonText(j.GeobodyKind) : undefined,
+    Phase: rt.has(j.Phase) ? rt.jsonEnum(j.Phase, E_RockFluidPhase, "RockFluidPhase") as m.RockFluidPhase : undefined,
   };
 }
 
@@ -13592,30 +7902,13 @@ function RockVolumeFeature_toXml(o: m.RockVolumeFeature, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
   if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
+  if (rt.has(o.Kind)) { const x = o.Kind; el.child(NAMESPACES.resqml, "Kind").text = x; }
+  if (rt.has(o.GeobodyKind)) { const x = o.GeobodyKind; el.child(NAMESPACES.resqml, "GeobodyKind").text = x; }
+  if (rt.has(o.Phase)) { const x = o.Phase; el.child(NAMESPACES.resqml, "Phase").text = x; }
 }
 
 function RockVolumeFeature_fromXml(el: XmlElement): m.RockVolumeFeature {
@@ -13631,30 +7924,13 @@ function RockVolumeFeature_fromXml(el: XmlElement): m.RockVolumeFeature {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
   let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
+  let v_Kind: m.RockVolumeKind | undefined;
+  let v_GeobodyKind: string | undefined;
+  let v_Phase: m.RockFluidPhase | undefined;
   for (const x of el.children) {
     if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
     else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
@@ -13664,30 +7940,13 @@ function RockVolumeFeature_fromXml(el: XmlElement): m.RockVolumeFeature {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
     else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
+    else if (x.name === "Kind") v_Kind = rt.textEnum(x.leafText(), E_RockVolumeKind, "RockVolumeKind") as m.RockVolumeKind;
+    else if (x.name === "GeobodyKind") v_GeobodyKind = x.leafText();
+    else if (x.name === "Phase") v_Phase = rt.textEnum(x.leafText(), E_RockFluidPhase, "RockFluidPhase") as m.RockFluidPhase;
     else throw new CodecError(`RockVolumeFeature: unexpected element ${x.name}`);
   }
   return {
@@ -13703,30 +7962,13 @@ function RockVolumeFeature_fromXml(el: XmlElement): m.RockVolumeFeature {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
+    System: v_System,
     MasterFeature: v_MasterFeature,
     DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
+    Kind: v_Kind,
+    GeobodyKind: v_GeobodyKind,
+    Phase: v_Phase,
   };
 }
 
@@ -13743,27 +7985,7 @@ function Model_toJson(o: m.Model): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
   if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
@@ -13785,27 +8007,7 @@ function Model_fromJson(j0: unknown): m.Model {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
     DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
@@ -13824,27 +8026,7 @@ function Model_toXml(o: m.Model, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
   if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
@@ -13863,27 +8045,7 @@ function Model_fromXml(el: XmlElement): m.Model {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
   let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
@@ -13896,27 +8058,7 @@ function Model_fromXml(el: XmlElement): m.Model {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
     else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
@@ -13935,27 +8077,7 @@ function Model_fromXml(el: XmlElement): m.Model {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
+    System: v_System,
     MasterFeature: v_MasterFeature,
     DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
@@ -13975,27 +8097,7 @@ function CulturalFeature_toJson(o: m.CulturalFeature): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (rt.has(o.MasterFeature)) j.MasterFeature = DataObjectReference_toJson(o.MasterFeature);
   if (rt.has(o.DefaultRepresentation)) j.DefaultRepresentation = DataObjectReference_toJson(o.DefaultRepresentation);
   if (rt.has(o.IsWellKnown)) j.IsWellKnown = o.IsWellKnown;
@@ -14018,27 +8120,7 @@ function CulturalFeature_fromJson(j0: unknown): m.CulturalFeature {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     MasterFeature: rt.has(j.MasterFeature) ? DataObjectReference_fromJson(j.MasterFeature) : undefined,
     DefaultRepresentation: rt.has(j.DefaultRepresentation) ? DataObjectReference_fromJson(j.DefaultRepresentation) : undefined,
     IsWellKnown: rt.has(j.IsWellKnown) ? rt.jsonBoolean(j.IsWellKnown) : undefined,
@@ -14058,27 +8140,7 @@ function CulturalFeature_toXml(o: m.CulturalFeature, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   if (rt.has(o.MasterFeature)) { const x = o.MasterFeature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "MasterFeature")); }
   if (rt.has(o.DefaultRepresentation)) { const x = o.DefaultRepresentation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultRepresentation")); }
   if (rt.has(o.IsWellKnown)) { const x = o.IsWellKnown; el.child(NAMESPACES.resqml, "IsWellKnown").text = rt.formatBoolean(x); }
@@ -14098,27 +8160,7 @@ function CulturalFeature_fromXml(el: XmlElement): m.CulturalFeature {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   let v_MasterFeature: m.DataObjectReference | undefined;
   let v_DefaultRepresentation: m.DataObjectReference | undefined;
   let v_IsWellKnown: boolean | undefined;
@@ -14132,27 +8174,7 @@ function CulturalFeature_fromXml(el: XmlElement): m.CulturalFeature {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "MasterFeature") v_MasterFeature = DataObjectReference_fromXml(x);
     else if (x.name === "DefaultRepresentation") v_DefaultRepresentation = DataObjectReference_fromXml(x);
     else if (x.name === "IsWellKnown") v_IsWellKnown = rt.parseBoolean(x.leafText());
@@ -14172,27 +8194,7 @@ function CulturalFeature_fromXml(el: XmlElement): m.CulturalFeature {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
+    System: v_System,
     MasterFeature: v_MasterFeature,
     DefaultRepresentation: v_DefaultRepresentation,
     IsWellKnown: v_IsWellKnown,
@@ -14213,41 +8215,19 @@ function WellboreIntervalSet_toJson(o: m.WellboreIntervalSet): Record<string, un
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (o.Context && o.Context.length) j.Context = o.Context.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.Feature)) j.Feature = DataObjectReference_toJson(o.Feature);
   if (rt.has(o.Crs)) j.Crs = DataObjectReference_toJson(o.Crs);
-  if (rt.has(o.SeismicSupport)) j.SeismicSupport = DataObjectReference_toJson(o.SeismicSupport);
-  if (rt.has(o.SeismicPickingKind)) j.SeismicPickingKind = o.SeismicPickingKind;
+  if (rt.has(o.Seismic)) j.Seismic = SeismicContext_toJson(o.Seismic);
   if (rt.has(o.DefaultProperty)) j.DefaultProperty = DataObjectReference_toJson(o.DefaultProperty);
-  if (rt.has(o.SeismicHorizonKind)) j.SeismicHorizonKind = o.SeismicHorizonKind;
   if (rt.has(o.Envelope)) j.Envelope = SpatialEnvelope_toJson(o.Envelope);
   if (rt.has(o.VerticalReference)) j.VerticalReference = VerticalMeasurement_toJson(o.VerticalReference);
   if (rt.has(o.IntervalCount)) j.IntervalCount = o.IntervalCount;
   if (o.Interval && o.Interval.length) j.Interval = o.Interval.map((x) => WellboreInterval_toJson(x));
   if (o.Boundary && o.Boundary.length) j.Boundary = o.Boundary.map((x) => MarkerBoundary_toJson(x));
   if (rt.has(o.StratigraphicInterpretation)) j.StratigraphicInterpretation = DataObjectReference_toJson(o.StratigraphicInterpretation);
-  if (rt.has(o.Rank)) j.Rank = RowReference_toJson(o.Rank);
+  if (rt.has(o.Rank)) j.Rank = ElementReference_toJson(o.Rank);
   return j;
 }
 
@@ -14266,41 +8246,19 @@ function WellboreIntervalSet_fromJson(j0: unknown): m.WellboreIntervalSet {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Context: rt.has(j.Context) ? rt.jsonList(j.Context).map((x) => DataObjectReference_fromJson(x)) : [],
+    Feature: rt.has(j.Feature) ? DataObjectReference_fromJson(j.Feature) : undefined,
     Crs: rt.has(j.Crs) ? DataObjectReference_fromJson(j.Crs) : undefined,
-    SeismicSupport: rt.has(j.SeismicSupport) ? DataObjectReference_fromJson(j.SeismicSupport) : undefined,
-    SeismicPickingKind: rt.has(j.SeismicPickingKind) ? rt.jsonEnum(j.SeismicPickingKind, E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind : undefined,
+    Seismic: rt.has(j.Seismic) ? SeismicContext_fromJson(j.Seismic) : undefined,
     DefaultProperty: rt.has(j.DefaultProperty) ? DataObjectReference_fromJson(j.DefaultProperty) : undefined,
-    SeismicHorizonKind: rt.has(j.SeismicHorizonKind) ? rt.jsonEnum(j.SeismicHorizonKind, E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind : undefined,
     Envelope: rt.has(j.Envelope) ? SpatialEnvelope_fromJson(j.Envelope) : undefined,
     VerticalReference: rt.has(j.VerticalReference) ? VerticalMeasurement_fromJson(j.VerticalReference) : undefined,
     IntervalCount: rt.has(j.IntervalCount) ? rt.jsonInteger(j.IntervalCount) : undefined,
     Interval: rt.has(j.Interval) ? rt.jsonList(j.Interval).map((x) => WellboreInterval_fromJson(x)) : [],
     Boundary: rt.has(j.Boundary) ? rt.jsonList(j.Boundary).map((x) => MarkerBoundary_fromJson(x)) : [],
     StratigraphicInterpretation: rt.has(j.StratigraphicInterpretation) ? DataObjectReference_fromJson(j.StratigraphicInterpretation) : undefined,
-    Rank: rt.has(j.Rank) ? RowReference_fromJson(j.Rank) : undefined,
+    Rank: rt.has(j.Rank) ? ElementReference_fromJson(j.Rank) : undefined,
   };
 }
 
@@ -14316,41 +8274,19 @@ function WellboreIntervalSet_toXml(o: m.WellboreIntervalSet, el: XmlElement): vo
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   for (const x of o.Context ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Context"));
+  if (rt.has(o.Feature)) { const x = o.Feature; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Feature")); }
   if (rt.has(o.Crs)) { const x = o.Crs; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Crs")); }
-  if (rt.has(o.SeismicSupport)) { const x = o.SeismicSupport; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SeismicSupport")); }
-  if (rt.has(o.SeismicPickingKind)) { const x = o.SeismicPickingKind; el.child(NAMESPACES.resqml, "SeismicPickingKind").text = x; }
+  if (rt.has(o.Seismic)) { const x = o.Seismic; SeismicContext_toXml(x, el.child(NAMESPACES.resqml, "Seismic")); }
   if (rt.has(o.DefaultProperty)) { const x = o.DefaultProperty; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "DefaultProperty")); }
-  if (rt.has(o.SeismicHorizonKind)) { const x = o.SeismicHorizonKind; el.child(NAMESPACES.resqml, "SeismicHorizonKind").text = x; }
   if (rt.has(o.Envelope)) { const x = o.Envelope; SpatialEnvelope_toXml(x, el.child(NAMESPACES.resqml, "Envelope")); }
   if (rt.has(o.VerticalReference)) { const x = o.VerticalReference; VerticalMeasurement_toXml(x, el.child(NAMESPACES.resqml, "VerticalReference")); }
   if (rt.has(o.IntervalCount)) { const x = o.IntervalCount; el.child(NAMESPACES.resqml, "IntervalCount").text = rt.formatInteger(x); }
   for (const x of o.Interval ?? []) WellboreInterval_toXml(x, el.child(NAMESPACES.resqml, "Interval"));
   for (const x of o.Boundary ?? []) MarkerBoundary_toXml(x, el.child(NAMESPACES.resqml, "Boundary"));
   if (rt.has(o.StratigraphicInterpretation)) { const x = o.StratigraphicInterpretation; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "StratigraphicInterpretation")); }
-  if (rt.has(o.Rank)) { const x = o.Rank; RowReference_toXml(x, el.child(NAMESPACES.resqml, "Rank")); }
+  if (rt.has(o.Rank)) { const x = o.Rank; ElementReference_toXml(x, el.child(NAMESPACES.resqml, "Rank")); }
 }
 
 function WellboreIntervalSet_fromXml(el: XmlElement): m.WellboreIntervalSet {
@@ -14366,41 +8302,19 @@ function WellboreIntervalSet_fromXml(el: XmlElement): m.WellboreIntervalSet {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Feature: m.DataObjectReference | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   const v_Context: m.DataObjectReference[] = [];
+  let v_Feature: m.DataObjectReference | undefined;
   let v_Crs: m.DataObjectReference | undefined;
-  let v_SeismicSupport: m.DataObjectReference | undefined;
-  let v_SeismicPickingKind: m.SeismicPickingKind | undefined;
+  let v_Seismic: m.SeismicContext | undefined;
   let v_DefaultProperty: m.DataObjectReference | undefined;
-  let v_SeismicHorizonKind: m.SeismicHorizonKind | undefined;
   let v_Envelope: m.SpatialEnvelope | undefined;
   let v_VerticalReference: m.VerticalMeasurement | undefined;
   let v_IntervalCount: number | undefined;
   const v_Interval: m.WellboreInterval[] = [];
   const v_Boundary: m.MarkerBoundary[] = [];
   let v_StratigraphicInterpretation: m.DataObjectReference | undefined;
-  let v_Rank: m.RowReference | undefined;
+  let v_Rank: m.ElementReference | undefined;
   for (const x of el.children) {
     if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
     else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
@@ -14410,41 +8324,19 @@ function WellboreIntervalSet_fromXml(el: XmlElement): m.WellboreIntervalSet {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Context") v_Context.push(DataObjectReference_fromXml(x));
+    else if (x.name === "Feature") v_Feature = DataObjectReference_fromXml(x);
     else if (x.name === "Crs") v_Crs = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicSupport") v_SeismicSupport = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicPickingKind") v_SeismicPickingKind = rt.textEnum(x.leafText(), E_SeismicPickingKind, "SeismicPickingKind") as m.SeismicPickingKind;
+    else if (x.name === "Seismic") v_Seismic = SeismicContext_fromXml(x);
     else if (x.name === "DefaultProperty") v_DefaultProperty = DataObjectReference_fromXml(x);
-    else if (x.name === "SeismicHorizonKind") v_SeismicHorizonKind = rt.textEnum(x.leafText(), E_SeismicHorizonKind, "SeismicHorizonKind") as m.SeismicHorizonKind;
     else if (x.name === "Envelope") v_Envelope = SpatialEnvelope_fromXml(x);
     else if (x.name === "VerticalReference") v_VerticalReference = VerticalMeasurement_fromXml(x);
     else if (x.name === "IntervalCount") v_IntervalCount = rt.parseInteger(x.leafText());
     else if (x.name === "Interval") v_Interval.push(WellboreInterval_fromXml(x));
     else if (x.name === "Boundary") v_Boundary.push(MarkerBoundary_fromXml(x));
     else if (x.name === "StratigraphicInterpretation") v_StratigraphicInterpretation = DataObjectReference_fromXml(x);
-    else if (x.name === "Rank") v_Rank = RowReference_fromXml(x);
+    else if (x.name === "Rank") v_Rank = ElementReference_fromXml(x);
     else throw new CodecError(`WellboreIntervalSet: unexpected element ${x.name}`);
   }
   return {
@@ -14460,34 +8352,12 @@ function WellboreIntervalSet_fromXml(el: XmlElement): m.WellboreIntervalSet {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Feature: v_Feature,
+    System: v_System,
     Context: v_Context,
+    Feature: v_Feature,
     Crs: v_Crs,
-    SeismicSupport: v_SeismicSupport,
-    SeismicPickingKind: v_SeismicPickingKind,
+    Seismic: v_Seismic,
     DefaultProperty: v_DefaultProperty,
-    SeismicHorizonKind: v_SeismicHorizonKind,
     Envelope: v_Envelope,
     VerticalReference: v_VerticalReference,
     IntervalCount: v_IntervalCount,
@@ -14506,8 +8376,8 @@ function WellboreInterval_toJson(o: m.WellboreInterval): Record<string, unknown>
   if (rt.has(o.Name)) j.Name = o.Name;
   if (rt.has(o.StartMd)) j.StartMd = measureToJson(o.StartMd);
   if (rt.has(o.StopMd)) j.StopMd = measureToJson(o.StopMd);
-  if (rt.has(o.StartMarker)) j.StartMarker = RowReference_toJson(o.StartMarker);
-  if (rt.has(o.StopMarker)) j.StopMarker = RowReference_toJson(o.StopMarker);
+  if (rt.has(o.StartMarker)) j.StartMarker = ElementReference_toJson(o.StartMarker);
+  if (rt.has(o.StopMarker)) j.StopMarker = ElementReference_toJson(o.StopMarker);
   if (o.GeologicUnit && o.GeologicUnit.length) j.GeologicUnit = o.GeologicUnit.map((x) => DataObjectReference_toJson(x));
   if (rt.has(o.Lithology)) j.Lithology = LithologyDescription_toJson(o.Lithology);
   return j;
@@ -14523,8 +8393,8 @@ function WellboreInterval_fromJson(j0: unknown): m.WellboreInterval {
     Name: rt.has(j.Name) ? rt.jsonText(j.Name) : undefined,
     StartMd: rt.has(j.StartMd) ? measureFromJson(j.StartMd) : undefined,
     StopMd: rt.has(j.StopMd) ? measureFromJson(j.StopMd) : undefined,
-    StartMarker: rt.has(j.StartMarker) ? RowReference_fromJson(j.StartMarker) : undefined,
-    StopMarker: rt.has(j.StopMarker) ? RowReference_fromJson(j.StopMarker) : undefined,
+    StartMarker: rt.has(j.StartMarker) ? ElementReference_fromJson(j.StartMarker) : undefined,
+    StopMarker: rt.has(j.StopMarker) ? ElementReference_fromJson(j.StopMarker) : undefined,
     GeologicUnit: rt.has(j.GeologicUnit) ? rt.jsonList(j.GeologicUnit).map((x) => DataObjectReference_fromJson(x)) : [],
     Lithology: rt.has(j.Lithology) ? LithologyDescription_fromJson(j.Lithology) : undefined,
   };
@@ -14537,8 +8407,8 @@ function WellboreInterval_toXml(o: m.WellboreInterval, el: XmlElement): void {
   if (rt.has(o.Name)) { const x = o.Name; el.child(NAMESPACES.resqml, "Name").text = x; }
   if (rt.has(o.StartMd)) { const x = o.StartMd; measureToXml(x, el.child(NAMESPACES.resqml, "StartMd")); }
   if (rt.has(o.StopMd)) { const x = o.StopMd; measureToXml(x, el.child(NAMESPACES.resqml, "StopMd")); }
-  if (rt.has(o.StartMarker)) { const x = o.StartMarker; RowReference_toXml(x, el.child(NAMESPACES.resqml, "StartMarker")); }
-  if (rt.has(o.StopMarker)) { const x = o.StopMarker; RowReference_toXml(x, el.child(NAMESPACES.resqml, "StopMarker")); }
+  if (rt.has(o.StartMarker)) { const x = o.StartMarker; ElementReference_toXml(x, el.child(NAMESPACES.resqml, "StartMarker")); }
+  if (rt.has(o.StopMarker)) { const x = o.StopMarker; ElementReference_toXml(x, el.child(NAMESPACES.resqml, "StopMarker")); }
   for (const x of o.GeologicUnit ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "GeologicUnit"));
   if (rt.has(o.Lithology)) { const x = o.Lithology; LithologyDescription_toXml(x, el.child(NAMESPACES.resqml, "Lithology")); }
 }
@@ -14550,8 +8420,8 @@ function WellboreInterval_fromXml(el: XmlElement): m.WellboreInterval {
   let v_Name: string | undefined;
   let v_StartMd: m.Measure | undefined;
   let v_StopMd: m.Measure | undefined;
-  let v_StartMarker: m.RowReference | undefined;
-  let v_StopMarker: m.RowReference | undefined;
+  let v_StartMarker: m.ElementReference | undefined;
+  let v_StopMarker: m.ElementReference | undefined;
   const v_GeologicUnit: m.DataObjectReference[] = [];
   let v_Lithology: m.LithologyDescription | undefined;
   for (const x of el.children) {
@@ -14561,8 +8431,8 @@ function WellboreInterval_fromXml(el: XmlElement): m.WellboreInterval {
     else if (x.name === "Name") v_Name = x.leafText();
     else if (x.name === "StartMd") v_StartMd = measureFromXml(x);
     else if (x.name === "StopMd") v_StopMd = measureFromXml(x);
-    else if (x.name === "StartMarker") v_StartMarker = RowReference_fromXml(x);
-    else if (x.name === "StopMarker") v_StopMarker = RowReference_fromXml(x);
+    else if (x.name === "StartMarker") v_StartMarker = ElementReference_fromXml(x);
+    else if (x.name === "StopMarker") v_StopMarker = ElementReference_fromXml(x);
     else if (x.name === "GeologicUnit") v_GeologicUnit.push(DataObjectReference_fromXml(x));
     else if (x.name === "Lithology") v_Lithology = LithologyDescription_fromXml(x);
     else throw new CodecError(`WellboreInterval: unexpected element ${x.name}`);
@@ -14696,614 +8566,6 @@ function GeologicDescription_fromXml(el: XmlElement): m.GeologicDescription {
   };
 }
 
-function Color_toJson(o: m.Color): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Red = rt.req(o.Red, "Color.Red");
-  j.Green = rt.req(o.Green, "Color.Green");
-  j.Blue = rt.req(o.Blue, "Color.Blue");
-  if (rt.has(o.Alpha)) j.Alpha = o.Alpha;
-  if (rt.has(o.Title)) j.Title = o.Title;
-  return j;
-}
-
-function Color_fromJson(j0: unknown): m.Color {
-  const j = rt.jsonObject(j0, "Color");
-  return {
-    $type: "Color",
-    Red: rt.jsonDouble(rt.get(j, "Red", "Color")),
-    Green: rt.jsonDouble(rt.get(j, "Green", "Color")),
-    Blue: rt.jsonDouble(rt.get(j, "Blue", "Color")),
-    Alpha: rt.has(j.Alpha) ? rt.jsonDouble(j.Alpha) : undefined,
-    Title: rt.has(j.Title) ? rt.jsonText(j.Title) : undefined,
-  };
-}
-
-function Color_toXml(o: m.Color, el: XmlElement): void {
-  { const x = rt.req(o.Red, "Color.Red"); el.child(NAMESPACES.resqml, "Red").text = rt.formatDouble(x); }
-  { const x = rt.req(o.Green, "Color.Green"); el.child(NAMESPACES.resqml, "Green").text = rt.formatDouble(x); }
-  { const x = rt.req(o.Blue, "Color.Blue"); el.child(NAMESPACES.resqml, "Blue").text = rt.formatDouble(x); }
-  if (rt.has(o.Alpha)) { const x = o.Alpha; el.child(NAMESPACES.resqml, "Alpha").text = rt.formatDouble(x); }
-  if (rt.has(o.Title)) { const x = o.Title; el.child(NAMESPACES.resqml, "Title").text = x; }
-}
-
-function Color_fromXml(el: XmlElement): m.Color {
-  let v_Red: number | undefined;
-  let v_Green: number | undefined;
-  let v_Blue: number | undefined;
-  let v_Alpha: number | undefined;
-  let v_Title: string | undefined;
-  for (const x of el.children) {
-    if (x.name === "Red") v_Red = rt.parseDouble(x.leafText());
-    else if (x.name === "Green") v_Green = rt.parseDouble(x.leafText());
-    else if (x.name === "Blue") v_Blue = rt.parseDouble(x.leafText());
-    else if (x.name === "Alpha") v_Alpha = rt.parseDouble(x.leafText());
-    else if (x.name === "Title") v_Title = x.leafText();
-    else throw new CodecError(`Color: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "Color",
-    Red: rt.req(v_Red, "Color.Red"),
-    Green: rt.req(v_Green, "Color.Green"),
-    Blue: rt.req(v_Blue, "Color.Blue"),
-    Alpha: v_Alpha,
-    Title: v_Title,
-  };
-}
-
-function ColorMapEntry_toJson(o: m.ColorMapEntry): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Index = rt.req(o.Index, "ColorMapEntry.Index");
-  j.Color = Color_toJson(rt.req(o.Color, "ColorMapEntry.Color"));
-  return j;
-}
-
-function ColorMapEntry_fromJson(j0: unknown): m.ColorMapEntry {
-  const j = rt.jsonObject(j0, "ColorMapEntry");
-  return {
-    $type: "ColorMapEntry",
-    Index: rt.jsonDouble(rt.get(j, "Index", "ColorMapEntry")),
-    Color: Color_fromJson(rt.get(j, "Color", "ColorMapEntry")),
-  };
-}
-
-function ColorMapEntry_toXml(o: m.ColorMapEntry, el: XmlElement): void {
-  { const x = rt.req(o.Index, "ColorMapEntry.Index"); el.child(NAMESPACES.resqml, "Index").text = rt.formatDouble(x); }
-  { const x = rt.req(o.Color, "ColorMapEntry.Color"); Color_toXml(x, el.child(NAMESPACES.resqml, "Color")); }
-}
-
-function ColorMapEntry_fromXml(el: XmlElement): m.ColorMapEntry {
-  let v_Index: number | undefined;
-  let v_Color: m.Color | undefined;
-  for (const x of el.children) {
-    if (x.name === "Index") v_Index = rt.parseDouble(x.leafText());
-    else if (x.name === "Color") v_Color = Color_fromXml(x);
-    else throw new CodecError(`ColorMapEntry: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "ColorMapEntry",
-    Index: rt.req(v_Index, "ColorMapEntry.Index"),
-    Color: rt.req(v_Color, "ColorMapEntry.Color"),
-  };
-}
-
-function ColorMap_toJson(o: m.ColorMap): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "ColorMap.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "ColorMap.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "ColorMap.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  j.Kind = rt.req(o.Kind, "ColorMap.Kind");
-  if (rt.has(o.InterpolationDomain)) j.InterpolationDomain = o.InterpolationDomain;
-  if (rt.has(o.InterpolationMethod)) j.InterpolationMethod = o.InterpolationMethod;
-  if (rt.has(o.NullColor)) j.NullColor = Color_toJson(o.NullColor);
-  if (rt.has(o.AboveMaxColor)) j.AboveMaxColor = Color_toJson(o.AboveMaxColor);
-  if (rt.has(o.BelowMinColor)) j.BelowMinColor = Color_toJson(o.BelowMinColor);
-  if (o.Entry && o.Entry.length) j.Entry = o.Entry.map((x) => ColorMapEntry_toJson(x));
-  return j;
-}
-
-function ColorMap_fromJson(j0: unknown): m.ColorMap {
-  const j = rt.jsonObject(j0, "ColorMap");
-  return {
-    $type: "ColorMap",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "ColorMap")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "ColorMap")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "ColorMap")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    Kind: rt.jsonEnum(rt.get(j, "Kind", "ColorMap"), E_ColorMapKind, "ColorMapKind") as m.ColorMapKind,
-    InterpolationDomain: rt.has(j.InterpolationDomain) ? rt.jsonEnum(j.InterpolationDomain, E_ColorInterpolationDomain, "ColorInterpolationDomain") as m.ColorInterpolationDomain : undefined,
-    InterpolationMethod: rt.has(j.InterpolationMethod) ? rt.jsonEnum(j.InterpolationMethod, E_ColorInterpolationMethod, "ColorInterpolationMethod") as m.ColorInterpolationMethod : undefined,
-    NullColor: rt.has(j.NullColor) ? Color_fromJson(j.NullColor) : undefined,
-    AboveMaxColor: rt.has(j.AboveMaxColor) ? Color_fromJson(j.AboveMaxColor) : undefined,
-    BelowMinColor: rt.has(j.BelowMinColor) ? Color_fromJson(j.BelowMinColor) : undefined,
-    Entry: rt.has(j.Entry) ? rt.jsonList(j.Entry).map((x) => ColorMapEntry_fromJson(x)) : [],
-  };
-}
-
-function ColorMap_toXml(o: m.ColorMap, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "ColorMap.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "ColorMap.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "ColorMap.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  { const x = rt.req(o.Kind, "ColorMap.Kind"); el.child(NAMESPACES.resqml, "Kind").text = x; }
-  if (rt.has(o.InterpolationDomain)) { const x = o.InterpolationDomain; el.child(NAMESPACES.resqml, "InterpolationDomain").text = x; }
-  if (rt.has(o.InterpolationMethod)) { const x = o.InterpolationMethod; el.child(NAMESPACES.resqml, "InterpolationMethod").text = x; }
-  if (rt.has(o.NullColor)) { const x = o.NullColor; Color_toXml(x, el.child(NAMESPACES.resqml, "NullColor")); }
-  if (rt.has(o.AboveMaxColor)) { const x = o.AboveMaxColor; Color_toXml(x, el.child(NAMESPACES.resqml, "AboveMaxColor")); }
-  if (rt.has(o.BelowMinColor)) { const x = o.BelowMinColor; Color_toXml(x, el.child(NAMESPACES.resqml, "BelowMinColor")); }
-  for (const x of o.Entry ?? []) ColorMapEntry_toXml(x, el.child(NAMESPACES.resqml, "Entry"));
-}
-
-function ColorMap_fromXml(el: XmlElement): m.ColorMap {
-  const v_Uuid: string = rt.req(el.get("uuid"), "ColorMap.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "ColorMap.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  let v_Kind: m.ColorMapKind | undefined;
-  let v_InterpolationDomain: m.ColorInterpolationDomain | undefined;
-  let v_InterpolationMethod: m.ColorInterpolationMethod | undefined;
-  let v_NullColor: m.Color | undefined;
-  let v_AboveMaxColor: m.Color | undefined;
-  let v_BelowMinColor: m.Color | undefined;
-  const v_Entry: m.ColorMapEntry[] = [];
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "Kind") v_Kind = rt.textEnum(x.leafText(), E_ColorMapKind, "ColorMapKind") as m.ColorMapKind;
-    else if (x.name === "InterpolationDomain") v_InterpolationDomain = rt.textEnum(x.leafText(), E_ColorInterpolationDomain, "ColorInterpolationDomain") as m.ColorInterpolationDomain;
-    else if (x.name === "InterpolationMethod") v_InterpolationMethod = rt.textEnum(x.leafText(), E_ColorInterpolationMethod, "ColorInterpolationMethod") as m.ColorInterpolationMethod;
-    else if (x.name === "NullColor") v_NullColor = Color_fromXml(x);
-    else if (x.name === "AboveMaxColor") v_AboveMaxColor = Color_fromXml(x);
-    else if (x.name === "BelowMinColor") v_BelowMinColor = Color_fromXml(x);
-    else if (x.name === "Entry") v_Entry.push(ColorMapEntry_fromXml(x));
-    else throw new CodecError(`ColorMap: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "ColorMap",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "ColorMap.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    Kind: rt.req(v_Kind, "ColorMap.Kind"),
-    InterpolationDomain: v_InterpolationDomain,
-    InterpolationMethod: v_InterpolationMethod,
-    NullColor: v_NullColor,
-    AboveMaxColor: v_AboveMaxColor,
-    BelowMinColor: v_BelowMinColor,
-    Entry: v_Entry,
-  };
-}
-
-function DisplayInformationSet_toJson(o: m.DisplayInformationSet): Record<string, unknown> {
-  const j: Record<string, unknown> = {};
-  j.Uuid = rt.req(o.Uuid, "DisplayInformationSet.Uuid");
-  j.SchemaVersion = rt.req(o.SchemaVersion, "DisplayInformationSet.SchemaVersion");
-  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
-  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
-  j.Citation = Citation_toJson(rt.req(o.Citation, "DisplayInformationSet.Citation"));
-  if (rt.has(o.Existence)) j.Existence = o.Existence;
-  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
-  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
-  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
-  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
-  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
-  if (o.TargetObject && o.TargetObject.length) j.TargetObject = o.TargetObject.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.ColorMap)) j.ColorMap = DataObjectReference_toJson(o.ColorMap);
-  if (rt.has(o.MinValue)) j.MinValue = o.MinValue;
-  if (rt.has(o.MaxValue)) j.MaxValue = o.MaxValue;
-  if (rt.has(o.UseLogarithmicMapping)) j.UseLogarithmicMapping = o.UseLogarithmicMapping;
-  if (rt.has(o.UseReverseMapping)) j.UseReverseMapping = o.UseReverseMapping;
-  if (rt.has(o.ValueVectorIndex)) j.ValueVectorIndex = o.ValueVectorIndex;
-  if (rt.has(o.Opacity)) j.Opacity = o.Opacity;
-  return j;
-}
-
-function DisplayInformationSet_fromJson(j0: unknown): m.DisplayInformationSet {
-  const j = rt.jsonObject(j0, "DisplayInformationSet");
-  return {
-    $type: "DisplayInformationSet",
-    Uuid: rt.jsonText(rt.get(j, "Uuid", "DisplayInformationSet")),
-    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "DisplayInformationSet")),
-    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
-    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
-    Citation: Citation_fromJson(rt.get(j, "Citation", "DisplayInformationSet")),
-    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
-    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
-    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
-    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
-    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
-    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
-    TargetObject: rt.has(j.TargetObject) ? rt.jsonList(j.TargetObject).map((x) => DataObjectReference_fromJson(x)) : [],
-    ColorMap: rt.has(j.ColorMap) ? DataObjectReference_fromJson(j.ColorMap) : undefined,
-    MinValue: rt.has(j.MinValue) ? rt.jsonDouble(j.MinValue) : undefined,
-    MaxValue: rt.has(j.MaxValue) ? rt.jsonDouble(j.MaxValue) : undefined,
-    UseLogarithmicMapping: rt.has(j.UseLogarithmicMapping) ? rt.jsonBoolean(j.UseLogarithmicMapping) : undefined,
-    UseReverseMapping: rt.has(j.UseReverseMapping) ? rt.jsonBoolean(j.UseReverseMapping) : undefined,
-    ValueVectorIndex: rt.has(j.ValueVectorIndex) ? rt.jsonInteger(j.ValueVectorIndex) : undefined,
-    Opacity: rt.has(j.Opacity) ? rt.jsonDouble(j.Opacity) : undefined,
-  };
-}
-
-function DisplayInformationSet_toXml(o: m.DisplayInformationSet, el: XmlElement): void {
-  el.set("uuid", rt.req(o.Uuid, "DisplayInformationSet.Uuid"));
-  el.set("schemaVersion", rt.req(o.SchemaVersion, "DisplayInformationSet.SchemaVersion"));
-  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
-  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
-  { const x = rt.req(o.Citation, "DisplayInformationSet.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
-  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
-  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
-  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
-  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
-  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
-  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
-  for (const x of o.TargetObject ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "TargetObject"));
-  if (rt.has(o.ColorMap)) { const x = o.ColorMap; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ColorMap")); }
-  if (rt.has(o.MinValue)) { const x = o.MinValue; el.child(NAMESPACES.resqml, "MinValue").text = rt.formatDouble(x); }
-  if (rt.has(o.MaxValue)) { const x = o.MaxValue; el.child(NAMESPACES.resqml, "MaxValue").text = rt.formatDouble(x); }
-  if (rt.has(o.UseLogarithmicMapping)) { const x = o.UseLogarithmicMapping; el.child(NAMESPACES.resqml, "UseLogarithmicMapping").text = rt.formatBoolean(x); }
-  if (rt.has(o.UseReverseMapping)) { const x = o.UseReverseMapping; el.child(NAMESPACES.resqml, "UseReverseMapping").text = rt.formatBoolean(x); }
-  if (rt.has(o.ValueVectorIndex)) { const x = o.ValueVectorIndex; el.child(NAMESPACES.resqml, "ValueVectorIndex").text = rt.formatInteger(x); }
-  if (rt.has(o.Opacity)) { const x = o.Opacity; el.child(NAMESPACES.resqml, "Opacity").text = rt.formatDouble(x); }
-}
-
-function DisplayInformationSet_fromXml(el: XmlElement): m.DisplayInformationSet {
-  const v_Uuid: string = rt.req(el.get("uuid"), "DisplayInformationSet.uuid");
-  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "DisplayInformationSet.schemaVersion");
-  const a_ObjectVersion = el.get("objectVersion");
-  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
-  const v_Aliases: m.ObjectAlias[] = [];
-  let v_Citation: m.Citation | undefined;
-  let v_Existence: string | undefined;
-  let v_ObjectVersionReason: string | undefined;
-  const v_BusinessActivityHistory: string[] = [];
-  let v_OSDUIntegration: m.OSDUIntegration | undefined;
-  let v_CustomData: m.CustomData | undefined;
-  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
-  const v_TargetObject: m.DataObjectReference[] = [];
-  let v_ColorMap: m.DataObjectReference | undefined;
-  let v_MinValue: number | undefined;
-  let v_MaxValue: number | undefined;
-  let v_UseLogarithmicMapping: boolean | undefined;
-  let v_UseReverseMapping: boolean | undefined;
-  let v_ValueVectorIndex: number | undefined;
-  let v_Opacity: number | undefined;
-  for (const x of el.children) {
-    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
-    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
-    else if (x.name === "Existence") v_Existence = x.leafText();
-    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
-    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
-    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
-    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
-    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
-    else if (x.name === "TargetObject") v_TargetObject.push(DataObjectReference_fromXml(x));
-    else if (x.name === "ColorMap") v_ColorMap = DataObjectReference_fromXml(x);
-    else if (x.name === "MinValue") v_MinValue = rt.parseDouble(x.leafText());
-    else if (x.name === "MaxValue") v_MaxValue = rt.parseDouble(x.leafText());
-    else if (x.name === "UseLogarithmicMapping") v_UseLogarithmicMapping = rt.parseBoolean(x.leafText());
-    else if (x.name === "UseReverseMapping") v_UseReverseMapping = rt.parseBoolean(x.leafText());
-    else if (x.name === "ValueVectorIndex") v_ValueVectorIndex = rt.parseInteger(x.leafText());
-    else if (x.name === "Opacity") v_Opacity = rt.parseDouble(x.leafText());
-    else throw new CodecError(`DisplayInformationSet: unexpected element ${x.name}`);
-  }
-  return {
-    $type: "DisplayInformationSet",
-    Uuid: v_Uuid,
-    SchemaVersion: v_SchemaVersion,
-    ObjectVersion: v_ObjectVersion,
-    Aliases: v_Aliases,
-    Citation: rt.req(v_Citation, "DisplayInformationSet.Citation"),
-    Existence: v_Existence,
-    ObjectVersionReason: v_ObjectVersionReason,
-    BusinessActivityHistory: v_BusinessActivityHistory,
-    OSDUIntegration: v_OSDUIntegration,
-    CustomData: v_CustomData,
-    ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
-    TargetObject: v_TargetObject,
-    ColorMap: v_ColorMap,
-    MinValue: v_MinValue,
-    MaxValue: v_MaxValue,
-    UseLogarithmicMapping: v_UseLogarithmicMapping,
-    UseReverseMapping: v_UseReverseMapping,
-    ValueVectorIndex: v_ValueVectorIndex,
-    Opacity: v_Opacity,
-  };
-}
-
 function ColumnFacet_toJson(o: m.ColumnFacet): Record<string, unknown> {
   const j: Record<string, unknown> = {};
   j.Kind = rt.req(o.Kind, "ColumnFacet.Kind");
@@ -15347,6 +8609,7 @@ function TableColumn_toJson(o: m.TableColumn): Record<string, unknown> {
   if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
   if (rt.has(o.PropertyKind)) j.PropertyKind = DataObjectReference_toJson(o.PropertyKind);
   if (rt.has(o.Uom)) j.Uom = o.Uom;
+  if (rt.has(o.SaturationFunction)) j.SaturationFunction = SaturationFunction_toJson(o.SaturationFunction);
   if (o.ArrayParts && o.ArrayParts.length) j.ArrayParts = o.ArrayParts.map((x) => DataArrayPart_toJson(x));
   if (rt.has(o.Distribution)) j.Distribution = Distribution_toJson(o.Distribution);
   if (o.Facet && o.Facet.length) j.Facet = o.Facet.map((x) => ColumnFacet_toJson(x));
@@ -15363,6 +8626,7 @@ function TableColumn_fromJson(j0: unknown): m.TableColumn {
     Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
     PropertyKind: rt.has(j.PropertyKind) ? DataObjectReference_fromJson(j.PropertyKind) : undefined,
     Uom: rt.has(j.Uom) ? rt.jsonText(j.Uom) : undefined,
+    SaturationFunction: rt.has(j.SaturationFunction) ? SaturationFunction_fromJson(j.SaturationFunction) : undefined,
     ArrayParts: rt.has(j.ArrayParts) ? rt.jsonList(j.ArrayParts).map((x) => DataArrayPart_fromJson(x)) : [],
     Distribution: rt.has(j.Distribution) ? Distribution_fromJson(j.Distribution) : undefined,
     Facet: rt.has(j.Facet) ? rt.jsonList(j.Facet).map((x) => ColumnFacet_fromJson(x)) : [],
@@ -15376,6 +8640,7 @@ function TableColumn_toXml(o: m.TableColumn, el: XmlElement): void {
   for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.resqml, "Aliases"));
   if (rt.has(o.PropertyKind)) { const x = o.PropertyKind; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "PropertyKind")); }
   if (rt.has(o.Uom)) { const x = o.Uom; el.child(NAMESPACES.resqml, "Uom").text = x; }
+  if (rt.has(o.SaturationFunction)) { const x = o.SaturationFunction; SaturationFunction_toXml(x, el.child(NAMESPACES.resqml, "SaturationFunction")); }
   for (const x of o.ArrayParts ?? []) DataArrayPart_toXml(x, el.child(NAMESPACES.resqml, "ArrayParts"));
   if (rt.has(o.Distribution)) { const x = o.Distribution; Distribution_toXml(x, el.child(NAMESPACES.resqml, "Distribution")); }
   for (const x of o.Facet ?? []) ColumnFacet_toXml(x, el.child(NAMESPACES.resqml, "Facet"));
@@ -15388,6 +8653,7 @@ function TableColumn_fromXml(el: XmlElement): m.TableColumn {
   const v_Aliases: m.ObjectAlias[] = [];
   let v_PropertyKind: m.DataObjectReference | undefined;
   let v_Uom: string | undefined;
+  let v_SaturationFunction: m.SaturationFunction | undefined;
   const v_ArrayParts: m.DataArrayPart[] = [];
   let v_Distribution: m.Distribution | undefined;
   const v_Facet: m.ColumnFacet[] = [];
@@ -15398,6 +8664,7 @@ function TableColumn_fromXml(el: XmlElement): m.TableColumn {
     else if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
     else if (x.name === "PropertyKind") v_PropertyKind = DataObjectReference_fromXml(x);
     else if (x.name === "Uom") v_Uom = x.leafText();
+    else if (x.name === "SaturationFunction") v_SaturationFunction = SaturationFunction_fromXml(x);
     else if (x.name === "ArrayParts") v_ArrayParts.push(DataArrayPart_fromXml(x));
     else if (x.name === "Distribution") v_Distribution = Distribution_fromXml(x);
     else if (x.name === "Facet") v_Facet.push(ColumnFacet_fromXml(x));
@@ -15411,6 +8678,7 @@ function TableColumn_fromXml(el: XmlElement): m.TableColumn {
     Aliases: v_Aliases,
     PropertyKind: v_PropertyKind,
     Uom: v_Uom,
+    SaturationFunction: v_SaturationFunction,
     ArrayParts: v_ArrayParts,
     Distribution: v_Distribution,
     Facet: v_Facet,
@@ -15431,30 +8699,11 @@ function Table_toJson(o: m.Table): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   if (rt.has(o.TableType)) j.TableType = o.TableType;
   if (o.KeyColumn && o.KeyColumn.length) j.KeyColumn = o.KeyColumn.map((x) => TableColumn_toJson(x));
   if (o.Column && o.Column.length) j.Column = o.Column.map((x) => TableColumn_toJson(x));
+  if (rt.has(o.FluidCharacterization)) j.FluidCharacterization = DataObjectReference_toJson(o.FluidCharacterization);
   return j;
 }
 
@@ -15473,30 +8722,11 @@ function Table_fromJson(j0: unknown): m.Table {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     TableType: rt.has(j.TableType) ? rt.jsonEnum(j.TableType, E_TableType, "TableType") as m.TableType : undefined,
     KeyColumn: rt.has(j.KeyColumn) ? rt.jsonList(j.KeyColumn).map((x) => TableColumn_fromJson(x)) : [],
     Column: rt.has(j.Column) ? rt.jsonList(j.Column).map((x) => TableColumn_fromJson(x)) : [],
+    FluidCharacterization: rt.has(j.FluidCharacterization) ? DataObjectReference_fromJson(j.FluidCharacterization) : undefined,
   };
 }
 
@@ -15512,30 +8742,11 @@ function Table_toXml(o: m.Table, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   if (rt.has(o.TableType)) { const x = o.TableType; el.child(NAMESPACES.resqml, "TableType").text = x; }
   for (const x of o.KeyColumn ?? []) TableColumn_toXml(x, el.child(NAMESPACES.resqml, "KeyColumn"));
   for (const x of o.Column ?? []) TableColumn_toXml(x, el.child(NAMESPACES.resqml, "Column"));
+  if (rt.has(o.FluidCharacterization)) { const x = o.FluidCharacterization; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "FluidCharacterization")); }
 }
 
 function Table_fromXml(el: XmlElement): m.Table {
@@ -15551,30 +8762,11 @@ function Table_fromXml(el: XmlElement): m.Table {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   let v_TableType: m.TableType | undefined;
   const v_KeyColumn: m.TableColumn[] = [];
   const v_Column: m.TableColumn[] = [];
+  let v_FluidCharacterization: m.DataObjectReference | undefined;
   for (const x of el.children) {
     if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
     else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
@@ -15584,30 +8776,11 @@ function Table_fromXml(el: XmlElement): m.Table {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "TableType") v_TableType = rt.textEnum(x.leafText(), E_TableType, "TableType") as m.TableType;
     else if (x.name === "KeyColumn") v_KeyColumn.push(TableColumn_fromXml(x));
     else if (x.name === "Column") v_Column.push(TableColumn_fromXml(x));
+    else if (x.name === "FluidCharacterization") v_FluidCharacterization = DataObjectReference_fromXml(x);
     else throw new CodecError(`Table: unexpected element ${x.name}`);
   }
   return {
@@ -15623,30 +8796,11 @@ function Table_fromXml(el: XmlElement): m.Table {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
+    System: v_System,
     TableType: v_TableType,
     KeyColumn: v_KeyColumn,
     Column: v_Column,
+    FluidCharacterization: v_FluidCharacterization,
   };
 }
 
@@ -15663,27 +8817,7 @@ function ExternalDataset_toJson(o: m.ExternalDataset): Record<string, unknown> {
   if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
   if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
   if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
-  if (o.Field && o.Field.length) j.Field = o.Field.map((x) => x);
-  if (o.Country && o.Country.length) j.Country = o.Country.map((x) => x);
-  if (o.OwnerGroup && o.OwnerGroup.length) j.OwnerGroup = o.OwnerGroup.map((x) => x);
-  if (o.ViewerGroup && o.ViewerGroup.length) j.ViewerGroup = o.ViewerGroup.map((x) => x);
-  if (o.LegalTags && o.LegalTags.length) j.LegalTags = o.LegalTags.map((x) => x);
-  if (rt.has(o.Source)) j.Source = o.Source;
-  if (rt.has(o.CurationStatus)) j.CurationStatus = o.CurationStatus;
-  if (rt.has(o.SecurityClassification)) j.SecurityClassification = o.SecurityClassification;
-  if (rt.has(o.IsDiscoverable)) j.IsDiscoverable = o.IsDiscoverable;
-  if (o.Tags && o.Tags.length) j.Tags = o.Tags.map((x) => x);
-  if (rt.has(o.StoreLastWrite)) j.StoreLastWrite = o.StoreLastWrite;
-  if (rt.has(o.LifecycleStage)) j.LifecycleStage = o.LifecycleStage;
-  if (rt.has(o.DataMaturity)) j.DataMaturity = o.DataMaturity;
-  if (rt.has(o.ValidFrom)) j.ValidFrom = o.ValidFrom;
-  if (rt.has(o.ValidTo)) j.ValidTo = o.ValidTo;
-  if (rt.has(o.ChangeReason)) j.ChangeReason = o.ChangeReason;
-  if (o.Supersedes && o.Supersedes.length) j.Supersedes = o.Supersedes.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.SupersededBy)) j.SupersededBy = DataObjectReference_toJson(o.SupersededBy);
-  if (o.WasDerivedFrom && o.WasDerivedFrom.length) j.WasDerivedFrom = o.WasDerivedFrom.map((x) => DataObjectReference_toJson(x));
-  if (rt.has(o.WasGeneratedBy)) j.WasGeneratedBy = DataObjectReference_toJson(o.WasGeneratedBy);
-  if (rt.has(o.Iri)) j.Iri = o.Iri;
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
   j.Uri = rt.req(o.Uri, "ExternalDataset.Uri");
   if (rt.has(o.Kind)) j.Kind = o.Kind;
   if (rt.has(o.MimeType)) j.MimeType = o.MimeType;
@@ -15709,27 +8843,7 @@ function ExternalDataset_fromJson(j0: unknown): m.ExternalDataset {
     OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
     CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
     ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
-    Field: rt.has(j.Field) ? rt.jsonList(j.Field).map((x) => rt.jsonText(x)) : [],
-    Country: rt.has(j.Country) ? rt.jsonList(j.Country).map((x) => rt.jsonText(x)) : [],
-    OwnerGroup: rt.has(j.OwnerGroup) ? rt.jsonList(j.OwnerGroup).map((x) => rt.jsonText(x)) : [],
-    ViewerGroup: rt.has(j.ViewerGroup) ? rt.jsonList(j.ViewerGroup).map((x) => rt.jsonText(x)) : [],
-    LegalTags: rt.has(j.LegalTags) ? rt.jsonList(j.LegalTags).map((x) => rt.jsonText(x)) : [],
-    Source: rt.has(j.Source) ? rt.jsonText(j.Source) : undefined,
-    CurationStatus: rt.has(j.CurationStatus) ? rt.jsonText(j.CurationStatus) : undefined,
-    SecurityClassification: rt.has(j.SecurityClassification) ? rt.jsonText(j.SecurityClassification) : undefined,
-    IsDiscoverable: rt.has(j.IsDiscoverable) ? rt.jsonBoolean(j.IsDiscoverable) : undefined,
-    Tags: rt.has(j.Tags) ? rt.jsonList(j.Tags).map((x) => rt.jsonText(x)) : [],
-    StoreLastWrite: rt.has(j.StoreLastWrite) ? rt.jsonText(j.StoreLastWrite) : undefined,
-    LifecycleStage: rt.has(j.LifecycleStage) ? rt.jsonEnum(j.LifecycleStage, E_LifecycleStage, "LifecycleStage") as m.LifecycleStage : undefined,
-    DataMaturity: rt.has(j.DataMaturity) ? rt.jsonEnum(j.DataMaturity, E_DataMaturity, "DataMaturity") as m.DataMaturity : undefined,
-    ValidFrom: rt.has(j.ValidFrom) ? rt.jsonText(j.ValidFrom) : undefined,
-    ValidTo: rt.has(j.ValidTo) ? rt.jsonText(j.ValidTo) : undefined,
-    ChangeReason: rt.has(j.ChangeReason) ? rt.jsonText(j.ChangeReason) : undefined,
-    Supersedes: rt.has(j.Supersedes) ? rt.jsonList(j.Supersedes).map((x) => DataObjectReference_fromJson(x)) : [],
-    SupersededBy: rt.has(j.SupersededBy) ? DataObjectReference_fromJson(j.SupersededBy) : undefined,
-    WasDerivedFrom: rt.has(j.WasDerivedFrom) ? rt.jsonList(j.WasDerivedFrom).map((x) => DataObjectReference_fromJson(x)) : [],
-    WasGeneratedBy: rt.has(j.WasGeneratedBy) ? DataObjectReference_fromJson(j.WasGeneratedBy) : undefined,
-    Iri: rt.has(j.Iri) ? rt.jsonText(j.Iri) : undefined,
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
     Uri: rt.jsonText(rt.get(j, "Uri", "ExternalDataset")),
     Kind: rt.has(j.Kind) ? rt.jsonEnum(j.Kind, E_ExternalResourceKind, "ExternalResourceKind") as m.ExternalResourceKind : undefined,
     MimeType: rt.has(j.MimeType) ? rt.jsonText(j.MimeType) : undefined,
@@ -15752,27 +8866,7 @@ function ExternalDataset_toXml(o: m.ExternalDataset, el: XmlElement): void {
   if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
   if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
   for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
-  for (const x of o.Field ?? []) el.child(NAMESPACES.resqml, "Field").text = x;
-  for (const x of o.Country ?? []) el.child(NAMESPACES.resqml, "Country").text = x;
-  for (const x of o.OwnerGroup ?? []) el.child(NAMESPACES.resqml, "OwnerGroup").text = x;
-  for (const x of o.ViewerGroup ?? []) el.child(NAMESPACES.resqml, "ViewerGroup").text = x;
-  for (const x of o.LegalTags ?? []) el.child(NAMESPACES.resqml, "LegalTags").text = x;
-  if (rt.has(o.Source)) { const x = o.Source; el.child(NAMESPACES.resqml, "Source").text = x; }
-  if (rt.has(o.CurationStatus)) { const x = o.CurationStatus; el.child(NAMESPACES.resqml, "CurationStatus").text = x; }
-  if (rt.has(o.SecurityClassification)) { const x = o.SecurityClassification; el.child(NAMESPACES.resqml, "SecurityClassification").text = x; }
-  if (rt.has(o.IsDiscoverable)) { const x = o.IsDiscoverable; el.child(NAMESPACES.resqml, "IsDiscoverable").text = rt.formatBoolean(x); }
-  for (const x of o.Tags ?? []) el.child(NAMESPACES.resqml, "Tags").text = x;
-  if (rt.has(o.StoreLastWrite)) { const x = o.StoreLastWrite; el.child(NAMESPACES.resqml, "StoreLastWrite").text = x; }
-  if (rt.has(o.LifecycleStage)) { const x = o.LifecycleStage; el.child(NAMESPACES.resqml, "LifecycleStage").text = x; }
-  if (rt.has(o.DataMaturity)) { const x = o.DataMaturity; el.child(NAMESPACES.resqml, "DataMaturity").text = x; }
-  if (rt.has(o.ValidFrom)) { const x = o.ValidFrom; el.child(NAMESPACES.resqml, "ValidFrom").text = x; }
-  if (rt.has(o.ValidTo)) { const x = o.ValidTo; el.child(NAMESPACES.resqml, "ValidTo").text = x; }
-  if (rt.has(o.ChangeReason)) { const x = o.ChangeReason; el.child(NAMESPACES.resqml, "ChangeReason").text = x; }
-  for (const x of o.Supersedes ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Supersedes"));
-  if (rt.has(o.SupersededBy)) { const x = o.SupersededBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "SupersededBy")); }
-  for (const x of o.WasDerivedFrom ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasDerivedFrom"));
-  if (rt.has(o.WasGeneratedBy)) { const x = o.WasGeneratedBy; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "WasGeneratedBy")); }
-  if (rt.has(o.Iri)) { const x = o.Iri; el.child(NAMESPACES.resqml, "Iri").text = x; }
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
   { const x = rt.req(o.Uri, "ExternalDataset.Uri"); el.child(NAMESPACES.resqml, "Uri").text = x; }
   if (rt.has(o.Kind)) { const x = o.Kind; el.child(NAMESPACES.resqml, "Kind").text = x; }
   if (rt.has(o.MimeType)) { const x = o.MimeType; el.child(NAMESPACES.resqml, "MimeType").text = x; }
@@ -15795,27 +8889,7 @@ function ExternalDataset_fromXml(el: XmlElement): m.ExternalDataset {
   let v_OSDUIntegration: m.OSDUIntegration | undefined;
   let v_CustomData: m.CustomData | undefined;
   const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
-  const v_Field: string[] = [];
-  const v_Country: string[] = [];
-  const v_OwnerGroup: string[] = [];
-  const v_ViewerGroup: string[] = [];
-  const v_LegalTags: string[] = [];
-  let v_Source: string | undefined;
-  let v_CurationStatus: string | undefined;
-  let v_SecurityClassification: string | undefined;
-  let v_IsDiscoverable: boolean | undefined;
-  const v_Tags: string[] = [];
-  let v_StoreLastWrite: string | undefined;
-  let v_LifecycleStage: m.LifecycleStage | undefined;
-  let v_DataMaturity: m.DataMaturity | undefined;
-  let v_ValidFrom: string | undefined;
-  let v_ValidTo: string | undefined;
-  let v_ChangeReason: string | undefined;
-  const v_Supersedes: m.DataObjectReference[] = [];
-  let v_SupersededBy: m.DataObjectReference | undefined;
-  const v_WasDerivedFrom: m.DataObjectReference[] = [];
-  let v_WasGeneratedBy: m.DataObjectReference | undefined;
-  let v_Iri: string | undefined;
+  let v_System: m.SystemEnvelope | undefined;
   let v_Uri: string | undefined;
   let v_Kind: m.ExternalResourceKind | undefined;
   let v_MimeType: string | undefined;
@@ -15832,27 +8906,7 @@ function ExternalDataset_fromXml(el: XmlElement): m.ExternalDataset {
     else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
     else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
     else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
-    else if (x.name === "Field") v_Field.push(x.leafText());
-    else if (x.name === "Country") v_Country.push(x.leafText());
-    else if (x.name === "OwnerGroup") v_OwnerGroup.push(x.leafText());
-    else if (x.name === "ViewerGroup") v_ViewerGroup.push(x.leafText());
-    else if (x.name === "LegalTags") v_LegalTags.push(x.leafText());
-    else if (x.name === "Source") v_Source = x.leafText();
-    else if (x.name === "CurationStatus") v_CurationStatus = x.leafText();
-    else if (x.name === "SecurityClassification") v_SecurityClassification = x.leafText();
-    else if (x.name === "IsDiscoverable") v_IsDiscoverable = rt.parseBoolean(x.leafText());
-    else if (x.name === "Tags") v_Tags.push(x.leafText());
-    else if (x.name === "StoreLastWrite") v_StoreLastWrite = x.leafText();
-    else if (x.name === "LifecycleStage") v_LifecycleStage = rt.textEnum(x.leafText(), E_LifecycleStage, "LifecycleStage") as m.LifecycleStage;
-    else if (x.name === "DataMaturity") v_DataMaturity = rt.textEnum(x.leafText(), E_DataMaturity, "DataMaturity") as m.DataMaturity;
-    else if (x.name === "ValidFrom") v_ValidFrom = x.leafText();
-    else if (x.name === "ValidTo") v_ValidTo = x.leafText();
-    else if (x.name === "ChangeReason") v_ChangeReason = x.leafText();
-    else if (x.name === "Supersedes") v_Supersedes.push(DataObjectReference_fromXml(x));
-    else if (x.name === "SupersededBy") v_SupersededBy = DataObjectReference_fromXml(x);
-    else if (x.name === "WasDerivedFrom") v_WasDerivedFrom.push(DataObjectReference_fromXml(x));
-    else if (x.name === "WasGeneratedBy") v_WasGeneratedBy = DataObjectReference_fromXml(x);
-    else if (x.name === "Iri") v_Iri = x.leafText();
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
     else if (x.name === "Uri") v_Uri = x.leafText();
     else if (x.name === "Kind") v_Kind = rt.textEnum(x.leafText(), E_ExternalResourceKind, "ExternalResourceKind") as m.ExternalResourceKind;
     else if (x.name === "MimeType") v_MimeType = x.leafText();
@@ -15875,27 +8929,7 @@ function ExternalDataset_fromXml(el: XmlElement): m.ExternalDataset {
     OSDUIntegration: v_OSDUIntegration,
     CustomData: v_CustomData,
     ExtensionNameValue: v_ExtensionNameValue,
-    Field: v_Field,
-    Country: v_Country,
-    OwnerGroup: v_OwnerGroup,
-    ViewerGroup: v_ViewerGroup,
-    LegalTags: v_LegalTags,
-    Source: v_Source,
-    CurationStatus: v_CurationStatus,
-    SecurityClassification: v_SecurityClassification,
-    IsDiscoverable: v_IsDiscoverable,
-    Tags: v_Tags,
-    StoreLastWrite: v_StoreLastWrite,
-    LifecycleStage: v_LifecycleStage,
-    DataMaturity: v_DataMaturity,
-    ValidFrom: v_ValidFrom,
-    ValidTo: v_ValidTo,
-    ChangeReason: v_ChangeReason,
-    Supersedes: v_Supersedes,
-    SupersededBy: v_SupersededBy,
-    WasDerivedFrom: v_WasDerivedFrom,
-    WasGeneratedBy: v_WasGeneratedBy,
-    Iri: v_Iri,
+    System: v_System,
     Uri: rt.req(v_Uri, "ExternalDataset.Uri"),
     Kind: v_Kind,
     MimeType: v_MimeType,
@@ -19348,6 +12382,854 @@ function VerticalWktCrs_fromXml(el: XmlElement): m.VerticalWktCrs {
   };
 }
 
+function Color_toJson(o: m.Color): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  j.Red = rt.req(o.Red, "Color.Red");
+  j.Green = rt.req(o.Green, "Color.Green");
+  j.Blue = rt.req(o.Blue, "Color.Blue");
+  if (rt.has(o.Alpha)) j.Alpha = o.Alpha;
+  if (rt.has(o.Title)) j.Title = o.Title;
+  return j;
+}
+
+function Color_fromJson(j0: unknown): m.Color {
+  const j = rt.jsonObject(j0, "Color");
+  return {
+    $type: "Color",
+    Red: rt.jsonDouble(rt.get(j, "Red", "Color")),
+    Green: rt.jsonDouble(rt.get(j, "Green", "Color")),
+    Blue: rt.jsonDouble(rt.get(j, "Blue", "Color")),
+    Alpha: rt.has(j.Alpha) ? rt.jsonDouble(j.Alpha) : undefined,
+    Title: rt.has(j.Title) ? rt.jsonText(j.Title) : undefined,
+  };
+}
+
+function Color_toXml(o: m.Color, el: XmlElement): void {
+  { const x = rt.req(o.Red, "Color.Red"); el.child(NAMESPACES.resqml, "Red").text = rt.formatDouble(x); }
+  { const x = rt.req(o.Green, "Color.Green"); el.child(NAMESPACES.resqml, "Green").text = rt.formatDouble(x); }
+  { const x = rt.req(o.Blue, "Color.Blue"); el.child(NAMESPACES.resqml, "Blue").text = rt.formatDouble(x); }
+  if (rt.has(o.Alpha)) { const x = o.Alpha; el.child(NAMESPACES.resqml, "Alpha").text = rt.formatDouble(x); }
+  if (rt.has(o.Title)) { const x = o.Title; el.child(NAMESPACES.resqml, "Title").text = x; }
+}
+
+function Color_fromXml(el: XmlElement): m.Color {
+  let v_Red: number | undefined;
+  let v_Green: number | undefined;
+  let v_Blue: number | undefined;
+  let v_Alpha: number | undefined;
+  let v_Title: string | undefined;
+  for (const x of el.children) {
+    if (x.name === "Red") v_Red = rt.parseDouble(x.leafText());
+    else if (x.name === "Green") v_Green = rt.parseDouble(x.leafText());
+    else if (x.name === "Blue") v_Blue = rt.parseDouble(x.leafText());
+    else if (x.name === "Alpha") v_Alpha = rt.parseDouble(x.leafText());
+    else if (x.name === "Title") v_Title = x.leafText();
+    else throw new CodecError(`Color: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "Color",
+    Red: rt.req(v_Red, "Color.Red"),
+    Green: rt.req(v_Green, "Color.Green"),
+    Blue: rt.req(v_Blue, "Color.Blue"),
+    Alpha: v_Alpha,
+    Title: v_Title,
+  };
+}
+
+function ColorMapEntry_toJson(o: m.ColorMapEntry): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  j.Position = rt.req(o.Position, "ColorMapEntry.Position");
+  j.Color = Color_toJson(rt.req(o.Color, "ColorMapEntry.Color"));
+  return j;
+}
+
+function ColorMapEntry_fromJson(j0: unknown): m.ColorMapEntry {
+  const j = rt.jsonObject(j0, "ColorMapEntry");
+  return {
+    $type: "ColorMapEntry",
+    Position: rt.jsonDouble(rt.get(j, "Position", "ColorMapEntry")),
+    Color: Color_fromJson(rt.get(j, "Color", "ColorMapEntry")),
+  };
+}
+
+function ColorMapEntry_toXml(o: m.ColorMapEntry, el: XmlElement): void {
+  { const x = rt.req(o.Position, "ColorMapEntry.Position"); el.child(NAMESPACES.resqml, "Position").text = rt.formatDouble(x); }
+  { const x = rt.req(o.Color, "ColorMapEntry.Color"); Color_toXml(x, el.child(NAMESPACES.resqml, "Color")); }
+}
+
+function ColorMapEntry_fromXml(el: XmlElement): m.ColorMapEntry {
+  let v_Position: number | undefined;
+  let v_Color: m.Color | undefined;
+  for (const x of el.children) {
+    if (x.name === "Position") v_Position = rt.parseDouble(x.leafText());
+    else if (x.name === "Color") v_Color = Color_fromXml(x);
+    else throw new CodecError(`ColorMapEntry: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "ColorMapEntry",
+    Position: rt.req(v_Position, "ColorMapEntry.Position"),
+    Color: rt.req(v_Color, "ColorMapEntry.Color"),
+  };
+}
+
+function ColorMap_toJson(o: m.ColorMap): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  j.Uuid = rt.req(o.Uuid, "ColorMap.Uuid");
+  j.SchemaVersion = rt.req(o.SchemaVersion, "ColorMap.SchemaVersion");
+  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
+  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
+  j.Citation = Citation_toJson(rt.req(o.Citation, "ColorMap.Citation"));
+  if (rt.has(o.Existence)) j.Existence = o.Existence;
+  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
+  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
+  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
+  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
+  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
+  j.Kind = rt.req(o.Kind, "ColorMap.Kind");
+  if (rt.has(o.InterpolationDomain)) j.InterpolationDomain = o.InterpolationDomain;
+  if (rt.has(o.InterpolationMethod)) j.InterpolationMethod = o.InterpolationMethod;
+  if (rt.has(o.NullColor)) j.NullColor = Color_toJson(o.NullColor);
+  if (rt.has(o.AboveMaxColor)) j.AboveMaxColor = Color_toJson(o.AboveMaxColor);
+  if (rt.has(o.BelowMinColor)) j.BelowMinColor = Color_toJson(o.BelowMinColor);
+  if (o.Entry && o.Entry.length) j.Entry = o.Entry.map((x) => ColorMapEntry_toJson(x));
+  return j;
+}
+
+function ColorMap_fromJson(j0: unknown): m.ColorMap {
+  const j = rt.jsonObject(j0, "ColorMap");
+  return {
+    $type: "ColorMap",
+    Uuid: rt.jsonText(rt.get(j, "Uuid", "ColorMap")),
+    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "ColorMap")),
+    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
+    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
+    Citation: Citation_fromJson(rt.get(j, "Citation", "ColorMap")),
+    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
+    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
+    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
+    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
+    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
+    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
+    Kind: rt.jsonEnum(rt.get(j, "Kind", "ColorMap"), E_ColorMapKind, "ColorMapKind") as m.ColorMapKind,
+    InterpolationDomain: rt.has(j.InterpolationDomain) ? rt.jsonEnum(j.InterpolationDomain, E_ColorInterpolationDomain, "ColorInterpolationDomain") as m.ColorInterpolationDomain : undefined,
+    InterpolationMethod: rt.has(j.InterpolationMethod) ? rt.jsonEnum(j.InterpolationMethod, E_ColorInterpolationMethod, "ColorInterpolationMethod") as m.ColorInterpolationMethod : undefined,
+    NullColor: rt.has(j.NullColor) ? Color_fromJson(j.NullColor) : undefined,
+    AboveMaxColor: rt.has(j.AboveMaxColor) ? Color_fromJson(j.AboveMaxColor) : undefined,
+    BelowMinColor: rt.has(j.BelowMinColor) ? Color_fromJson(j.BelowMinColor) : undefined,
+    Entry: rt.has(j.Entry) ? rt.jsonList(j.Entry).map((x) => ColorMapEntry_fromJson(x)) : [],
+  };
+}
+
+function ColorMap_toXml(o: m.ColorMap, el: XmlElement): void {
+  el.set("uuid", rt.req(o.Uuid, "ColorMap.Uuid"));
+  el.set("schemaVersion", rt.req(o.SchemaVersion, "ColorMap.SchemaVersion"));
+  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
+  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
+  { const x = rt.req(o.Citation, "ColorMap.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
+  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
+  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
+  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
+  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
+  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
+  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
+  { const x = rt.req(o.Kind, "ColorMap.Kind"); el.child(NAMESPACES.resqml, "Kind").text = x; }
+  if (rt.has(o.InterpolationDomain)) { const x = o.InterpolationDomain; el.child(NAMESPACES.resqml, "InterpolationDomain").text = x; }
+  if (rt.has(o.InterpolationMethod)) { const x = o.InterpolationMethod; el.child(NAMESPACES.resqml, "InterpolationMethod").text = x; }
+  if (rt.has(o.NullColor)) { const x = o.NullColor; Color_toXml(x, el.child(NAMESPACES.resqml, "NullColor")); }
+  if (rt.has(o.AboveMaxColor)) { const x = o.AboveMaxColor; Color_toXml(x, el.child(NAMESPACES.resqml, "AboveMaxColor")); }
+  if (rt.has(o.BelowMinColor)) { const x = o.BelowMinColor; Color_toXml(x, el.child(NAMESPACES.resqml, "BelowMinColor")); }
+  for (const x of o.Entry ?? []) ColorMapEntry_toXml(x, el.child(NAMESPACES.resqml, "Entry"));
+}
+
+function ColorMap_fromXml(el: XmlElement): m.ColorMap {
+  const v_Uuid: string = rt.req(el.get("uuid"), "ColorMap.uuid");
+  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "ColorMap.schemaVersion");
+  const a_ObjectVersion = el.get("objectVersion");
+  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
+  const v_Aliases: m.ObjectAlias[] = [];
+  let v_Citation: m.Citation | undefined;
+  let v_Existence: string | undefined;
+  let v_ObjectVersionReason: string | undefined;
+  const v_BusinessActivityHistory: string[] = [];
+  let v_OSDUIntegration: m.OSDUIntegration | undefined;
+  let v_CustomData: m.CustomData | undefined;
+  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
+  let v_System: m.SystemEnvelope | undefined;
+  let v_Kind: m.ColorMapKind | undefined;
+  let v_InterpolationDomain: m.ColorInterpolationDomain | undefined;
+  let v_InterpolationMethod: m.ColorInterpolationMethod | undefined;
+  let v_NullColor: m.Color | undefined;
+  let v_AboveMaxColor: m.Color | undefined;
+  let v_BelowMinColor: m.Color | undefined;
+  const v_Entry: m.ColorMapEntry[] = [];
+  for (const x of el.children) {
+    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
+    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
+    else if (x.name === "Existence") v_Existence = x.leafText();
+    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
+    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
+    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
+    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
+    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
+    else if (x.name === "Kind") v_Kind = rt.textEnum(x.leafText(), E_ColorMapKind, "ColorMapKind") as m.ColorMapKind;
+    else if (x.name === "InterpolationDomain") v_InterpolationDomain = rt.textEnum(x.leafText(), E_ColorInterpolationDomain, "ColorInterpolationDomain") as m.ColorInterpolationDomain;
+    else if (x.name === "InterpolationMethod") v_InterpolationMethod = rt.textEnum(x.leafText(), E_ColorInterpolationMethod, "ColorInterpolationMethod") as m.ColorInterpolationMethod;
+    else if (x.name === "NullColor") v_NullColor = Color_fromXml(x);
+    else if (x.name === "AboveMaxColor") v_AboveMaxColor = Color_fromXml(x);
+    else if (x.name === "BelowMinColor") v_BelowMinColor = Color_fromXml(x);
+    else if (x.name === "Entry") v_Entry.push(ColorMapEntry_fromXml(x));
+    else throw new CodecError(`ColorMap: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "ColorMap",
+    Uuid: v_Uuid,
+    SchemaVersion: v_SchemaVersion,
+    ObjectVersion: v_ObjectVersion,
+    Aliases: v_Aliases,
+    Citation: rt.req(v_Citation, "ColorMap.Citation"),
+    Existence: v_Existence,
+    ObjectVersionReason: v_ObjectVersionReason,
+    BusinessActivityHistory: v_BusinessActivityHistory,
+    OSDUIntegration: v_OSDUIntegration,
+    CustomData: v_CustomData,
+    ExtensionNameValue: v_ExtensionNameValue,
+    System: v_System,
+    Kind: rt.req(v_Kind, "ColorMap.Kind"),
+    InterpolationDomain: v_InterpolationDomain,
+    InterpolationMethod: v_InterpolationMethod,
+    NullColor: v_NullColor,
+    AboveMaxColor: v_AboveMaxColor,
+    BelowMinColor: v_BelowMinColor,
+    Entry: v_Entry,
+  };
+}
+
+function ValueMapping_toJson(o: m.ValueMapping): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  if (rt.has(o.Property)) j.Property = DataObjectReference_toJson(o.Property);
+  if (rt.has(o.ValueVectorIndex)) j.ValueVectorIndex = o.ValueVectorIndex;
+  if (rt.has(o.MinValue)) j.MinValue = o.MinValue;
+  if (rt.has(o.MaxValue)) j.MaxValue = o.MaxValue;
+  if (rt.has(o.UseLogarithmicMapping)) j.UseLogarithmicMapping = o.UseLogarithmicMapping;
+  if (rt.has(o.UseReverseMapping)) j.UseReverseMapping = o.UseReverseMapping;
+  return j;
+}
+
+function ValueMapping_fromJson(j0: unknown): m.ValueMapping {
+  const j = rt.jsonObject(j0, "ValueMapping");
+  return {
+    $type: "ValueMapping",
+    Property: rt.has(j.Property) ? DataObjectReference_fromJson(j.Property) : undefined,
+    ValueVectorIndex: rt.has(j.ValueVectorIndex) ? rt.jsonInteger(j.ValueVectorIndex) : undefined,
+    MinValue: rt.has(j.MinValue) ? rt.jsonDouble(j.MinValue) : undefined,
+    MaxValue: rt.has(j.MaxValue) ? rt.jsonDouble(j.MaxValue) : undefined,
+    UseLogarithmicMapping: rt.has(j.UseLogarithmicMapping) ? rt.jsonBoolean(j.UseLogarithmicMapping) : undefined,
+    UseReverseMapping: rt.has(j.UseReverseMapping) ? rt.jsonBoolean(j.UseReverseMapping) : undefined,
+  };
+}
+
+function ValueMapping_toXml(o: m.ValueMapping, el: XmlElement): void {
+  if (rt.has(o.Property)) { const x = o.Property; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Property")); }
+  if (rt.has(o.ValueVectorIndex)) { const x = o.ValueVectorIndex; el.child(NAMESPACES.resqml, "ValueVectorIndex").text = rt.formatInteger(x); }
+  if (rt.has(o.MinValue)) { const x = o.MinValue; el.child(NAMESPACES.resqml, "MinValue").text = rt.formatDouble(x); }
+  if (rt.has(o.MaxValue)) { const x = o.MaxValue; el.child(NAMESPACES.resqml, "MaxValue").text = rt.formatDouble(x); }
+  if (rt.has(o.UseLogarithmicMapping)) { const x = o.UseLogarithmicMapping; el.child(NAMESPACES.resqml, "UseLogarithmicMapping").text = rt.formatBoolean(x); }
+  if (rt.has(o.UseReverseMapping)) { const x = o.UseReverseMapping; el.child(NAMESPACES.resqml, "UseReverseMapping").text = rt.formatBoolean(x); }
+}
+
+function ValueMapping_fromXml(el: XmlElement): m.ValueMapping {
+  let v_Property: m.DataObjectReference | undefined;
+  let v_ValueVectorIndex: number | undefined;
+  let v_MinValue: number | undefined;
+  let v_MaxValue: number | undefined;
+  let v_UseLogarithmicMapping: boolean | undefined;
+  let v_UseReverseMapping: boolean | undefined;
+  for (const x of el.children) {
+    if (x.name === "Property") v_Property = DataObjectReference_fromXml(x);
+    else if (x.name === "ValueVectorIndex") v_ValueVectorIndex = rt.parseInteger(x.leafText());
+    else if (x.name === "MinValue") v_MinValue = rt.parseDouble(x.leafText());
+    else if (x.name === "MaxValue") v_MaxValue = rt.parseDouble(x.leafText());
+    else if (x.name === "UseLogarithmicMapping") v_UseLogarithmicMapping = rt.parseBoolean(x.leafText());
+    else if (x.name === "UseReverseMapping") v_UseReverseMapping = rt.parseBoolean(x.leafText());
+    else throw new CodecError(`ValueMapping: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "ValueMapping",
+    Property: v_Property,
+    ValueVectorIndex: v_ValueVectorIndex,
+    MinValue: v_MinValue,
+    MaxValue: v_MaxValue,
+    UseLogarithmicMapping: v_UseLogarithmicMapping,
+    UseReverseMapping: v_UseReverseMapping,
+  };
+}
+
+function ColorChannel_toJson(o: m.ColorChannel): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  if (rt.has(o.ConstantColor)) j.ConstantColor = Color_toJson(o.ConstantColor);
+  if (rt.has(o.ColorMap)) j.ColorMap = DataObjectReference_toJson(o.ColorMap);
+  if (rt.has(o.Mapping)) j.Mapping = ValueMapping_toJson(o.Mapping);
+  return j;
+}
+
+function ColorChannel_fromJson(j0: unknown): m.ColorChannel {
+  const j = rt.jsonObject(j0, "ColorChannel");
+  return {
+    $type: "ColorChannel",
+    ConstantColor: rt.has(j.ConstantColor) ? Color_fromJson(j.ConstantColor) : undefined,
+    ColorMap: rt.has(j.ColorMap) ? DataObjectReference_fromJson(j.ColorMap) : undefined,
+    Mapping: rt.has(j.Mapping) ? ValueMapping_fromJson(j.Mapping) : undefined,
+  };
+}
+
+function ColorChannel_toXml(o: m.ColorChannel, el: XmlElement): void {
+  if (rt.has(o.ConstantColor)) { const x = o.ConstantColor; Color_toXml(x, el.child(NAMESPACES.resqml, "ConstantColor")); }
+  if (rt.has(o.ColorMap)) { const x = o.ColorMap; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "ColorMap")); }
+  if (rt.has(o.Mapping)) { const x = o.Mapping; ValueMapping_toXml(x, el.child(NAMESPACES.resqml, "Mapping")); }
+}
+
+function ColorChannel_fromXml(el: XmlElement): m.ColorChannel {
+  let v_ConstantColor: m.Color | undefined;
+  let v_ColorMap: m.DataObjectReference | undefined;
+  let v_Mapping: m.ValueMapping | undefined;
+  for (const x of el.children) {
+    if (x.name === "ConstantColor") v_ConstantColor = Color_fromXml(x);
+    else if (x.name === "ColorMap") v_ColorMap = DataObjectReference_fromXml(x);
+    else if (x.name === "Mapping") v_Mapping = ValueMapping_fromXml(x);
+    else throw new CodecError(`ColorChannel: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "ColorChannel",
+    ConstantColor: v_ConstantColor,
+    ColorMap: v_ColorMap,
+    Mapping: v_Mapping,
+  };
+}
+
+function AlphaStop_toJson(o: m.AlphaStop): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  j.Position = rt.req(o.Position, "AlphaStop.Position");
+  j.Alpha = rt.req(o.Alpha, "AlphaStop.Alpha");
+  return j;
+}
+
+function AlphaStop_fromJson(j0: unknown): m.AlphaStop {
+  const j = rt.jsonObject(j0, "AlphaStop");
+  return {
+    $type: "AlphaStop",
+    Position: rt.jsonDouble(rt.get(j, "Position", "AlphaStop")),
+    Alpha: rt.jsonDouble(rt.get(j, "Alpha", "AlphaStop")),
+  };
+}
+
+function AlphaStop_toXml(o: m.AlphaStop, el: XmlElement): void {
+  { const x = rt.req(o.Position, "AlphaStop.Position"); el.child(NAMESPACES.resqml, "Position").text = rt.formatDouble(x); }
+  { const x = rt.req(o.Alpha, "AlphaStop.Alpha"); el.child(NAMESPACES.resqml, "Alpha").text = rt.formatDouble(x); }
+}
+
+function AlphaStop_fromXml(el: XmlElement): m.AlphaStop {
+  let v_Position: number | undefined;
+  let v_Alpha: number | undefined;
+  for (const x of el.children) {
+    if (x.name === "Position") v_Position = rt.parseDouble(x.leafText());
+    else if (x.name === "Alpha") v_Alpha = rt.parseDouble(x.leafText());
+    else throw new CodecError(`AlphaStop: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "AlphaStop",
+    Position: rt.req(v_Position, "AlphaStop.Position"),
+    Alpha: rt.req(v_Alpha, "AlphaStop.Alpha"),
+  };
+}
+
+function AlphaChannel_toJson(o: m.AlphaChannel): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  if (rt.has(o.Constant)) j.Constant = o.Constant;
+  if (o.Stop && o.Stop.length) j.Stop = o.Stop.map((x) => AlphaStop_toJson(x));
+  if (rt.has(o.Mapping)) j.Mapping = ValueMapping_toJson(o.Mapping);
+  if (rt.has(o.OverwriteColorAlpha)) j.OverwriteColorAlpha = o.OverwriteColorAlpha;
+  return j;
+}
+
+function AlphaChannel_fromJson(j0: unknown): m.AlphaChannel {
+  const j = rt.jsonObject(j0, "AlphaChannel");
+  return {
+    $type: "AlphaChannel",
+    Constant: rt.has(j.Constant) ? rt.jsonDouble(j.Constant) : undefined,
+    Stop: rt.has(j.Stop) ? rt.jsonList(j.Stop).map((x) => AlphaStop_fromJson(x)) : [],
+    Mapping: rt.has(j.Mapping) ? ValueMapping_fromJson(j.Mapping) : undefined,
+    OverwriteColorAlpha: rt.has(j.OverwriteColorAlpha) ? rt.jsonBoolean(j.OverwriteColorAlpha) : undefined,
+  };
+}
+
+function AlphaChannel_toXml(o: m.AlphaChannel, el: XmlElement): void {
+  if (rt.has(o.Constant)) { const x = o.Constant; el.child(NAMESPACES.resqml, "Constant").text = rt.formatDouble(x); }
+  for (const x of o.Stop ?? []) AlphaStop_toXml(x, el.child(NAMESPACES.resqml, "Stop"));
+  if (rt.has(o.Mapping)) { const x = o.Mapping; ValueMapping_toXml(x, el.child(NAMESPACES.resqml, "Mapping")); }
+  if (rt.has(o.OverwriteColorAlpha)) { const x = o.OverwriteColorAlpha; el.child(NAMESPACES.resqml, "OverwriteColorAlpha").text = rt.formatBoolean(x); }
+}
+
+function AlphaChannel_fromXml(el: XmlElement): m.AlphaChannel {
+  let v_Constant: number | undefined;
+  const v_Stop: m.AlphaStop[] = [];
+  let v_Mapping: m.ValueMapping | undefined;
+  let v_OverwriteColorAlpha: boolean | undefined;
+  for (const x of el.children) {
+    if (x.name === "Constant") v_Constant = rt.parseDouble(x.leafText());
+    else if (x.name === "Stop") v_Stop.push(AlphaStop_fromXml(x));
+    else if (x.name === "Mapping") v_Mapping = ValueMapping_fromXml(x);
+    else if (x.name === "OverwriteColorAlpha") v_OverwriteColorAlpha = rt.parseBoolean(x.leafText());
+    else throw new CodecError(`AlphaChannel: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "AlphaChannel",
+    Constant: v_Constant,
+    Stop: v_Stop,
+    Mapping: v_Mapping,
+    OverwriteColorAlpha: v_OverwriteColorAlpha,
+  };
+}
+
+function SizeChannel_toJson(o: m.SizeChannel): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  if (rt.has(o.Constant)) j.Constant = measureToJson(o.Constant);
+  if (rt.has(o.Mapping)) j.Mapping = ValueMapping_toJson(o.Mapping);
+  if (rt.has(o.MinSize)) j.MinSize = measureToJson(o.MinSize);
+  if (rt.has(o.MaxSize)) j.MaxSize = measureToJson(o.MaxSize);
+  if (rt.has(o.DisplaySpace)) j.DisplaySpace = o.DisplaySpace;
+  return j;
+}
+
+function SizeChannel_fromJson(j0: unknown): m.SizeChannel {
+  const j = rt.jsonObject(j0, "SizeChannel");
+  return {
+    $type: "SizeChannel",
+    Constant: rt.has(j.Constant) ? measureFromJson(j.Constant) : undefined,
+    Mapping: rt.has(j.Mapping) ? ValueMapping_fromJson(j.Mapping) : undefined,
+    MinSize: rt.has(j.MinSize) ? measureFromJson(j.MinSize) : undefined,
+    MaxSize: rt.has(j.MaxSize) ? measureFromJson(j.MaxSize) : undefined,
+    DisplaySpace: rt.has(j.DisplaySpace) ? rt.jsonEnum(j.DisplaySpace, E_DisplaySpace, "DisplaySpace") as m.DisplaySpace : undefined,
+  };
+}
+
+function SizeChannel_toXml(o: m.SizeChannel, el: XmlElement): void {
+  if (rt.has(o.Constant)) { const x = o.Constant; measureToXml(x, el.child(NAMESPACES.resqml, "Constant")); }
+  if (rt.has(o.Mapping)) { const x = o.Mapping; ValueMapping_toXml(x, el.child(NAMESPACES.resqml, "Mapping")); }
+  if (rt.has(o.MinSize)) { const x = o.MinSize; measureToXml(x, el.child(NAMESPACES.resqml, "MinSize")); }
+  if (rt.has(o.MaxSize)) { const x = o.MaxSize; measureToXml(x, el.child(NAMESPACES.resqml, "MaxSize")); }
+  if (rt.has(o.DisplaySpace)) { const x = o.DisplaySpace; el.child(NAMESPACES.resqml, "DisplaySpace").text = x; }
+}
+
+function SizeChannel_fromXml(el: XmlElement): m.SizeChannel {
+  let v_Constant: m.Measure | undefined;
+  let v_Mapping: m.ValueMapping | undefined;
+  let v_MinSize: m.Measure | undefined;
+  let v_MaxSize: m.Measure | undefined;
+  let v_DisplaySpace: m.DisplaySpace | undefined;
+  for (const x of el.children) {
+    if (x.name === "Constant") v_Constant = measureFromXml(x);
+    else if (x.name === "Mapping") v_Mapping = ValueMapping_fromXml(x);
+    else if (x.name === "MinSize") v_MinSize = measureFromXml(x);
+    else if (x.name === "MaxSize") v_MaxSize = measureFromXml(x);
+    else if (x.name === "DisplaySpace") v_DisplaySpace = rt.textEnum(x.leafText(), E_DisplaySpace, "DisplaySpace") as m.DisplaySpace;
+    else throw new CodecError(`SizeChannel: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "SizeChannel",
+    Constant: v_Constant,
+    Mapping: v_Mapping,
+    MinSize: v_MinSize,
+    MaxSize: v_MaxSize,
+    DisplaySpace: v_DisplaySpace,
+  };
+}
+
+function LineStyle_toJson(o: m.LineStyle): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  if (rt.has(o.Pattern)) j.Pattern = o.Pattern;
+  if (rt.has(o.Thickness)) j.Thickness = SizeChannel_toJson(o.Thickness);
+  if (rt.has(o.Color)) j.Color = ColorChannel_toJson(o.Color);
+  return j;
+}
+
+function LineStyle_fromJson(j0: unknown): m.LineStyle {
+  const j = rt.jsonObject(j0, "LineStyle");
+  return {
+    $type: "LineStyle",
+    Pattern: rt.has(j.Pattern) ? rt.jsonEnum(j.Pattern, E_EdgePattern, "EdgePattern") as m.EdgePattern : undefined,
+    Thickness: rt.has(j.Thickness) ? SizeChannel_fromJson(j.Thickness) : undefined,
+    Color: rt.has(j.Color) ? ColorChannel_fromJson(j.Color) : undefined,
+  };
+}
+
+function LineStyle_toXml(o: m.LineStyle, el: XmlElement): void {
+  if (rt.has(o.Pattern)) { const x = o.Pattern; el.child(NAMESPACES.resqml, "Pattern").text = x; }
+  if (rt.has(o.Thickness)) { const x = o.Thickness; SizeChannel_toXml(x, el.child(NAMESPACES.resqml, "Thickness")); }
+  if (rt.has(o.Color)) { const x = o.Color; ColorChannel_toXml(x, el.child(NAMESPACES.resqml, "Color")); }
+}
+
+function LineStyle_fromXml(el: XmlElement): m.LineStyle {
+  let v_Pattern: m.EdgePattern | undefined;
+  let v_Thickness: m.SizeChannel | undefined;
+  let v_Color: m.ColorChannel | undefined;
+  for (const x of el.children) {
+    if (x.name === "Pattern") v_Pattern = rt.textEnum(x.leafText(), E_EdgePattern, "EdgePattern") as m.EdgePattern;
+    else if (x.name === "Thickness") v_Thickness = SizeChannel_fromXml(x);
+    else if (x.name === "Color") v_Color = ColorChannel_fromXml(x);
+    else throw new CodecError(`LineStyle: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "LineStyle",
+    Pattern: v_Pattern,
+    Thickness: v_Thickness,
+    Color: v_Color,
+  };
+}
+
+function Annotation_toJson(o: m.Annotation): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  if (rt.has(o.ShowEvery)) j.ShowEvery = o.ShowEvery;
+  if (rt.has(o.Property)) j.Property = DataObjectReference_toJson(o.Property);
+  if (o.ValueVectorIndex && o.ValueVectorIndex.length) j.ValueVectorIndex = o.ValueVectorIndex.map((x) => x);
+  return j;
+}
+
+function Annotation_fromJson(j0: unknown): m.Annotation {
+  const j = rt.jsonObject(j0, "Annotation");
+  return {
+    $type: "Annotation",
+    ShowEvery: rt.has(j.ShowEvery) ? rt.jsonInteger(j.ShowEvery) : undefined,
+    Property: rt.has(j.Property) ? DataObjectReference_fromJson(j.Property) : undefined,
+    ValueVectorIndex: rt.has(j.ValueVectorIndex) ? rt.jsonList(j.ValueVectorIndex).map((x) => rt.jsonInteger(x)) : [],
+  };
+}
+
+function Annotation_toXml(o: m.Annotation, el: XmlElement): void {
+  if (rt.has(o.ShowEvery)) { const x = o.ShowEvery; el.child(NAMESPACES.resqml, "ShowEvery").text = rt.formatInteger(x); }
+  if (rt.has(o.Property)) { const x = o.Property; DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "Property")); }
+  for (const x of o.ValueVectorIndex ?? []) el.child(NAMESPACES.resqml, "ValueVectorIndex").text = rt.formatInteger(x);
+}
+
+function Annotation_fromXml(el: XmlElement): m.Annotation {
+  let v_ShowEvery: number | undefined;
+  let v_Property: m.DataObjectReference | undefined;
+  const v_ValueVectorIndex: number[] = [];
+  for (const x of el.children) {
+    if (x.name === "ShowEvery") v_ShowEvery = rt.parseInteger(x.leafText());
+    else if (x.name === "Property") v_Property = DataObjectReference_fromXml(x);
+    else if (x.name === "ValueVectorIndex") v_ValueVectorIndex.push(rt.parseInteger(x.leafText()));
+    else throw new CodecError(`Annotation: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "Annotation",
+    ShowEvery: v_ShowEvery,
+    Property: v_Property,
+    ValueVectorIndex: v_ValueVectorIndex,
+  };
+}
+
+function ContourStyle_toJson(o: m.ContourStyle): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  if (rt.has(o.Mapping)) j.Mapping = ValueMapping_toJson(o.Mapping);
+  j.Increment = rt.req(o.Increment, "ContourStyle.Increment");
+  if (rt.has(o.ShowMajorEvery)) j.ShowMajorEvery = o.ShowMajorEvery;
+  if (rt.has(o.LabelMajorLines)) j.LabelMajorLines = o.LabelMajorLines;
+  if (rt.has(o.LabelMinorLines)) j.LabelMinorLines = o.LabelMinorLines;
+  if (rt.has(o.MajorLine)) j.MajorLine = LineStyle_toJson(o.MajorLine);
+  if (rt.has(o.MinorLine)) j.MinorLine = LineStyle_toJson(o.MinorLine);
+  return j;
+}
+
+function ContourStyle_fromJson(j0: unknown): m.ContourStyle {
+  const j = rt.jsonObject(j0, "ContourStyle");
+  return {
+    $type: "ContourStyle",
+    Mapping: rt.has(j.Mapping) ? ValueMapping_fromJson(j.Mapping) : undefined,
+    Increment: rt.jsonDouble(rt.get(j, "Increment", "ContourStyle")),
+    ShowMajorEvery: rt.has(j.ShowMajorEvery) ? rt.jsonInteger(j.ShowMajorEvery) : undefined,
+    LabelMajorLines: rt.has(j.LabelMajorLines) ? rt.jsonBoolean(j.LabelMajorLines) : undefined,
+    LabelMinorLines: rt.has(j.LabelMinorLines) ? rt.jsonBoolean(j.LabelMinorLines) : undefined,
+    MajorLine: rt.has(j.MajorLine) ? LineStyle_fromJson(j.MajorLine) : undefined,
+    MinorLine: rt.has(j.MinorLine) ? LineStyle_fromJson(j.MinorLine) : undefined,
+  };
+}
+
+function ContourStyle_toXml(o: m.ContourStyle, el: XmlElement): void {
+  if (rt.has(o.Mapping)) { const x = o.Mapping; ValueMapping_toXml(x, el.child(NAMESPACES.resqml, "Mapping")); }
+  { const x = rt.req(o.Increment, "ContourStyle.Increment"); el.child(NAMESPACES.resqml, "Increment").text = rt.formatDouble(x); }
+  if (rt.has(o.ShowMajorEvery)) { const x = o.ShowMajorEvery; el.child(NAMESPACES.resqml, "ShowMajorEvery").text = rt.formatInteger(x); }
+  if (rt.has(o.LabelMajorLines)) { const x = o.LabelMajorLines; el.child(NAMESPACES.resqml, "LabelMajorLines").text = rt.formatBoolean(x); }
+  if (rt.has(o.LabelMinorLines)) { const x = o.LabelMinorLines; el.child(NAMESPACES.resqml, "LabelMinorLines").text = rt.formatBoolean(x); }
+  if (rt.has(o.MajorLine)) { const x = o.MajorLine; LineStyle_toXml(x, el.child(NAMESPACES.resqml, "MajorLine")); }
+  if (rt.has(o.MinorLine)) { const x = o.MinorLine; LineStyle_toXml(x, el.child(NAMESPACES.resqml, "MinorLine")); }
+}
+
+function ContourStyle_fromXml(el: XmlElement): m.ContourStyle {
+  let v_Mapping: m.ValueMapping | undefined;
+  let v_Increment: number | undefined;
+  let v_ShowMajorEvery: number | undefined;
+  let v_LabelMajorLines: boolean | undefined;
+  let v_LabelMinorLines: boolean | undefined;
+  let v_MajorLine: m.LineStyle | undefined;
+  let v_MinorLine: m.LineStyle | undefined;
+  for (const x of el.children) {
+    if (x.name === "Mapping") v_Mapping = ValueMapping_fromXml(x);
+    else if (x.name === "Increment") v_Increment = rt.parseDouble(x.leafText());
+    else if (x.name === "ShowMajorEvery") v_ShowMajorEvery = rt.parseInteger(x.leafText());
+    else if (x.name === "LabelMajorLines") v_LabelMajorLines = rt.parseBoolean(x.leafText());
+    else if (x.name === "LabelMinorLines") v_LabelMinorLines = rt.parseBoolean(x.leafText());
+    else if (x.name === "MajorLine") v_MajorLine = LineStyle_fromXml(x);
+    else if (x.name === "MinorLine") v_MinorLine = LineStyle_fromXml(x);
+    else throw new CodecError(`ContourStyle: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "ContourStyle",
+    Mapping: v_Mapping,
+    Increment: rt.req(v_Increment, "ContourStyle.Increment"),
+    ShowMajorEvery: v_ShowMajorEvery,
+    LabelMajorLines: v_LabelMajorLines,
+    LabelMinorLines: v_LabelMinorLines,
+    MajorLine: v_MajorLine,
+    MinorLine: v_MinorLine,
+  };
+}
+
+function ElementStyle_toJson(o: m.ElementStyle): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  j.Uuid = rt.req(o.Uuid, "ElementStyle.Uuid");
+  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
+  j.Element = rt.req(o.Element, "ElementStyle.Element");
+  if (rt.has(o.IsVisible)) j.IsVisible = o.IsVisible;
+  if (rt.has(o.Color)) j.Color = ColorChannel_toJson(o.Color);
+  if (rt.has(o.Alpha)) j.Alpha = AlphaChannel_toJson(o.Alpha);
+  if (rt.has(o.Size)) j.Size = SizeChannel_toJson(o.Size);
+  if (rt.has(o.Symbol)) j.Symbol = o.Symbol;
+  if (rt.has(o.ShowEvery)) j.ShowEvery = o.ShowEvery;
+  if (rt.has(o.Line)) j.Line = LineStyle_toJson(o.Line);
+  if (rt.has(o.Side)) j.Side = o.Side;
+  if (rt.has(o.InterpolateBetweenNodes)) j.InterpolateBetweenNodes = o.InterpolateBetweenNodes;
+  if (rt.has(o.Annotation)) j.Annotation = Annotation_toJson(o.Annotation);
+  if (rt.has(o.Contour)) j.Contour = ContourStyle_toJson(o.Contour);
+  return j;
+}
+
+function ElementStyle_fromJson(j0: unknown): m.ElementStyle {
+  const j = rt.jsonObject(j0, "ElementStyle");
+  return {
+    $type: "ElementStyle",
+    Uuid: rt.jsonText(rt.get(j, "Uuid", "ElementStyle")),
+    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
+    Element: rt.jsonEnum(rt.get(j, "Element", "ElementStyle"), E_IndexableElement, "IndexableElement") as m.IndexableElement,
+    IsVisible: rt.has(j.IsVisible) ? rt.jsonBoolean(j.IsVisible) : undefined,
+    Color: rt.has(j.Color) ? ColorChannel_fromJson(j.Color) : undefined,
+    Alpha: rt.has(j.Alpha) ? AlphaChannel_fromJson(j.Alpha) : undefined,
+    Size: rt.has(j.Size) ? SizeChannel_fromJson(j.Size) : undefined,
+    Symbol: rt.has(j.Symbol) ? rt.jsonEnum(j.Symbol, E_NodeSymbol, "NodeSymbol") as m.NodeSymbol : undefined,
+    ShowEvery: rt.has(j.ShowEvery) ? rt.jsonInteger(j.ShowEvery) : undefined,
+    Line: rt.has(j.Line) ? LineStyle_fromJson(j.Line) : undefined,
+    Side: rt.has(j.Side) ? rt.jsonEnum(j.Side, E_FaceSide, "FaceSide") as m.FaceSide : undefined,
+    InterpolateBetweenNodes: rt.has(j.InterpolateBetweenNodes) ? rt.jsonBoolean(j.InterpolateBetweenNodes) : undefined,
+    Annotation: rt.has(j.Annotation) ? Annotation_fromJson(j.Annotation) : undefined,
+    Contour: rt.has(j.Contour) ? ContourStyle_fromJson(j.Contour) : undefined,
+  };
+}
+
+function ElementStyle_toXml(o: m.ElementStyle, el: XmlElement): void {
+  { const x = rt.req(o.Uuid, "ElementStyle.Uuid"); el.child(NAMESPACES.resqml, "Uuid").text = x; }
+  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.resqml, "Aliases"));
+  { const x = rt.req(o.Element, "ElementStyle.Element"); el.child(NAMESPACES.resqml, "Element").text = x; }
+  if (rt.has(o.IsVisible)) { const x = o.IsVisible; el.child(NAMESPACES.resqml, "IsVisible").text = rt.formatBoolean(x); }
+  if (rt.has(o.Color)) { const x = o.Color; ColorChannel_toXml(x, el.child(NAMESPACES.resqml, "Color")); }
+  if (rt.has(o.Alpha)) { const x = o.Alpha; AlphaChannel_toXml(x, el.child(NAMESPACES.resqml, "Alpha")); }
+  if (rt.has(o.Size)) { const x = o.Size; SizeChannel_toXml(x, el.child(NAMESPACES.resqml, "Size")); }
+  if (rt.has(o.Symbol)) { const x = o.Symbol; el.child(NAMESPACES.resqml, "Symbol").text = x; }
+  if (rt.has(o.ShowEvery)) { const x = o.ShowEvery; el.child(NAMESPACES.resqml, "ShowEvery").text = rt.formatInteger(x); }
+  if (rt.has(o.Line)) { const x = o.Line; LineStyle_toXml(x, el.child(NAMESPACES.resqml, "Line")); }
+  if (rt.has(o.Side)) { const x = o.Side; el.child(NAMESPACES.resqml, "Side").text = x; }
+  if (rt.has(o.InterpolateBetweenNodes)) { const x = o.InterpolateBetweenNodes; el.child(NAMESPACES.resqml, "InterpolateBetweenNodes").text = rt.formatBoolean(x); }
+  if (rt.has(o.Annotation)) { const x = o.Annotation; Annotation_toXml(x, el.child(NAMESPACES.resqml, "Annotation")); }
+  if (rt.has(o.Contour)) { const x = o.Contour; ContourStyle_toXml(x, el.child(NAMESPACES.resqml, "Contour")); }
+}
+
+function ElementStyle_fromXml(el: XmlElement): m.ElementStyle {
+  let v_Uuid: string | undefined;
+  const v_Aliases: m.ObjectAlias[] = [];
+  let v_Element: m.IndexableElement | undefined;
+  let v_IsVisible: boolean | undefined;
+  let v_Color: m.ColorChannel | undefined;
+  let v_Alpha: m.AlphaChannel | undefined;
+  let v_Size: m.SizeChannel | undefined;
+  let v_Symbol: m.NodeSymbol | undefined;
+  let v_ShowEvery: number | undefined;
+  let v_Line: m.LineStyle | undefined;
+  let v_Side: m.FaceSide | undefined;
+  let v_InterpolateBetweenNodes: boolean | undefined;
+  let v_Annotation: m.Annotation | undefined;
+  let v_Contour: m.ContourStyle | undefined;
+  for (const x of el.children) {
+    if (x.name === "Uuid") v_Uuid = x.leafText();
+    else if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
+    else if (x.name === "Element") v_Element = rt.textEnum(x.leafText(), E_IndexableElement, "IndexableElement") as m.IndexableElement;
+    else if (x.name === "IsVisible") v_IsVisible = rt.parseBoolean(x.leafText());
+    else if (x.name === "Color") v_Color = ColorChannel_fromXml(x);
+    else if (x.name === "Alpha") v_Alpha = AlphaChannel_fromXml(x);
+    else if (x.name === "Size") v_Size = SizeChannel_fromXml(x);
+    else if (x.name === "Symbol") v_Symbol = rt.textEnum(x.leafText(), E_NodeSymbol, "NodeSymbol") as m.NodeSymbol;
+    else if (x.name === "ShowEvery") v_ShowEvery = rt.parseInteger(x.leafText());
+    else if (x.name === "Line") v_Line = LineStyle_fromXml(x);
+    else if (x.name === "Side") v_Side = rt.textEnum(x.leafText(), E_FaceSide, "FaceSide") as m.FaceSide;
+    else if (x.name === "InterpolateBetweenNodes") v_InterpolateBetweenNodes = rt.parseBoolean(x.leafText());
+    else if (x.name === "Annotation") v_Annotation = Annotation_fromXml(x);
+    else if (x.name === "Contour") v_Contour = ContourStyle_fromXml(x);
+    else throw new CodecError(`ElementStyle: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "ElementStyle",
+    Uuid: rt.req(v_Uuid, "ElementStyle.Uuid"),
+    Aliases: v_Aliases,
+    Element: rt.req(v_Element, "ElementStyle.Element"),
+    IsVisible: v_IsVisible,
+    Color: v_Color,
+    Alpha: v_Alpha,
+    Size: v_Size,
+    Symbol: v_Symbol,
+    ShowEvery: v_ShowEvery,
+    Line: v_Line,
+    Side: v_Side,
+    InterpolateBetweenNodes: v_InterpolateBetweenNodes,
+    Annotation: v_Annotation,
+    Contour: v_Contour,
+  };
+}
+
+function DisplayStyle_toJson(o: m.DisplayStyle): Record<string, unknown> {
+  const j: Record<string, unknown> = {};
+  j.Uuid = rt.req(o.Uuid, "DisplayStyle.Uuid");
+  j.SchemaVersion = rt.req(o.SchemaVersion, "DisplayStyle.SchemaVersion");
+  if (rt.has(o.ObjectVersion)) j.ObjectVersion = o.ObjectVersion;
+  if (o.Aliases && o.Aliases.length) j.Aliases = o.Aliases.map((x) => ObjectAlias_toJson(x));
+  j.Citation = Citation_toJson(rt.req(o.Citation, "DisplayStyle.Citation"));
+  if (rt.has(o.Existence)) j.Existence = o.Existence;
+  if (rt.has(o.ObjectVersionReason)) j.ObjectVersionReason = o.ObjectVersionReason;
+  if (o.BusinessActivityHistory && o.BusinessActivityHistory.length) j.BusinessActivityHistory = o.BusinessActivityHistory.map((x) => x);
+  if (rt.has(o.OSDUIntegration)) j.OSDUIntegration = OSDUIntegration_toJson(o.OSDUIntegration);
+  if (rt.has(o.CustomData)) j.CustomData = CustomData_toJson(o.CustomData);
+  if (o.ExtensionNameValue && o.ExtensionNameValue.length) j.ExtensionNameValue = o.ExtensionNameValue.map((x) => ExtensionNameValue_toJson(x));
+  if (rt.has(o.System)) j.System = SystemEnvelope_toJson(o.System);
+  if (o.TargetObject && o.TargetObject.length) j.TargetObject = o.TargetObject.map((x) => DataObjectReference_toJson(x));
+  if (rt.has(o.ViewerKind)) j.ViewerKind = o.ViewerKind;
+  if (rt.has(o.ViewerId)) j.ViewerId = o.ViewerId;
+  if (rt.has(o.DisplayTitle)) j.DisplayTitle = o.DisplayTitle;
+  if (o.Element && o.Element.length) j.Element = o.Element.map((x) => ElementStyle_toJson(x));
+  return j;
+}
+
+function DisplayStyle_fromJson(j0: unknown): m.DisplayStyle {
+  const j = rt.jsonObject(j0, "DisplayStyle");
+  return {
+    $type: "DisplayStyle",
+    Uuid: rt.jsonText(rt.get(j, "Uuid", "DisplayStyle")),
+    SchemaVersion: rt.jsonText(rt.get(j, "SchemaVersion", "DisplayStyle")),
+    ObjectVersion: rt.has(j.ObjectVersion) ? rt.jsonText(j.ObjectVersion) : undefined,
+    Aliases: rt.has(j.Aliases) ? rt.jsonList(j.Aliases).map((x) => ObjectAlias_fromJson(x)) : [],
+    Citation: Citation_fromJson(rt.get(j, "Citation", "DisplayStyle")),
+    Existence: rt.has(j.Existence) ? rt.jsonText(j.Existence) : undefined,
+    ObjectVersionReason: rt.has(j.ObjectVersionReason) ? rt.jsonText(j.ObjectVersionReason) : undefined,
+    BusinessActivityHistory: rt.has(j.BusinessActivityHistory) ? rt.jsonList(j.BusinessActivityHistory).map((x) => rt.jsonText(x)) : [],
+    OSDUIntegration: rt.has(j.OSDUIntegration) ? OSDUIntegration_fromJson(j.OSDUIntegration) : undefined,
+    CustomData: rt.has(j.CustomData) ? CustomData_fromJson(j.CustomData) : undefined,
+    ExtensionNameValue: rt.has(j.ExtensionNameValue) ? rt.jsonList(j.ExtensionNameValue).map((x) => ExtensionNameValue_fromJson(x)) : [],
+    System: rt.has(j.System) ? SystemEnvelope_fromJson(j.System) : undefined,
+    TargetObject: rt.has(j.TargetObject) ? rt.jsonList(j.TargetObject).map((x) => DataObjectReference_fromJson(x)) : [],
+    ViewerKind: rt.has(j.ViewerKind) ? rt.jsonEnum(j.ViewerKind, E_ViewerKind, "ViewerKind") as m.ViewerKind : undefined,
+    ViewerId: rt.has(j.ViewerId) ? rt.jsonText(j.ViewerId) : undefined,
+    DisplayTitle: rt.has(j.DisplayTitle) ? rt.jsonBoolean(j.DisplayTitle) : undefined,
+    Element: rt.has(j.Element) ? rt.jsonList(j.Element).map((x) => ElementStyle_fromJson(x)) : [],
+  };
+}
+
+function DisplayStyle_toXml(o: m.DisplayStyle, el: XmlElement): void {
+  el.set("uuid", rt.req(o.Uuid, "DisplayStyle.Uuid"));
+  el.set("schemaVersion", rt.req(o.SchemaVersion, "DisplayStyle.SchemaVersion"));
+  if (rt.has(o.ObjectVersion)) el.set("objectVersion", o.ObjectVersion);
+  for (const x of o.Aliases ?? []) ObjectAlias_toXml(x, el.child(NAMESPACES.eml, "Aliases"));
+  { const x = rt.req(o.Citation, "DisplayStyle.Citation"); Citation_toXml(x, el.child(NAMESPACES.eml, "Citation")); }
+  if (rt.has(o.Existence)) { const x = o.Existence; el.child(NAMESPACES.eml, "Existence").text = x; }
+  if (rt.has(o.ObjectVersionReason)) { const x = o.ObjectVersionReason; el.child(NAMESPACES.eml, "ObjectVersionReason").text = x; }
+  for (const x of o.BusinessActivityHistory ?? []) el.child(NAMESPACES.eml, "BusinessActivityHistory").text = x;
+  if (rt.has(o.OSDUIntegration)) { const x = o.OSDUIntegration; OSDUIntegration_toXml(x, el.child(NAMESPACES.eml, "OSDUIntegration")); }
+  if (rt.has(o.CustomData)) { const x = o.CustomData; CustomData_toXml(x, el.child(NAMESPACES.eml, "CustomData")); }
+  for (const x of o.ExtensionNameValue ?? []) ExtensionNameValue_toXml(x, el.child(NAMESPACES.eml, "ExtensionNameValue"));
+  if (rt.has(o.System)) { const x = o.System; SystemEnvelope_toXml(x, el.child(NAMESPACES.resqml, "System")); }
+  for (const x of o.TargetObject ?? []) DataObjectReference_toXml(x, el.child(NAMESPACES.resqml, "TargetObject"));
+  if (rt.has(o.ViewerKind)) { const x = o.ViewerKind; el.child(NAMESPACES.resqml, "ViewerKind").text = x; }
+  if (rt.has(o.ViewerId)) { const x = o.ViewerId; el.child(NAMESPACES.resqml, "ViewerId").text = x; }
+  if (rt.has(o.DisplayTitle)) { const x = o.DisplayTitle; el.child(NAMESPACES.resqml, "DisplayTitle").text = rt.formatBoolean(x); }
+  for (const x of o.Element ?? []) ElementStyle_toXml(x, el.child(NAMESPACES.resqml, "Element"));
+}
+
+function DisplayStyle_fromXml(el: XmlElement): m.DisplayStyle {
+  const v_Uuid: string = rt.req(el.get("uuid"), "DisplayStyle.uuid");
+  const v_SchemaVersion: string = rt.req(el.get("schemaVersion"), "DisplayStyle.schemaVersion");
+  const a_ObjectVersion = el.get("objectVersion");
+  const v_ObjectVersion: string | undefined = a_ObjectVersion !== null ? a_ObjectVersion : undefined;
+  const v_Aliases: m.ObjectAlias[] = [];
+  let v_Citation: m.Citation | undefined;
+  let v_Existence: string | undefined;
+  let v_ObjectVersionReason: string | undefined;
+  const v_BusinessActivityHistory: string[] = [];
+  let v_OSDUIntegration: m.OSDUIntegration | undefined;
+  let v_CustomData: m.CustomData | undefined;
+  const v_ExtensionNameValue: m.ExtensionNameValue[] = [];
+  let v_System: m.SystemEnvelope | undefined;
+  const v_TargetObject: m.DataObjectReference[] = [];
+  let v_ViewerKind: m.ViewerKind | undefined;
+  let v_ViewerId: string | undefined;
+  let v_DisplayTitle: boolean | undefined;
+  const v_Element: m.ElementStyle[] = [];
+  for (const x of el.children) {
+    if (x.name === "Aliases") v_Aliases.push(ObjectAlias_fromXml(x));
+    else if (x.name === "Citation") v_Citation = Citation_fromXml(x);
+    else if (x.name === "Existence") v_Existence = x.leafText();
+    else if (x.name === "ObjectVersionReason") v_ObjectVersionReason = x.leafText();
+    else if (x.name === "BusinessActivityHistory") v_BusinessActivityHistory.push(x.leafText());
+    else if (x.name === "OSDUIntegration") v_OSDUIntegration = OSDUIntegration_fromXml(x);
+    else if (x.name === "CustomData") v_CustomData = CustomData_fromXml(x);
+    else if (x.name === "ExtensionNameValue") v_ExtensionNameValue.push(ExtensionNameValue_fromXml(x));
+    else if (x.name === "System") v_System = SystemEnvelope_fromXml(x);
+    else if (x.name === "TargetObject") v_TargetObject.push(DataObjectReference_fromXml(x));
+    else if (x.name === "ViewerKind") v_ViewerKind = rt.textEnum(x.leafText(), E_ViewerKind, "ViewerKind") as m.ViewerKind;
+    else if (x.name === "ViewerId") v_ViewerId = x.leafText();
+    else if (x.name === "DisplayTitle") v_DisplayTitle = rt.parseBoolean(x.leafText());
+    else if (x.name === "Element") v_Element.push(ElementStyle_fromXml(x));
+    else throw new CodecError(`DisplayStyle: unexpected element ${x.name}`);
+  }
+  return {
+    $type: "DisplayStyle",
+    Uuid: v_Uuid,
+    SchemaVersion: v_SchemaVersion,
+    ObjectVersion: v_ObjectVersion,
+    Aliases: v_Aliases,
+    Citation: rt.req(v_Citation, "DisplayStyle.Citation"),
+    Existence: v_Existence,
+    ObjectVersionReason: v_ObjectVersionReason,
+    BusinessActivityHistory: v_BusinessActivityHistory,
+    OSDUIntegration: v_OSDUIntegration,
+    CustomData: v_CustomData,
+    ExtensionNameValue: v_ExtensionNameValue,
+    System: v_System,
+    TargetObject: v_TargetObject,
+    ViewerKind: v_ViewerKind,
+    ViewerId: v_ViewerId,
+    DisplayTitle: v_DisplayTitle,
+    Element: v_Element,
+  };
+}
+
 const V_AbstractActivityParameter: ReadonlySet<string> = new Set(["UncertainQuantityParameter", "DataObjectParameter", "DoubleQuantityParameter", "IntegerQuantityParameter", "StringParameter", "TimeIndexParameter"]);
 
 function AbstractActivityParameter_toJson(o: m.AbstractActivityParameter): Record<string, unknown> {
@@ -19504,7 +13386,7 @@ function AbstractVerticalCrs_fromXml(el: XmlElement): m.AbstractVerticalCrs {
   return FROM_XML[name](el) as m.AbstractVerticalCrs;
 }
 
-const V_DataObject: ReadonlySet<string> = new Set(["Activity", "ActivityTemplate", "BlockedWellbore", "BoundaryFeature", "CategoricalProperty", "CollectionsToDataobjectsAssociationSet", "ColorMap", "CommentProperty", "ContinuousProperty", "CulturalFeature", "DataobjectCollection", "DeviationSurvey", "DiscreteProperty", "DisplayInformationSet", "ExternalDataset", "FluidBoundaryFeature", "GeneticBoundaryFeature", "GeobodyFeature", "GeologicUnitFeature", "GeometryProperty", "Grid2d", "Grid3d", "GridConnectionSet", "LocalEngineering2dCrs", "LocalEngineeringCompoundCrs", "Model", "ModelInterpretation", "NonSealedSurfaceFramework", "PointSet", "Polyline", "PolylineSet", "ProjectedCrs", "PropertyKind", "PropertySet", "ProvenanceActivity", "RepresentationSet", "RockFluidUnitFeature", "RockVolumeFeature", "SaturationFunctionSet", "SealedSurfaceFramework", "SealedVolumeFramework", "SeismicLatticeFeature", "SeismicLineFeature", "StratigraphicUnitFeature", "SubRepresentation", "Table", "TectonicBoundaryFeature", "TimeSeries", "TriangulatedSet", "VerticalCrs", "Wellbore", "WellboreFrame", "WellboreIntervalSet", "WellboreMarkerFrame", "WellboreTrajectory"]);
+const V_DataObject: ReadonlySet<string> = new Set(["Activity", "ActivityTemplate", "BlockedWellbore", "BoundaryFeature", "CategoricalProperty", "CollectionsToDataobjectsAssociationSet", "ColorMap", "CommentProperty", "ContinuousProperty", "CulturalFeature", "DataobjectCollection", "DeviationSurvey", "DiscreteProperty", "DisplayStyle", "ExternalDataset", "GeometryProperty", "Grid2d", "Grid3d", "GridConnectionSet", "LocalEngineering2dCrs", "LocalEngineeringCompoundCrs", "Model", "ModelInterpretation", "NonSealedSurfaceFramework", "PointSet", "PolylineSet", "ProjectedCrs", "PropertyKind", "ProvenanceActivity", "RockVolumeFeature", "SealedSurfaceFramework", "SealedVolumeFramework", "SeismicLatticeFeature", "SeismicLineFeature", "SubRepresentation", "Table", "TimeSeries", "TriangulatedSet", "VerticalCrs", "Wellbore", "WellboreFrame", "WellboreIntervalSet", "WellboreMarkerFrame", "WellboreTrajectory"]);
 
 function DataObject_toJson(o: m.DataObject): Record<string, unknown> {
   if (!V_DataObject.has(o.$type)) throw new CodecError(`DataObject: ${o.$type} is not an alternative`);
@@ -19550,12 +13432,15 @@ const TO_JSON: Readonly<Record<string, (o: AnyRecord) => Record<string, unknown>
   DistributionPercentile: DistributionPercentile_toJson,
   Distribution: Distribution_toJson,
   UncertaintyComponent: UncertaintyComponent_toJson,
-  PositionUncertainty: PositionUncertainty_toJson,
   ParameterCorrelation: ParameterCorrelation_toJson,
   StratigraphicRank: StratigraphicRank_toJson,
-  RowReference: RowReference_toJson,
+  ElementReference: ElementReference_toJson,
   VerticalMeasurement: VerticalMeasurement_toJson,
   LogCurveMetadata: LogCurveMetadata_toJson,
+  TimeAttachment: TimeAttachment_toJson,
+  ReferenceSupport: ReferenceSupport_toJson,
+  SeismicContext: SeismicContext_toJson,
+  SystemEnvelope: SystemEnvelope_toJson,
   BoundaryFeature: BoundaryFeature_toJson,
   Wellbore: Wellbore_toJson,
   SeismicLatticeFeature: SeismicLatticeFeature_toJson,
@@ -19571,16 +13456,8 @@ const TO_JSON: Readonly<Record<string, (o: AnyRecord) => Record<string, unknown>
   WellboreTrajectory: WellboreTrajectory_toJson,
   ContinuousProperty: ContinuousProperty_toJson,
   SaturationFunction: SaturationFunction_toJson,
-  SaturationFunctionSet: SaturationFunctionSet_toJson,
   UncertainQuantityParameter: UncertainQuantityParameter_toJson,
   ProvenanceActivity: ProvenanceActivity_toJson,
-  GeneticBoundaryFeature: GeneticBoundaryFeature_toJson,
-  TectonicBoundaryFeature: TectonicBoundaryFeature_toJson,
-  FluidBoundaryFeature: FluidBoundaryFeature_toJson,
-  GeobodyFeature: GeobodyFeature_toJson,
-  GeologicUnitFeature: GeologicUnitFeature_toJson,
-  StratigraphicUnitFeature: StratigraphicUnitFeature_toJson,
-  RockFluidUnitFeature: RockFluidUnitFeature_toJson,
   SeismicLineFeature: SeismicLineFeature_toJson,
   Grid3d: Grid3d_toJson,
   Regrid: Regrid_toJson,
@@ -19589,10 +13466,8 @@ const TO_JSON: Readonly<Record<string, (o: AnyRecord) => Record<string, unknown>
   Grid2d: Grid2d_toJson,
   PointSet: PointSet_toJson,
   PolylineSet: PolylineSet_toJson,
-  Polyline: Polyline_toJson,
   SubRepresentation: SubRepresentation_toJson,
   GridConnectionSet: GridConnectionSet_toJson,
-  RepresentationSet: RepresentationSet_toJson,
   WellboreMarkerFrame: WellboreMarkerFrame_toJson,
   WellboreMarker: WellboreMarker_toJson,
   MarkerBoundary: MarkerBoundary_toJson,
@@ -19611,7 +13486,6 @@ const TO_JSON: Readonly<Record<string, (o: AnyRecord) => Record<string, unknown>
   CategoricalProperty: CategoricalProperty_toJson,
   CommentProperty: CommentProperty_toJson,
   GeometryProperty: GeometryProperty_toJson,
-  PropertySet: PropertySet_toJson,
   RockVolumeFeature: RockVolumeFeature_toJson,
   Model: Model_toJson,
   CulturalFeature: CulturalFeature_toJson,
@@ -19619,10 +13493,6 @@ const TO_JSON: Readonly<Record<string, (o: AnyRecord) => Record<string, unknown>
   WellboreInterval: WellboreInterval_toJson,
   LithologyDescription: LithologyDescription_toJson,
   GeologicDescription: GeologicDescription_toJson,
-  Color: Color_toJson,
-  ColorMapEntry: ColorMapEntry_toJson,
-  ColorMap: ColorMap_toJson,
-  DisplayInformationSet: DisplayInformationSet_toJson,
   ColumnFacet: ColumnFacet_toJson,
   TableColumn: TableColumn_toJson,
   Table: Table_toJson,
@@ -19688,6 +13558,19 @@ const TO_JSON: Readonly<Record<string, (o: AnyRecord) => Record<string, unknown>
   VerticalLocalAuthorityCrs: VerticalLocalAuthorityCrs_toJson,
   VerticalUnknownCrs: VerticalUnknownCrs_toJson,
   VerticalWktCrs: VerticalWktCrs_toJson,
+  Color: Color_toJson,
+  ColorMapEntry: ColorMapEntry_toJson,
+  ColorMap: ColorMap_toJson,
+  ValueMapping: ValueMapping_toJson,
+  ColorChannel: ColorChannel_toJson,
+  AlphaStop: AlphaStop_toJson,
+  AlphaChannel: AlphaChannel_toJson,
+  SizeChannel: SizeChannel_toJson,
+  LineStyle: LineStyle_toJson,
+  Annotation: Annotation_toJson,
+  ContourStyle: ContourStyle_toJson,
+  ElementStyle: ElementStyle_toJson,
+  DisplayStyle: DisplayStyle_toJson,
 };
 const FROM_JSON: Readonly<Record<string, (j: unknown) => object>> = {
   LatticeOffset: LatticeOffset_fromJson,
@@ -19706,12 +13589,15 @@ const FROM_JSON: Readonly<Record<string, (j: unknown) => object>> = {
   DistributionPercentile: DistributionPercentile_fromJson,
   Distribution: Distribution_fromJson,
   UncertaintyComponent: UncertaintyComponent_fromJson,
-  PositionUncertainty: PositionUncertainty_fromJson,
   ParameterCorrelation: ParameterCorrelation_fromJson,
   StratigraphicRank: StratigraphicRank_fromJson,
-  RowReference: RowReference_fromJson,
+  ElementReference: ElementReference_fromJson,
   VerticalMeasurement: VerticalMeasurement_fromJson,
   LogCurveMetadata: LogCurveMetadata_fromJson,
+  TimeAttachment: TimeAttachment_fromJson,
+  ReferenceSupport: ReferenceSupport_fromJson,
+  SeismicContext: SeismicContext_fromJson,
+  SystemEnvelope: SystemEnvelope_fromJson,
   BoundaryFeature: BoundaryFeature_fromJson,
   Wellbore: Wellbore_fromJson,
   SeismicLatticeFeature: SeismicLatticeFeature_fromJson,
@@ -19727,16 +13613,8 @@ const FROM_JSON: Readonly<Record<string, (j: unknown) => object>> = {
   WellboreTrajectory: WellboreTrajectory_fromJson,
   ContinuousProperty: ContinuousProperty_fromJson,
   SaturationFunction: SaturationFunction_fromJson,
-  SaturationFunctionSet: SaturationFunctionSet_fromJson,
   UncertainQuantityParameter: UncertainQuantityParameter_fromJson,
   ProvenanceActivity: ProvenanceActivity_fromJson,
-  GeneticBoundaryFeature: GeneticBoundaryFeature_fromJson,
-  TectonicBoundaryFeature: TectonicBoundaryFeature_fromJson,
-  FluidBoundaryFeature: FluidBoundaryFeature_fromJson,
-  GeobodyFeature: GeobodyFeature_fromJson,
-  GeologicUnitFeature: GeologicUnitFeature_fromJson,
-  StratigraphicUnitFeature: StratigraphicUnitFeature_fromJson,
-  RockFluidUnitFeature: RockFluidUnitFeature_fromJson,
   SeismicLineFeature: SeismicLineFeature_fromJson,
   Grid3d: Grid3d_fromJson,
   Regrid: Regrid_fromJson,
@@ -19745,10 +13623,8 @@ const FROM_JSON: Readonly<Record<string, (j: unknown) => object>> = {
   Grid2d: Grid2d_fromJson,
   PointSet: PointSet_fromJson,
   PolylineSet: PolylineSet_fromJson,
-  Polyline: Polyline_fromJson,
   SubRepresentation: SubRepresentation_fromJson,
   GridConnectionSet: GridConnectionSet_fromJson,
-  RepresentationSet: RepresentationSet_fromJson,
   WellboreMarkerFrame: WellboreMarkerFrame_fromJson,
   WellboreMarker: WellboreMarker_fromJson,
   MarkerBoundary: MarkerBoundary_fromJson,
@@ -19767,7 +13643,6 @@ const FROM_JSON: Readonly<Record<string, (j: unknown) => object>> = {
   CategoricalProperty: CategoricalProperty_fromJson,
   CommentProperty: CommentProperty_fromJson,
   GeometryProperty: GeometryProperty_fromJson,
-  PropertySet: PropertySet_fromJson,
   RockVolumeFeature: RockVolumeFeature_fromJson,
   Model: Model_fromJson,
   CulturalFeature: CulturalFeature_fromJson,
@@ -19775,10 +13650,6 @@ const FROM_JSON: Readonly<Record<string, (j: unknown) => object>> = {
   WellboreInterval: WellboreInterval_fromJson,
   LithologyDescription: LithologyDescription_fromJson,
   GeologicDescription: GeologicDescription_fromJson,
-  Color: Color_fromJson,
-  ColorMapEntry: ColorMapEntry_fromJson,
-  ColorMap: ColorMap_fromJson,
-  DisplayInformationSet: DisplayInformationSet_fromJson,
   ColumnFacet: ColumnFacet_fromJson,
   TableColumn: TableColumn_fromJson,
   Table: Table_fromJson,
@@ -19844,6 +13715,19 @@ const FROM_JSON: Readonly<Record<string, (j: unknown) => object>> = {
   VerticalLocalAuthorityCrs: VerticalLocalAuthorityCrs_fromJson,
   VerticalUnknownCrs: VerticalUnknownCrs_fromJson,
   VerticalWktCrs: VerticalWktCrs_fromJson,
+  Color: Color_fromJson,
+  ColorMapEntry: ColorMapEntry_fromJson,
+  ColorMap: ColorMap_fromJson,
+  ValueMapping: ValueMapping_fromJson,
+  ColorChannel: ColorChannel_fromJson,
+  AlphaStop: AlphaStop_fromJson,
+  AlphaChannel: AlphaChannel_fromJson,
+  SizeChannel: SizeChannel_fromJson,
+  LineStyle: LineStyle_fromJson,
+  Annotation: Annotation_fromJson,
+  ContourStyle: ContourStyle_fromJson,
+  ElementStyle: ElementStyle_fromJson,
+  DisplayStyle: DisplayStyle_fromJson,
 };
 const TO_XML: Readonly<Record<string, (o: AnyRecord, el: XmlElement) => void>> = {
   LatticeOffset: LatticeOffset_toXml,
@@ -19862,12 +13746,15 @@ const TO_XML: Readonly<Record<string, (o: AnyRecord, el: XmlElement) => void>> =
   DistributionPercentile: DistributionPercentile_toXml,
   Distribution: Distribution_toXml,
   UncertaintyComponent: UncertaintyComponent_toXml,
-  PositionUncertainty: PositionUncertainty_toXml,
   ParameterCorrelation: ParameterCorrelation_toXml,
   StratigraphicRank: StratigraphicRank_toXml,
-  RowReference: RowReference_toXml,
+  ElementReference: ElementReference_toXml,
   VerticalMeasurement: VerticalMeasurement_toXml,
   LogCurveMetadata: LogCurveMetadata_toXml,
+  TimeAttachment: TimeAttachment_toXml,
+  ReferenceSupport: ReferenceSupport_toXml,
+  SeismicContext: SeismicContext_toXml,
+  SystemEnvelope: SystemEnvelope_toXml,
   BoundaryFeature: BoundaryFeature_toXml,
   Wellbore: Wellbore_toXml,
   SeismicLatticeFeature: SeismicLatticeFeature_toXml,
@@ -19883,16 +13770,8 @@ const TO_XML: Readonly<Record<string, (o: AnyRecord, el: XmlElement) => void>> =
   WellboreTrajectory: WellboreTrajectory_toXml,
   ContinuousProperty: ContinuousProperty_toXml,
   SaturationFunction: SaturationFunction_toXml,
-  SaturationFunctionSet: SaturationFunctionSet_toXml,
   UncertainQuantityParameter: UncertainQuantityParameter_toXml,
   ProvenanceActivity: ProvenanceActivity_toXml,
-  GeneticBoundaryFeature: GeneticBoundaryFeature_toXml,
-  TectonicBoundaryFeature: TectonicBoundaryFeature_toXml,
-  FluidBoundaryFeature: FluidBoundaryFeature_toXml,
-  GeobodyFeature: GeobodyFeature_toXml,
-  GeologicUnitFeature: GeologicUnitFeature_toXml,
-  StratigraphicUnitFeature: StratigraphicUnitFeature_toXml,
-  RockFluidUnitFeature: RockFluidUnitFeature_toXml,
   SeismicLineFeature: SeismicLineFeature_toXml,
   Grid3d: Grid3d_toXml,
   Regrid: Regrid_toXml,
@@ -19901,10 +13780,8 @@ const TO_XML: Readonly<Record<string, (o: AnyRecord, el: XmlElement) => void>> =
   Grid2d: Grid2d_toXml,
   PointSet: PointSet_toXml,
   PolylineSet: PolylineSet_toXml,
-  Polyline: Polyline_toXml,
   SubRepresentation: SubRepresentation_toXml,
   GridConnectionSet: GridConnectionSet_toXml,
-  RepresentationSet: RepresentationSet_toXml,
   WellboreMarkerFrame: WellboreMarkerFrame_toXml,
   WellboreMarker: WellboreMarker_toXml,
   MarkerBoundary: MarkerBoundary_toXml,
@@ -19923,7 +13800,6 @@ const TO_XML: Readonly<Record<string, (o: AnyRecord, el: XmlElement) => void>> =
   CategoricalProperty: CategoricalProperty_toXml,
   CommentProperty: CommentProperty_toXml,
   GeometryProperty: GeometryProperty_toXml,
-  PropertySet: PropertySet_toXml,
   RockVolumeFeature: RockVolumeFeature_toXml,
   Model: Model_toXml,
   CulturalFeature: CulturalFeature_toXml,
@@ -19931,10 +13807,6 @@ const TO_XML: Readonly<Record<string, (o: AnyRecord, el: XmlElement) => void>> =
   WellboreInterval: WellboreInterval_toXml,
   LithologyDescription: LithologyDescription_toXml,
   GeologicDescription: GeologicDescription_toXml,
-  Color: Color_toXml,
-  ColorMapEntry: ColorMapEntry_toXml,
-  ColorMap: ColorMap_toXml,
-  DisplayInformationSet: DisplayInformationSet_toXml,
   ColumnFacet: ColumnFacet_toXml,
   TableColumn: TableColumn_toXml,
   Table: Table_toXml,
@@ -20000,6 +13872,19 @@ const TO_XML: Readonly<Record<string, (o: AnyRecord, el: XmlElement) => void>> =
   VerticalLocalAuthorityCrs: VerticalLocalAuthorityCrs_toXml,
   VerticalUnknownCrs: VerticalUnknownCrs_toXml,
   VerticalWktCrs: VerticalWktCrs_toXml,
+  Color: Color_toXml,
+  ColorMapEntry: ColorMapEntry_toXml,
+  ColorMap: ColorMap_toXml,
+  ValueMapping: ValueMapping_toXml,
+  ColorChannel: ColorChannel_toXml,
+  AlphaStop: AlphaStop_toXml,
+  AlphaChannel: AlphaChannel_toXml,
+  SizeChannel: SizeChannel_toXml,
+  LineStyle: LineStyle_toXml,
+  Annotation: Annotation_toXml,
+  ContourStyle: ContourStyle_toXml,
+  ElementStyle: ElementStyle_toXml,
+  DisplayStyle: DisplayStyle_toXml,
 };
 const FROM_XML: Readonly<Record<string, (el: XmlElement) => object>> = {
   LatticeOffset: LatticeOffset_fromXml,
@@ -20018,12 +13903,15 @@ const FROM_XML: Readonly<Record<string, (el: XmlElement) => object>> = {
   DistributionPercentile: DistributionPercentile_fromXml,
   Distribution: Distribution_fromXml,
   UncertaintyComponent: UncertaintyComponent_fromXml,
-  PositionUncertainty: PositionUncertainty_fromXml,
   ParameterCorrelation: ParameterCorrelation_fromXml,
   StratigraphicRank: StratigraphicRank_fromXml,
-  RowReference: RowReference_fromXml,
+  ElementReference: ElementReference_fromXml,
   VerticalMeasurement: VerticalMeasurement_fromXml,
   LogCurveMetadata: LogCurveMetadata_fromXml,
+  TimeAttachment: TimeAttachment_fromXml,
+  ReferenceSupport: ReferenceSupport_fromXml,
+  SeismicContext: SeismicContext_fromXml,
+  SystemEnvelope: SystemEnvelope_fromXml,
   BoundaryFeature: BoundaryFeature_fromXml,
   Wellbore: Wellbore_fromXml,
   SeismicLatticeFeature: SeismicLatticeFeature_fromXml,
@@ -20039,16 +13927,8 @@ const FROM_XML: Readonly<Record<string, (el: XmlElement) => object>> = {
   WellboreTrajectory: WellboreTrajectory_fromXml,
   ContinuousProperty: ContinuousProperty_fromXml,
   SaturationFunction: SaturationFunction_fromXml,
-  SaturationFunctionSet: SaturationFunctionSet_fromXml,
   UncertainQuantityParameter: UncertainQuantityParameter_fromXml,
   ProvenanceActivity: ProvenanceActivity_fromXml,
-  GeneticBoundaryFeature: GeneticBoundaryFeature_fromXml,
-  TectonicBoundaryFeature: TectonicBoundaryFeature_fromXml,
-  FluidBoundaryFeature: FluidBoundaryFeature_fromXml,
-  GeobodyFeature: GeobodyFeature_fromXml,
-  GeologicUnitFeature: GeologicUnitFeature_fromXml,
-  StratigraphicUnitFeature: StratigraphicUnitFeature_fromXml,
-  RockFluidUnitFeature: RockFluidUnitFeature_fromXml,
   SeismicLineFeature: SeismicLineFeature_fromXml,
   Grid3d: Grid3d_fromXml,
   Regrid: Regrid_fromXml,
@@ -20057,10 +13937,8 @@ const FROM_XML: Readonly<Record<string, (el: XmlElement) => object>> = {
   Grid2d: Grid2d_fromXml,
   PointSet: PointSet_fromXml,
   PolylineSet: PolylineSet_fromXml,
-  Polyline: Polyline_fromXml,
   SubRepresentation: SubRepresentation_fromXml,
   GridConnectionSet: GridConnectionSet_fromXml,
-  RepresentationSet: RepresentationSet_fromXml,
   WellboreMarkerFrame: WellboreMarkerFrame_fromXml,
   WellboreMarker: WellboreMarker_fromXml,
   MarkerBoundary: MarkerBoundary_fromXml,
@@ -20079,7 +13957,6 @@ const FROM_XML: Readonly<Record<string, (el: XmlElement) => object>> = {
   CategoricalProperty: CategoricalProperty_fromXml,
   CommentProperty: CommentProperty_fromXml,
   GeometryProperty: GeometryProperty_fromXml,
-  PropertySet: PropertySet_fromXml,
   RockVolumeFeature: RockVolumeFeature_fromXml,
   Model: Model_fromXml,
   CulturalFeature: CulturalFeature_fromXml,
@@ -20087,10 +13964,6 @@ const FROM_XML: Readonly<Record<string, (el: XmlElement) => object>> = {
   WellboreInterval: WellboreInterval_fromXml,
   LithologyDescription: LithologyDescription_fromXml,
   GeologicDescription: GeologicDescription_fromXml,
-  Color: Color_fromXml,
-  ColorMapEntry: ColorMapEntry_fromXml,
-  ColorMap: ColorMap_fromXml,
-  DisplayInformationSet: DisplayInformationSet_fromXml,
   ColumnFacet: ColumnFacet_fromXml,
   TableColumn: TableColumn_fromXml,
   Table: Table_fromXml,
@@ -20156,6 +14029,19 @@ const FROM_XML: Readonly<Record<string, (el: XmlElement) => object>> = {
   VerticalLocalAuthorityCrs: VerticalLocalAuthorityCrs_fromXml,
   VerticalUnknownCrs: VerticalUnknownCrs_fromXml,
   VerticalWktCrs: VerticalWktCrs_fromXml,
+  Color: Color_fromXml,
+  ColorMapEntry: ColorMapEntry_fromXml,
+  ColorMap: ColorMap_fromXml,
+  ValueMapping: ValueMapping_fromXml,
+  ColorChannel: ColorChannel_fromXml,
+  AlphaStop: AlphaStop_fromXml,
+  AlphaChannel: AlphaChannel_fromXml,
+  SizeChannel: SizeChannel_fromXml,
+  LineStyle: LineStyle_fromXml,
+  Annotation: Annotation_fromXml,
+  ContourStyle: ContourStyle_fromXml,
+  ElementStyle: ElementStyle_fromXml,
+  DisplayStyle: DisplayStyle_fromXml,
 };
 /** class name -> namespace prefix */
 const NS_OF: Readonly<Record<string, string>> = {
@@ -20175,12 +14061,15 @@ const NS_OF: Readonly<Record<string, string>> = {
   DistributionPercentile: "resqml",
   Distribution: "resqml",
   UncertaintyComponent: "resqml",
-  PositionUncertainty: "resqml",
   ParameterCorrelation: "resqml",
   StratigraphicRank: "resqml",
-  RowReference: "resqml",
+  ElementReference: "resqml",
   VerticalMeasurement: "resqml",
   LogCurveMetadata: "resqml",
+  TimeAttachment: "resqml",
+  ReferenceSupport: "resqml",
+  SeismicContext: "resqml",
+  SystemEnvelope: "resqml",
   BoundaryFeature: "resqml",
   Wellbore: "resqml",
   SeismicLatticeFeature: "resqml",
@@ -20196,16 +14085,8 @@ const NS_OF: Readonly<Record<string, string>> = {
   WellboreTrajectory: "resqml",
   ContinuousProperty: "resqml",
   SaturationFunction: "resqml",
-  SaturationFunctionSet: "resqml",
   UncertainQuantityParameter: "resqml",
   ProvenanceActivity: "resqml",
-  GeneticBoundaryFeature: "resqml",
-  TectonicBoundaryFeature: "resqml",
-  FluidBoundaryFeature: "resqml",
-  GeobodyFeature: "resqml",
-  GeologicUnitFeature: "resqml",
-  StratigraphicUnitFeature: "resqml",
-  RockFluidUnitFeature: "resqml",
   SeismicLineFeature: "resqml",
   Grid3d: "resqml",
   Regrid: "resqml",
@@ -20214,10 +14095,8 @@ const NS_OF: Readonly<Record<string, string>> = {
   Grid2d: "resqml",
   PointSet: "resqml",
   PolylineSet: "resqml",
-  Polyline: "resqml",
   SubRepresentation: "resqml",
   GridConnectionSet: "resqml",
-  RepresentationSet: "resqml",
   WellboreMarkerFrame: "resqml",
   WellboreMarker: "resqml",
   MarkerBoundary: "resqml",
@@ -20236,7 +14115,6 @@ const NS_OF: Readonly<Record<string, string>> = {
   CategoricalProperty: "resqml",
   CommentProperty: "resqml",
   GeometryProperty: "resqml",
-  PropertySet: "resqml",
   RockVolumeFeature: "resqml",
   Model: "resqml",
   CulturalFeature: "resqml",
@@ -20244,10 +14122,6 @@ const NS_OF: Readonly<Record<string, string>> = {
   WellboreInterval: "resqml",
   LithologyDescription: "resqml",
   GeologicDescription: "resqml",
-  Color: "resqml",
-  ColorMapEntry: "resqml",
-  ColorMap: "resqml",
-  DisplayInformationSet: "resqml",
   ColumnFacet: "resqml",
   TableColumn: "resqml",
   Table: "resqml",
@@ -20313,6 +14187,19 @@ const NS_OF: Readonly<Record<string, string>> = {
   VerticalLocalAuthorityCrs: "eml",
   VerticalUnknownCrs: "eml",
   VerticalWktCrs: "eml",
+  Color: "resqml",
+  ColorMapEntry: "resqml",
+  ColorMap: "resqml",
+  ValueMapping: "resqml",
+  ColorChannel: "resqml",
+  AlphaStop: "resqml",
+  AlphaChannel: "resqml",
+  SizeChannel: "resqml",
+  LineStyle: "resqml",
+  Annotation: "resqml",
+  ContourStyle: "resqml",
+  ElementStyle: "resqml",
+  DisplayStyle: "resqml",
 };
 /** root (top-level element) class names */
 export const ROOTS: ReadonlySet<string> = new Set([
@@ -20329,12 +14216,8 @@ export const ROOTS: ReadonlySet<string> = new Set([
   "DataobjectCollection",
   "DeviationSurvey",
   "DiscreteProperty",
-  "DisplayInformationSet",
+  "DisplayStyle",
   "ExternalDataset",
-  "FluidBoundaryFeature",
-  "GeneticBoundaryFeature",
-  "GeobodyFeature",
-  "GeologicUnitFeature",
   "GeometryProperty",
   "Grid2d",
   "Grid3d",
@@ -20345,24 +14228,17 @@ export const ROOTS: ReadonlySet<string> = new Set([
   "ModelInterpretation",
   "NonSealedSurfaceFramework",
   "PointSet",
-  "Polyline",
   "PolylineSet",
   "ProjectedCrs",
   "PropertyKind",
-  "PropertySet",
   "ProvenanceActivity",
-  "RepresentationSet",
-  "RockFluidUnitFeature",
   "RockVolumeFeature",
-  "SaturationFunctionSet",
   "SealedSurfaceFramework",
   "SealedVolumeFramework",
   "SeismicLatticeFeature",
   "SeismicLineFeature",
-  "StratigraphicUnitFeature",
   "SubRepresentation",
   "Table",
-  "TectonicBoundaryFeature",
   "TimeSeries",
   "TriangulatedSet",
   "VerticalCrs",
@@ -20414,7 +14290,7 @@ export function toXml(obj: object): string {
 
 export function fromElement(el: XmlElement): m.DataObject {
   const name = el.name;
-  if (!ROOTS.has(name) || NAMESPACES[NS_OF[name]] !== el.ns) throw new CodecError(`not a RESQML 3.0.0 data object root: {${el.ns}}${name}`);
+  if (!ROOTS.has(name) || NAMESPACES[NS_OF[name]] !== el.ns) throw new CodecError(`not a RESQML 3.0 data object root: {${el.ns}}${name}`);
   return FROM_XML[name](el) as m.DataObject;
 }
 

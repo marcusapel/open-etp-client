@@ -1,0 +1,8 @@
+rule: hdf.path-leading-slash
+kind: package
+expect:
+  pass: []
+  fail:
+  - hdf.path-leading-slash
+version: 2.0.1
+note: PathInHdfFile must be absolute

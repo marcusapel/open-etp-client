@@ -1,8 +1,0 @@
-rule: E03
-kind: package
-expect:
-  pass: []
-  fail:
-  - E03
-version: 2.0.1
-note: _rels/.rels is expected

@@ -1,8 +1,0 @@
-rule: F01
-kind: package
-expect:
-  pass: []
-  fail:
-  - F01
-version: 2.0.1
-note: root needs xsi:type

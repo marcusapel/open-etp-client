@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConformanceVector xmlns="urn:energistics:resqml30:conformance">
+  <resqml:WellboreIntervalSet xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="a1fa3413-c049-5a36-a118-47e280cced28" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>intervals</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Feature>
+      <eml:Uuid>237f6295-38b2-5cb4-a630-fdbc226370c4</eml:Uuid>
+      <eml:QualifiedType>resqml30.Wellbore</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:Feature>
+    <resqml:IntervalCount>2</resqml:IntervalCount>
+    <resqml:Interval>
+      <resqml:StopMd uom="m">1800.0</resqml:StopMd>
+      <resqml:StartMarker>
+        <resqml:Owner>
+          <eml:Uuid>de3bc0f3-9907-5cc7-b858-d6a49a01dc8c</eml:Uuid>
+          <eml:QualifiedType>resqml30.WellboreMarkerFrame</eml:QualifiedType>
+          <eml:Title>ref</eml:Title>
+        </resqml:Owner>
+        <resqml:ElementUuid>883f7979-8c31-5414-b746-1890aa00e6e0</resqml:ElementUuid>
+      </resqml:StartMarker>
+    </resqml:Interval>
+    <resqml:Boundary>
+      <resqml:Index>0</resqml:Index>
+      <resqml:MarkerSet>
+        <eml:Uuid>de3bc0f3-9907-5cc7-b858-d6a49a01dc8c</eml:Uuid>
+        <eml:QualifiedType>resqml30.WellboreMarkerFrame</eml:QualifiedType>
+        <eml:Title>ref</eml:Title>
+      </resqml:MarkerSet>
+      <resqml:Marker>
+        <resqml:Owner>
+          <eml:Uuid>de3bc0f3-9907-5cc7-b858-d6a49a01dc8c</eml:Uuid>
+          <eml:QualifiedType>resqml30.WellboreMarkerFrame</eml:QualifiedType>
+          <eml:Title>ref</eml:Title>
+        </resqml:Owner>
+        <resqml:ElementUuid>883f7979-8c31-5414-b746-1890aa00e6e0</resqml:ElementUuid>
+      </resqml:Marker>
+    </resqml:Boundary>
+  </resqml:WellboreIntervalSet>
+</ConformanceVector>

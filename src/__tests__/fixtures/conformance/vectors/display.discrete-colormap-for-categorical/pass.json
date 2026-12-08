@@ -1,0 +1,102 @@
+[
+  {
+    "$type": "CategoricalProperty",
+    "Uuid": "cc32d688-6dcd-5636-89cc-e0af72929905",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "facies",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "IndexableElement": "cells",
+    "Count": 1,
+    "SupportingRepresentation": {
+      "Uuid": "c26298ce-74df-5f8a-87f5-c440bfdb4980",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "Lookup": {
+      "Uuid": "3a15c280-3b2c-58d9-a144-e2146930ad8b",
+      "QualifiedType": "eml23.Table",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "inline",
+        "ElementType": "int32",
+        "Dimensions": [
+          4
+        ],
+        "Count": 4,
+        "InlineValues": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "$type": "ColorMap",
+    "Uuid": "85acf9aa-0448-5eae-9ca4-ceb414074e23",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "discrete legend",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "discrete",
+    "Entry": [
+      {
+        "Position": 0.0,
+        "Color": {
+          "Red": 0.0,
+          "Green": 0.0,
+          "Blue": 1.0
+        }
+      },
+      {
+        "Position": 1.0,
+        "Color": {
+          "Red": 1.0,
+          "Green": 0.0,
+          "Blue": 0.0
+        }
+      }
+    ]
+  },
+  {
+    "$type": "DisplayStyle",
+    "Uuid": "acaee89f-5fd2-5f0a-91cb-6692f5b4f6e7",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "style",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "TargetObject": [
+      {
+        "Uuid": "cc32d688-6dcd-5636-89cc-e0af72929905",
+        "QualifiedType": "resqml30.CategoricalProperty",
+        "Title": "ref"
+      }
+    ],
+    "Element": [
+      {
+        "Uuid": "ba040183-dc32-5592-85a7-8eb2d5444973",
+        "Element": "cells",
+        "Color": {
+          "ColorMap": {
+            "Uuid": "85acf9aa-0448-5eae-9ca4-ceb414074e23",
+            "QualifiedType": "resqml30.ColorMap",
+            "Title": "ref"
+          }
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "$type": "PointSet",
+    "Uuid": "bf52d1cf-d8a0-550c-a3fc-0fd7a8b6793e",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "picks",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "NodeCount": 3,
+    "Envelope": {
+      "MinX": 0.0,
+      "MaxX": 10.0,
+      "MinY": 0.0,
+      "MaxY": 20.0,
+      "MinZ": 1500.0,
+      "MaxZ": 1400.0
+    }
+  }
+]

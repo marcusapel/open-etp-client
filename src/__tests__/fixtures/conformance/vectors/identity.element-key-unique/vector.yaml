@@ -1,0 +1,7 @@
+rule: identity.element-key-unique
+kind: objects
+expect:
+  pass: []
+  fail:
+  - identity.element-key-unique
+note: one ElementStyle row per IndexableElement within a DisplayStyle

@@ -1,0 +1,7 @@
+rule: surface.subrep-indices-nonnegative
+kind: objects
+expect:
+  pass: []
+  fail:
+  - surface.subrep-indices-nonnegative
+note: element indices read from the sidecar must be >= 0

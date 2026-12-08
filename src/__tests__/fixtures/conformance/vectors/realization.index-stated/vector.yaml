@@ -1,0 +1,7 @@
+rule: realization.index-stated
+kind: objects
+expect:
+  pass: []
+  fail:
+  - realization.index-stated
+note: a realization ModelInterpretation states its draw index

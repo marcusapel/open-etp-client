@@ -1,0 +1,162 @@
+[
+  {
+    "$type": "BoundaryFeature",
+    "Uuid": "b401a77c-a485-57f6-8cbe-f161e0995bb8",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "Ha",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "horizon"
+  },
+  {
+    "$type": "BoundaryFeature",
+    "Uuid": "c8aa77c7-18fa-5b28-96e8-dcb82d374418",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "Hb",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "horizon"
+  },
+  {
+    "$type": "BoundaryFeature",
+    "Uuid": "0acb16bd-fbf8-5a02-9e69-2cb02c3dd4a8",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "Hc",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "horizon"
+  },
+  {
+    "$type": "RockVolumeFeature",
+    "Uuid": "e3df3d12-2de9-5ff4-ba0e-b73b4e46ac11",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "A",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "stratigraphic unit"
+  },
+  {
+    "$type": "RockVolumeFeature",
+    "Uuid": "1e7dd23c-4ce5-54a1-a677-04847ae1df3a",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "C",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "stratigraphic unit"
+  },
+  {
+    "$type": "ModelInterpretation",
+    "Uuid": "5b9a3b80-c8ff-502c-8e4f-3730be72ddfa",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "column",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "stratigraphic",
+    "Domain": "depth",
+    "Feature": {
+      "Uuid": "cc9f7e1e-58cc-51a3-9264-57d34490168b",
+      "QualifiedType": "resqml30.Model",
+      "Title": "ref"
+    },
+    "OrderingCriteria": "age",
+    "Rank": [
+      {
+        "Uuid": "cc156e39-5a21-5f5d-ad21-435e658dc167",
+        "RankIndex": 0,
+        "StratigraphicRole": [
+          "Chronostratigraphic"
+        ]
+      }
+    ],
+    "Unit": [
+      {
+        "Uuid": "025f9813-b37d-54ab-a1ea-aa0c82baf4ce",
+        "Feature": {
+          "Uuid": "1e7dd23c-4ce5-54a1-a677-04847ae1df3a",
+          "QualifiedType": "resqml30.RockVolumeFeature",
+          "Title": "ref"
+        },
+        "RankIndex": 0,
+        "TopBoundary": {
+          "Uuid": "c8aa77c7-18fa-5b28-96e8-dcb82d374418",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "BaseBoundary": {
+          "Uuid": "0acb16bd-fbf8-5a02-9e69-2cb02c3dd4a8",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "StratigraphicRole": [
+          "Chronostratigraphic"
+        ]
+      },
+      {
+        "Uuid": "636445ad-ed5e-5cef-b492-827374b942ea",
+        "Feature": {
+          "Uuid": "e3df3d12-2de9-5ff4-ba0e-b73b4e46ac11",
+          "QualifiedType": "resqml30.RockVolumeFeature",
+          "Title": "ref"
+        },
+        "RankIndex": 0,
+        "TopBoundary": {
+          "Uuid": "b401a77c-a485-57f6-8cbe-f161e0995bb8",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "BaseBoundary": {
+          "Uuid": "c8aa77c7-18fa-5b28-96e8-dcb82d374418",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        },
+        "StratigraphicRole": [
+          "Chronostratigraphic"
+        ]
+      }
+    ],
+    "Boundary": [
+      {
+        "Uuid": "80b5716f-6560-531b-bc89-4062e61ca756",
+        "Feature": {
+          "Uuid": "b401a77c-a485-57f6-8cbe-f161e0995bb8",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        }
+      },
+      {
+        "Uuid": "bb89d6af-115f-5186-809c-ba31314c82b0",
+        "Feature": {
+          "Uuid": "c8aa77c7-18fa-5b28-96e8-dcb82d374418",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        }
+      },
+      {
+        "Uuid": "e504b69d-1960-5777-9adc-e2a0bedae961",
+        "Feature": {
+          "Uuid": "0acb16bd-fbf8-5a02-9e69-2cb02c3dd4a8",
+          "QualifiedType": "resqml30.BoundaryFeature",
+          "Title": "ref"
+        }
+      }
+    ]
+  }
+]

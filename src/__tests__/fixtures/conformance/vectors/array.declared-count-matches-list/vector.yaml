@@ -1,0 +1,7 @@
+rule: array.declared-count-matches-list
+kind: objects
+expect:
+  pass: []
+  fail:
+  - array.declared-count-matches-list
+note: IntervalCount equals len(Interval) when both are given

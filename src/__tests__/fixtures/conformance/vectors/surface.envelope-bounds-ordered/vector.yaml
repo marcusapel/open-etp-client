@@ -1,0 +1,7 @@
+rule: surface.envelope-bounds-ordered
+kind: objects
+expect:
+  pass: []
+  fail:
+  - surface.envelope-bounds-ordered
+note: 'SpatialEnvelope bounds are ordered: MinX <= MaxX, MinY <= MaxY, MinZ <= MaxZ'

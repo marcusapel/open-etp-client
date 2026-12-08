@@ -10,7 +10,7 @@
 import { ModelIndex } from "./ModelIndex";
 import {
     asList, byUuid, Corpus, Finding300, isObj, Obj, typeOf, uuidOf,
-    FEATURE_ROOT, ORGANIZATION_CLASS, READING_FEATURE_ATTR, SUB_ORGANIZATION_ATTR, joinPath, pyList,
+    FEATURE_ROOT, ORGANIZATION_CLASS, READING_FEATURE_ATTR, SUB_ORGANIZATION_ATTR, CONTEXT_ATTR, joinPath, pyList, bareType,
 } from "./common";
 
 export interface EdgeSpec {
@@ -203,6 +203,88 @@ export function checkContextEdges(
     for (const o of objs) {
         const cls = typeOf(o);
         if (cls && index.has(cls)) visit(o, cls, o, "", []);
+    }
+    return out;
+}
+
+// --------------------------------------------------------------------------- #
+// context.typed-edge-in-closure / context.property-context-in-representation-closure
+// --------------------------------------------------------------------------- #
+const PROPERTY_ROOT = "AbstractProperty";
+const SUPPORTING_REPRESENTATION_ATTR = "SupportingRepresentation";
+
+const sortedPy = (xs: Iterable<string>): string => pyList([...xs].sort());
+
+/** Typed ModelInterpretation edges of `cls` (DOR attrs targeting it, other than Context / SubInterpretation). */
+export function typedContextAttrs(index: ModelIndex, cls: string): string[] {
+    const attrs = index.attrs(cls);
+    if (!attrs.some(a => a.name === CONTEXT_ATTR)) return [];
+    return attrs
+        .filter(a => a.name !== CONTEXT_ATTR && a.name !== SUB_ORGANIZATION_ATTR
+            && a.type === "DataObjectReference" && (a.target ?? []).includes(ORGANIZATION_CLASS))
+        .map(a => a.name)
+        .sort();
+}
+
+const uuidSet = (refs: unknown): Set<string> => new Set(asList(refs).map(uuidOf).filter((u): u is string => !!u));
+
+/** Every uuid of a typed interpretation edge is in the owner's Context closure. */
+export function checkTypedContextSubset(corpus: Corpus, rid: string): Finding300[] {
+    const { index } = corpus;
+    const objs = corpus.objects.filter(isObj);
+    const g = new ContextGraph(index, objs);
+    const out: Finding300[] = [];
+    for (const o of objs) {
+        const cls = typeOf(o);
+        if (!cls || !index.has(cls)) continue;
+        const typed = typedContextAttrs(index, cls);
+        if (!typed.length) continue;
+        const listed = uuidSet(o[CONTEXT_ATTR]);
+        if (!listed.size) continue;
+        const ctx = new Set([...listed, ...g.closure(g.resolve(o[CONTEXT_ATTR])).map(x => uuidOf(x) ?? "")]);
+        for (const a of typed) {
+            for (const r of asList(o[a])) {
+                const u = uuidOf(r);
+                if (u && !ctx.has(u)) {
+                    out.push({
+                        ruleId: rid, objectType: cls, uuid: uuidOf(o), xpath: a,
+                        value: `${a} '${u}' is not in ${CONTEXT_ATTR} ${sortedPy(listed)} or its SubInterpretation closure (a typed interpretation edge names a role within the owner's Context, never a second context)`,
+                    });
+                }
+            }
+        }
+    }
+    return out;
+}
+
+/** A property's ModelInterpretation Context members are in its SupportingRepresentation's Context closure. */
+export function checkPropertyContextSubset(corpus: Corpus, rid: string): Finding300[] {
+    const { index } = corpus;
+    const objs = corpus.objects.filter(isObj);
+    const g = new ContextGraph(index, objs);
+    const out: Finding300[] = [];
+    for (const o of objs) {
+        const cls = typeOf(o);
+        if (!cls || !index.has(cls) || !index.isA(cls, PROPERTY_ROOT)) continue;
+        const own = asList(o[CONTEXT_ATTR]).filter(r => isObj(r)
+            && (bareType(r.QualifiedType) === ORGANIZATION_CLASS || g.isOrg(g.byUuid.get(uuidOf(r) ?? ""))));
+        if (!own.length) continue;
+        const reps = g.resolve(o[SUPPORTING_REPRESENTATION_ATTR]);
+        if (!reps.length) continue;
+        const rep = reps[0];
+        const listed = uuidSet(rep[CONTEXT_ATTR]);
+        const resolved = g.resolve(rep[CONTEXT_ATTR]);
+        if (!listed.size || resolved.length < listed.size) continue;
+        const ctx = new Set([...listed, ...g.closure(resolved).map(x => uuidOf(x) ?? "")]);
+        for (const r of own) {
+            const u = uuidOf(r);
+            if (u && !ctx.has(u)) {
+                out.push({
+                    ruleId: rid, objectType: cls, uuid: uuidOf(o), xpath: CONTEXT_ATTR,
+                    value: `${CONTEXT_ATTR} '${u}' is not in ${SUPPORTING_REPRESENTATION_ATTR} ${typeOf(rep)} ${uuidOf(rep)} ${CONTEXT_ATTR} ${sortedPy(listed)} or its SubInterpretation closure (a property's Context narrows its representation's, never adds a second join path)`,
+                });
+            }
+        }
     }
     return out;
 }

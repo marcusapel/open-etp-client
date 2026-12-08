@@ -1,0 +1,61 @@
+[
+  {
+    "$type": "Table",
+    "Uuid": "c457d33b-625e-5592-831d-95704d5fcc69",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "water-oil kr",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "TableType": "PVT",
+    "KeyColumn": [
+      {
+        "Title": "Sw",
+        "Uom": "Euc",
+        "ArrayParts": [
+          {
+            "Encoding": "inline",
+            "ElementType": "double",
+            "Dimensions": [
+              3
+            ],
+            "Count": 3,
+            "InlineValues": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ]
+      }
+    ],
+    "Column": [
+      {
+        "Title": "Krw",
+        "Uom": "Euc",
+        "ArrayParts": [
+          {
+            "Encoding": "inline",
+            "ElementType": "double",
+            "Dimensions": [
+              3
+            ],
+            "Count": 3,
+            "InlineValues": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "SaturationFunction": {
+          "FunctionKind": "relative permeability",
+          "WettingPhase": "water",
+          "NonWettingPhase": "oil"
+        }
+      }
+    ]
+  }
+]

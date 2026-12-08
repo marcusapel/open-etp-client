@@ -8,6 +8,7 @@
  * proven to agree on the shared algorithm.
  */
 
+import { canonicalRuleId } from "../lib/validation/ruleIds";
 import { RuleEngine, JsonView, XmlView, HANDLERS } from "../lib/validation/RuleEngine";
 import registry from "../lib/validation/resqml_rules.json";
 
@@ -22,11 +23,14 @@ function tensor(dims: number[], axes: Array<[number, number]>, type = "Continuou
     };
 }
 
+// legacy codes are registry aliases; findings carry the canonical id
+const [S07, S20, S21, S22, IC01] = ["S07", "S20", "S21", "S22", "IC01"].map(canonicalRuleId);
+
 const engine = new RuleEngine();
 const ids = (objs: any[]) =>
     engine.evaluateJson(objs)
-        .map(e => /^\[([A-Z]+\d+)\]/.exec(e.message)?.[1])
-        .filter((id): id is string => id === "S20" || id === "S21" || id === "S22")
+        .map(e => /^\[([^\]]+)\]/.exec(e.message)?.[1])
+        .filter((id): id is string => id === S20 || id === S21 || id === S22)
         .sort();
 
 describe("RuleEngine: AxisDefinition tensor rules (S20-S22) on 3.0.0 JSON", () => {
@@ -54,40 +58,40 @@ describe("RuleEngine: AxisDefinition tensor rules (S20-S22) on 3.0.0 JSON", () =
     });
 
     it("S20: missing axis fails without cascade", () => {
-        expect(ids([tensor([1200, 4, 2], [[1, 4]])])).toEqual(["S20"]);
+        expect(ids([tensor([1200, 4, 2], [[1, 4]])])).toEqual([S20]);
     });
 
     it("S20: rank-1 array with an axis fails", () => {
-        expect(ids([tensor([1200], [[1, 4]])])).toEqual(["S20"]);
+        expect(ids([tensor([1200], [[1, 4]])])).toEqual([S20]);
     });
 
     it("S21: extent mismatch fails with the offending axis in the message", () => {
         const errs = engine.evaluateJson([tensor([1200, 4, 2], [[1, 4], [2, 3]])])
-            .filter(e => e.message.startsWith("[S2"));
+            .filter(e => [S20, S21, S22].some(id => e.message.startsWith(`[${id}]`)));
         expect(errs.map(e => e.message)).toEqual([
-            expect.stringMatching(/^\[S21\] .*axis Order=2 Count=3 vs ArrayParts\[0\]\.Dimensions\[2\]=2/),
+            expect.stringMatching(new RegExp(`^\\[${S21}\\] .*axis Order=2 Count=3 vs ArrayParts\\[0\\]\\.Dimensions\\[2\\]=2`)),
         ]);
         expect(errs[0].severity).toBe("error");
         expect(errs[0].object_type).toBe("ContinuousProperty");
     });
 
     it("S22: duplicate Order fails", () => {
-        expect(ids([tensor([1200, 4, 4], [[1, 4], [1, 4]])])).toContain("S22");
+        expect(ids([tensor([1200, 4, 4], [[1, 4], [1, 4]])])).toContain(S22);
     });
 
     it("S22: non-contiguous Order fails", () => {
-        expect(ids([tensor([1200, 4, 2], [[1, 4], [3, 2]])])).toEqual(["S22"]);
+        expect(ids([tensor([1200, 4, 2], [[1, 4], [3, 2]])])).toEqual([S22]);
     });
 
     it("applies to every Property subtype and not to representations", () => {
-        expect(ids([tensor([10, 2], [], "DiscreteProperty")])).toEqual(["S20"]);
+        expect(ids([tensor([10, 2], [], "DiscreteProperty")])).toEqual([S20]);
         expect(ids([tensor([10, 2], [], "Grid3d")])).toEqual([]);
     });
 
     it("declarative rules evaluate on the JSON view too (S07 Count > 0)", () => {
         const o = { ...tensor([10], []), Count: 0 };
         const msgs = engine.evaluateJson([o]).map(e => e.message);
-        expect(msgs).toEqual(expect.arrayContaining([expect.stringMatching(/^\[S07\]/)]));
+        expect(msgs).toEqual(expect.arrayContaining([expect.stringContaining(`[${S07}]`)]));
     });
 
     it("JsonView resolves dotted paths, repeated ints and DOR uuids", () => {
@@ -105,11 +109,11 @@ describe("RuleEngine: AxisDefinition tensor rules (S20-S22) on 3.0.0 JSON", () =
 });
 
 describe("RuleEngine: applies_to.lines scopes a rule to a RESQML line", () => {
-    const ic01 = (errs: { message: string }[]) => errs.filter(e => e.message.startsWith("[IC01]"));
+    const ic01 = (errs: { message: string }[]) => errs.filter(e => e.message.startsWith(`[${IC01}]`));
     const UUID = "7d426d28-06eb-47b7-8b67-bbe94339384c";
 
     it("IC01 is declared for the native 3.0.0 line only", () => {
-        const rule = (registry as any).rules.find((r: any) => r.id === "IC01");
+        const rule = (registry as any).rules.find((r: any) => r.id === IC01);
         expect(rule.applies_to.lines).toEqual(["3.0.0"]);
     });
 

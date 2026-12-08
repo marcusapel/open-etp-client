@@ -1,8 +1,0 @@
-rule: H01
-kind: package
-expect:
-  pass: []
-  fail:
-  - H01
-version: 2.0.1
-note: PathInHdfFile must be absolute

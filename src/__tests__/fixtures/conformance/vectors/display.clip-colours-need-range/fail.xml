@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ConformanceVector xmlns="urn:energistics:resqml30:conformance">
+  <resqml:ColorMap xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="6968e74b-54ba-5061-b865-5169c476d110" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>continuous legend</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:Kind>continuous</resqml:Kind>
+    <resqml:AboveMaxColor>
+      <resqml:Red>1.0</resqml:Red>
+      <resqml:Green>1.0</resqml:Green>
+      <resqml:Blue>1.0</resqml:Blue>
+    </resqml:AboveMaxColor>
+    <resqml:Entry>
+      <resqml:Position>0.0</resqml:Position>
+      <resqml:Color>
+        <resqml:Red>0.0</resqml:Red>
+        <resqml:Green>0.0</resqml:Green>
+        <resqml:Blue>1.0</resqml:Blue>
+      </resqml:Color>
+    </resqml:Entry>
+    <resqml:Entry>
+      <resqml:Position>1.0</resqml:Position>
+      <resqml:Color>
+        <resqml:Red>1.0</resqml:Red>
+        <resqml:Green>0.0</resqml:Green>
+        <resqml:Blue>0.0</resqml:Blue>
+      </resqml:Color>
+    </resqml:Entry>
+  </resqml:ColorMap>
+  <resqml:DisplayStyle xmlns:eml="http://www.energistics.org/energyml/data/commonv2" xmlns:resqml="http://www.energistics.org/energyml/data/resqmlv3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uuid="56bf8589-70cd-58fe-b5f0-8ce27ae8b6a8" schemaVersion="3.0">
+    <eml:Citation>
+      <eml:Title>style</eml:Title>
+      <eml:Originator>conformance</eml:Originator>
+      <eml:Creation>2026-01-01T00:00:00Z</eml:Creation>
+      <eml:Format>Energistics:resqml30-tools:3.0/RESQML 3.0</eml:Format>
+    </eml:Citation>
+    <resqml:TargetObject>
+      <eml:Uuid>a560e2b3-7222-530a-9abb-7e91a4a13b9b</eml:Uuid>
+      <eml:QualifiedType>resqml30.Grid3d</eml:QualifiedType>
+      <eml:Title>ref</eml:Title>
+    </resqml:TargetObject>
+    <resqml:Element>
+      <resqml:Uuid>253069de-c0dd-5b56-b66a-8e6743583e8a</resqml:Uuid>
+      <resqml:Element>cells</resqml:Element>
+      <resqml:Color>
+        <resqml:ColorMap>
+          <eml:Uuid>6968e74b-54ba-5061-b865-5169c476d110</eml:Uuid>
+          <eml:QualifiedType>resqml30.ColorMap</eml:QualifiedType>
+          <eml:Title>ref</eml:Title>
+        </resqml:ColorMap>
+        <resqml:Mapping>
+          <resqml:MinValue>0.0</resqml:MinValue>
+        </resqml:Mapping>
+      </resqml:Color>
+    </resqml:Element>
+  </resqml:DisplayStyle>
+</ConformanceVector>

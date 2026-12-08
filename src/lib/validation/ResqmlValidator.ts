@@ -18,6 +18,7 @@
  * Supported versions: RESQML 2.0.1 (EML 2.0) and RESQML 2.2 (EML 2.3).
  */
 
+import { canonicalMessage, canonicalRuleId } from "./ruleIds";
 import * as fs from "fs";
 import * as path from "path";
 import AdmZip from "adm-zip";
@@ -322,14 +323,14 @@ export function makeError(
     opts?: { uuid?: string; type?: string; xpath?: string; line?: number; ruleId?: string }
 ): ValidationError {
     return {
-        message,
+        message: canonicalMessage(message),
         severity,
         category,
         object_uuid: opts?.uuid,
         object_type: opts?.type,
         xpath: opts?.xpath,
         line: opts?.line,
-        rule_id: opts?.ruleId,
+        rule_id: opts?.ruleId === undefined ? undefined : canonicalRuleId(opts.ruleId),
     };
 }
 

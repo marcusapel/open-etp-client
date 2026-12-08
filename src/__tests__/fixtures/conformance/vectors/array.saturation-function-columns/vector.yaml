@@ -1,0 +1,7 @@
+rule: array.saturation-function-columns
+kind: objects
+expect:
+  pass: []
+  fail:
+  - array.saturation-function-columns
+note: TableType SaturationFunction iff some value column carries SaturationFunction

@@ -1,0 +1,66 @@
+[
+  {
+    "$type": "TimeSeries",
+    "Uuid": "19284cae-39fc-519c-97c1-68849056f031",
+    "SchemaVersion": "2.3",
+    "Citation": {
+      "Title": "steps",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Time": [
+      {
+        "DateTime": "2020-01-01T00:00:00Z"
+      },
+      {
+        "DateTime": "2020-02-01T00:00:00Z"
+      }
+    ]
+  },
+  {
+    "$type": "ContinuousProperty",
+    "Uuid": "c6e3e53c-1e8f-58d8-b427-4ff1de2c356a",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "scalar",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "IndexableElement": "cells",
+    "Count": 1,
+    "Uom": "m",
+    "SupportingRepresentation": {
+      "Uuid": "5476b327-1e64-537c-bfac-aa7621797288",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "inline",
+        "ElementType": "double",
+        "Dimensions": [
+          4
+        ],
+        "Count": 4,
+        "InlineValues": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "Time": {
+      "Step": {
+        "Index": 2,
+        "TimeSeries": {
+          "Uuid": "19284cae-39fc-519c-97c1-68849056f031",
+          "QualifiedType": "eml23.TimeSeries",
+          "Title": "ref"
+        }
+      }
+    }
+  }
+]

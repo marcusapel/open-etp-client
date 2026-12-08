@@ -1,0 +1,7 @@
+rule: seismic.picking-kind-requires-support
+kind: objects
+expect:
+  pass: []
+  fail:
+  - seismic.picking-kind-requires-support
+note: a seismic picking kind requires the support it was picked on

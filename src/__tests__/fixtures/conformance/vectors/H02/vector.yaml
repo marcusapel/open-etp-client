@@ -1,8 +1,0 @@
-rule: H02
-kind: package
-expect:
-  pass: []
-  fail:
-  - H02
-version: 2.0.1
-note: every referenced dataset must exist in the sidecar

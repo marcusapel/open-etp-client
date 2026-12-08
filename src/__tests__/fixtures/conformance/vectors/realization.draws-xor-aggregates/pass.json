@@ -1,0 +1,259 @@
+[
+  {
+    "$type": "GeometryProperty",
+    "Uuid": "1f48d170-a726-56d7-b3aa-93e4597b96ce",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "geometry r0",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Dimension": 3,
+    "IsPrimaryGeometry": true,
+    "IndexableElement": "nodes",
+    "Count": 1,
+    "RealizationIndex": 0,
+    "SupportingRepresentation": {
+      "Uuid": "a33c48b3-08d5-5f64-97f8-dbac9d985402",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1,
+          3
+        ],
+        "Count": 3,
+        "ConstantValue": 0.0
+      }
+    ]
+  },
+  {
+    "$type": "GeometryProperty",
+    "Uuid": "9f6b5c27-9e21-5271-a02a-f3f85ef8ef72",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "geometry r1",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Dimension": 3,
+    "IsPrimaryGeometry": true,
+    "IndexableElement": "nodes",
+    "Count": 1,
+    "RealizationIndex": 1,
+    "SupportingRepresentation": {
+      "Uuid": "a33c48b3-08d5-5f64-97f8-dbac9d985402",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1,
+          3
+        ],
+        "Count": 3,
+        "ConstantValue": 0.0
+      }
+    ]
+  },
+  {
+    "$type": "GeometryProperty",
+    "Uuid": "2d25e47b-2d54-5574-a5de-f702c0b50c66",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "geometry r2",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Dimension": 3,
+    "IsPrimaryGeometry": true,
+    "IndexableElement": "nodes",
+    "Count": 1,
+    "RealizationIndex": 2,
+    "SupportingRepresentation": {
+      "Uuid": "a33c48b3-08d5-5f64-97f8-dbac9d985402",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1,
+          3
+        ],
+        "Count": 3,
+        "ConstantValue": 0.0
+      }
+    ]
+  },
+  {
+    "$type": "ContinuousProperty",
+    "Uuid": "59419c01-cd14-5f28-b56c-3a7181858b45",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "porosity r1",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "IndexableElement": "cells",
+    "Count": 1,
+    "Uom": "Euc",
+    "RealizationIndex": 1,
+    "SupportingRepresentation": {
+      "Uuid": "a33c48b3-08d5-5f64-97f8-dbac9d985402",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "Context": [
+      {
+        "Uuid": "fe7bdbd1-a190-55a6-ad28-dfdcae956abf",
+        "QualifiedType": "eml23.Activity",
+        "Title": "ref"
+      }
+    ],
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1
+        ],
+        "Count": 1,
+        "ConstantValue": 0.2
+      }
+    ]
+  },
+  {
+    "$type": "Activity",
+    "Uuid": "fe7bdbd1-a190-55a6-ad28-dfdcae956abf",
+    "SchemaVersion": "2.3",
+    "Citation": {
+      "Title": "ensemble run",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "ActivityDescriptor": {
+      "Uuid": "1dd20f0c-c704-5ad7-ad33-787b1d0616f8",
+      "QualifiedType": "eml23.ActivityTemplate",
+      "Title": "ref"
+    },
+    "Parameter": [
+      {
+        "$type": "IntegerQuantityParameter",
+        "Title": "realization_count",
+        "IsUncertain": false,
+        "Value": 3
+      }
+    ]
+  },
+  {
+    "$type": "DataobjectCollection",
+    "Uuid": "94941544-1ce4-528b-84d3-178c166c54b1",
+    "SchemaVersion": "2.3",
+    "Citation": {
+      "Title": "ensemble",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "Kind": "resqml:ensemble"
+  },
+  {
+    "$type": "CollectionsToDataobjectsAssociationSet",
+    "Uuid": "d7c5bfc1-b990-5105-9cf7-959550c8f6a7",
+    "SchemaVersion": "2.3",
+    "Citation": {
+      "Title": "ensemble members",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "SingleCollectionAssociation": [
+      {
+        "HomogeneousDatatype": false,
+        "Collection": {
+          "Uuid": "94941544-1ce4-528b-84d3-178c166c54b1",
+          "QualifiedType": "eml23.DataobjectCollection",
+          "Title": "ensemble"
+        },
+        "Dataobject": [
+          {
+            "Uuid": "59419c01-cd14-5f28-b56c-3a7181858b45",
+            "QualifiedType": "resqml30.ContinuousProperty",
+            "Title": "ref"
+          },
+          {
+            "Uuid": "1f48d170-a726-56d7-b3aa-93e4597b96ce",
+            "QualifiedType": "resqml30.GeometryProperty",
+            "Title": "ref"
+          },
+          {
+            "Uuid": "9f6b5c27-9e21-5271-a02a-f3f85ef8ef72",
+            "QualifiedType": "resqml30.GeometryProperty",
+            "Title": "ref"
+          },
+          {
+            "Uuid": "2d25e47b-2d54-5574-a5de-f702c0b50c66",
+            "QualifiedType": "resqml30.GeometryProperty",
+            "Title": "ref"
+          },
+          {
+            "Uuid": "e4ff6006-5e47-56da-b21e-62c1005773c3",
+            "QualifiedType": "resqml30.ContinuousProperty",
+            "Title": "ref"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "$type": "ContinuousProperty",
+    "Uuid": "e4ff6006-5e47-56da-b21e-62c1005773c3",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "porosity p50",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "IndexableElement": "cells",
+    "Count": 1,
+    "Uom": "Euc",
+    "SupportingRepresentation": {
+      "Uuid": "a33c48b3-08d5-5f64-97f8-dbac9d985402",
+      "QualifiedType": "resqml30.Grid3d",
+      "Title": "ref"
+    },
+    "Facet": [
+      {
+        "Kind": "statistics",
+        "StatisticRole": "p50"
+      }
+    ],
+    "ArrayParts": [
+      {
+        "Encoding": "constant",
+        "ElementType": "double",
+        "Dimensions": [
+          1
+        ],
+        "Count": 1,
+        "ConstantValue": 0.2
+      }
+    ]
+  }
+]

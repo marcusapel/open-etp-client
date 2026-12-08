@@ -1,7 +1,0 @@
-rule: S26
-kind: objects
-expect:
-  pass: []
-  fail:
-  - S26
-note: Rank row owner must be the StratigraphicInterpretation

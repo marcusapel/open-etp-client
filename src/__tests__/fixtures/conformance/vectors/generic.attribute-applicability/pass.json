@@ -1,0 +1,28 @@
+[
+  {
+    "$type": "DisplayStyle",
+    "Uuid": "05d65805-0f79-5cd8-aef7-8ab8b45e03a6",
+    "SchemaVersion": "3.0",
+    "Citation": {
+      "Title": "style",
+      "Originator": "conformance",
+      "Creation": "2026-01-01T00:00:00Z",
+      "Format": "Energistics:resqml30-tools:3.0/RESQML 3.0"
+    },
+    "TargetObject": [
+      {
+        "Uuid": "2b9c18ca-d754-5bc2-888f-cfcb5886a08d",
+        "QualifiedType": "resqml30.PointSet",
+        "Title": "ref"
+      }
+    ],
+    "Element": [
+      {
+        "Uuid": "570a7328-1e8a-5594-ac6f-712a9d08e253",
+        "Element": "nodes",
+        "Symbol": "circle",
+        "ShowEvery": 1
+      }
+    ]
+  }
+]

@@ -14,6 +14,7 @@
 // limitations under the License.
 // ============================================================================
 
+import { DatasetRef, datasetRefs } from "../common/DatasetMarkers";
 import { v5 as uuidNameSpace, v4 as uuidRandom } from "uuid";
 
 import * as websocket from "websocket";
@@ -3526,58 +3527,43 @@ export class ResqmlClient {
     dataArrays: Map<string, IDataArray>
   ): void {
     const etpUri = new EtpUri(uri);
-
-    if (
-      (obj.$type && obj.$type.lastIndexOf("Hdf5Dataset") !== -1) ||
-      (!obj.$type && obj.PathInHdfFile && obj.HdfProxy)
-    ) {
-      let contentType = "obj_EpcExternalPartReference";
-      if (obj.HdfProxy?.ContentType) {
-        contentType = obj.HdfProxy.ContentType.substring(
-          obj.HdfProxy.ContentType.indexOf("type=") + 5
-        );
-      }
-
-      const nURI = EtpUri.createObjectUri(
-        etpUri.dataSpace,
-        "eml",
-        "20",
-        contentType,
-        obj.HdfProxy.UUID,
-        obj.HdfProxy.Version
-      ).uriPath;
-      dataArrays.set(nURI + obj.PathInHdfFile, {
-        uid: {
-          pathInResource: obj.PathInHdfFile,
-          uri: nURI
-        }
+    // Bulk datasets of every schema line (DATASET_MARKERS): the array is keyed
+    // on its container - the referenced proxy / dataset object, else the owner.
+    for (const ref of datasetRefs(obj)) {
+      const containerUri = this.arrayContainerUri(etpUri, ref);
+      dataArrays.set(containerUri + ref.path, {
+        uid: { pathInResource: ref.path, uri: containerUri }
       });
-    } else if (obj.$type && obj.$type === "eml23.ExternalDataArrayPart") {
-      // EML 2.3 names the array container by URI: when the part URI carries a
-      // valid data-object identity (e.g. eml:///eml23.EpcExternalPartReference(uuid))
-      // the store keys the array on THAT object, in the owner's dataspace. A
-      // bare file name (arrays.h5) means the owner itself is the container.
-      let containerUri: URI = uri;
-      if (typeof obj.URI === "string" && obj.URI.startsWith("eml:///")) {
-        const partUri = new EtpUri(obj.URI);
-        if (partUri.isValid && partUri.uuid && partUri.objectType) {
-          containerUri = EtpUri.createObjectUri(
-            etpUri.dataSpace,
-            partUri.domainFamily,
-            partUri.domainVersion,
-            partUri.objectType,
-            partUri.uuid
-          ).uriPath;
-        }
-      }
-      dataArrays.set(containerUri + obj.PathInExternalFile, {
-        uid: {
-          pathInResource: obj.PathInExternalFile,
-          uri: containerUri
-        }
-      });
-    } else {
-      // ─── WITSML channel array discovery ──────────────────────────────
+    }
+    this.findWitsmlArrays(etpUri, obj, dataArrays);
+  }
+
+  /** ETP URI of the container a dataset reference names, in the owner's dataspace. */
+  private arrayContainerUri(owner: EtpUri, ref: DatasetRef): URI {
+    if (!ref.containerUuid) return owner.uriPath;
+    // EML 2.0 HdfProxy without ContentType: the legacy proxy class.
+    const [family, type] = (ref.containerQualifiedType ?? "eml20.obj_EpcExternalPartReference").split(".");
+    const m = /^([a-z]+)(\d+)$/.exec(family);
+    return EtpUri.createObjectUri(
+      owner.dataSpace,
+      m ? m[1] : family,
+      m ? m[2] : "",
+      type,
+      ref.containerUuid
+    ).uriPath;
+  }
+
+  /**
+   * WITSML channel / station arrays have no dataset element: synthesize array
+   * ids under `/WITSML/{uuid}/{mnemonic}` for Channel / Index / LogCurveInfo /
+   * trajectoryStation, at any depth (Log → ChannelSet → Channel).
+   */
+  private findWitsmlArrays(
+    etpUri: EtpUri,
+    obj: Record<string, any>,
+    dataArrays: Map<string, IDataArray>
+  ): void {
+    const uri = etpUri.uriPath;
       // For WITSML objects (ChannelSet, Log), detect Channel/LogCurveInfo
       // and synthesize array IDs using path /WITSML/{uuid}/{mnemonic}
       const uuid = etpUri.uuid;
@@ -3640,23 +3626,21 @@ export class ResqmlClient {
           }
         }
       }
-      // ─── End WITSML channel discovery ────────────────────────────────
 
       for (const key of Object.keys(obj)) {
         if (Array.isArray(obj[key])) {
           for (const e of obj[key]) {
-            this.findDataArrays(etpUri.uriPath, e, dataArrays);
+            if (e && typeof e === "object") this.findWitsmlArrays(etpUri, e, dataArrays);
           }
         } else if (obj[key] && typeof obj[key] === "object") {
           if (
             !obj[key].$type ||
             obj[key].$type.lastIndexOf("DataObjectReference") === -1
           ) {
-            this.findDataArrays(etpUri.uriPath, obj[key], dataArrays);
+            this.findWitsmlArrays(etpUri, obj[key], dataArrays);
           }
         }
       }
-    }
   }
 
   /**

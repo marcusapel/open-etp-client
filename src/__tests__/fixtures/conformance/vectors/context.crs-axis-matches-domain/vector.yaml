@@ -1,0 +1,7 @@
+rule: context.crs-axis-matches-domain
+kind: objects
+expect:
+  pass: []
+  fail:
+  - context.crs-axis-matches-domain
+note: representation CRS domain must match the model Domain

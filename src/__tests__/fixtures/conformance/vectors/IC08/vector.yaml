@@ -1,7 +1,0 @@
-rule: IC08
-kind: objects
-expect:
-  pass: []
-  fail:
-  - IC08
-note: unit top and base boundaries differ and chain

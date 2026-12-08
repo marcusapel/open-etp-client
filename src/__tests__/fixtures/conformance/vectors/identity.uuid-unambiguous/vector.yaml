@@ -1,0 +1,8 @@
+rule: identity.uuid-unambiguous
+kind: package
+expect:
+  pass: []
+  fail:
+  - identity.uuid-unambiguous
+version: 2.0.1
+note: 'two parts share one uuid: DOR resolution is ambiguous'

@@ -1,7 +1,0 @@
-rule: S22
-kind: objects
-expect:
-  pass: []
-  fail:
-  - S22
-note: axis Order must be a contiguous 1..n sequence

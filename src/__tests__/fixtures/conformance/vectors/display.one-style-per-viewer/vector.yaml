@@ -1,0 +1,7 @@
+rule: display.one-style-per-viewer
+kind: objects
+expect:
+  pass: []
+  fail:
+  - display.one-style-per-viewer
+note: one DisplayStyle per (target, ViewerKind, ViewerId)
