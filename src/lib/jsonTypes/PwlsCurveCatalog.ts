@@ -29,7 +29,6 @@ import { normalizeUnit } from "./PwlsUnits";
 interface PwlsPropertyEntry {
   property: string;
   quantityClass: string;
-  propertyTypeId?: string;
   /** Parent PWLS property name (from the EML2.3 PropertyKind Parent tree). */
   parent?: string;
   /** Parent OSDU PropertyType UUID. */
@@ -108,19 +107,14 @@ export function getQuantityClassForProperty(
 }
 
 /**
- * Get the OSDU PropertyType UUID for a PWLS property name.
- * Falls back to the existing PropertyTypesManifest bridge.
+ * Resolve a PWLS property name through the shared PropertyType manifest.
  * @param property - PWLS property name (case-insensitive)
  */
 export function getPropertyTypeIdForProperty(
   property: string
 ): string | undefined {
-  const entry = propertyMap.get(property.toLowerCase());
-  if (entry?.propertyTypeId) {
-    return entry.propertyTypeId;
-  }
-  // Fallback: try via existing RESQML alias manifest
-  return getPropertyTypeIDFromResqmlAlias(property) || undefined;
+  const canonicalProperty = propertyMap.get(property.toLowerCase())?.property ?? property;
+  return getPropertyTypeIDFromResqmlAlias(canonicalProperty) || undefined;
 }
 
 /**
@@ -180,7 +174,7 @@ export function getPropertyHierarchy(property: string): PwlsHierarchyNode[] {
     seen.add(name);
     chain.push({
       property: entry.property,
-      propertyTypeId: entry.propertyTypeId,
+      propertyTypeId: getPropertyTypeIdForProperty(entry.property),
       quantityClass: entry.quantityClass
     });
     name = entry.parent?.toLowerCase();
