@@ -12713,6 +12713,16 @@ paths:
         `<trajectoryStation>` elements as arrays (stations only; for the RESQML
         representation use the trajectory route)
 
+        - **PWLS curve validation** (opt-in): `pwlsValidation: warn|reject` (or
+        `RDMS_PWLS_VALIDATION`) checks every declared curve mnemonic + unit
+        against the PWLS catalog and the loaded vendor catalogs before writing.
+        `warn` stores and returns `pwls.{unknownMnemonics, ambiguousMnemonics,
+        warnings}`; `reject` answers **422** listing `unknownMnemonics` (nothing
+        written). Ambiguous mnemonics (several vendors disagree) and unit
+        conflicts only warn; a `pwlsVendor` hint or the document's
+        `<serviceCompany>` settles vendor collisions. Same rules as `POST
+        /vocab/pwls/validate`.
+
         - **Auto-transaction**: If no `transactionId` is provided, the write is
         wrapped in an internal transaction. If provided, the caller manages
         commit/rollback.
@@ -13555,6 +13565,44 @@ paths:
                     type: string
                     pattern: ^[a-zA-Z0-9 ]*$
                     maxLength: 2048
+        '422':
+          description: >-
+            `witsml` with `pwlsValidation: reject` (or
+            `RDMS_PWLS_VALIDATION=reject`): one or more declared curve mnemonics
+            are unknown to the PWLS catalog and the loaded vendor catalogs;
+            nothing was written.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: number
+                    example: 422
+                  error:
+                    type: string
+                    example: Unprocessable Entity
+                  message:
+                    type: string
+                    example: >-
+                      PWLS validation rejected 2 unknown mnemonic(s): POR(DEN),
+                      RES(DI)
+                  unknownMnemonics:
+                    type: array
+                    items:
+                      type: string
+                    example:
+                      - POR(DEN)
+                      - RES(DI)
+                  ambiguousMnemonics:
+                    type: array
+                    items:
+                      type: string
+                    example: []
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CurveValidationResultEntry'
         '500':
           description: Unknown Error
           content:
@@ -13685,7 +13733,10 @@ paths:
         With `mnemonic` (or `property`): resolves a vendor curve mnemonic to its
         PWLS property, QuantityClass and OSDU PropertyType UUID;
         `include=hierarchy` adds the vendor-neutral ancestry chain (variable
-        depth, PWLS v4 is a tree).
+        depth, PWLS v4 is a tree). When several vendor catalogs are loaded and
+        disagree, `matchedVia` is `ambiguous` with the `candidates`; pass
+        `vendor` and/or `uom` to settle it (`disambiguatedBy` tells which hint
+        did).
 
 
         ### seismic
@@ -13713,6 +13764,23 @@ paths:
           schema:
             enum:
               - hierarchy
+            type: string
+        - name: vendor
+          required: false
+          in: query
+          description: >-
+            pwls resolve: vendor hint (`Company Name`, `Company Code` or a
+            prefix such as `Halliburton`) that settles a mnemonic several loaded
+            vendor catalogs map differently
+          schema:
+            type: string
+        - name: uom
+          required: false
+          in: query
+          description: >-
+            pwls resolve: declared unit of the curve; candidates whose quantity
+            class is dimensionally incompatible are dropped
+          schema:
             type: string
         - name: format
           required: false
@@ -13798,10 +13866,14 @@ paths:
         - Domain
     put:
       description: >-
-        **Process-wide helper (no dataspace, no auth).** Loads an additional
-        PWLS v4 vendor curve catalog JSON. Mnemonics accumulate; first-loaded
-        entry wins on collision. The Schlumberger catalog is auto-loaded at
-        startup. Only `pwls` is writable.
+        **Process-wide helper (no dataspace, no auth).** Loads a PWLS v4 vendor
+        curve catalog JSON (pwls-curve-catalog `curve_mappings.json`, either
+        column spelling). Catalogs are kept per vendor: a second vendor never
+        shadows the first, re-loading the same `Company Name` replaces its rows,
+        and a mnemonic the vendors map differently resolves as `ambiguous`
+        unless a `vendor` / `uom` hint settles it. Only the Schlumberger catalog
+        is bundled and auto-loaded; no other vendor catalog ships with the
+        client. Only `pwls` is writable.
       operationId: VocabController_load
       parameters:
         - name: vocabulary
@@ -13872,9 +13944,13 @@ paths:
 
         ### pwls
 
-        Body `{ curves: [{ mnemonic, uom? }] }`. Checks each mnemonic against
-        the PWLS catalog and loaded vendor catalogs; returns the standard
-        property, QuantityClass, PropertyType UUID and UOM warnings per curve.
+        Body `{ curves: [{ mnemonic, uom? }], vendor? }`. Checks each mnemonic
+        against the PWLS catalog and loaded vendor catalogs; returns the
+        standard property, QuantityClass, PropertyType UUID and UOM warnings per
+        curve. Multi-vendor collisions come back `ambiguous` with `candidates`
+        unless `vendor` or the curve `uom` settles them. The same function
+        guards `PUT /dataspaces/{id}/import/witsml` when `pwlsValidation` is
+        `warn` or `reject`.
 
 
         ### seismic
@@ -16062,36 +16138,51 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WitsmlArrayDto'
+        pwlsValidation:
+          type: string
+          description: >-
+            PWLS curve validation applied to every declared curve
+            (`<logCurveInfo>` / `<Channel>` mnemonic + unit) before anything is
+            written. `off` (default) stores as before; `warn` stores and echoes
+            unknown / ambiguous mnemonics and unit conflicts in `pwls`; `reject`
+            answers 422 with the unknown mnemonic(s) and writes nothing.
+            Overrides the deployment default `RDMS_PWLS_VALIDATION`. Ambiguous
+            (multi-vendor) and unit-incompatible curves only ever warn.
+          enum:
+            - 'off'
+            - warn
+            - reject
+          example: warn
+        pwlsVendor:
+          type: string
+          description: >-
+            Vendor hint for PWLS resolution when several vendor catalogs are
+            loaded (`Company Name`, `Company Code` or a prefix such as
+            `Halliburton`). Defaults to the document's `<serviceCompany>` /
+            `<LoggingCompanyName>` when present.
+          example: Schlumberger
       required:
         - dataspace
-    CurveValidationEntry:
+    PwlsVendorCandidateDto:
       type: object
       properties:
+        vendor:
+          type: string
+          example: Halliburton Logging
         mnemonic:
           type: string
-          example: GR
-          description: Curve mnemonic or property name
-        uom:
+          example: CCL
+        property:
           type: string
-          example: gAPI
-          description: Unit of measurement (optional)
+          example: electric potential
+        quantityClass:
+          type: string
+          example: electric potential difference
+          description: Quantity class declared by the vendor row
       required:
+        - vendor
         - mnemonic
-    CurveValidationRequestDto:
-      type: object
-      properties:
-        curves:
-          description: Array of curves to validate
-          example:
-            - mnemonic: GR
-              uom: gAPI
-            - mnemonic: NPHI
-            - mnemonic: UNKNOWN_XYZ
-          type: array
-          items:
-            $ref: '#/components/schemas/CurveValidationEntry'
-      required:
-        - curves
+        - property
     CurveValidationResultEntry:
       type: object
       properties:
@@ -16124,14 +16215,37 @@ components:
             - vendor-ci
             - alias
             - property
+            - ambiguous
             - none
-          description: Which lookup tier produced the match
+          description: >-
+            Which lookup tier produced the match (audit trail for §6.4 alias
+            coverage). `ambiguous` = several loaded vendor catalogs map the
+            mnemonic to different properties and neither a vendor nor a unit
+            hint settled it; `property` is then the closest common PWLS ancestor
+            (absent when there is none) and `candidates` lists the alternatives.
         alias:
           type: string
           example: INC
           description: >-
             The intuitive-alias key that matched (only when matchedVia ===
             'alias'; e.g. INC → hole deviation)
+        vendor:
+          type: string
+          example: Schlumberger
+          description: Vendor catalog whose row produced the match (vendor tiers only)
+        candidates:
+          description: >-
+            Alternatives when several vendors disagree (ambiguous, or settled by
+            a hint)
+          type: array
+          items:
+            $ref: '#/components/schemas/PwlsVendorCandidateDto'
+        disambiguatedBy:
+          type: string
+          enum:
+            - vendor
+            - uom
+          description: Which hint settled a multi-vendor collision
         canonicalUom:
           type: string
           example: gAPI
@@ -16160,6 +16274,42 @@ components:
         - mnemonic
         - knownProperty
         - mnemonicResolved
+    CurveValidationEntry:
+      type: object
+      properties:
+        mnemonic:
+          type: string
+          example: GR
+          description: Curve mnemonic or property name
+        uom:
+          type: string
+          example: gAPI
+          description: Unit of measurement (optional)
+      required:
+        - mnemonic
+    CurveValidationRequestDto:
+      type: object
+      properties:
+        curves:
+          description: Array of curves to validate
+          example:
+            - mnemonic: GR
+              uom: gAPI
+            - mnemonic: NPHI
+            - mnemonic: UNKNOWN_XYZ
+          type: array
+          items:
+            $ref: '#/components/schemas/CurveValidationEntry'
+        vendor:
+          type: string
+          example: Schlumberger
+          description: >-
+            Vendor hint (logging service company: `Company Name`, `Company Code`
+            or a prefix) applied to every curve. Settles mnemonics that several
+            loaded vendor catalogs map differently; without it such curves come
+            back `ambiguous` unless their `uom` rules out all but one candidate.
+      required:
+        - curves
     CurveValidationResponseDto:
       type: object
       properties:
@@ -16344,16 +16494,37 @@ components:
             - vendor-ci
             - alias
             - property
+            - ambiguous
             - none
           description: >-
             Which lookup tier produced the match (audit trail for §6.4 alias
-            coverage)
+            coverage). `ambiguous` = several loaded vendor catalogs map the
+            mnemonic to different properties and neither a vendor nor a unit
+            hint settled it; `property` is then the closest common PWLS ancestor
+            (absent when there is none) and `candidates` lists the alternatives.
         alias:
           type: string
           example: INC
           description: >-
             The intuitive-alias key that matched (only when matchedVia ===
             'alias'; e.g. INC → hole deviation)
+        vendor:
+          type: string
+          example: Schlumberger
+          description: Vendor catalog whose row produced the match (vendor tiers only)
+        candidates:
+          description: >-
+            Alternatives when several vendors disagree (ambiguous, or settled by
+            a hint)
+          type: array
+          items:
+            $ref: '#/components/schemas/PwlsVendorCandidateDto'
+        disambiguatedBy:
+          type: string
+          enum:
+            - vendor
+            - uom
+          description: Which hint settled a multi-vendor collision
         resolved:
           type: boolean
           example: true
@@ -16388,8 +16559,15 @@ components:
           example: '2025-06-01'
         data:
           type: array
+          description: >-
+            Rows of the pwls-curve-catalog `curve_mappings.json`. Both column
+            spellings are accepted: `Property` / `Curve Unit Quantity Class`
+            (2025 exports) and `Property Kind` / `Quantity Class` (2026
+            catalogs).
           items:
             type: object
+            required:
+              - Curve Mnemonic
             properties:
               Curve Mnemonic:
                 type: string
@@ -16397,13 +16575,22 @@ components:
               Property:
                 type: string
                 example: gamma ray
+              Property Kind:
+                type: string
+                example: gamma ray
               Curve Unit Quantity Class:
                 type: string
                 example: API gamma ray
+              Quantity Class:
+                type: string
+                example: api gamma ray
               LIS Curve Mnemonic:
                 type: string
                 nullable: true
                 example: null
+              Curve Description:
+                type: string
+                example: Gamma Ray
       required:
         - schemaVersion
         - Company Code

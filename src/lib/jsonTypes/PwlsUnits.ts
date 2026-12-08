@@ -27,6 +27,15 @@ export type UnitDimension =
     | "volume per volume"
     | "pressure"
     | "sonic slowness"
+    | "electric current"
+    | "electric potential"
+    | "electric conductivity"
+    | "frequency"
+    | "volume"
+    | "api neutron"
+    | "reciprocal pressure"
+    | "pressure per time"
+    | "temperature per length"
     | "unitless";
 
 interface UnitDef {
@@ -48,6 +57,15 @@ export const CANONICAL_UOM: Record<UnitDimension, string> = {
     "volume per volume": "v/v",
     pressure: "kPa",
     "sonic slowness": "us/ft",
+    "electric current": "A",
+    "electric potential": "V",
+    "electric conductivity": "S/m",
+    frequency: "Hz",
+    volume: "m3",
+    "api neutron": "nAPI",
+    "reciprocal pressure": "1/kPa",
+    "pressure per time": "kPa/s",
+    "temperature per length": "degC/m",
     unitless: "Euc"
 };
 
@@ -79,6 +97,8 @@ const UNITS: Record<string, UnitDef> = {
     // electrical resistivity
     "ohm.m": { dimension: "electrical resistivity", factor: 1 },
     ohmm: { dimension: "electrical resistivity", factor: 1 },
+    "ohm-m": { dimension: "electrical resistivity", factor: 1 },
+    "ohm m": { dimension: "electrical resistivity", factor: 1 },
     // time
     s: { dimension: "time", factor: 1 },
     ms: { dimension: "time", factor: 0.001 },
@@ -89,6 +109,7 @@ const UNITS: Record<string, UnitDef> = {
     k: { dimension: "temperature", factor: 1, offset: -273.15 },
     degk: { dimension: "temperature", factor: 1, offset: -273.15 },
     degf: { dimension: "temperature", factor: 5 / 9, offset: -32 * (5 / 9) },
+    "deg f": { dimension: "temperature", factor: 5 / 9, offset: -32 * (5 / 9) },
     // volume per volume (porosity/saturation)
     "v/v": { dimension: "volume per volume", factor: 1 },
     "m3/m3": { dimension: "volume per volume", factor: 1 },
@@ -102,6 +123,30 @@ const UNITS: Record<string, UnitDef> = {
     // sonic slowness
     "us/ft": { dimension: "sonic slowness", factor: 1 },
     "us/m": { dimension: "sonic slowness", factor: 0.3048 },
+    "us/f": { dimension: "sonic slowness", factor: 1 },
+    a: { dimension: "electric current", factor: 1 },
+    ma: { dimension: "electric current", factor: 0.001 },
+    v: { dimension: "electric potential", factor: 1 },
+    mv: { dimension: "electric potential", factor: 0.001 },
+    "s/m": { dimension: "electric conductivity", factor: 1 },
+    "ms/m": { dimension: "electric conductivity", factor: 0.001 },
+    "mho/m": { dimension: "electric conductivity", factor: 1 },
+    "mmho/m": { dimension: "electric conductivity", factor: 0.001 },
+    hz: { dimension: "frequency", factor: 1 },
+    cps: { dimension: "frequency", factor: 1 },
+    "1/s": { dimension: "frequency", factor: 1 },
+    m3: { dimension: "volume", factor: 1 },
+    ft3: { dimension: "volume", factor: 0.028316846592 },
+    f3: { dimension: "volume", factor: 0.028316846592 },
+    "cu ft": { dimension: "volume", factor: 0.028316846592 },
+    bbl: { dimension: "volume", factor: 0.158987294928 },
+    napi: { dimension: "api neutron", factor: 1 },
+    "1/kpa": { dimension: "reciprocal pressure", factor: 1 },
+    "1/psi": { dimension: "reciprocal pressure", factor: 1 / 6.894757 },
+    "kpa/s": { dimension: "pressure per time", factor: 1 },
+    "psi/s": { dimension: "pressure per time", factor: 6.894757 },
+    "degc/m": { dimension: "temperature per length", factor: 1 },
+    "degf/ft": { dimension: "temperature per length", factor: (5 / 9) / 0.3048 },
     // unitless
     euc: { dimension: "unitless", factor: 1 },
     unitless: { dimension: "unitless", factor: 1 }
@@ -135,7 +180,20 @@ const QC_DIMENSION: Record<string, UnitDimension> = {
     "volume per volume": "volume per volume",
     "dimensionless": "volume per volume",
     pressure: "pressure",
-    "time per length": "sonic slowness"
+    "time per length": "sonic slowness",
+    "electric current": "electric current",
+    "electric potential difference": "electric potential",
+    "electric potential": "electric potential",
+    "electric conductivity": "electric conductivity",
+    "electrical conductivity": "electric conductivity",
+    frequency: "frequency",
+    volume: "volume",
+    "api neutron": "api neutron",
+    "reciprocal pressure": "reciprocal pressure",
+    compressibility: "reciprocal pressure",
+    "reservoir fluid compressibility": "reciprocal pressure",
+    "pressure per time": "pressure per time",
+    "temperature interval per length": "temperature per length"
 };
 
 export interface UnitNormalization {

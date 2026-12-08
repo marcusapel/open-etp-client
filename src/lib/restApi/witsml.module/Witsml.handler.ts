@@ -28,6 +28,7 @@ import {
   IsOptional,
   IsString,
   IsArray,
+  IsIn,
   IsNumber,
   Matches,
   MaxLength
@@ -62,9 +63,18 @@ import {
   ChannelArray,
   arrayPathFor,
   extractChannelArrays,
+  extractCurveDescriptors,
+  extractServiceCompany,
   extractTrajectoryArrays,
   injectExternalArrayRefs
 } from "../shared/channelArrays";
+import {
+  PWLS_VALIDATION_ENV,
+  PWLS_VALIDATION_MODES,
+  guardCurvesForIngest,
+  resolvePwlsValidationMode
+} from "../../validation/PwlsCurveValidation";
+import type { IngestGuardOutcome, PwlsValidationMode } from "../../validation/PwlsCurveValidation";
 import { mapLimit, concurrency } from "../../common/Util";
 
 import { createHash } from "crypto";
@@ -189,6 +199,30 @@ export class WitsmlStoreDto {
   @IsOptional()
   @IsArray()
   arrays?: WitsmlArrayDto[];
+
+  @ApiPropertyOptional({
+    description:
+      "PWLS curve validation applied to every declared curve (`<logCurveInfo>` / `<Channel>` mnemonic + unit) " +
+      "before anything is written. `off` (default) stores as before; `warn` stores and echoes unknown / ambiguous " +
+      "mnemonics and unit conflicts in `pwls`; `reject` answers 422 with the unknown mnemonic(s) and writes nothing. " +
+      `Overrides the deployment default \`${PWLS_VALIDATION_ENV}\`. Ambiguous (multi-vendor) and unit-incompatible curves only ever warn.`,
+    enum: PWLS_VALIDATION_MODES,
+    example: "warn"
+  })
+  @IsOptional()
+  @IsIn(PWLS_VALIDATION_MODES)
+  pwlsValidation?: PwlsValidationMode;
+
+  @ApiPropertyOptional({
+    description:
+      "Vendor hint for PWLS resolution when several vendor catalogs are loaded (`Company Name`, `Company Code` or a " +
+      "prefix such as `Halliburton`). Defaults to the document's `<serviceCompany>` / `<LoggingCompanyName>` when present.",
+    example: "Schlumberger"
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  pwlsVendor?: string;
 }
 
 // ─── WITSML XML Parser Utilities ─────────────────────────────────────────────
@@ -508,6 +542,9 @@ export const witsmlDoc: ApiOperationOptions = {
     "- **WITSML 1.4.1 support**: Detects plural container wrappers (`<wells>`, `<logs>`, etc.) and splits into individual WITSML 2.1 objects with deterministic UUID v5 from uid\n" +
     "- **Channel data extraction**: Automatically extracts `<logData><data>` rows (1.4.1) or ChannelSet data (2.1) as separate ETP data arrays\n" +
     "- **Trajectory support**: Extracts MD/Inclination/Azimuth from `<trajectoryStation>` elements as arrays (stations only; for the RESQML representation use the trajectory route)\n" +
+    "- **PWLS curve validation** (opt-in): `pwlsValidation: warn|reject` (or `" + PWLS_VALIDATION_ENV + "`) checks every declared curve mnemonic + unit against the PWLS catalog and the loaded vendor catalogs before writing. " +
+    "`warn` stores and returns `pwls.{unknownMnemonics, ambiguousMnemonics, warnings}`; `reject` answers **422** listing `unknownMnemonics` (nothing written). " +
+    "Ambiguous mnemonics (several vendors disagree) and unit conflicts only warn; a `pwlsVendor` hint or the document's `<serviceCompany>` settles vendor collisions. Same rules as `POST /vocab/pwls/validate`.\n" +
     "- **Auto-transaction**: If no `transactionId` is provided, the write is wrapped in an internal transaction. If provided, the caller manages commit/rollback.",
   servers: swaggerServers
 };
@@ -555,6 +592,22 @@ export default class WitsmlController {
       }
       if (parsedObjects.length === 0) {
         throw new BadRequestException("No valid WITSML objects found in input");
+      }
+
+      // PWLS curve guard: one choke-point for every declared curve, before any
+      // session or transaction is opened (a reject costs nothing server-side).
+      const pwlsMode = resolvePwlsValidationMode(body.pwlsValidation);
+      let pwls: IngestGuardOutcome | undefined;
+      if (pwlsMode !== "off") {
+        const curves = parsedObjects.flatMap(o => extractCurveDescriptors(o.xml));
+        const vendor =
+          body.pwlsVendor ??
+          parsedObjects.map(o => extractServiceCompany(o.xml)).find(v => v !== undefined);
+        pwls = guardCurvesForIngest(curves, pwlsMode, {
+          route: "import/witsml",
+          dataspace,
+          vendor
+        });
       }
 
       c = await createSession(
@@ -752,7 +805,18 @@ export default class WitsmlController {
           uuid: o.uuid,
           title: o.title
         })),
-        arraysStored
+        arraysStored,
+        ...(pwls
+          ? {
+              pwls: {
+                mode: pwls.mode,
+                vendor: pwls.vendor,
+                unknownMnemonics: pwls.unknownMnemonics,
+                ambiguousMnemonics: pwls.ambiguousMnemonics,
+                warnings: pwls.warnings
+              }
+            }
+          : {})
       };
     } catch (err) {
       if (!transactionId) {

@@ -1,6 +1,6 @@
 openapi: 3.0.0
 paths:
-  /Reservoir/v2/info:
+  /api/reservoir-ddms/v2/info:
     get:
       description: >-
         Returns package name, version, git commit hash, commit time, and build
@@ -122,7 +122,7 @@ paths:
       summary: Get server version and build metadata.
       tags:
         - Health
-  /Reservoir/v2/health/readiness:
+  /api/reservoir-ddms/v2/health/readiness:
     get:
       description: >-
         Returns true if the underlying ETP WebSocket server is reachable and
@@ -254,7 +254,7 @@ paths:
       summary: Check readiness (ETP backend connectivity).
       tags:
         - Health
-  /Reservoir/v2/health/liveness:
+  /api/reservoir-ddms/v2/health/liveness:
     get:
       description: >-
         Returns true immediately - confirms the NestJS process is alive. Does
@@ -385,7 +385,7 @@ paths:
       summary: Check liveness of the REST process.
       tags:
         - Health
-  /Reservoir/v2/metrics:
+  /api/reservoir-ddms/v2/metrics:
     get:
       description: >-
         Returns all collected metrics in Prometheus text exposition format.
@@ -427,7 +427,7 @@ paths:
       summary: Prometheus metrics.
       tags:
         - Health
-  /Reservoir/v2/auth/token:
+  /api/reservoir-ddms/v2/auth/token:
     get:
       description: >-
         Returns a pre-built JWT token for local development and testing. In
@@ -546,16 +546,20 @@ paths:
       summary: Get a default JWT token (local development only).
       tags:
         - Health
-  /Reservoir/v2/dataspaces:
+  /api/reservoir-ddms/v2/dataspaces:
     get:
       description: >-
         List all dataspaces available on the connected ETP server. Returns path,
         custom data, and timestamps for each.
 
 
-        **Pagination**: Use `$skip` and `$top` for client-side pagination.
-        `storeLastWriteFilter` returns only dataspaces modified after the given
-        ISO timestamp.
+        **Pagination**: Use `$skip` and `$top` for client-side pagination
+        (applied after the store listing). `storeLastWriteFilter` returns only
+        dataspaces modified after the given ISO timestamp and is evaluated by
+        the store. `dataspace` (comma-separated ids) scopes the lookup to those
+        dataspaces only - the store then authorizes just the requested
+        dataspaces instead of every dataspace of the tenant, which is the fast
+        path on large tenants.
       operationId: ResourcesReadAPI_ListDataspaces
       parameters:
         - name: data-partition-id
@@ -596,6 +600,16 @@ paths:
             maxLength: 2048
             pattern: >-
               ^((?:(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2}(?:.\d+)?))(Z|[+-]\d{2}:\d{2})?)$
+        - name: dataspace
+          required: false
+          in: query
+          description: >-
+            Comma-separated dataspace ids (e.g. `demo/drogon,demo/volve`). When
+            present, only those dataspaces are looked up; unknown or unreadable
+            ones are omitted.
+          schema:
+            type: string
+            maxLength: 8192
       responses:
         '200':
           description: Success
@@ -1122,7 +1136,7 @@ paths:
       summary: Create new dataspaces
       tags:
         - Dataspaces
-  /Reservoir/v2/dataspaces/{dataspaceId}/info:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/info:
     get:
       description: >-
         Get metadata for a specific dataspace including path, custom data, and
@@ -1360,7 +1374,7 @@ paths:
       summary: Get dataspace info
       tags:
         - Dataspaces
-  /Reservoir/v2/dataspaces/{dataspaceId}/lock:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/lock:
     post:
       description: >-
         Set a dataspace to read-only. Write operations and delete will be
@@ -1876,7 +1890,7 @@ paths:
       summary: Unlock a dataspace
       tags:
         - Dataspaces
-  /Reservoir/v2/dataspaces/{dataspaceId}/validate:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/validate:
     post:
       description: >-
         Fetches all data objects from the dataspace via ETP and runs RESQML
@@ -2137,7 +2151,7 @@ paths:
       summary: Validate RESQML objects in a dataspace
       tags:
         - Dataspaces
-  /Reservoir/v2/dataspaces/{dataspaceId}/clone:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/clone:
     post:
       description: >-
         Create a copy of an existing dataspace with all its objects and arrays.
@@ -2579,7 +2593,7 @@ paths:
         copy it to/from a remote store
       tags:
         - Dataspaces
-  /Reservoir/v2/dataspaces/{dataspaceId}:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}:
     delete:
       description: >-
         Delete a dataspace and all its contents. Returns 403 if the dataspace is
@@ -2787,7 +2801,7 @@ paths:
       summary: Delete a dataspace
       tags:
         - Dataspaces
-  /Reservoir/v2/dataspaces/{dataspaceId}/resources/all:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/all:
     get:
       description: >-
         List all resources (data objects) in a dataspace as a **flat list** of
@@ -3672,7 +3686,7 @@ paths:
       summary: List all resources in a dataspace
       tags:
         - Resources
-  /Reservoir/v2/dataspaces/{dataspaceId}/resources:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources:
     get:
       description: >-
         Returns each Energistics **type** present in the dataspace with its
@@ -4637,7 +4651,7 @@ paths:
       summary: Create or update data objects
       tags:
         - Write
-  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}:
     get:
       description: >-
         List the resources (metadata only: URI, name, type, last write, link
@@ -5030,7 +5044,7 @@ paths:
       summary: Get the resources of a given type.
       tags:
         - Resources
-  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}:
     get:
       description: >-
         Retrieve the full content of a single data object by type and UUID.
@@ -5690,7 +5704,7 @@ paths:
       summary: Delete a data object
       tags:
         - Write
-  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/targets:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/targets:
     get:
       description: >-
         Flat list of resources that this object references (e.g., a Property's
@@ -6141,7 +6155,7 @@ paths:
       summary: List targets (resources referenced by this object)
       tags:
         - Resources
-  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/sources:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/sources:
     get:
       description: >-
         Flat list of resources that reference this object (e.g., Properties
@@ -6591,7 +6605,7 @@ paths:
       summary: List sources (resources that reference this object)
       tags:
         - Resources
-  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays:
     get:
       description: >-
         List all data arrays (type, dimensions, path) referenced by a data
@@ -6937,7 +6951,7 @@ paths:
       summary: List all arrays for an object
       tags:
         - Resources
-  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/metadata:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}/metadata:
     get:
       description: >-
         Returns data type (Float64Array, Int32Array, etc.) and dimensions for a
@@ -7295,7 +7309,7 @@ paths:
       summary: Get array metadata (type, dimensions)
       tags:
         - Resources
-  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/arrays/{pathInResource}:
     get:
       description: >-
         Retrieve the numeric data of an array. For large arrays, use `starts`
@@ -7771,7 +7785,7 @@ paths:
       summary: Get array content
       tags:
         - Resources
-  /Reservoir/v2/dataspaces/{dataspaceId}/epc:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/epc:
     get:
       description: >-
         Gather the requested objects (whole dataspace, or the `uuids` subset)
@@ -8423,7 +8437,7 @@ paths:
       summary: Upload EPC + H5 and ingest into dataspace
       tags:
         - Write
-  /Reservoir/v2/dataspaces/multi-resources/get-content:
+  /api/reservoir-ddms/v2/dataspaces/multi-resources/get-content:
     post:
       description: >-
         Retrieve the full content of multiple data objects by URI in a single
@@ -8783,7 +8797,7 @@ paths:
       summary: Batch-fetch content of multiple objects.
       tags:
         - Resources
-  /Reservoir/v2/manifests/build:
+  /api/reservoir-ddms/v2/manifests/build:
     post:
       description: >-
         Generate an OSDU-compatible manifest from ETP dataspace resources.
@@ -9093,7 +9107,7 @@ paths:
       summary: Build OSDU manifest from ETP resources
       tags:
         - Resources
-  /Reservoir/v2/query/resources/find:
+  /api/reservoir-ddms/v2/query/resources/find:
     post:
       description: >-
         Search for resources below one or more URIs and return their metadata
@@ -9406,7 +9420,7 @@ paths:
       summary: Find resources (metadata, optionally content and graph edges)
       tags:
         - Query
-  /Reservoir/v2/query/growing:
+  /api/reservoir-ddms/v2/query/growing:
     post:
       description: >-
         One call for growing objects (WellLog, MudLog, Trajectory,
@@ -9681,7 +9695,7 @@ paths:
         optionally with channel metadata (ETP Protocols 6 and 21)
       tags:
         - Query
-  /Reservoir/v2/graphql:
+  /api/reservoir-ddms/v2/graphql:
     post:
       tags:
         - Query
@@ -9748,7 +9762,7 @@ paths:
                     items:
                       type: object
                       additionalProperties: true
-  /Reservoir/v2/query/graph:
+  /api/reservoir-ddms/v2/query/graph:
     post:
       description: >-
         Evaluate a graph query against the RESQML/ETP graph of one dataspace.
@@ -10298,7 +10312,7 @@ paths:
       summary: Run a graph query over a dataspace (openCypher or SPARQL, read-only)
       tags:
         - Query
-  /Reservoir/v2/query/arrays:
+  /api/reservoir-ddms/v2/query/arrays:
     post:
       description: >-
         Evaluates one computation **inside the store** without transferring
@@ -10586,7 +10600,7 @@ paths:
         arith)
       tags:
         - Query
-  /Reservoir/v2/jobs:
+  /api/reservoir-ddms/v2/jobs:
     get:
       description: >-
         Returns every asynchronous job the gateway still retains (oldest first)
@@ -10631,7 +10645,7 @@ paths:
       summary: List jobs
       tags:
         - Query
-  /Reservoir/v2/jobs/{id}:
+  /api/reservoir-ddms/v2/jobs/{id}:
     get:
       description: >-
         Returns one job view: `type`, `status`, progress and, once `succeeded`,
@@ -10674,7 +10688,7 @@ paths:
       summary: Cancel a queued or running job
       tags:
         - Query
-  /Reservoir/v2/rdf/{artifact}:
+  /api/reservoir-ddms/v2/rdf/{artifact}:
     get:
       description: >-
         Returns the static vocabulary that describes the RDF emitted by the
@@ -10721,7 +10735,7 @@ paths:
       summary: Get a linked-data vocabulary artifact (context, ontology or alignment)
       tags:
         - Query
-  /Reservoir/v2/dataspaces/{dataspaceId}/transactions:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/transactions:
     post:
       description: >-
         Start a new transaction for atomic write operations in this dataspace.
@@ -11043,7 +11057,7 @@ paths:
       summary: Start a new transaction
       tags:
         - Write
-  /Reservoir/v2/dataspaces/{dataspaceId}/transactions/{transactionId}:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/transactions/{transactionId}:
     put:
       description: >-
         Commit a transaction, making all writes within it permanent. Returns
@@ -11552,7 +11566,7 @@ paths:
       summary: Rollback transaction
       tags:
         - Write
-  /Reservoir/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/clone:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/{dataObjectType}/{guid}/clone:
     post:
       description: >-
         Clone a data object **inside its dataspace** together with the objects
@@ -11813,7 +11827,7 @@ paths:
       summary: Clone a data object with its referencing sources
       tags:
         - Write
-  /Reservoir/v2/dataspaces/{dataspaceId}/resources/arrays:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/resources/arrays:
     put:
       description: >-
         Create or update a data array attached to an existing object (well log
@@ -12466,7 +12480,7 @@ paths:
         (octet-stream)
       tags:
         - Write
-  /Reservoir/v2/wells:
+  /api/reservoir-ddms/v2/wells:
     get:
       description: >-
         **Well workflow step 1 (discover).** Searches for wells matching a name
@@ -12506,8 +12520,9 @@ paths:
           required: false
           in: query
           description: >-
-            Restrict search to a single dataspace path (e.g., 'demo/drogon').
-            Omit to search all dataspaces.
+            Restrict the search to these dataspaces (comma-separated ids, e.g.
+            'demo/drogon,demo/volve'). Unknown or unreadable dataspaces are
+            skipped. Omit to search all dataspaces.
           schema:
             example: demo/drogon
             type: string
@@ -12645,7 +12660,7 @@ paths:
       summary: Search wells across dataspaces with hierarchy resolution
       tags:
         - Domain
-  /Reservoir/v2/dataspaces/{dataspaceId}/import/{kind}:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/import/{kind}:
     put:
       description: >-
         Single write route for the well and seismic lanes. The `kind` segment
@@ -12697,6 +12712,16 @@ paths:
         - **Trajectory support**: Extracts MD/Inclination/Azimuth from
         `<trajectoryStation>` elements as arrays (stations only; for the RESQML
         representation use the trajectory route)
+
+        - **PWLS curve validation** (opt-in): `pwlsValidation: warn|reject` (or
+        `RDMS_PWLS_VALIDATION`) checks every declared curve mnemonic + unit
+        against the PWLS catalog and the loaded vendor catalogs before writing.
+        `warn` stores and returns `pwls.{unknownMnemonics, ambiguousMnemonics,
+        warnings}`; `reject` answers **422** listing `unknownMnemonics` (nothing
+        written). Ambiguous mnemonics (several vendors disagree) and unit
+        conflicts only warn; a `pwlsVendor` hint or the document's
+        `<serviceCompany>` settles vendor collisions. Same rules as `POST
+        /vocab/pwls/validate`.
 
         - **Auto-transaction**: If no `transactionId` is provided, the write is
         wrapped in an internal transaction. If provided, the caller manages
@@ -13540,6 +13565,44 @@ paths:
                     type: string
                     pattern: ^[a-zA-Z0-9 ]*$
                     maxLength: 2048
+        '422':
+          description: >-
+            `witsml` with `pwlsValidation: reject` (or
+            `RDMS_PWLS_VALIDATION=reject`): one or more declared curve mnemonics
+            are unknown to the PWLS catalog and the loaded vendor catalogs;
+            nothing was written.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: number
+                    example: 422
+                  error:
+                    type: string
+                    example: Unprocessable Entity
+                  message:
+                    type: string
+                    example: >-
+                      PWLS validation rejected 2 unknown mnemonic(s): POR(DEN),
+                      RES(DI)
+                  unknownMnemonics:
+                    type: array
+                    items:
+                      type: string
+                    example:
+                      - POR(DEN)
+                      - RES(DI)
+                  ambiguousMnemonics:
+                    type: array
+                    items:
+                      type: string
+                    example: []
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CurveValidationResultEntry'
         '500':
           description: Unknown Error
           content:
@@ -13567,7 +13630,7 @@ paths:
       summary: Put a domain payload (WITSML, trajectory, logs, markers, bin grid)
       tags:
         - Domain
-  /Reservoir/v2/dataspaces/{dataspaceId}/log-structure/align:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/log-structure/align:
     post:
       description: >-
         **Well helper (read + optional write).** Reads the shared index array
@@ -13653,7 +13716,7 @@ paths:
       summary: Co-index curves onto a shared index axis
       tags:
         - Domain
-  /Reservoir/v2/vocab/{vocabulary}:
+  /api/reservoir-ddms/v2/vocab/{vocabulary}:
     get:
       description: >-
         **Stateless helper (no dataspace, no auth).**
@@ -13670,7 +13733,10 @@ paths:
         With `mnemonic` (or `property`): resolves a vendor curve mnemonic to its
         PWLS property, QuantityClass and OSDU PropertyType UUID;
         `include=hierarchy` adds the vendor-neutral ancestry chain (variable
-        depth, PWLS v4 is a tree).
+        depth, PWLS v4 is a tree). When several vendor catalogs are loaded and
+        disagree, `matchedVia` is `ambiguous` with the `candidates`; pass
+        `vendor` and/or `uom` to settle it (`disambiguatedBy` tells which hint
+        did).
 
 
         ### seismic
@@ -13698,6 +13764,23 @@ paths:
           schema:
             enum:
               - hierarchy
+            type: string
+        - name: vendor
+          required: false
+          in: query
+          description: >-
+            pwls resolve: vendor hint (`Company Name`, `Company Code` or a
+            prefix such as `Halliburton`) that settles a mnemonic several loaded
+            vendor catalogs map differently
+          schema:
+            type: string
+        - name: uom
+          required: false
+          in: query
+          description: >-
+            pwls resolve: declared unit of the curve; candidates whose quantity
+            class is dimensionally incompatible are dropped
+          schema:
             type: string
         - name: format
           required: false
@@ -13783,10 +13866,14 @@ paths:
         - Domain
     put:
       description: >-
-        **Process-wide helper (no dataspace, no auth).** Loads an additional
-        PWLS v4 vendor curve catalog JSON. Mnemonics accumulate; first-loaded
-        entry wins on collision. The Schlumberger catalog is auto-loaded at
-        startup. Only `pwls` is writable.
+        **Process-wide helper (no dataspace, no auth).** Loads a PWLS v4 vendor
+        curve catalog JSON (pwls-curve-catalog `curve_mappings.json`, either
+        column spelling). Catalogs are kept per vendor: a second vendor never
+        shadows the first, re-loading the same `Company Name` replaces its rows,
+        and a mnemonic the vendors map differently resolves as `ambiguous`
+        unless a `vendor` / `uom` hint settles it. Only the Schlumberger catalog
+        is bundled and auto-loaded; no other vendor catalog ships with the
+        client. Only `pwls` is writable.
       operationId: VocabController_load
       parameters:
         - name: vocabulary
@@ -13849,7 +13936,7 @@ paths:
       summary: Load a vendor curve catalogue into the PWLS vocabulary
       tags:
         - Domain
-  /Reservoir/v2/vocab/{vocabulary}/validate:
+  /api/reservoir-ddms/v2/vocab/{vocabulary}/validate:
     post:
       description: >-
         **Stateless helper (no dataspace, no auth).**
@@ -13857,9 +13944,13 @@ paths:
 
         ### pwls
 
-        Body `{ curves: [{ mnemonic, uom? }] }`. Checks each mnemonic against
-        the PWLS catalog and loaded vendor catalogs; returns the standard
-        property, QuantityClass, PropertyType UUID and UOM warnings per curve.
+        Body `{ curves: [{ mnemonic, uom? }], vendor? }`. Checks each mnemonic
+        against the PWLS catalog and loaded vendor catalogs; returns the
+        standard property, QuantityClass, PropertyType UUID and UOM warnings per
+        curve. Multi-vendor collisions come back `ambiguous` with `candidates`
+        unless `vendor` or the curve `uom` settles them. The same function
+        guards `PUT /dataspaces/{id}/import/witsml` when `pwlsValidation` is
+        `warn` or `reject`.
 
 
         ### seismic
@@ -13967,7 +14058,7 @@ paths:
       summary: Validate curves (pwls) or property kinds (seismic) against a vocabulary
       tags:
         - Domain
-  /Reservoir/v2/health/info:
+  /api/reservoir-ddms/v2/health/info:
     get:
       deprecated: true
       description: >-
@@ -14138,7 +14229,7 @@ paths:
       summary: Deprecated → use GET /info (server version and build metadata)
       tags:
         - Deprecated
-  /Reservoir/v2/dataspaces/{dataspaceId}/graph/all:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/graph/all:
     get:
       deprecated: true
       description: >-
@@ -14984,7 +15075,7 @@ paths:
         graph)
       tags:
         - Deprecated
-  /Reservoir/v2/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/targets:
     get:
       deprecated: true
       description: >-
@@ -15423,7 +15514,7 @@ paths:
       summary: Deprecated → use GET …/resources/{type}/{guid}/targets?edges=true
       tags:
         - Deprecated
-  /Reservoir/v2/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources:
+  /api/reservoir-ddms/v2/dataspaces/{dataspaceId}/graph/{dataObjectType}/{guid}/sources:
     get:
       deprecated: true
       description: >-
@@ -16047,36 +16138,51 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WitsmlArrayDto'
+        pwlsValidation:
+          type: string
+          description: >-
+            PWLS curve validation applied to every declared curve
+            (`<logCurveInfo>` / `<Channel>` mnemonic + unit) before anything is
+            written. `off` (default) stores as before; `warn` stores and echoes
+            unknown / ambiguous mnemonics and unit conflicts in `pwls`; `reject`
+            answers 422 with the unknown mnemonic(s) and writes nothing.
+            Overrides the deployment default `RDMS_PWLS_VALIDATION`. Ambiguous
+            (multi-vendor) and unit-incompatible curves only ever warn.
+          enum:
+            - 'off'
+            - warn
+            - reject
+          example: warn
+        pwlsVendor:
+          type: string
+          description: >-
+            Vendor hint for PWLS resolution when several vendor catalogs are
+            loaded (`Company Name`, `Company Code` or a prefix such as
+            `Halliburton`). Defaults to the document's `<serviceCompany>` /
+            `<LoggingCompanyName>` when present.
+          example: Schlumberger
       required:
         - dataspace
-    CurveValidationEntry:
+    PwlsVendorCandidateDto:
       type: object
       properties:
+        vendor:
+          type: string
+          example: Halliburton Logging
         mnemonic:
           type: string
-          example: GR
-          description: Curve mnemonic or property name
-        uom:
+          example: CCL
+        property:
           type: string
-          example: gAPI
-          description: Unit of measurement (optional)
+          example: electric potential
+        quantityClass:
+          type: string
+          example: electric potential difference
+          description: Quantity class declared by the vendor row
       required:
+        - vendor
         - mnemonic
-    CurveValidationRequestDto:
-      type: object
-      properties:
-        curves:
-          description: Array of curves to validate
-          example:
-            - mnemonic: GR
-              uom: gAPI
-            - mnemonic: NPHI
-            - mnemonic: UNKNOWN_XYZ
-          type: array
-          items:
-            $ref: '#/components/schemas/CurveValidationEntry'
-      required:
-        - curves
+        - property
     CurveValidationResultEntry:
       type: object
       properties:
@@ -16109,14 +16215,37 @@ components:
             - vendor-ci
             - alias
             - property
+            - ambiguous
             - none
-          description: Which lookup tier produced the match
+          description: >-
+            Which lookup tier produced the match (audit trail for §6.4 alias
+            coverage). `ambiguous` = several loaded vendor catalogs map the
+            mnemonic to different properties and neither a vendor nor a unit
+            hint settled it; `property` is then the closest common PWLS ancestor
+            (absent when there is none) and `candidates` lists the alternatives.
         alias:
           type: string
           example: INC
           description: >-
             The intuitive-alias key that matched (only when matchedVia ===
             'alias'; e.g. INC → hole deviation)
+        vendor:
+          type: string
+          example: Schlumberger
+          description: Vendor catalog whose row produced the match (vendor tiers only)
+        candidates:
+          description: >-
+            Alternatives when several vendors disagree (ambiguous, or settled by
+            a hint)
+          type: array
+          items:
+            $ref: '#/components/schemas/PwlsVendorCandidateDto'
+        disambiguatedBy:
+          type: string
+          enum:
+            - vendor
+            - uom
+          description: Which hint settled a multi-vendor collision
         canonicalUom:
           type: string
           example: gAPI
@@ -16145,6 +16274,42 @@ components:
         - mnemonic
         - knownProperty
         - mnemonicResolved
+    CurveValidationEntry:
+      type: object
+      properties:
+        mnemonic:
+          type: string
+          example: GR
+          description: Curve mnemonic or property name
+        uom:
+          type: string
+          example: gAPI
+          description: Unit of measurement (optional)
+      required:
+        - mnemonic
+    CurveValidationRequestDto:
+      type: object
+      properties:
+        curves:
+          description: Array of curves to validate
+          example:
+            - mnemonic: GR
+              uom: gAPI
+            - mnemonic: NPHI
+            - mnemonic: UNKNOWN_XYZ
+          type: array
+          items:
+            $ref: '#/components/schemas/CurveValidationEntry'
+        vendor:
+          type: string
+          example: Schlumberger
+          description: >-
+            Vendor hint (logging service company: `Company Name`, `Company Code`
+            or a prefix) applied to every curve. Settles mnemonics that several
+            loaded vendor catalogs map differently; without it such curves come
+            back `ambiguous` unless their `uom` rules out all but one candidate.
+      required:
+        - curves
     CurveValidationResponseDto:
       type: object
       properties:
@@ -16329,16 +16494,37 @@ components:
             - vendor-ci
             - alias
             - property
+            - ambiguous
             - none
           description: >-
             Which lookup tier produced the match (audit trail for §6.4 alias
-            coverage)
+            coverage). `ambiguous` = several loaded vendor catalogs map the
+            mnemonic to different properties and neither a vendor nor a unit
+            hint settled it; `property` is then the closest common PWLS ancestor
+            (absent when there is none) and `candidates` lists the alternatives.
         alias:
           type: string
           example: INC
           description: >-
             The intuitive-alias key that matched (only when matchedVia ===
             'alias'; e.g. INC → hole deviation)
+        vendor:
+          type: string
+          example: Schlumberger
+          description: Vendor catalog whose row produced the match (vendor tiers only)
+        candidates:
+          description: >-
+            Alternatives when several vendors disagree (ambiguous, or settled by
+            a hint)
+          type: array
+          items:
+            $ref: '#/components/schemas/PwlsVendorCandidateDto'
+        disambiguatedBy:
+          type: string
+          enum:
+            - vendor
+            - uom
+          description: Which hint settled a multi-vendor collision
         resolved:
           type: boolean
           example: true
@@ -16373,8 +16559,15 @@ components:
           example: '2025-06-01'
         data:
           type: array
+          description: >-
+            Rows of the pwls-curve-catalog `curve_mappings.json`. Both column
+            spellings are accepted: `Property` / `Curve Unit Quantity Class`
+            (2025 exports) and `Property Kind` / `Quantity Class` (2026
+            catalogs).
           items:
             type: object
+            required:
+              - Curve Mnemonic
             properties:
               Curve Mnemonic:
                 type: string
@@ -16382,13 +16575,22 @@ components:
               Property:
                 type: string
                 example: gamma ray
+              Property Kind:
+                type: string
+                example: gamma ray
               Curve Unit Quantity Class:
                 type: string
                 example: API gamma ray
+              Quantity Class:
+                type: string
+                example: api gamma ray
               LIS Curve Mnemonic:
                 type: string
                 nullable: true
                 example: null
+              Curve Description:
+                type: string
+                example: Gamma Ray
       required:
         - schemaVersion
         - Company Code
