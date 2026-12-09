@@ -40,6 +40,7 @@ import {
 } from "../../jsonTypes/Manifest";
 import { OSDUContext } from "../../jsonTypes/OsduContext";
 import { osduUrl } from "../../common/config";
+import { safeFetch } from "../../common/SafeFetch";
 import { bigIntToString } from "../../mlTypes/XmlJsonUtil";
 import {
     ensureSchemaVersions,
@@ -453,7 +454,7 @@ async function tryRegisterSchema(
     }, bigIntToString);
 
     try {
-        const res = await fetch(`${osduUrl}/api/schema-service/v1/schema`, {
+        const res = await safeFetch(`${osduUrl}/api/schema-service/v1/schema`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -653,7 +654,7 @@ async function referenceDataExists(
         return false;
     }
     try {
-        const res = await fetch(
+        const res = await safeFetch(
             `${osduUrl}/api/storage/v2/records/${encodeURIComponent(id)}`,
             {
                 method: "GET",
@@ -677,7 +678,7 @@ async function putRecords(
     partition: string
 ): Promise<Response> {
     const body = JSON.stringify(batch, bigIntToString);
-    return fetch(`${osduUrl}/api/storage/v2/records`, {
+    return safeFetch(`${osduUrl}/api/storage/v2/records`, {
         method: "PUT",
         headers: {
             "Content-Type": "application/json",
@@ -701,7 +702,7 @@ async function pushViaWorkflow(
         }
     }, bigIntToString);
 
-    const res = await fetch(
+    const res = await safeFetch(
         `${osduUrl}/api/workflow/v1/workflow/Osdu_ingest/workflowRun`,
         {
             method: "POST",

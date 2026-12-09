@@ -16,6 +16,7 @@
  */
 
 import * as builders from "../src/lib/builders";
+import { safeFetch } from "../src/lib/common/SafeFetch";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -443,7 +444,7 @@ export class RddmsClient {
     private async headers(): Promise<Record<string, string>> {
         if (!this.token) {
             // Auto-fetch dev token
-            const res = await fetch(`${this.base}/auth/token`, {
+            const res = await safeFetch(`${this.base}/auth/token`, {
                 headers: { "data-partition-id": this.partitionId },
             });
             if (res.ok) {
@@ -461,7 +462,7 @@ export class RddmsClient {
     private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
         const h = await this.headers();
         if (body !== undefined) h["Content-Type"] = "application/json";
-        const res = await fetch(`${this.base}${path}`, {
+        const res = await safeFetch(`${this.base}${path}`, {
             method,
             headers: h,
             body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -484,7 +485,7 @@ export class RddmsClient {
     /** Multipart POST (e.g. EPC upload). Lets fetch set the boundary. */
     private async upload<T>(path: string, form: FormData): Promise<T> {
         const h = await this.headers();
-        const res = await fetch(`${this.base}${path}`, { method: "PUT", headers: h, body: form });
+        const res = await safeFetch(`${this.base}${path}`, { method: "PUT", headers: h, body: form });
         if (!res.ok) {
             const text = await res.text();
             throw new Error(`RDDMS PUT ${path} \u2192 ${res.status}: ${text}`);
@@ -497,7 +498,7 @@ export class RddmsClient {
     /** GET returning raw bytes (e.g. EPC download). */
     private async getBinary(path: string): Promise<ArrayBuffer> {
         const h = await this.headers();
-        const res = await fetch(`${this.base}${path}`, { method: "GET", headers: h });
+        const res = await safeFetch(`${this.base}${path}`, { method: "GET", headers: h });
         if (!res.ok) {
             const text = await res.text();
             throw new Error(`RDDMS GET ${path} \u2192 ${res.status}: ${text}`);

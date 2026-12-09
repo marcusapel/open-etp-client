@@ -10,6 +10,7 @@ validator expects: ``{ source, generated_by, count, entries:[{ uuid, title,
 is_abstract, parent_uuid, quantity_class }] }``.
 
 Usage:
+    pip install defusedxml
     python devops/scripts/generate_pwls_property_kinds.py \
         --dictionary /path/to/PWLS_PropertyKindDictionary_v4.0_eml23.xml \
         [--out src/lib/validation/resources/pwls_property_kinds.json]
@@ -20,6 +21,10 @@ import argparse
 import json
 import sys
 import xml.etree.ElementTree as ET
+
+# XXE hardening (CWE-611): parse with defusedxml, which rejects DTDs, entity
+# expansion and external references. ET is still imported for its types.
+from defusedxml.ElementTree import parse as safe_parse
 from pathlib import Path
 
 EML_NS = "{http://www.energistics.org/energyml/data/commonv2}"
@@ -42,7 +47,7 @@ def main() -> int:
         print(f"ERROR: dictionary not found: {args.dictionary}", file=sys.stderr)
         return 2
 
-    root = ET.parse(args.dictionary).getroot()
+    root = safe_parse(args.dictionary).getroot()
     entries = []
     for pk in root.findall(f"{EML_NS}PropertyKind"):
         uuid = pk.get("uuid")

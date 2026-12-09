@@ -1,4 +1,5 @@
 import { v5 as uuidNameSpace } from "uuid";
+import { escapeRegExp } from "../common/SafeRegex";
 
 import { Energistics, EtpUri, ResqmlClient, URI } from "../client/ResqmlClient";
 
@@ -417,7 +418,7 @@ export function manifestFilterMatches(
 /** Compile `*`/`?` wildcard type patterns into RegExp matchers. */
 function compilePatterns(patterns: string[]): RegExp[] {
   return patterns.map(
-    t => new RegExp(t.replaceAll("*", "\\w*").replaceAll("?", "\\w?"))
+    t => new RegExp(escapeRegExp(t).replaceAll("\\*", "\\w*").replaceAll("\\?", "\\w?"))
   );
 }
 

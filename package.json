@@ -94,8 +94,8 @@
     "compression": "~1.8.2",
     "dataloader": "~2.2.3",
     "express": "^5.2.1",
-    "fast-xml-parser": "~5.7.3",
-    "glob": "~10.5.0",
+    "fast-xml-parser": "~5.12.1",
+    "glob": "~15.0.2",
     "graphql": "~16.14.2",
     "h5wasm": "~0.10.3",
     "helmet": "~7.0.0",
@@ -113,7 +113,7 @@
     "websocket": "~1.0.35"
   },
   "devDependencies": {
-    "@babel/core": "~7.23.9",
+    "@babel/core": "~7.29.6",
     "@commitlint/cli": "~18.2.0",
     "@commitlint/config-conventional": "~18.1.0",
     "@commitlint/cz-commitlint": "~18.2.0",
@@ -162,33 +162,36 @@
   },
   "overrides": {
     "glob": {
-      "minimatch": "9.0.7"
+      "minimatch": "11.0.11"
     },
     "@typescript-eslint/typescript-estree": {
       "minimatch": "3.1.4"
     },
     "body-parser": "2.4.0",
     "tmp": "0.2.7",
-    "qs": "6.15.2",
+    "qs": "6.17.1",
     "jest-junit": {
       "uuid": "11.1.1"
     },
     "lodash": "4.18.1",
-    "minimatch": "9.0.7",
+    "minimatch": "11.0.11",
     "js-yaml": "4.3.2",
-    "cross-spawn": "7.0.5",
+    "cross-spawn": "7.1.2",
     "npm-run-all": {
-      "cross-spawn": "7.0.5",
+      "cross-spawn": "7.1.2",
       "minimatch": "3.1.4"
     },
     "test-exclude": {
       "minimatch": "5.1.8"
     },
+    "typedoc": {
+      "minimatch": "10.2.6"
+    },
     "execa": {
-      "cross-spawn": "7.0.5"
+      "cross-spawn": "7.1.2"
     },
     "lint-staged": {
-      "cross-spawn": "7.0.5"
+      "cross-spawn": "7.1.2"
     },
     "multer": "2.5.0",
     "ajv": "8.18.0",
@@ -205,18 +208,20 @@
     "flatted": "3.4.2",
     "file-type": "21.3.4",
     "picomatch": "2.3.2",
-    "brace-expansion": "5.0.11",
+    "brace-expansion": "5.1.4",
     "yaml": "2.8.3",
     "fast-xml-builder": "1.1.7",
-    "fast-uri": "3.1.7",
+    "fast-uri": "3.1.9",
     "shell-quote": "1.11.0",
     "proxy-addr": "2.0.8",
-    "tar": "7.5.21",
-    "ws": "8.21.0",
+    "tar": "8.1.5",
+    "ws": "8.23.1",
     "diff": "9.0.0",
     "micromatch": "4.0.8",
     "browserslist": "4.28.7",
-    "@graphql-tools/utils": "12.0.3"
+    "@graphql-tools/utils": "12.0.3",
+    "ip-address": "10.7.7",
+    "moment": "2.31.0"
   },
   "publishConfig": {
     "access": "public"

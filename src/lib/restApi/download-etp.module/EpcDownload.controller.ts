@@ -52,6 +52,7 @@ import {
 
 import express from "express";
 import * as path from "path";
+import { randomUUID } from "crypto";
 
 import {
     Energistics,
@@ -642,7 +643,7 @@ async function writeH5(datasets: H5Dataset[]): Promise<Buffer> {
     const h5wasm: any = await import(h5NodeEntry);
     await h5wasm.ready;
 
-    const fname = `epc_export_${Date.now()}_${Math.random().toString(36).slice(2)}.h5`;
+    const fname = `epc_export_${randomUUID()}.h5`;
     const f = new h5wasm.File(fname, "w");
     try {
         const madeGroups = new Set<string>();

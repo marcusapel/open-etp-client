@@ -78,6 +78,7 @@ import type { IngestGuardOutcome, PwlsValidationMode } from "../../validation/Pw
 import { mapLimit, concurrency } from "../../common/Util";
 
 import { createHash } from "crypto";
+import { escapeRegExp } from "../../common/SafeRegex";
 
 import logging from "../../common/Logging";
 const logger = logging.getLogger("EtpClient");
@@ -279,7 +280,7 @@ function parseWitsmlXml(xmlInput: string): ParsedWitsmlObject[] {
 
     // Extract child elements using regex
     const childRegex = new RegExp(
-      `<${childTag}\\b[^>]*>([\\s\\S]*?)<\\/${childTag}>`,
+      `<${escapeRegExp(childTag)}\\b[^>]*>([\\s\\S]*?)<\\/${escapeRegExp(childTag)}>`,
       "gi"
     );
     let childMatch: RegExpExecArray | null;
@@ -389,8 +390,14 @@ function parseWitsmlXml(xmlInput: string): ParsedWitsmlObject[] {
   return objects;
 }
 
-/** Generate a deterministic UUID v5-like hash from a uid string. */
+/**
+ * Generate a deterministic UUID v5-like hash from a uid string.
+ * SHA-1 is mandated by RFC 4122 §4.3 for name-based (v5) UUIDs and is used
+ * here purely for identity derivation, not for integrity or secrecy. The
+ * derived ids are persisted, so the algorithm must stay stable.
+ */
 function uidToUuid(uid: string): string {
+  // nosemgrep: weak-hash -- RFC 4122 v5 UUID derivation, non-cryptographic use
   const hash = createHash("sha1")
     .update("6ba7b810-9dad-11d1-80b4-00c04fd430c8") // UUID namespace URL
     .update(uid)
