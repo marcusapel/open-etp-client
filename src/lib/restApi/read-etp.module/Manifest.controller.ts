@@ -53,6 +53,8 @@ import {
   createSession,
   errorMessageSchema,
   extractDataPartitionId,
+  extractCollaboration,
+  collaborationHeaderApi,
   extractToken,
   httpErrorFromEtpError,
   partitionPattern,
@@ -583,14 +585,7 @@ export class ManifestDto {
   }
 })
 @UseGuards(HasDataPartitionGuard())
-@ApiHeader({
-  name: "x-collaboration",
-  required: false,
-  description: "Optional collaboration context forwarded to OSDU storage services (JSON string).",
-  schema: {
-    type: "string"
-  }
-})
+@ApiHeader(collaborationHeaderApi)
 @ApiTags("Resources")
 @ApiUnauthorizedResponse(errorMessageSchema("Unauthorized", 401))
 @ApiForbiddenResponse(errorMessageSchema("Forbidden", 403))
@@ -621,7 +616,7 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
 
 **Key behaviors**:
 - Best-effort mode - partial results returned on converter errors (check \`errors[]\` in response)
-- Auto-generates deterministic collaboration UUID (v5 from dataspace name)
+- No implicit collaboration: records are addressed to the shared catalog unless the \`x-collaboration\` header names a collaboration project (see \`POST /dataspaces/{dataspaceId}/collaboration\`)
 - Uses \`OSDU_MILESTONE\` env var (default M27) for OSDU schema versions
 - GridConnectionSet records report \`HasTransmissibilityMultipliers\` when attached transmissibility properties are found
 - WellLog records populate TopMeasuredDepth/BottomMeasuredDepth from frame index arrays
@@ -784,6 +779,7 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
     );
 
     context.bearer = bearer;
+    context.collaboration = extractCollaboration(request);
     if (body.schemaCompat !== undefined) {
       context.schemaCompat = body.schemaCompat;
     }

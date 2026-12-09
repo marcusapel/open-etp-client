@@ -1088,6 +1088,37 @@ Typical "cherry-pick + closure, minus wells" request:
 }
 ```
 
+## Collaboration projects — explicit, PWS-aligned (`/dataspaces/{id}/collaboration`)
+
+M27 bound every dataspace to a `master-data--CollaborationProject` implicitly:
+each manifest build minted a CP record for the dataspace and the gateway added
+a non-standard `x-collaboration: {"id":…}` header to **every** OSDU call,
+reads included. M28 replaces that with the OSDU Project-and-Workflow (PWS)
+model: a collaboration is something the caller **asks for**, and a project
+distinguishes **trusted** members (records that exist in the system of record
+and are *assigned* to the project) from **WIP** members (records written under
+the project namespace until they are published).
+
+| Change | What default deployments see | Why |
+|---|---|---|
+| No implicit CP record / header on manifest build, EPC upload or auto-ingest | Manifests no longer carry a CP record; OSDU calls carry no `x-collaboration` unless the caller sent one | The implicit header tagged reads (reference data, dedup lookups) and leaked into every ingest; PWS expects the project to be created once and referenced explicitly |
+| `x-collaboration` is a pass-through header on `POST /manifests/build`, `PUT /dataspaces/{id}/epc?autoIngest` and the ingest routes, normalised to OSDU's `id=<uuid>,application=<app>` (bare uuid and the legacy JSON form are still accepted; malformed values → 400) | Callers that copied the M27 header keep working | One header grammar, validated at the boundary |
+| **Scope rule**: the header is sent only on *collaboration-scoped* calls — Storage writes of the gateway's own records and existence checks of those records. Reference data and system-of-record lookups are always *shared-scope* (no header) | Reference data resolves from the shared catalog even inside a project | Matches PWS/Storage semantics: WIP records are namespace-local, reference data is not |
+| `CollaborationProject.data.Namespace` = the collaboration uuid (was the dataspace name) | New CP records are usable as PWS projects | PWS/Storage key the WIP namespace on `Namespace`; it must be the uuid sent in the header |
+| New `POST /dataspaces/{id}/collaboration` `{project?, uris?, membership: "trusted" \| "wip"}` and `GET /dataspaces/{id}/collaboration` | Opt-in; needs `RDMS_OSDU_URL` with PWS (`/api/pws/v1`); 424 when PWS is unreachable | Explicit binding instead of a side effect |
+
+`POST …/collaboration` resolves the project (`project` id > the binding stored
+in the dataspace `CustomData.collaborationProject` > a deterministic uuid-v5
+project of the dataspace name, created in PWS with the dataspace ACL/legal
+tags) and then either **assigns** the records derived from `uris` (`trusted`;
+every record must already exist in the catalog, otherwise 412 lists the
+missing ids) or **ingests** them under the project namespace (`wip`; the usual
+records ingest with the collaboration header). `GET` returns the project, its
+trusted `resources` and its `wipResources`. The CI OSDU stub
+(`devops/scripts/wdms-stub.js`) now serves the PWS routes, Storage `PUT` and
+the schema lookups, and the Bruno `Collaboration` folder exercises the whole
+WIP → publish → trusted cycle and the scope rule from the stub call log.
+
 ## Tooling — one-command spec regeneration
 
 `npm run openAPI` now emits **all three** API spec artifacts from the single

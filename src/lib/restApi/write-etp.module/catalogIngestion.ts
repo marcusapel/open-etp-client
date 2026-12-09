@@ -39,6 +39,7 @@ import {
     PropertyFilter
 } from "../../jsonTypes/Manifest";
 import { OSDUContext } from "../../jsonTypes/OsduContext";
+import { normalizeCollaborationHeader } from "../../jsonTypes/CollaborationScope";
 import { osduUrl } from "../../common/config";
 import { safeFetch } from "../../common/SafeFetch";
 import { bigIntToString } from "../../mlTypes/XmlJsonUtil";
@@ -122,11 +123,22 @@ export interface CatalogIngestionResult {
 export interface IngestionAuth {
     bearer: string;
     partition?: string;
+    /**
+     * OSDU collaboration context (`x-collaboration`, any form accepted by
+     * `parseCollaborationHeader`). When set, the records this ingest emits
+     * are written as work-in-progress of that collaboration project; shared
+     * catalog reads (reference data, referenced master-data) stay untagged.
+     */
     collaboration?: string;
 }
 
 /** Optional manifest-shaping controls for an ingestion call. */
 export interface ManifestFilter {
+    /**
+     * Object URIs to ingest instead of the whole dataspace. Every URI must
+     * belong to `dataspaceId`.
+     */
+    uris?: string[];
     typePatterns?: string[];
     propertyFilter?: PropertyFilter;
     excludePatterns?: string[];
@@ -215,13 +227,18 @@ export async function performCatalogIngestion(
         );
         context.bearer = bearer;
 
+        context.collaboration = normalizeCollaborationHeader(auth.collaboration);
+
         const dataspaceUri = `eml:///dataspace('${dataspaceId}')`;
+        const manifestUris = manifestFilter?.uris?.length
+            ? manifestFilter.uris
+            : [dataspaceUri];
         // Filter defaults preserve the lean auto-ingest preset, but now also
         // hard-exclude Activity/ActivityTemplate so canonical property filtering
         // cannot leave dangling references that fail the OSDU ingestion workflow.
         const manifest = await createManifest(
             manifestClient,
-            [dataspaceUri],
+            manifestUris,
             context,
             manifestFilter?.typePatterns ?? DEFAULT_DATASPACE_TYPE_PATTERNS,
             1000,
@@ -282,10 +299,10 @@ export async function performCatalogIngestion(
 
         if (mode === "workflow") {
             const pruned = pruneManifest(manifest, new Set(pushable));
-            const result = await pushViaWorkflow(pruned, bearer, partition);
+            const result = await pushViaWorkflow(pruned, context);
             return { ...result, ...extra };
         } else {
-            const result = await pushViaRecords(pushable, bearer, partition);
+            const result = await pushViaRecords(pushable, context);
             return { ...result, ...extra };
         }
     } catch (err: unknown) {
@@ -526,10 +543,8 @@ function pruneManifest(manifest: any, keep: Set<unknown>): unknown {
 
 async function pushViaRecords(
     records: unknown[],
-    bearer?: string,
-    partition?: string | string[]
+    context: OSDUContext
 ): Promise<CatalogIngestionResult> {
-    const partitionStr = typeof partition === "string" ? partition : "osdu";
     let totalPushed = 0;
     const failures: Array<{ id?: string; kind?: string; status: number; error: string }> = [];
 
@@ -562,7 +577,7 @@ async function pushViaRecords(
             const slice = checks.slice(i, i + SKIP_CHECK_CONCURRENCY);
             await Promise.all(slice.map(async entry => {
                 if (isReferenceDataRecord(entry.rec)) {
-                    entry.skip = await referenceDataExists(entry.rec, bearer, partitionStr);
+                    entry.skip = await referenceDataExists(entry.rec, context);
                 }
             }));
         }
@@ -580,7 +595,7 @@ async function pushViaRecords(
 
     for (let i = 0; i < pushRecords.length; i += STORAGE_BATCH_SIZE) {
         const batch = pushRecords.slice(i, i + STORAGE_BATCH_SIZE);
-        const res = await putRecords(batch, bearer, partitionStr);
+        const res = await putRecords(batch, context);
         if (res.ok) {
             const result = await res.json() as { recordCount?: number };
             totalPushed += result?.recordCount ?? batch.length;
@@ -596,7 +611,7 @@ async function pushViaRecords(
             + `${errText.slice(0, 300)} - retrying ${batch.length} record(s) individually`
         );
         for (const rec of batch) {
-            const single = await putRecords([rec], bearer, partitionStr);
+            const single = await putRecords([rec], context);
             if (single.ok) {
                 totalPushed += 1;
             } else {
@@ -646,23 +661,17 @@ function isReferenceDataRecord(rec: unknown): boolean {
  */
 async function referenceDataExists(
     rec: unknown,
-    bearer: string | undefined,
-    partition: string
+    context: OSDUContext
 ): Promise<boolean> {
     const id = (rec as { id?: unknown })?.id;
     if (typeof id !== "string" || id.length === 0) {
         return false;
     }
     try {
+        // Shared scope: reference data is never collaboration-tagged.
         const res = await safeFetch(
             `${osduUrl}/api/storage/v2/records/${encodeURIComponent(id)}`,
-            {
-                method: "GET",
-                headers: {
-                    "Authorization": `Bearer ${bearer}`,
-                    "data-partition-id": partition
-                }
-            }
+            { method: "GET", headers: context.osduHeaders("shared") }
         );
         // 200 → exists (skip); 404 → missing (create); anything else → fail-open (PUT).
         return res.ok;
@@ -671,11 +680,13 @@ async function referenceDataExists(
     }
 }
 
-/** PUT a batch of records to the OSDU Storage Service. */
+/**
+ * PUT a batch of records to the OSDU Storage Service. Emitted records are
+ * `collaboration`-scoped: inside a collaboration project they become WIP.
+ */
 async function putRecords(
     batch: unknown[],
-    bearer: string | undefined,
-    partition: string
+    context: OSDUContext
 ): Promise<Response> {
     const body = JSON.stringify(batch, bigIntToString);
     return safeFetch(`${osduUrl}/api/storage/v2/records`, {
@@ -683,8 +694,7 @@ async function putRecords(
         headers: {
             "Content-Type": "application/json",
             "Content-Length": `${Buffer.byteLength(body)}`,
-            "Authorization": `Bearer ${bearer}`,
-            "data-partition-id": partition
+            ...context.osduHeaders("collaboration")
         },
         body
     });
@@ -692,10 +702,8 @@ async function putRecords(
 
 async function pushViaWorkflow(
     manifest: unknown,
-    bearer?: string,
-    partition?: string | string[]
+    context: OSDUContext
 ): Promise<CatalogIngestionResult> {
-    const partitionStr = typeof partition === "string" ? partition : "osdu";
     const workflowBody = JSON.stringify({
         executionContext: {
             manifest
@@ -709,8 +717,7 @@ async function pushViaWorkflow(
             headers: {
                 "Content-Type": "application/json",
                 "Content-Length": `${Buffer.byteLength(workflowBody)}`,
-                "Authorization": `Bearer ${bearer}`,
-                "data-partition-id": partitionStr
+                ...context.osduHeaders("collaboration")
             },
             body: workflowBody
         }

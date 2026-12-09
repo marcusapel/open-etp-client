@@ -18,7 +18,9 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   HttpCode,
+  HttpException,
   InternalServerErrorException,
   NotFoundException,
   Param,
@@ -50,6 +52,8 @@ import {
 } from "@nestjs/swagger";
 
 import {
+  ArrayMaxSize,
+  IsArray,
   Matches,
   MaxLength,
   IsOptional,
@@ -102,6 +106,11 @@ import {
 } from "../read-etp.module/Resource.controller";
 
 import { EtpDataValue } from "../../common/EtpTypes";
+import {
+  bindCollaboration,
+  describeCollaboration,
+  PwsError
+} from "./CollaborationProject.service";
 import {
   computeJobQueue,
   ComputeJobView
@@ -183,6 +192,50 @@ export class RemoteCopyDto {
   @IsOptional()
   @IsBoolean()
   Async?: boolean;
+}
+
+export class CollaborationBindDto {
+  @ApiProperty({
+    name: "project",
+    description:
+      "Id of an existing `master-data--CollaborationProject` record (PWS). Omitted: the project bound to the dataspace, or a deterministic project derived from the dataspace name is resolved / created.",
+    type: "string",
+    example: "osdu:master-data--CollaborationProject:4f9c2c7a-5a1e-5f3c-9d2a-6e4b1c2d3e4f",
+    required: false,
+    maxLength: 1024
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1024)
+  @Matches(/^[\w\-.]+:master-data--CollaborationProject:[\w\-.]+$/)
+  project?: string;
+
+  @ApiProperty({
+    name: "uris",
+    description:
+      "ETP object URIs of the dataspace to add to the project (default: every object of the dataspace).",
+    type: "array",
+    items: { type: "string", maxLength: 2048 },
+    required: false,
+    maxItems: 10000
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10000)
+  @IsString({ each: true })
+  @MaxLength(2048, { each: true })
+  uris?: string[];
+
+  @ApiProperty({
+    name: "membership",
+    description:
+      "`trusted`: the objects must already be in the OSDU catalog; their records are *assigned* to the project (`POST /api/pws/v1/projects/{id}/resources`), nothing is written. `wip`: the objects are ingested into Storage under the project namespace (`x-collaboration: id=<Namespace>,application=rddms`) and show up as WIP resources until published through PWS.",
+    type: "string",
+    enum: ["trusted", "wip"],
+    example: "wip"
+  })
+  @IsIn(["trusted", "wip"])
+  membership!: "trusted" | "wip";
 }
 
 export class DataspaceDto {
@@ -788,4 +841,118 @@ export default class DataspaceMutationsAPI {
       throw httpErrorFromEtpError(err);
     }
   }
+
+  /**
+   * Bind a dataspace to an OSDU collaboration project and add objects to it.
+   */
+  @Post(":dataspaceId/collaboration")
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      "Bind a dataspace to an OSDU collaboration project and add objects as trusted or WIP members",
+    description: `Resolve (or create) the \`master-data--CollaborationProject\` of this dataspace in the OSDU Project-and-Workflow service (PWS, \`/api/pws/v1\`) and add the selected objects to it.\n\n**Project resolution** - \`project\` (existing CP record id) > the project already bound to the dataspace (\`CustomData.collaborationProject\`) > a deterministic project derived from the dataspace name, created in PWS when missing (ACL/legal from the dataspace CustomData, \`Namespace\` = collaboration uuid). The binding is stored on the dataspace, so repeated calls are idempotent.\n\n**membership=trusted** - the records derived from \`uris\` (the objects and their reference closure, reference data excluded) must already exist in the OSDU catalog (checked in the shared scope); they are *assigned* to the project. Missing records answer 412 with the missing ids - ingest them first (\`POST /dataspaces/{id}/osdu\`) or use \`wip\`.\n\n**membership=wip** - the objects are ingested into Storage **under the project namespace** (\`x-collaboration: id=<Namespace>,application=rddms\`) and become WIP resources of the project until published with PWS (\`POST /projects/{id}/wip-resources/publishing\`). Reference data is always resolved from the shared catalog.\n\nNo other route adds a collaboration header implicitly; pass \`x-collaboration\` yourself on \`POST /manifest\` / EPC upload to target a project directly. Requires \`RDMS_OSDU_URL\`; a PWS that is unreachable or fails answers 424.`,
+    servers: swaggerServers
+  })
+  @ApiBody({
+    description: "Project, objects and membership",
+    schema: getSchemasForType(CollaborationBindDto),
+    examples: {
+      "WIP: whole dataspace into its own project": {
+        value: { membership: "wip" }
+      },
+      "Trusted: assign two catalogued objects to an existing project": {
+        value: {
+          project:
+            "osdu:master-data--CollaborationProject:4f9c2c7a-5a1e-5f3c-9d2a-6e4b1c2d3e4f",
+          uris: [
+            "eml:///dataspace('demo/drogon')/resqml20.obj_IjkGridRepresentation(1f3a…)",
+            "eml:///dataspace('demo/drogon')/resqml20.obj_ContinuousProperty(2b4c…)"
+          ],
+          membership: "trusted"
+        }
+      }
+    }
+  })
+  @ApiOkResponse({
+    description:
+      "Binding: CP record id, collaboration uuid, the `x-collaboration` header value, whether the project was created, and the assigned ids (trusted) or ingest result (wip)",
+    schema: {
+      type: "object",
+      properties: {
+        project: { type: "string" },
+        collaborationId: { type: "string", format: "uuid" },
+        collaboration: { type: "string" },
+        created: { type: "boolean" },
+        membership: { type: "string", enum: ["trusted", "wip"] },
+        assigned: { type: "array", items: { type: "string" } },
+        ingestion: { type: "object" },
+        record: { type: "object" }
+      }
+    }
+  })
+  public async BindCollaboration(
+    @Param() params: FindInDataSpaceParams,
+    @Body() body: CollaborationBindDto,
+    @Req() request?: express.Request
+  ) {
+    try {
+      return await bindCollaboration(params.dataspaceId, body, {
+        bearer: extractToken(request),
+        partition: extractDataPartitionId(request) ?? "osdu"
+      });
+    } catch (err) {
+      throw collaborationHttpError(err);
+    }
+  }
+
+  /**
+   * Collaboration project bound to a dataspace with its members.
+   */
+  @Get(":dataspaceId/collaboration")
+  @ApiOperation({
+    summary:
+      "Collaboration project bound to a dataspace with its trusted and WIP members",
+    description: `Return the \`master-data--CollaborationProject\` bound to the dataspace (explicit binding or deterministic project), its trusted members (\`GET /api/pws/v1/projects/{id}/resources\`) and its WIP members (\`…/wip-resources\`). 404 when the dataspace has not been bound with \`POST /dataspaces/{id}/collaboration\`.`,
+    servers: swaggerServers
+  })
+  @ApiOkResponse({
+    schema: {
+      type: "object",
+      properties: {
+        project: { type: "string" },
+        collaborationId: { type: "string", format: "uuid" },
+        collaboration: { type: "string" },
+        resources: { type: "array", items: { type: "string" } },
+        wipResources: { type: "array", items: { type: "string" } },
+        record: { type: "object" }
+      }
+    }
+  })
+  @ApiNotFoundResponse(errorMessageSchema("Not bound", 404))
+  public async GetCollaboration(
+    @Param() params: FindInDataSpaceParams,
+    @Req() request?: express.Request
+  ) {
+    try {
+      return await describeCollaboration(params.dataspaceId, {
+        bearer: extractToken(request),
+        partition: extractDataPartitionId(request) ?? "osdu"
+      });
+    } catch (err) {
+      throw collaborationHttpError(err);
+    }
+  }
 }
+
+const collaborationHttpError = (err: unknown): HttpException => {
+  if (err instanceof PwsError) {
+    logger.warn(`Collaboration route: ${err.message}`);
+    return new HttpException(
+      { statusCode: err.status, message: err.message, details: err.details },
+      err.status
+    );
+  }
+  if (err instanceof HttpException) return err;
+  logger.error("Collaboration route error:", err);
+  return httpErrorFromEtpError(err);
+};

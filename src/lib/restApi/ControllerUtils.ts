@@ -24,6 +24,7 @@ import {
 } from "../client/ResqmlClient";
 
 import { EtpUri } from "../common/EtpUri";
+import { normalizeCollaborationHeader } from "../jsonTypes/CollaborationScope";
 
 import { createHash } from "crypto";
 import { decode } from "jsonwebtoken";
@@ -803,6 +804,31 @@ export const extractDataPartitionId = (
     return undefined;
   }
   return header;
+};
+
+/**
+ * Normalised `x-collaboration` header of a request (OSDU form
+ * `id=<uuid>,application=<name>`), undefined when absent, 400 when malformed.
+ */
+export const extractCollaboration = (
+  request?: express.Request
+): string | undefined => {
+  try {
+    return normalizeCollaborationHeader(request?.header("x-collaboration"));
+  } catch (e) {
+    throw new BadRequestException({
+      description: e instanceof Error ? e.message : String(e)
+    });
+  }
+};
+
+/** Swagger description of the optional `x-collaboration` header. */
+export const collaborationHeaderApi = {
+  name: "x-collaboration",
+  required: false,
+  description:
+    "Optional OSDU collaboration context, `id=<uuid>,application=<name>` (a bare project uuid is accepted). Records emitted by the call are written as work-in-progress of that collaboration project; shared catalog reads (reference data, referenced master-data) are never tagged. Bind a project to the dataspace first with `POST /dataspaces/{dataspaceId}/collaboration`.",
+  schema: { type: "string", maxLength: 512, example: "id=4f9c2c7a-1b4e-5c3d-9a2b-7e6f5d4c3b2a,application=rddms" }
 };
 
 /**

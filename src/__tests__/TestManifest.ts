@@ -319,23 +319,152 @@ describe("R4: Converter Registry", () => {
   });
 });
 
-describe("S4: Auto-collaboration from dataspace", () => {
-  it("derives deterministic UUID from dataspace name", () => {
-    const RDDMS_COLLABORATION_NAMESPACE =
-      "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
+describe("Collaboration scope (explicit x-collaboration, no implicit project)", () => {
+  const {
+    formatCollaborationHeader,
+    normalizeCollaborationHeader,
+    parseCollaborationHeader,
+    scopeOfRecordId
+  } = require("../lib/jsonTypes/CollaborationScope");
+  const { deriveCollaborationId } = require("../lib/jsonTypes/CollaborationProject");
+  const uuid = "4f9c2c7a-5a1e-5f3c-9d2a-6e4b1c2d3e4f";
 
-    const id1 = uuidNameSpace("demo/Volve", RDDMS_COLLABORATION_NAMESPACE);
-    const id2 = uuidNameSpace("demo/Volve", RDDMS_COLLABORATION_NAMESPACE);
-    const id3 = uuidNameSpace("demo/Drogon", RDDMS_COLLABORATION_NAMESPACE);
-
-    // Same input → same output (deterministic)
-    expect(id1).toEqual(id2);
-    // Different input → different output
-    expect(id1).not.toEqual(id3);
-    // Valid UUID format
-    expect(id1).toMatch(
+  it("derives a deterministic v5 uuid from the dataspace name", () => {
+    expect(deriveCollaborationId("demo/Volve")).toEqual(deriveCollaborationId("demo/Volve"));
+    expect(deriveCollaborationId("demo/Volve")).not.toEqual(deriveCollaborationId("demo/Drogon"));
+    expect(deriveCollaborationId("demo/Volve")).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
     );
+  });
+
+  it("normalises every accepted inbound form to the OSDU key=value list", () => {
+    const expected = `id=${uuid},application=rddms`;
+    expect(formatCollaborationHeader(uuid)).toEqual(expected);
+    expect(normalizeCollaborationHeader(uuid)).toEqual(expected);
+    expect(normalizeCollaborationHeader(`{"id":"${uuid}"}`)).toEqual(expected);
+    expect(normalizeCollaborationHeader(` id=${uuid.toUpperCase()}, application=petrel `)).toEqual(
+      `id=${uuid},application=petrel`
+    );
+    expect(normalizeCollaborationHeader(undefined)).toBeUndefined();
+    expect(normalizeCollaborationHeader("  ")).toBeUndefined();
+    expect(parseCollaborationHeader(`id=${uuid},application=x,run=7`)).toMatchObject({ run: "7" });
+  });
+
+  it("rejects malformed values instead of forwarding them", () => {
+    expect(() => parseCollaborationHeader("not-a-uuid")).toThrow(/x-collaboration/);
+    expect(() => parseCollaborationHeader("id=abc,application=rddms")).toThrow(/uuid/);
+    expect(() => parseCollaborationHeader('{"application":"rddms"}')).toThrow(/uuid/);
+    expect(() => parseCollaborationHeader("{bad json")).toThrow(/JSON/);
+  });
+
+  it("scopes reference data to the shared catalog, own records to the collaboration", () => {
+    expect(scopeOfRecordId("osdu:reference-data--UnitOfMeasure:m:")).toEqual("shared");
+    expect(scopeOfRecordId("osdu:work-product-component--SeismicHorizon:abc")).toEqual("collaboration");
+    expect(scopeOfRecordId("osdu:master-data--Wellbore:abc:")).toEqual("collaboration");
+  });
+
+  it("OSDUContext sends x-collaboration only in collaboration scope", () => {
+    const context = new OSDUContext("osdu", "tester");
+    context.bearer = "t";
+    context.collaboration = formatCollaborationHeader(uuid);
+    expect(context.osduHeaders("shared")["x-collaboration"]).toBeUndefined();
+    expect(context.osduHeaders("collaboration")["x-collaboration"]).toEqual(
+      `id=${uuid},application=rddms`
+    );
+    context.collaboration = undefined;
+    expect(context.osduHeaders("collaboration")["x-collaboration"]).toBeUndefined();
+  });
+
+  it("batchOsduRecordVersions queries each scope group separately", async () => {
+    const context = new OSDUContext("osdu", "tester");
+    context.bearer = "t";
+    context.collaboration = formatCollaborationHeader(uuid);
+    const seen: Array<{ ids: string[]; scope: string }> = [];
+    (context as unknown as { pushOSDU: unknown }).pushOSDU = async (
+      _url: string,
+      body: { records: string[] },
+      scope: string
+    ) => {
+      seen.push({ ids: body.records, scope });
+      return { records: body.records.map(id => ({ id, version: 1 })) };
+    };
+    const found = await context.batchOsduRecordVersions([
+      "osdu:reference-data--UnitOfMeasure:m:",
+      "osdu:work-product-component--SeismicHorizon:abc"
+    ]);
+    expect(found.size).toEqual(2);
+    expect(seen.map(s => s.scope).sort()).toEqual(["collaboration", "shared"]);
+    expect(seen.find(s => s.scope === "shared")?.ids).toEqual(["osdu:reference-data--UnitOfMeasure:m"]);
+  });
+});
+
+describe("Collaboration PWS boundary (live pws-core 0.30 contract)", () => {
+  type Seen = Array<{ url: string; body?: unknown }>;
+  const seen: Seen = [];
+  let answer: { status: number; body: unknown } = { status: 500, body: {} };
+  jest.doMock("node-fetch", () => ({
+    __esModule: true,
+    default: async (url: string, init?: { body?: string }) => {
+      seen.push({ url, body: init?.body ? JSON.parse(init.body) : undefined });
+      return { status: answer.status, text: async () => JSON.stringify(answer.body) };
+    }
+  }));
+  const { PwsClient } = require("../lib/restApi/write-etp.module/CollaborationProject.service");
+  const { WorkProductManifest } = require("../lib/jsonTypes/WorkProduct");
+  afterAll(() => jest.dontMock("node-fetch"));
+  const aclLegal = {
+    acl: { owners: ["o@osdu.group"], viewers: ["v@osdu.group"] },
+    legal: { legaltags: ["osdu-demo-legaltag"], otherRelevantDataCountries: ["US"], status: "compliant" }
+  };
+  const dataspace = {
+    uri: "eml:///dataspace('demo/Drogon')",
+    path: "demo/Drogon",
+    storeCreated: BigInt(0),
+    storeLastWrite: BigInt(0),
+    customData: new Map()
+  };
+  const mockFetch = (status: number, body: unknown) => {
+    seen.length = 0;
+    answer = { status, body };
+  };
+
+  it("createProject strips the PWS-owned lifecycle fields from the shared manifest", async () => {
+    const record = {
+      id: "osdu:master-data--CollaborationProject:x",
+      kind: "osdu:wks:master-data--CollaborationProject:1.0.0",
+      data: {
+        Name: "demo/Drogon",
+        Namespace: "x",
+        LifecycleStatusID: "osdu:reference-data--CollaborationProjectLifecycleStatus:Open:",
+        LifecycleEvents: [{ Name: "Created" }]
+      }
+    };
+    mockFetch(201, { ...record, version: 1 });
+    await new PwsClient({ bearer: "t", partition: "osdu" }).createProject(record);
+    expect(seen[0].url).toMatch(/\/api\/pws\/v1\/projects$/);
+    const sent = seen[0].body as typeof record;
+    expect(sent.data).toEqual({ Name: "demo/Drogon", Namespace: "x" });
+    // the caller's manifest (also ingested through Storage) is untouched
+    expect(record.data.LifecycleEvents).toHaveLength(1);
+  });
+
+  it("getResources reads PWS's 'no trusted collection yet' 400 as an empty set", async () => {
+    mockFetch(400, { code: 400, message: "Trusted Collection ID is not found in the project." });
+    await expect(
+      new PwsClient({ bearer: "t", partition: "osdu" }).getResources("osdu:master-data--CollaborationProject:x")
+    ).resolves.toEqual([]);
+    mockFetch(400, { code: 400, message: "Bad Request" });
+    await expect(
+      new PwsClient({ bearer: "t", partition: "osdu" }).getResources("osdu:master-data--CollaborationProject:x")
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("WorkProduct resolves the dataspace ACL cache by dataspace URI", () => {
+    const context = new OSDUContext("osdu", "tester");
+    context.dataspaceACLs.set(dataspace.uri, aclLegal);
+    const wp = WorkProductManifest(dataspace, context);
+    expect(wp.acl).toEqual(aclLegal.acl);
+    expect(wp.legal).toEqual(aclLegal.legal);
   });
 });
 
