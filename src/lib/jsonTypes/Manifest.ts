@@ -19,7 +19,10 @@ import {
   OSDUResourceType
 } from "./OsduContext";
 import ResqmlOSDU, { EtpDataspaceManifest } from "./ResqmlOsdu";
-import { WorkProductManifest } from "./WorkProduct";
+import {
+  createSpatialLocationAggregator,
+  WorkProductManifest
+} from "./WorkProduct";
 import {
   CollaborationProjectManifest,
   deriveCollaborationId
@@ -735,26 +738,6 @@ export const createManifest = async (
 
     if (manifests.Data === undefined) {
       throw new Error(`Manifest Data is missing for ${uris.length} input URIs`);
-    }
-
-    // S4: Auto-map dataspace UUID → x-collaboration header when not explicitly provided.
-    // Derives a deterministic collaboration UUID from the first dataspace being processed,
-    // enabling automatic OSDU collaboration project association without caller intervention.
-    if (!context.collaboration && allUris.size > 0) {
-      const firstUri = allUris.values().next().value;
-      if (firstUri) {
-        const firstEtpUri = new EtpUri(firstUri);
-        if (firstEtpUri.dataSpace) {
-          const collaborationId = uuidNameSpace(
-            firstEtpUri.dataSpace,
-            RDDMS_COLLABORATION_NAMESPACE
-          );
-          context.collaboration = JSON.stringify({ id: collaborationId });
-          logger.info(
-            `S4: Auto-mapped dataspace '${firstEtpUri.dataSpace}' → collaboration ${collaborationId}`
-          );
-        }
-      }
     }
 
     manifests.Data.WorkProductComponents = [];
@@ -1618,6 +1601,8 @@ export const createManifest = async (
     // that share the same record .id - the Storage API rejects duplicate IDs
     // within a single PUT batch.
     const seenRecordIds = new Set<string>();
+    const spatialAreaAggregator = createSpatialLocationAggregator("Polygon");
+    const spatialPointAggregator = createSpatialLocationAggregator("Point");
 
     for (const res of generatedSrn) {
       const id: string = res[0];
@@ -1633,23 +1618,23 @@ export const createManifest = async (
       } else if (id.includes("reference-data")) {
         manifests.ReferenceData.push(res[1] as GenericReferenceData);
       } else {
-        if (
-          context.spatialPoint !== undefined &&
-          res[1].data.SpatialPoint === undefined
-        ) {
-          res[1].data.SpatialPoint = context.spatialPoint;
-        }
         manifests.Data.WorkProductComponents.push(res[1]);
         manifests.Data.WorkProduct?.data?.Components?.push(`${res[0]}:`);
+        const spatialArea = res[1]?.data?.SpatialArea;
+        const spatialPoint = res[1]?.data?.SpatialPoint;
+        if (spatialArea) spatialAreaAggregator.add(spatialArea);
+        if (spatialPoint) spatialPointAggregator.add(spatialPoint);
       }
     }
 
-    if (context.spatialPoint !== undefined) {
-      if (
-        manifests.Data?.WorkProduct?.data !== undefined &&
-        manifests.Data.WorkProduct.data.SpatialPoint === undefined
-      ) {
-        manifests.Data.WorkProduct.data.SpatialPoint = context.spatialPoint;
+    const spatialArea = spatialAreaAggregator.result();
+    const spatialPoint = spatialPointAggregator.result();
+    if (manifests.Data.WorkProduct?.data) {
+      if (spatialArea) {
+        manifests.Data.WorkProduct.data.SpatialArea = spatialArea;
+      }
+      if (spatialPoint) {
+        manifests.Data.WorkProduct.data.SpatialPoint = spatialPoint;
       }
     }
 
