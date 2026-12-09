@@ -71,7 +71,7 @@ class WorkProductOSDU implements WorkProduct {
 
     this.tags = context.tags;
 
-    const dataspaceLegalACL = context.dataspaceACLs.get(etpUri.dataSpace);
+    const dataspaceLegalACL = context.dataspaceACLs.get(dataspace.uri);
     if (dataspaceLegalACL !== undefined) {
       this.acl = dataspaceLegalACL.acl;
       this.legal = dataspaceLegalACL.legal;

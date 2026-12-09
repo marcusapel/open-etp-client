@@ -2341,7 +2341,7 @@ export class ResqmlWorkProductComponent<
     context: OSDUContext
   ): Promise<AbstractWPCGroupType> {
     const aclLegal = context.dataspaceACLs.get(
-      new EtpUri(ReservoirDMSUrl).dataSpace
+      EtpUri.createDataSpaceUri(new EtpUri(ReservoirDMSUrl).dataSpace).uri
     );
     return {
       Artefacts: undefined,
@@ -2367,7 +2367,9 @@ export class ResqmlWorkProductComponent<
     context: OSDUContext,
     uri: string
   ): DataspaceLegalACL {
-    const aclLegal = context.dataspaceACLs.get(new EtpUri(uri).dataSpace);
+    const aclLegal = context.dataspaceACLs.get(
+      EtpUri.createDataSpaceUri(new EtpUri(uri).dataSpace).uri
+    );
     return (
       aclLegal ?? {
         acl: { owners: [], viewers: [] },

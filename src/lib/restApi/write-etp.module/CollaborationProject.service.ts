@@ -132,6 +132,30 @@ export class PwsError extends Error {
 
 // ── PWS client ───────────────────────────────────────────────────────────────
 
+/**
+ * CP `data` fields PWS owns and rejects on `POST /projects` (live pws-core
+ * 0.30: "LifecycleEvents should not be provided.", "Invalid LifecycleStatusID
+ * value" — PWS stamps status `Created` and the first lifecycle event itself).
+ * The shared CollaborationProject manifest (also ingested as-is through
+ * Storage) keeps them; the PWS proposal is the manifest minus this list.
+ */
+const PWS_OWNED_DATA_FIELDS = ["LifecycleEvents", "LifecycleStatusID"] as const;
+
+const asPwsProposal = (
+  record: CollaborationProjectRecord
+): CollaborationProjectRecord => {
+  const data = { ...record.data };
+  for (const field of PWS_OWNED_DATA_FIELDS) {
+    delete data[field];
+  }
+  return { ...record, data };
+};
+
+const isMissingTrustedCollection = (body: unknown): boolean =>
+  typeof body === "object" &&
+  body !== null &&
+  /trusted collection id is not found/i.test(String((body as { message?: unknown }).message));
+
 /** Thin typed client over the PWS REST surface (no collaboration header). */
 export class PwsClient {
   constructor(private readonly auth: CollaborationAuth) {}
@@ -192,7 +216,11 @@ export class PwsClient {
   async createProject(
     record: CollaborationProjectRecord
   ): Promise<CollaborationProjectRecord> {
-    const r = await this.call<CollaborationProjectRecord>("POST", "/projects", record);
+    const r = await this.call<CollaborationProjectRecord>(
+      "POST",
+      "/projects",
+      asPwsProposal(record)
+    );
     if (r.status !== 201 && r.status !== 200) {
       throw new PwsError(r.status, `PWS project creation failed (${r.status})`, r.body);
     }
@@ -202,6 +230,12 @@ export class PwsClient {
 
   async getResources(id: string): Promise<string[]> {
     const r = await this.call<string[]>("GET", `/projects/${encodeURIComponent(id)}/resources`);
+    // pws-core 0.30 answers 400 "Trusted Collection ID is not found in the
+    // project." until the first assignment creates the collection: that is
+    // the live encoding of "no trusted members yet", not a caller error.
+    if (r.status === 400 && isMissingTrustedCollection(r.body)) {
+      return [];
+    }
     if (r.status !== 200) {
       throw new PwsError(r.status, `PWS resources lookup failed (${r.status})`, r.body);
     }

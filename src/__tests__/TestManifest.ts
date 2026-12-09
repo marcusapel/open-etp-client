@@ -271,6 +271,76 @@ describe("Collaboration scope (explicit x-collaboration, no implicit project)", 
   });
 });
 
+describe("Collaboration PWS boundary (live pws-core 0.30 contract)", () => {
+  type Seen = Array<{ url: string; body?: unknown }>;
+  const seen: Seen = [];
+  let answer: { status: number; body: unknown } = { status: 500, body: {} };
+  jest.doMock("node-fetch", () => ({
+    __esModule: true,
+    default: async (url: string, init?: { body?: string }) => {
+      seen.push({ url, body: init?.body ? JSON.parse(init.body) : undefined });
+      return { status: answer.status, text: async () => JSON.stringify(answer.body) };
+    }
+  }));
+  const { PwsClient } = require("../lib/restApi/write-etp.module/CollaborationProject.service");
+  const { WorkProductManifest } = require("../lib/jsonTypes/WorkProduct");
+  afterAll(() => jest.dontMock("node-fetch"));
+  const aclLegal = {
+    acl: { owners: ["o@osdu.group"], viewers: ["v@osdu.group"] },
+    legal: { legaltags: ["osdu-demo-legaltag"], otherRelevantDataCountries: ["US"], status: "compliant" }
+  };
+  const dataspace = {
+    uri: "eml:///dataspace('demo/Drogon')",
+    path: "demo/Drogon",
+    storeCreated: BigInt(0),
+    storeLastWrite: BigInt(0),
+    customData: new Map()
+  };
+  const mockFetch = (status: number, body: unknown) => {
+    seen.length = 0;
+    answer = { status, body };
+  };
+
+  it("createProject strips the PWS-owned lifecycle fields from the shared manifest", async () => {
+    const record = {
+      id: "osdu:master-data--CollaborationProject:x",
+      kind: "osdu:wks:master-data--CollaborationProject:1.0.0",
+      data: {
+        Name: "demo/Drogon",
+        Namespace: "x",
+        LifecycleStatusID: "osdu:reference-data--CollaborationProjectLifecycleStatus:Open:",
+        LifecycleEvents: [{ Name: "Created" }]
+      }
+    };
+    mockFetch(201, { ...record, version: 1 });
+    await new PwsClient({ bearer: "t", partition: "osdu" }).createProject(record);
+    expect(seen[0].url).toMatch(/\/api\/pws\/v1\/projects$/);
+    const sent = seen[0].body as typeof record;
+    expect(sent.data).toEqual({ Name: "demo/Drogon", Namespace: "x" });
+    // the caller's manifest (also ingested through Storage) is untouched
+    expect(record.data.LifecycleEvents).toHaveLength(1);
+  });
+
+  it("getResources reads PWS's 'no trusted collection yet' 400 as an empty set", async () => {
+    mockFetch(400, { code: 400, message: "Trusted Collection ID is not found in the project." });
+    await expect(
+      new PwsClient({ bearer: "t", partition: "osdu" }).getResources("osdu:master-data--CollaborationProject:x")
+    ).resolves.toEqual([]);
+    mockFetch(400, { code: 400, message: "Bad Request" });
+    await expect(
+      new PwsClient({ bearer: "t", partition: "osdu" }).getResources("osdu:master-data--CollaborationProject:x")
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("WorkProduct resolves the dataspace ACL cache by dataspace URI", () => {
+    const context = new OSDUContext("osdu", "tester");
+    context.dataspaceACLs.set(dataspace.uri, aclLegal);
+    const wp = WorkProductManifest(dataspace, context);
+    expect(wp.acl).toEqual(aclLegal.acl);
+    expect(wp.legal).toEqual(aclLegal.legal);
+  });
+});
+
 describe("S3: MasterData BoundaryFeature dedup", () => {
   it("returns undefined when master-data already exists", async () => {
     const { MasterDataBoundaryFeature22Manifest } = require(

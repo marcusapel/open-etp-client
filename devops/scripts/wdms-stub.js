@@ -63,6 +63,7 @@
 "use strict";
 
 const http = require("http");
+const { randomUUID } = require("crypto");
 const { URL } = require("url");
 
 const PORT = Number(process.env.PORT || 8090);
@@ -326,7 +327,15 @@ async function handle(req, res) {
             if (projects.has(record.id) || projectByNamespace(record.data.Namespace)) {
                 return json(res, 409, { message: "Namespace Not Unique" });
             }
-            projects.set(record.id, { record: { ...record, version: 1 }, resources: new Set(), wip: new Set() });
+            // live pws-core 0.30: lifecycle is PWS-owned
+            if (record.data.LifecycleEvents !== undefined) { return json(res, 400, { message: "LifecycleEvents should not be provided." }); }
+            if (record.data.LifecycleStatusID !== undefined) { return json(res, 400, { message: "Invalid LifecycleStatusID value" }); }
+            const data = {
+                ...record.data,
+                LifecycleStatusID: "namespace:reference-data--CollaborationProjectLifecycleStatus:Created:",
+                LifecycleEvents: [{ EventID: randomUUID(), Name: "Created", DateTime: new Date().toISOString(), Remark: "Auto logged operation with project: Created" }]
+            };
+            projects.set(record.id, { record: { ...record, data, version: 1 }, resources: new Set(), wip: new Set() });
             return json(res, 201, projects.get(record.id).record);
         }
     }
@@ -336,7 +345,11 @@ async function handle(req, res) {
         if (!project) { return json(res, 404, { message: "project not found" }); }
         if (!pws[2] && req.method === "GET") { return json(res, 200, project.record); }
         if (pws[2] === "resources") {
-            if (req.method === "GET") { return json(res, 200, [...project.resources]); }
+            // live pws-core 0.30: no trusted collection until the first assignment
+            if (req.method === "GET") {
+                if (project.resources.size === 0) { return json(res, 400, { code: 400, reason: "Bad Request", message: "Trusted Collection ID is not found in the project." }); }
+                return json(res, 200, [...project.resources]);
+            }
             if (req.method === "POST") {
                 const ids = await readBody(req);
                 (Array.isArray(ids) ? ids : []).forEach(i => project.resources.add(stripVersion(i)));
