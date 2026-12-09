@@ -22,6 +22,7 @@ import {
     EpcObject,
     isStandardPropertyKindUuid,
 } from "./ResqmlValidator";
+import { compileUserRegex, escapeRegExp } from "../common/SafeRegex";
 
 import registryJson from "./resqml_rules.json";
 
@@ -80,7 +81,7 @@ const REGISTRY = registryJson as unknown as Registry;
 
 /** First text content of a (namespaced) element by local name. */
 function xmlText(xml: string, localName: string): string | null {
-    const re = new RegExp(`<(?:[\\w-]+:)?${localName}[^>]*>([^<]*)<\\/`, "i");
+    const re = new RegExp(`<(?:[\\w-]+:)?${escapeRegExp(localName)}[^>]*>([^<]*)<\\/`, "i");
     const m = re.exec(xml);
     return m ? m[1].trim() : null;
 }
@@ -89,7 +90,7 @@ function xmlText(xml: string, localName: string): string | null {
 function xmlRootAttr(xml: string, attrName: string): string | null {
     const rootMatch = xml.match(/<(?!\?|!)([^\s>/]+)\s([^>]*?)>/);
     if (!rootMatch) return null;
-    const attrRe = new RegExp(`${attrName}\\s*=\\s*["']([^"']*?)["']`);
+    const attrRe = new RegExp(`${escapeRegExp(attrName)}\\s*=\\s*["']([^"']*?)["']`);
     const m = attrRe.exec(rootMatch[2]);
     return m ? m[1] : null;
 }
@@ -98,13 +99,13 @@ function xmlRootAttr(xml: string, attrName: string): string | null {
 function xmlBlocks(xml: string, typeName: string): string[] {
     const blocks: string[] = [];
     const openClose = new RegExp(
-        `<(?:[\\w-]+:)?${typeName}\\b[^>]*?>([\\s\\S]*?)<\\/(?:[\\w-]+:)?${typeName}>`,
+        `<(?:[\\w-]+:)?${escapeRegExp(typeName)}\\b[^>]*?>([\\s\\S]*?)<\\/(?:[\\w-]+:)?${escapeRegExp(typeName)}>`,
         "gi"
     );
     let m: RegExpExecArray | null;
     while ((m = openClose.exec(xml)) !== null) blocks.push(m[1]);
     // self-closing occurrences
-    const selfClose = new RegExp(`<(?:[\\w-]+:)?${typeName}\\b[^>]*?/>`, "gi");
+    const selfClose = new RegExp(`<(?:[\\w-]+:)?${escapeRegExp(typeName)}\\b[^>]*?/>`, "gi");
     while ((m = selfClose.exec(xml)) !== null) blocks.push("");
     return blocks;
 }
@@ -116,13 +117,13 @@ function xmlCount(xml: string, typeName: string): number {
 
 /** Whether a (namespaced) element with the given local name exists at all. */
 function xmlHas(xml: string, localName: string): boolean {
-    return new RegExp(`<(?:[\\w-]+:)?${localName}[\\s>/]`, "i").test(xml);
+    return new RegExp(`<(?:[\\w-]+:)?${escapeRegExp(localName)}[\\s>/]`, "i").test(xml);
 }
 
 /** UUID inside a named reference element block. */
 function refUuid(xml: string, elementName: string): string | null {
     const re = new RegExp(
-        `<(?:[\\w-]+:)?${elementName}\\b[\\s\\S]*?<(?:[\\w-]+:)?(?:UUID|Uuid)[^>]*>([^<]+)<\\/`,
+        `<(?:[\\w-]+:)?${escapeRegExp(elementName)}\\b[\\s\\S]*?<(?:[\\w-]+:)?(?:UUID|Uuid)[^>]*>([^<]+)<\\/`,
         "i"
     );
     const m = re.exec(xml);
@@ -198,7 +199,7 @@ function evalLeafField(pred: Predicate, view: ObjView): any[] {
         case "is_uuid":
             return UUID_RE.test(raw) ? [] : [raw];
         case "matches":
-            return new RegExp(pred.value).test(raw) ? [] : [raw];
+            return compileUserRegex(pred.value)?.test(raw) ? [] : [raw];
         case "in": {
             const allowed = (pred.value as any[]).map(a =>
                 typeof a === "string" ? a.toLowerCase() : a

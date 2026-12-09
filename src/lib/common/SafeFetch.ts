@@ -82,3 +82,14 @@ export function assertSafeOutboundUrl(rawUrl: string): URL {
 
   return parsed;
 }
+
+/**
+ * The single outbound-HTTP boundary of the gateway: validates the target with
+ * {@link assertSafeOutboundUrl} and then delegates to the global `fetch`.
+ * All code that talks to a configured back-end must call this instead of
+ * `fetch` directly so the SSRF check cannot be bypassed by a new call site.
+ */
+export async function safeFetch(url: string | URL, init?: RequestInit): Promise<Response> {
+  const target = assertSafeOutboundUrl(typeof url === "string" ? url : url.href);
+  return fetch(target, init);
+}

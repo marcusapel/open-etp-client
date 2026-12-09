@@ -7,6 +7,14 @@ variables:
   # convention docs/api/community/v<N>/ (typedoc output goes to docs/typedoc/).
   CIMPL_OPENAPI_YAML_ROUTE: "/api/reservoir-ddms/v2/openapi.yaml"
   CIMPL_OPENAPI_SPEC_PATH: "docs/api/community/v2/openapi.yaml"
+  # SAST scope: keep the GitLab defaults (spec, test, tests, tmp) and also skip
+  #  - build artifacts left by earlier stages (coverage/, dist/, node_modules/),
+  #  - test fixtures/suites (src/__tests__), and
+  #  - PEG.js GENERATED parsers (oDataParser.ts, XPathParser.ts), whose
+  #    `/^[0-9]/.test(input.charAt(pos))` scanner-step idiom trips the
+  #    javascript-dos-rule-regex_dos heuristic and cannot be hand-edited.
+  # Hand-written sources stay in scope.
+  SAST_EXCLUDED_PATHS: "spec, test, tests, tmp, coverage, dist, node_modules, docs, src/__tests__, src/lib/oDataParser/oDataParser.ts, src/lib/cxml/spinoffs/XPathParser.ts"
 # Stub: upstream cimpl-global.yml defines jobs that `extends: .maven`, which is
 # only available for Java services. Define a minimal hidden template so YAML
 # validation passes; the individual cimpl-dev-* jobs are disabled via rules below.

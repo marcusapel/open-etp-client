@@ -19,6 +19,7 @@
  */
 
 import * as fs from "fs";
+import { escapeRegExp } from "../common/SafeRegex";
 import * as path from "path";
 import AdmZip from "adm-zip";
 
@@ -275,14 +276,14 @@ function brError(
  */
 function xmlText(xml: string, localName: string): string | null {
     // Match <localName>text</localName> or <ns:localName>text</ns:localName>
-    const re = new RegExp(`<(?:[\\w-]+:)?${localName}[^>]*>([^<]*)<\\/`, "i");
+    const re = new RegExp(`<(?:[\\w-]+:)?${escapeRegExp(localName)}[^>]*>([^<]*)<\\/`, "i");
     const m = re.exec(xml);
     return m ? m[1].trim() : null;
 }
 
 /** Extract all text values for a given local element name. */
 function xmlTextAll(xml: string, localName: string): string[] {
-    const re = new RegExp(`<(?:[\\w-]+:)?${localName}[^>]*>([^<]*)<\\/`, "gi");
+    const re = new RegExp(`<(?:[\\w-]+:)?${escapeRegExp(localName)}[^>]*>([^<]*)<\\/`, "gi");
     const results: string[] = [];
     let m: RegExpExecArray | null;
     while ((m = re.exec(xml)) !== null) {
@@ -305,7 +306,7 @@ function xmlRootAttr(xml: string, attrName: string): string | null {
     const rootMatch = xml.match(/<(?!\?|!)([^\s>/]+)\s([^>]*?)>/);
     if (!rootMatch) return null;
     const attrs = rootMatch[2];
-    const attrRe = new RegExp(`${attrName}\\s*=\\s*["']([^"']*?)["']`);
+    const attrRe = new RegExp(`${escapeRegExp(attrName)}\\s*=\\s*["']([^"']*?)["']`);
     const m = attrRe.exec(attrs);
     return m ? m[1] : null;
 }
@@ -493,7 +494,7 @@ export function validateXmlAgainstXsd(
     if (objPrefixMatch) {
         const typeName = objPrefixMatch[1];
         xmlToValidate = xmlToValidate.replace(
-            new RegExp(`(</?(?:[\\w-]+:)?)obj_${typeName}`, "g"),
+            new RegExp(`(</?(?:[\\w-]+:)?)obj_${escapeRegExp(typeName)}`, "g"),
             `$1${typeName}`
         );
     }

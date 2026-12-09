@@ -827,27 +827,27 @@ export const getMinMaxPoints = async (
 
       const uOffsetLen = Math.sqrt(
         u.Offset.Coordinate1 * u.Offset.Coordinate1 +
-        u.Offset.Coordinate2 * u.Offset.Coordinate2
+          u.Offset.Coordinate2 * u.Offset.Coordinate2
       );
 
       const vOffsetLen = Math.sqrt(
         v.Offset.Coordinate1 * v.Offset.Coordinate1 +
-        v.Offset.Coordinate2 * v.Offset.Coordinate2
+          v.Offset.Coordinate2 * v.Offset.Coordinate2
       );
 
       const [ux, uy] =
         uOffsetLen > 1e-6
           ? [
-            (uLen * u.Offset.Coordinate1) / uOffsetLen,
-            (uLen * u.Offset.Coordinate2) / uOffsetLen
-          ]
+              (uLen * u.Offset.Coordinate1) / uOffsetLen,
+              (uLen * u.Offset.Coordinate2) / uOffsetLen
+            ]
           : [0, 0];
       const [vx, vy] =
         vOffsetLen > 1e-6
           ? [
-            (vLen * v.Offset.Coordinate1) / vOffsetLen,
-            (vLen * v.Offset.Coordinate2) / vOffsetLen
-          ]
+              (vLen * v.Offset.Coordinate1) / vOffsetLen,
+              (vLen * v.Offset.Coordinate2) / vOffsetLen
+            ]
           : [0, 0];
       pNodeCount = nu * nv;
       for (let vv = 0; vv < nv; vv++) {
@@ -930,27 +930,27 @@ export const getMinMaxPoints = async (
 
       const uOffsetLen = Math.sqrt(
         u.Direction.Coordinate1 * u.Direction.Coordinate1 +
-        u.Direction.Coordinate2 * u.Direction.Coordinate2
+          u.Direction.Coordinate2 * u.Direction.Coordinate2
       );
 
       const vOffsetLen = Math.sqrt(
         v.Direction.Coordinate1 * v.Direction.Coordinate1 +
-        v.Direction.Coordinate2 * v.Direction.Coordinate2
+          v.Direction.Coordinate2 * v.Direction.Coordinate2
       );
 
       const [ux, uy] =
         uOffsetLen > 1e-6
           ? [
-            (uLen * u.Direction.Coordinate1) / uOffsetLen,
-            (uLen * u.Direction.Coordinate2) / uOffsetLen
-          ]
+              (uLen * u.Direction.Coordinate1) / uOffsetLen,
+              (uLen * u.Direction.Coordinate2) / uOffsetLen
+            ]
           : [0, 0];
       const [vx, vy] =
         vOffsetLen > 1e-6
           ? [
-            (vLen * v.Direction.Coordinate1) / vOffsetLen,
-            (vLen * v.Direction.Coordinate2) / vOffsetLen
-          ]
+              (vLen * v.Direction.Coordinate1) / vOffsetLen,
+              (vLen * v.Direction.Coordinate2) / vOffsetLen
+            ]
           : [0, 0];
       pNodeCount = nu * nv;
       for (let vv = 0; vv < nv; vv++) {
@@ -1126,8 +1126,7 @@ export const getMinMaxPointsEstimate = async (
 
     const total = dims.reduce((a, b) => a * b, 1);
     const coordsPerNode = dims[dims.length - 1] === 3 ? 3 : 1;
-    const nodeCount =
-      coordsPerNode === 3 ? Math.round(total / 3) : total;
+    const nodeCount = coordsPerNode === 3 ? Math.round(total / 3) : total;
     const slow = dims[0];
     const pointsPerRow = Math.max(1, Math.round(nodeCount / slow));
 
@@ -1306,10 +1305,13 @@ export class ResqmlResource<RES_TYPE extends IResqmlDataObject> {
     const xml = dor
       ? await this.getObjectFromDor(client, uri, dor, context)
       : undefined;
-    const dorUri = dor ? ResqmlWorkProductComponent.dorToUri(uri, dor) : undefined;
-    const srn = xml === undefined || dorUri === undefined
-      ? undefined
-      : context.uriToSrn(dorUri, xml);
+    const dorUri = dor
+      ? ResqmlWorkProductComponent.dorToUri(uri, dor)
+      : undefined;
+    const srn =
+      xml === undefined || dorUri === undefined
+        ? undefined
+        : context.uriToSrn(dorUri, xml);
     return srn === undefined ? undefined : srn + ":";
   }
 
@@ -1336,7 +1338,9 @@ export class ResqmlResource<RES_TYPE extends IResqmlDataObject> {
       return `${ds}/${refType}(${dor23.Uuid})`;
     }
     throw new Error(
-      `Invalid DataObjectReference: missing ContentType (EML 2.0) or QualifiedType (EML 2.3). URI: ${uri}, DOR: ${JSON.stringify(dor)}`
+      `Invalid DataObjectReference: missing ContentType (EML 2.0) or QualifiedType (EML 2.3). URI: ${uri}, DOR: ${JSON.stringify(
+        dor
+      )}`
     );
   }
 
@@ -1487,7 +1491,10 @@ export class ResqmlResource<RES_TYPE extends IResqmlDataObject> {
         data["ExtensionProperties"] = {};
       }
       const resqmlMeta: Record<string, unknown> =
-        (data.ExtensionProperties["ResqmlMetadata"] as Record<string, unknown>) ?? {};
+        (data.ExtensionProperties["ResqmlMetadata"] as Record<
+          string,
+          unknown
+        >) ?? {};
       for (const entry of nonOsduEntries) {
         // Never allow a caller-controlled name to pollute a prototype (CWE-1321).
         if (UNSAFE_PROPERTY_KEYS.has(entry.Name)) {
@@ -1509,7 +1516,11 @@ export class ResqmlResource<RES_TYPE extends IResqmlDataObject> {
     }
 
     // Preserve authoring software (Citation.Format) for round-trip fidelity
-    if (this.authoringSoftware && "data" in this && typeof this.data === "object") {
+    if (
+      this.authoringSoftware &&
+      "data" in this &&
+      typeof this.data === "object"
+    ) {
       const data = this.data as Record<string, any>;
       if (data["ExtensionProperties"] === undefined) {
         data["ExtensionProperties"] = {};
@@ -1570,9 +1581,9 @@ export class ResqmlWorkProductComponent<
     uri: string,
     interpretation:
       | SimpleJson<
-        | resqml20.AbstractFeatureInterpretation
-        | resqml22.AbstractFeatureInterpretation
-      >
+          | resqml20.AbstractFeatureInterpretation
+          | resqml22.AbstractFeatureInterpretation
+        >
       | undefined
   ): Promise<number | undefined> {
     if (interpretation === undefined || this.__context === undefined) {
@@ -1610,9 +1621,9 @@ export class ResqmlWorkProductComponent<
     return crs !== undefined
       ? crs.id + ":"
       : context.addReferenceData(
-        "CoordinateReferenceSystem",
-        `Projected:EPSG::${code}`
-      );
+          "CoordinateReferenceSystem",
+          `Projected:EPSG::${code}`
+        );
   }
 
   /**
@@ -1738,14 +1749,20 @@ export class ResqmlWorkProductComponent<
           crs20.ProjectedCrs as SimpleJson<eml20.ProjectedCrsEpsgCode>
         ).EpsgCode;
       } else if (crs20.ProjectedCrs.$type === "eml20.ProjectedUnknownCrs") {
-        const unknownVal = (crs20.ProjectedCrs as any).Unknown as string | undefined;
+        const unknownVal = (crs20.ProjectedCrs as any).Unknown as
+          | string
+          | undefined;
         if (unknownVal && /^PROJC(RS|S)\[/.test(unknownVal)) {
           persistableReferenceCrs = unknownVal;
-          CoordinateReferenceSystemID = `ProjectedCRS:WKT:${(crs20 as any).Citation?.Title ?? "Unknown"}`;
+          CoordinateReferenceSystemID = `ProjectedCRS:WKT:${
+            (crs20 as any).Citation?.Title ?? "Unknown"
+          }`;
         } else if (unknownVal) {
           // ETP server may store a truncated placeholder (e.g. "WKT") instead of
           // the full WKT string. Use the CRS title as a fallback identifier.
-          CoordinateReferenceSystemID = `ProjectedCRS:Unknown:${(crs20 as any).Citation?.Title ?? unknownVal}`;
+          CoordinateReferenceSystemID = `ProjectedCRS:Unknown:${
+            (crs20 as any).Citation?.Title ?? unknownVal
+          }`;
         }
       }
       XOffset = crs20.XOffset;
@@ -1758,7 +1775,7 @@ export class ResqmlWorkProductComponent<
       const ar = (crs20 as any).ArealRotation;
       if (ar != null) {
         const val = typeof ar === "number" ? ar : ar._;
-        const uom = typeof ar === "number" ? "rad" : (ar.Uom ?? "rad");
+        const uom = typeof ar === "number" ? "rad" : ar.Uom ?? "rad";
         rotationRad = uom === "dega" ? (val * Math.PI) / 180 : val;
       }
       // Vertical CRS extraction
@@ -1769,12 +1786,23 @@ export class ResqmlWorkProductComponent<
         const vertUnknownVal = vertCrs.Unknown as string | undefined;
         if (vertUnknownVal && /^VERT(CRS|_CS)\[/.test(vertUnknownVal)) {
           persistableRefVerticalCrs = vertUnknownVal;
-          verticalCrsId = `VerticalCRS:WKT:${(crs20 as any).Citation?.Title ?? "Unknown"}`;
+          verticalCrsId = `VerticalCRS:WKT:${
+            (crs20 as any).Citation?.Title ?? "Unknown"
+          }`;
         } else if (vertUnknownVal) {
-          verticalCrsId = `VerticalCRS:Unknown:${(crs20 as any).Citation?.Title ?? vertUnknownVal}`;
+          verticalCrsId = `VerticalCRS:Unknown:${
+            (crs20 as any).Citation?.Title ?? vertUnknownVal
+          }`;
         }
       }
     }
+
+    // Local-to-projected CRS transform (inverse rotation + translation)
+    const toProjected = (p: [number, number]): [number, number] => [
+      Math.cos(rotationRad) * p[0] + Math.sin(rotationRad) * p[1] + XOffset,
+      -Math.sin(rotationRad) * p[0] + Math.cos(rotationRad) * p[1] + YOffset
+    ];
+    const projectedCoords = pointCoordinates.map(toProjected);
     if (epsgCode !== -1) {
       try {
         epsgCrs = await context.findProjectedEPSGCrs(epsgCode);
@@ -1788,7 +1816,7 @@ export class ResqmlWorkProductComponent<
           this.persistableReferenceSystem(epsgCrs, epsgCode) ?? "";
         if (aMinX !== Number.POSITIVE_INFINITY) {
           Wgs84Coordinates = await context.convertPointsWGS84(
-            pointCoordinates,
+            projectedCoords,
             epsgCode
           );
         }
@@ -1804,13 +1832,6 @@ export class ResqmlWorkProductComponent<
     };
 
     if (aMinX !== Number.POSITIVE_INFINITY) {
-      // Local-to-projected CRS transform (inverse rotation + translation)
-      const toProjected = (p: [number, number]): [number, number] => [
-        Math.cos(rotationRad) * p[0] + Math.sin(rotationRad) * p[1] + XOffset,
-        -Math.sin(rotationRad) * p[0] + Math.cos(rotationRad) * p[1] + YOffset
-      ];
-      const projectedCoords = pointCoordinates.map(toProjected);
-
       const Wgs84Min = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
       const Wgs84Max = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
       if (Wgs84Coordinates !== undefined) {
@@ -1830,41 +1851,51 @@ export class ResqmlWorkProductComponent<
               type: FluffyType.AnyCRSFeature,
               geometry: {
                 type: AnyCRSGeoJSONPointType.AnyCRSPoint,
-                coordinates: toProjected(pointCoordinates[0])
+                coordinates: projectedCoords[0]
               },
               properties: {}
             }
           ],
           persistableReferenceCrs,
           type: AsIngestedCoordinatesType.AnyCRSFeatureCollection,
-          ...(verticalEpsgCode !== -1 ? {
-            VerticalCoordinateReferenceSystemID:
-              context.addReferenceData(
-                "CoordinateReferenceSystem",
-                `Vertical:EPSG::${verticalEpsgCode}`
-              ) ?? `VerticalCRS:EPSG:${verticalEpsgCode}`,
-            persistableReferenceVerticalCrs: JSON.stringify({ authCode: { auth: "EPSG", code: verticalEpsgCode } })
-          } : verticalCrsId ? {
-            VerticalCoordinateReferenceSystemID: verticalCrsId,
-            ...(persistableRefVerticalCrs ? { persistableReferenceVerticalCrs: persistableRefVerticalCrs } : {})
-          } : {})
+          ...(verticalEpsgCode !== -1
+            ? {
+                VerticalCoordinateReferenceSystemID:
+                  context.addReferenceData(
+                    "CoordinateReferenceSystem",
+                    `Vertical:EPSG::${verticalEpsgCode}`
+                  ) ?? `VerticalCRS:EPSG:${verticalEpsgCode}`,
+                persistableReferenceVerticalCrs: JSON.stringify({
+                  authCode: { auth: "EPSG", code: verticalEpsgCode }
+                })
+              }
+            : verticalCrsId
+            ? {
+                VerticalCoordinateReferenceSystemID: verticalCrsId,
+                ...(persistableRefVerticalCrs
+                  ? {
+                      persistableReferenceVerticalCrs: persistableRefVerticalCrs
+                    }
+                  : {})
+              }
+            : {})
         },
         Wgs84Coordinates:
           Wgs84Coordinates === undefined
             ? undefined
             : {
-              type: Wgs84CoordinatesType.FeatureCollection,
-              features: [
-                {
-                  type: StickyType.Feature,
-                  properties: {},
-                  geometry: {
-                    type: GeoJSONPointType.Point,
-                    coordinates: Wgs84Coordinates[0]
+                type: Wgs84CoordinatesType.FeatureCollection,
+                features: [
+                  {
+                    type: StickyType.Feature,
+                    properties: {},
+                    geometry: {
+                      type: GeoJSONPointType.Point,
+                      coordinates: Wgs84Coordinates[0]
+                    }
                   }
-                }
-              ]
-            }
+                ]
+              }
       };
       SpatialArea = {
         AsIngestedCoordinates: {
@@ -1892,39 +1923,44 @@ export class ResqmlWorkProductComponent<
           Wgs84Coordinates === undefined
             ? undefined
             : {
-              type: Wgs84CoordinatesType.FeatureCollection,
-              features: [
-                {
-                  type: StickyType.Feature,
-                  properties: {},
-                  geometry: {
-                    type: GeoJSONPointType.Polygon,
-                    coordinates: [Wgs84Coordinates]
+                type: Wgs84CoordinatesType.FeatureCollection,
+                features: [
+                  {
+                    type: StickyType.Feature,
+                    properties: {},
+                    geometry: {
+                      type: GeoJSONPointType.Polygon,
+                      coordinates: [Wgs84Coordinates]
+                    }
                   }
-                }
-              ],
-              bbox: [Wgs84Min[0], Wgs84Min[1], Wgs84Max[0], Wgs84Max[1]]
-            }
+                ],
+                bbox: [Wgs84Min[0], Wgs84Min[1], Wgs84Max[0], Wgs84Max[1]]
+              }
       };
-      if (SpatialPoint !== undefined && context.spatialPoint === undefined) {
-        context.spatialPoint = SpatialPoint;
-      }
     }
 
     const localFrame: Record<string, string | number | boolean> | undefined =
-      crsVersion ? {
-        "rddms/localFrame/xOffset": XOffset,
-        "rddms/localFrame/yOffset": YOffset,
-        "rddms/localFrame/zOffset": ZOffset,
-        "rddms/localFrame/arealRotationDeg": rotationRad * 180 / Math.PI,
-        "rddms/localFrame/projectedAxisOrder": projectedAxisOrder,
-        "rddms/localFrame/projectedUom": projectedUom,
-        "rddms/localFrame/verticalUom": verticalUom,
-        "rddms/localFrame/zIncreasingDownward": zIncreasingDownward,
-        "rddms/localFrame/crsVersion": crsVersion,
-      } : undefined;
+      crsVersion
+        ? {
+            "rddms/localFrame/xOffset": XOffset,
+            "rddms/localFrame/yOffset": YOffset,
+            "rddms/localFrame/zOffset": ZOffset,
+            "rddms/localFrame/arealRotationDeg": (rotationRad * 180) / Math.PI,
+            "rddms/localFrame/projectedAxisOrder": projectedAxisOrder,
+            "rddms/localFrame/projectedUom": projectedUom,
+            "rddms/localFrame/verticalUom": verticalUom,
+            "rddms/localFrame/zIncreasingDownward": zIncreasingDownward,
+            "rddms/localFrame/crsVersion": crsVersion
+          }
+        : undefined;
 
-    return { SpatialPoint, SpatialArea, FrameOfReferenceCRS, Wgs84Coordinates, localFrame };
+    return {
+      SpatialPoint,
+      SpatialArea,
+      FrameOfReferenceCRS,
+      Wgs84Coordinates,
+      localFrame
+    };
   }
 
   /**
@@ -1971,8 +2007,7 @@ export class ResqmlWorkProductComponent<
     const isTimeCrs =
       crsObj?.$type === "resqml20.obj_LocalTime3dCrs" ||
       crsObj?.$type === "resqml22.LocalTime3dCrs";
-    const isEml23Crs =
-      crsObj?.$type === "eml23.LocalEngineeringCompoundCrs";
+    const isEml23Crs = crsObj?.$type === "eml23.LocalEngineeringCompoundCrs";
 
     if (!isDepthCrs && !isTimeCrs && !isEml23Crs) {
       // TODO: Other CRS
@@ -1985,8 +2020,8 @@ export class ResqmlWorkProductComponent<
     const crs = isDepthCrs
       ? (crsObj as SimpleJson<resqml20.obj_LocalDepth3dCrs>)
       : isTimeCrs
-        ? (crsObj as SimpleJson<resqml20.obj_LocalTime3dCrs>)
-        : (crsObj as SimpleJson<eml23.LocalEngineeringCompoundCrs>);
+      ? (crsObj as SimpleJson<resqml20.obj_LocalTime3dCrs>)
+      : (crsObj as SimpleJson<eml23.LocalEngineeringCompoundCrs>);
     if (!crs) {
       return Promise.reject(new Error("Invalid CRS"));
     }
@@ -1994,11 +2029,11 @@ export class ResqmlWorkProductComponent<
     const Domain = isDepthCrs
       ? "Depth"
       : isTimeCrs
-        ? "Time"
-        : (crsObj as SimpleJson<eml23.LocalEngineeringCompoundCrs>).VerticalAxis
+      ? "Time"
+      : (crsObj as SimpleJson<eml23.LocalEngineeringCompoundCrs>).VerticalAxis
           .IsTime
-          ? "Time"
-          : "Depth";
+      ? "Time"
+      : "Depth";
 
     if (
       OSDUIntegration &&
@@ -2429,7 +2464,9 @@ export class ResqmlWorkProductComponent<
       ReservoirDMSUrl,
       xml.InterpretedFeature,
       context
-    )) as SimpleJson<resqml20.AbstractFeature | resqml22.AbstractFeature> | undefined;
+    )) as
+      | SimpleJson<resqml20.AbstractFeature | resqml22.AbstractFeature>
+      | undefined;
 
     const strAge = await this.age(client, ReservoirDMSUrl, xml);
     let OlderPossibleAge = strAge;

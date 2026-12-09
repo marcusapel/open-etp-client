@@ -16,6 +16,7 @@ The property *set* is preserved (curve-catalog subset); only parent lineage is
 added. UUIDs are validated against the dictionary and mismatches are reported.
 
 Usage:
+    pip install defusedxml
     python devops/scripts/generate_pwls_properties.py \
         --dictionary /path/to/PWLS_PropertyKindDictionary_v4.0_eml23.xml \
         [--properties src/lib/jsonTypes/PwlsProperties.json] \
@@ -29,6 +30,10 @@ import argparse
 import json
 import sys
 import xml.etree.ElementTree as ET
+
+# XXE hardening (CWE-611): parse with defusedxml, which rejects DTDs, entity
+# expansion and external references. ET is still imported for its types.
+from defusedxml.ElementTree import parse as safe_parse
 from pathlib import Path
 
 EML_NS = "{http://www.energistics.org/energyml/data/commonv2}"
@@ -44,7 +49,7 @@ def _text(elem: ET.Element | None) -> str | None:
 
 def parse_dictionary(xml_path: Path) -> dict[str, dict[str, str | None]]:
     """Return {lowercased title -> {uuid, quantityClass, parentTitle, parentUuid}}."""
-    tree = ET.parse(xml_path)
+    tree = safe_parse(xml_path)
     root = tree.getroot()
     by_uuid: dict[str, dict[str, str | None]] = {}
     kinds: list[dict[str, str | None]] = []

@@ -47,6 +47,7 @@ import {
     ApiParam,
     ApiQuery,
     ApiTags,
+    ApiUnprocessableEntityResponse,
     getSchemaPath
 } from "@nestjs/swagger";
 import { SchemaObject } from "@nestjs/swagger/dist/interfaces/open-api-spec.interface";
@@ -66,6 +67,7 @@ import {
 } from "../ControllerUtils";
 import { RESQML_VERSIONS, SeismicBinGridSpec, WellboreMarkerFrameSpec } from "../../builders";
 import WitsmlController, { WitsmlStoreDto, witsmlBody, witsmlDoc } from "../witsml.module/Witsml.handler";
+import { CurveValidationResultEntry } from "../read-etp.module/Pwls.handler";
 import SeismicAPI, { binGridBody, binGridDoc } from "../seismic.module/SeismicBinGrid.handler";
 import WellTrajectoryAPI, { TrajectoryBodyDto, trajectoryBody, trajectoryDoc } from "./WellTrajectory.handler";
 import WellLogImportAPI, { WellLogImportDto, wellLogBody, wellLogDoc } from "./WellLogImport.handler";
@@ -125,9 +127,25 @@ const bodies = {
 })
 @UseGuards(HasDataPartitionGuard())
 @ApiTags("Domain")
-@ApiExtraModels(WitsmlStoreDto)
+@ApiExtraModels(WitsmlStoreDto, CurveValidationResultEntry)
 @ApiForbiddenResponse(errorMessageSchema("Forbidden", 403))
 @ApiNotFoundResponse(errorMessageSchema("Not found", 404))
+@ApiUnprocessableEntityResponse({
+    description:
+        "`witsml` with `pwlsValidation: reject` (or `RDMS_PWLS_VALIDATION=reject`): one or more declared curve mnemonics are " +
+        "unknown to the PWLS catalog and the loaded vendor catalogs; nothing was written.",
+    schema: {
+        type: "object",
+        properties: {
+            statusCode: { type: "number", example: 422 },
+            error: { type: "string", example: "Unprocessable Entity" },
+            message: { type: "string", example: "PWLS validation rejected 2 unknown mnemonic(s): POR(DEN), RES(DI)" },
+            unknownMnemonics: { type: "array", items: { type: "string" }, example: ["POR(DEN)", "RES(DI)"] },
+            ambiguousMnemonics: { type: "array", items: { type: "string" }, example: [] },
+            results: { type: "array", items: { $ref: getSchemaPath(CurveValidationResultEntry) } }
+        }
+    }
+})
 @ApiInternalServerErrorResponse(errorMessageSchema(`Unknown Error`, 500))
 @Controller("dataspaces/:dataspaceId/import")
 export default class DomainImportAPI {

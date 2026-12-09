@@ -32,6 +32,7 @@
  * are matched leniently so inference gaps never silently drop results.
  */
 import { Resource } from "../../common/EtpTypes";
+import { compileUserRegex } from "../../common/SafeRegex";
 import { ResourceGraph } from "../../common/ResponseHandlers";
 import {
     GraphIndex,
@@ -274,11 +275,7 @@ export class CypherEngine {
             case "ENDS WITH":
                 return String(have ?? "").endsWith(String(want ?? ""));
             case "=~":
-                try {
-                    return new RegExp(`^(?:${String(want ?? "")})$`).test(String(have ?? ""));
-                } catch {
-                    return false;
-                }
+                return compileUserRegex(`^(?:${String(want ?? "")})$`)?.test(String(have ?? "")) ?? false;
         }
     }
 

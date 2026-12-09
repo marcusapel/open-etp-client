@@ -186,30 +186,11 @@ export class OSDUContext {
    */
   private osduVersionCache = new Map<string, Promise<number | undefined>>();
 
-  /**
-   * Memoized spatial info (SpatialPoint/SpatialArea/CRS meta) keyed by
-   * supporting-representation URI. Multiple properties that share the same
-   * supporting representation resolve to identical geometry, so the (array
-   * reading) bbox computation is done once and reused instead of once per
-   * property. The value is the in-flight/settled Promise so that properties
-   * converted concurrently still share a single computation instead of each
-   * starting its own array read.
-   */
-  public repSpatialInfo: Map<
-    string,
-    Promise<{
-      SpatialPoint?: unknown;
-      SpatialArea?: unknown;
-      meta?: unknown[];
-    }>
-  > = new Map();
-
-  public projectedCRS: Map<string, CoordinateReferenceSystem> = new Map();
-  public boundedCRS: Map<string, CoordinateReferenceSystem> = new Map();
+  public cachedProjectedCRSs: Map<string, CoordinateReferenceSystem> =
+    new Map();
+  public cachedBoundCRSs: Map<string, CoordinateReferenceSystem> = new Map();
 
   public osduUrl: string = osduUrl;
-
-  public spatialPoint?: AbstractSpatialLocation = undefined;
 
   public rddmsId: string;
 
@@ -274,7 +255,7 @@ export class OSDUContext {
     epsgCode: number
   ): Promise<CoordinateReferenceSystem | undefined> {
     const id = `${this.partition}:reference-data--CoordinateReferenceSystem:Projected:EPSG::${epsgCode}`;
-    const eCRS = this.projectedCRS.get(id);
+    const eCRS = this.cachedProjectedCRSs.get(id);
     if (eCRS !== undefined) {
       return eCRS;
     }
@@ -290,24 +271,24 @@ export class OSDUContext {
       crs.data !== undefined &&
       crs.data.CodeAsNumber === epsgCode
     ) {
-      this.projectedCRS.set(id, crs);
+      this.cachedProjectedCRSs.set(id, crs);
       return crs;
     }
     return undefined;
   }
 
   /**
-   * Find bounded CRS with corresponding EPSG code
+   * Find the first bound CRS which is based on the projected CRS with the corresponding EPSG code
    *
-   * @param {number} epsgCode
+   * @param {number} The EPSG code of the Projected CRS
    * @return {(Promise<CoordinateReferenceSystem | undefined>)}
    * @memberof OSDUContext
    */
-  public async findBoundedEPSGCrs(
+  public async findFirstBoundCrsBasedOnEpsg(
     epsgCode: number
   ): Promise<CoordinateReferenceSystem | undefined> {
     const id = `${this.partition}:reference-data--CoordinateReferenceSystem:Projected:EPSG::${epsgCode}`;
-    const eCRS = this.boundedCRS.get(id);
+    const eCRS = this.cachedBoundCRSs.get(id);
     if (eCRS !== undefined) {
       return eCRS;
     }
@@ -337,43 +318,54 @@ export class OSDUContext {
         ? (r.results[0] as CoordinateReferenceSystem)
         : undefined;
     if (crs !== undefined) {
-      this.boundedCRS.set(id, crs);
+      this.cachedBoundCRSs.set(id, crs);
     }
     return crs;
   }
 
   /**
-   * Convert points to current coordinate system to WSG84
+   * Convert 2d points to current coordinate system to WSG84
    *
-   * @param {[number, number][]} points
-   * @param {number} epsgCode of the current system
-   * @return {Promise<[number, number][]>}
+   * @param {[number, number][]} 2D points in projected CRS to be converted to WSG84
+   * @param {number} epsgCode EPSG code of the current projected CRS
+   * @return {Promise<[number, number][]>} 2d points converted to WSG84
    * @memberof OSDUContext
    */
   public async convertPointsWGS84(
     points: [number, number][],
     epsgCode: number
   ): Promise<[number, number][]> {
-    const boundedCrs = await this.findBoundedEPSGCrs(epsgCode);
-    if (boundedCrs === undefined) {
-      return Promise.reject("Bounded CRS not found");
+    // FIXME : Finding the first bound CRS based on the EPSG code is not the most accurate solution.
+    // We should have a solution to choose the most suitable bound CRS based on the EPSG code. For now, we will use the first one.
+    let boundCrs = await this.findFirstBoundCrsBasedOnEpsg(epsgCode);
+    if (
+      boundCrs === undefined ||
+      boundCrs.data?.PersistableReference === undefined
+    ) {
+      // Fall back to a projected CRS with the same EPSG code which hopefully is based on WGS84
+      // If the projected CRS is not based on WGS84, the conversion will be rejected by the OSDU CRS converter,
+      // which is the correct behavior as the transformation would be unknown.
+      boundCrs = await this.findProjectedEPSGCrs(epsgCode);
+      if (
+        boundCrs === undefined ||
+        boundCrs.data?.PersistableReference === undefined
+      ) {
+        return Promise.reject(`No suitable CRS found for EPSG:${epsgCode}`);
+      }
     }
 
     const w84persistableReference =
       '{"wkt":"GEOGCS[\\"GCS_WGS_1984\\",DATUM[\\"D_WGS_1984\\",SPHEROID[\\"WGS_1984\\",6378137.0,298.257223563]],PRIMEM[\\"Greenwich\\",0.0],UNIT[\\"Degree\\",0.0174532925199433],AUTHORITY[\\"EPSG\\",4326]]","ver":"PE_10_3_1","name":"GCS_WGS_1984","authCode":{"auth":"EPSG","code":"4326"},"type":"LBC"}';
 
     const body = {
-      fromCRS:
-        boundedCrs.data?.PersistableReference === undefined
-          ? undefined
-          : boundedCrs.data.PersistableReference,
+      fromCRS: boundCrs.data.PersistableReference,
       toCRS: w84persistableReference,
-      points: points.map(p => ({ x: p[0], y: p[1] }))
+      points: points.map(p => ({ x: p[0], y: p[1], z: 0 }))
     };
     const bodyString = JSON.stringify(body);
     const r = await this.fetchOSDU<{
       points: { x: number; y: number; z: number }[];
-    }>("/api/crs/converter/v3/convert", {
+    }>("/api/crs/converter/v4/convert", {
       method: "POST",
       headers: {
         "Content-Type": `application/json`,

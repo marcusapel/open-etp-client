@@ -1,4 +1,5 @@
 import { v5 as uuidNameSpace } from "uuid";
+import { escapeRegExp } from "../common/SafeRegex";
 
 import { Energistics, EtpUri, ResqmlClient, URI } from "../client/ResqmlClient";
 
@@ -19,7 +20,10 @@ import {
   OSDUResourceType
 } from "./OsduContext";
 import ResqmlOSDU, { EtpDataspaceManifest } from "./ResqmlOsdu";
-import { WorkProductManifest } from "./WorkProduct";
+import {
+  createSpatialLocationAggregator,
+  WorkProductManifest
+} from "./WorkProduct";
 import {
   getPropertyTypeIDFromResqmlAlias,
   PropertyTypesIds
@@ -409,7 +413,7 @@ export function manifestFilterMatches(
 /** Compile `*`/`?` wildcard type patterns into RegExp matchers. */
 function compilePatterns(patterns: string[]): RegExp[] {
   return patterns.map(
-    t => new RegExp(t.replaceAll("*", "\\w*").replaceAll("?", "\\w?"))
+    t => new RegExp(escapeRegExp(t).replaceAll("\\*", "\\w*").replaceAll("\\?", "\\w?"))
   );
 }
 
@@ -1564,6 +1568,8 @@ export const createManifest = async (
     // that share the same record .id - the Storage API rejects duplicate IDs
     // within a single PUT batch.
     const seenRecordIds = new Set<string>();
+    const spatialAreaAggregator = createSpatialLocationAggregator("Polygon");
+    const spatialPointAggregator = createSpatialLocationAggregator("Point");
 
     for (const res of generatedSrn) {
       const id: string = res[0];
@@ -1579,23 +1585,23 @@ export const createManifest = async (
       } else if (id.includes("reference-data")) {
         manifests.ReferenceData.push(res[1] as GenericReferenceData);
       } else {
-        if (
-          context.spatialPoint !== undefined &&
-          res[1].data.SpatialPoint === undefined
-        ) {
-          res[1].data.SpatialPoint = context.spatialPoint;
-        }
         manifests.Data.WorkProductComponents.push(res[1]);
         manifests.Data.WorkProduct?.data?.Components?.push(`${res[0]}:`);
+        const spatialArea = res[1]?.data?.SpatialArea;
+        const spatialPoint = res[1]?.data?.SpatialPoint;
+        if (spatialArea) spatialAreaAggregator.add(spatialArea);
+        if (spatialPoint) spatialPointAggregator.add(spatialPoint);
       }
     }
 
-    if (context.spatialPoint !== undefined) {
-      if (
-        manifests.Data?.WorkProduct?.data !== undefined &&
-        manifests.Data.WorkProduct.data.SpatialPoint === undefined
-      ) {
-        manifests.Data.WorkProduct.data.SpatialPoint = context.spatialPoint;
+    const spatialArea = spatialAreaAggregator.result();
+    const spatialPoint = spatialPointAggregator.result();
+    if (manifests.Data.WorkProduct?.data) {
+      if (spatialArea) {
+        manifests.Data.WorkProduct.data.SpatialArea = spatialArea;
+      }
+      if (spatialPoint) {
+        manifests.Data.WorkProduct.data.SpatialPoint = spatialPoint;
       }
     }
 

@@ -15,6 +15,7 @@
 // ============================================================================
 
 import path from "path";
+import { escapeRegExp } from "../common/SafeRegex";
 
 import { sign, verify } from "jsonwebtoken";
 
@@ -270,7 +271,7 @@ export const extractElementContent = (
   elementName: string
 ): string => {
   const regex = RegExp(
-    `<(?:[^>]+:)?${elementName}(?: xsi:type="[^>]+")?>([\\s|\\S]*)<\\/(?:(?:[^>]+):)?${elementName}>`
+    `<(?:[^>]+:)?${escapeRegExp(elementName)}(?: xsi:type="[^>]+")?>([\\s|\\S]*)<\\/(?:(?:[^>]+):)?${escapeRegExp(elementName)}>`
   );
   const match = xml.match(regex);
   return match ? match[0] : "";

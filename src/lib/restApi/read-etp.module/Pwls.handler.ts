@@ -4,7 +4,7 @@ import {
 
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
-import { Allow, ArrayMaxSize, IsArray, IsOptional, IsString, ValidateNested } from "class-validator";
+import { Allow, ArrayMaxSize, IsArray, IsOptional, IsString, MaxLength, ValidateNested } from "class-validator";
 import { Type } from "class-transformer";
 import type express from "express";
 
@@ -17,14 +17,13 @@ import {
   getParentProperty,
   getParentPropertyTypeId,
   getPropertyHierarchy,
-  isKnownPwlsProperty,
   loadVendorCatalog,
   getLoadedVendors,
   getLoadedMnemonicCount,
   getMnemonicMatch
 } from "../../jsonTypes/PwlsCurveCatalog";
-import type { MnemonicMatchVia } from "../../jsonTypes/PwlsCurveCatalog";
-import { normalizeUnit } from "../../jsonTypes/PwlsUnits";
+import type { MnemonicDisambiguation, MnemonicMatchVia, PwlsVendorCatalogRow, PwlsVendorMapping } from "../../jsonTypes/PwlsCurveCatalog";
+import { validateCurves } from "../../validation/PwlsCurveValidation";
 import {
   resolveRdfFormat
 } from "./RdfSerialization";
@@ -55,6 +54,27 @@ export class PwlsHierarchyNodeDto {
   quantityClass!: string;
 }
 
+const MATCHED_VIA_VALUES: MnemonicMatchVia[] = ["vendor", "vendor-ci", "alias", "property", "ambiguous", "none"];
+const MATCHED_VIA_DESCRIPTION =
+  "Which lookup tier produced the match (audit trail for §6.4 alias coverage). `ambiguous` = several loaded vendor " +
+  "catalogs map the mnemonic to different properties and neither a vendor nor a unit hint settled it; `property` is then " +
+  "the closest common PWLS ancestor (absent when there is none) and `candidates` lists the alternatives.";
+
+/** One vendor's mapping for a mnemonic (returned in `candidates`). */
+export class PwlsVendorCandidateDto {
+  @ApiProperty({ example: "Halliburton Logging" })
+  vendor!: string;
+
+  @ApiProperty({ example: "CCL" })
+  mnemonic!: string;
+
+  @ApiProperty({ example: "electric potential" })
+  property!: string;
+
+  @ApiPropertyOptional({ example: "electric potential difference", description: "Quantity class declared by the vendor row" })
+  quantityClass?: string;
+}
+
 export class PwlsResolveResultDto {
   @ApiProperty({ example: "RHOB", description: "The mnemonic that was looked up (or the property name when resolved by property)" })
   mnemonic!: string;
@@ -76,13 +96,22 @@ export class PwlsResolveResultDto {
 
   @ApiPropertyOptional({
     example: "vendor",
-    enum: ["vendor", "vendor-ci", "alias", "property", "none"],
-    description: "Which lookup tier produced the match (audit trail for §6.4 alias coverage)"
+    enum: MATCHED_VIA_VALUES,
+    description: MATCHED_VIA_DESCRIPTION
   })
   matchedVia?: MnemonicMatchVia;
 
   @ApiPropertyOptional({ example: "INC", description: "The intuitive-alias key that matched (only when matchedVia === 'alias'; e.g. INC → hole deviation)" })
   alias?: string;
+
+  @ApiPropertyOptional({ example: "Schlumberger", description: "Vendor catalog whose row produced the match (vendor tiers only)" })
+  vendor?: string;
+
+  @ApiPropertyOptional({ type: [PwlsVendorCandidateDto], description: "Alternatives when several vendors disagree (ambiguous, or settled by a hint)" })
+  candidates?: PwlsVendorMapping[];
+
+  @ApiPropertyOptional({ enum: ["vendor", "uom"], description: "Which hint settled a multi-vendor collision" })
+  disambiguatedBy?: MnemonicDisambiguation;
 
   @ApiProperty({ example: true })
   resolved!: boolean;
@@ -129,13 +158,22 @@ export class CurveValidationResultEntry {
 
   @ApiPropertyOptional({
     example: "vendor",
-    enum: ["vendor", "vendor-ci", "alias", "property", "none"],
-    description: "Which lookup tier produced the match"
+    enum: MATCHED_VIA_VALUES,
+    description: MATCHED_VIA_DESCRIPTION
   })
   matchedVia?: MnemonicMatchVia;
 
   @ApiPropertyOptional({ example: "INC", description: "The intuitive-alias key that matched (only when matchedVia === 'alias'; e.g. INC → hole deviation)" })
   alias?: string;
+
+  @ApiPropertyOptional({ example: "Schlumberger", description: "Vendor catalog whose row produced the match (vendor tiers only)" })
+  vendor?: string;
+
+  @ApiPropertyOptional({ type: [PwlsVendorCandidateDto], description: "Alternatives when several vendors disagree (ambiguous, or settled by a hint)" })
+  candidates?: PwlsVendorMapping[];
+
+  @ApiPropertyOptional({ enum: ["vendor", "uom"], description: "Which hint settled a multi-vendor collision" })
+  disambiguatedBy?: MnemonicDisambiguation;
 
   @ApiPropertyOptional({ example: "gAPI", description: "Canonical Energistics UoM for the resolved QuantityClass" })
   canonicalUom?: string;
@@ -168,6 +206,18 @@ export class CurveValidationRequestDto {
     ]
   })
   curves!: CurveValidationEntry[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  @ApiPropertyOptional({
+    example: "Schlumberger",
+    description:
+      "Vendor hint (logging service company: `Company Name`, `Company Code` or a prefix) applied to every curve. " +
+      "Settles mnemonics that several loaded vendor catalogs map differently; without it such curves come back `ambiguous` " +
+      "unless their `uom` rules out all but one candidate."
+  })
+  vendor?: string;
 }
 
 export class CurveValidationResponseDto {
@@ -208,22 +258,24 @@ export class VendorCatalogUploadDto {
   @Allow()
   @ApiProperty({
     type: "array",
+    description:
+      "Rows of the pwls-curve-catalog `curve_mappings.json`. Both column spellings are accepted: " +
+      "`Property` / `Curve Unit Quantity Class` (2025 exports) and `Property Kind` / `Quantity Class` (2026 catalogs).",
     items: {
       type: "object",
+      required: ["Curve Mnemonic"],
       properties: {
         "Curve Mnemonic": { type: "string", example: "GR" },
         Property: { type: "string", example: "gamma ray" },
+        "Property Kind": { type: "string", example: "gamma ray" },
         "Curve Unit Quantity Class": { type: "string", example: "API gamma ray" },
-        "LIS Curve Mnemonic": { type: "string", nullable: true, example: null }
+        "Quantity Class": { type: "string", example: "api gamma ray" },
+        "LIS Curve Mnemonic": { type: "string", nullable: true, example: null },
+        "Curve Description": { type: "string", example: "Gamma Ray" }
       }
     }
   })
-  data!: {
-    "Curve Mnemonic": string;
-    Property: string;
-    "Curve Unit Quantity Class": string;
-    "LIS Curve Mnemonic": string | null;
-  }[];
+  data!: PwlsVendorCatalogRow[];
 }
 
 // --- Controller ---
@@ -249,7 +301,8 @@ export default class PwlsController {
   public resolve(
     mnemonic?: string,
     propertyName?: string,
-    include?: string
+    include?: string,
+    hints: { vendor?: string; uom?: string } = {}
   ): PwlsResolveResultDto {
     const mnemonicKey = mnemonic?.trim();
     const explicitProperty = propertyName?.trim();
@@ -266,13 +319,14 @@ export default class PwlsController {
     const withHierarchy = includes.includes("hierarchy");
 
     const match = mnemonicKey
-      ? getMnemonicMatch(mnemonicKey)
+      ? getMnemonicMatch(mnemonicKey, hints)
       : { property: explicitProperty, matchedVia: "property" as MnemonicMatchVia };
     const property = match.property;
     if (!property) {
       return {
         mnemonic: mnemonicKey ?? explicitProperty ?? "",
-        matchedVia: "none",
+        matchedVia: match.matchedVia,
+        candidates: match.candidates,
         resolved: false,
         ...(withHierarchy ? { hierarchy: [], depth: 0 } : {})
       };
@@ -288,6 +342,9 @@ export default class PwlsController {
       parentPropertyTypeId: getParentPropertyTypeId(property),
       matchedVia: match.matchedVia,
       alias: match.alias,
+      vendor: match.vendor,
+      candidates: match.candidates,
+      disambiguatedBy: match.disambiguatedBy,
       // A mnemonic hit is resolved by construction; an explicit property name
       // counts as resolved only when the catalog knows it.
       resolved: mnemonicKey ? true : quantityClass !== undefined || (hierarchy?.length ?? 0) > 0,
@@ -308,72 +365,7 @@ export default class PwlsController {
       throw new BadRequestException("Maximum 10,000 curves per request");
     }
 
-    const results: CurveValidationResultEntry[] = [];
-
-    for (const entry of body.curves) {
-      if (!entry.mnemonic || typeof entry.mnemonic !== "string") {
-        results.push({
-          mnemonic: entry.mnemonic ?? "",
-          knownProperty: false,
-          mnemonicResolved: false,
-          warnings: ["Invalid or missing mnemonic"]
-        });
-        continue;
-      }
-
-      const result: CurveValidationResultEntry = {
-        mnemonic: entry.mnemonic,
-        knownProperty: false,
-        mnemonicResolved: false
-      };
-
-      // Resolve mnemonic + record which lookup tier matched (§6.4 audit trail)
-      const match = getMnemonicMatch(entry.mnemonic);
-      if (match.property) {
-        const property = match.property;
-        result.mnemonicResolved = match.matchedVia === "vendor" || match.matchedVia === "vendor-ci" || match.matchedVia === "alias";
-        result.property = property;
-        result.quantityClass = getQuantityClassForProperty(property);
-        result.propertyTypeId = getPropertyTypeIdForProperty(property);
-        result.knownProperty = isKnownPwlsProperty(property);
-        result.matchedVia = match.matchedVia;
-        result.alias = match.alias;
-      } else {
-        result.matchedVia = "none";
-      }
-
-      // UOM normalization + dimensional compatibility check (§6.4 unit normalization)
-      const warnings: string[] = [];
-      if (entry.uom && result.quantityClass) {
-        const norm = normalizeUnit(entry.uom, result.quantityClass);
-        result.canonicalUom = norm.canonicalUom;
-        result.unitCompatible = norm.compatible;
-        result.conversionFactor = norm.factor;
-        if (norm.compatible === false) {
-          warnings.push(norm.note);
-        } else if (!norm.recognized) {
-          warnings.push(norm.note);
-        } else if (norm.compatible === true && !norm.isCanonical) {
-          warnings.push(norm.note);
-        }
-      } else if (!result.property) {
-        warnings.push(`Mnemonic '${entry.mnemonic}' not found in PWLS catalog or loaded vendor catalogs`);
-      }
-      if (warnings.length > 0) result.warnings = warnings;
-
-      results.push(result);
-    }
-
-    const resolved = results.filter(r => r.mnemonicResolved || r.knownProperty).length;
-    const withWarnings = results.filter(r => r.warnings && r.warnings.length > 0).length;
-
-    return {
-      total: results.length,
-      resolved,
-      unresolved: results.length - resolved,
-      withWarnings,
-      results
-    };
+    return validateCurves(body.curves, { vendor: body.vendor });
   }
 
   /**
@@ -428,7 +420,7 @@ export default class PwlsController {
       throw new BadRequestException("Body must contain numeric 'Company Code'");
     }
 
-    const added = loadVendorCatalog(body as any);
+    const added = loadVendorCatalog(body);
 
     return {
       added,
