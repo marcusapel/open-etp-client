@@ -28,7 +28,8 @@ export class GenericProperty22OSDU
   extends ResqmlWorkProductComponent<
     SimpleJson<resqml22.AbstractValuesProperty>
   >
-  implements GenericProperty {
+  implements GenericProperty
+{
   public data: Data = {};
   public meta?: FrameOfReferenceMetaDataItem[];
 
@@ -251,9 +252,12 @@ export class GenericProperty22OSDU
     //Map RealizationIndices, TimeIndices, Facets
     const facetIDs = xml.Facet
       ? xml.Facet.filter((f: any) => f.Facet && f.Value).map((f: any) => ({
-        FacetRoleID: context.addReferenceData("PropertyKindFacet", f.Value) as string,
-        FacetTypeID: context.addReferenceData("FacetType", f.Facet) as string
-      }))
+          FacetRoleID: context.addReferenceData(
+            "PropertyKindFacet",
+            f.Value
+          ) as string,
+          FacetTypeID: context.addReferenceData("FacetType", f.Facet) as string
+        }))
       : undefined;
 
     const realization = collectRealizationIndices(xml);
@@ -274,12 +278,12 @@ export class GenericProperty22OSDU
       FacetIDs: facetIDs,
       PropertyType: pKind
         ? {
-          PropertyTypeID: context.addReferenceData(
-            "PropertyType",
-            pKind.Uuid
-          ),
-          Name: pKind.Title
-        }
+            PropertyTypeID: context.addReferenceData(
+              "PropertyType",
+              pKind.Uuid
+            ),
+            Name: pKind.Title
+          }
         : undefined,
       /**
        * Only populated if ValueType=="string" and the values are expected to represent record
@@ -333,96 +337,10 @@ export class GenericProperty22OSDU
         : undefined;
     }
 
-    await this.initGeometry(ReservoirDMSUrl, xml, client);
-
     this.assignExtraMetaData(xml.ExtensionNameValue);
 
     delete this.__context;
     return this;
-  }
-
-  private async initGeometry(
-    ReservoirDMSUrl: string,
-    xml: SimpleJson<resqml22.AbstractValuesProperty>,
-    client: ResqmlClient
-  ): Promise<void> {
-    const PropertyTopologyID = this.data.PropertyTopologyID;
-    if (PropertyTopologyID === undefined) {
-      return;
-    }
-    const context = this.__context;
-    if (context === undefined) {
-      return;
-    }
-    // Get the geometry form supporting representation
-    const osduRep = context.created.get(PropertyTopologyID.slice(0, -1));
-    if (osduRep === undefined) {
-      const rep = (await GenericProperty22OSDU.getObjectFromDor(
-        client,
-        ReservoirDMSUrl,
-        xml.SupportingRepresentation,
-        context
-      )) as Record<string, unknown>;
-
-      let geometry = rep["Geometry"] as SimpleJson<resqml22.PointGeometry>;
-      if (geometry === undefined) {
-        for (const p of Object.keys(rep)) {
-          if (Array.isArray(rep[p])) {
-            (rep[p] as Array<unknown>).forEach(patch => {
-              if (patch !== undefined && typeof patch === "object") {
-                const oPatch = patch as Record<string, unknown>;
-                if ("Geometry" in oPatch) {
-                  const g = oPatch["Geometry"];
-                  if (g !== undefined) {
-                    geometry = g as SimpleJson<resqml22.PointGeometry>;
-                  }
-                }
-              }
-            });
-          } else {
-            const patch = rep[p] as Record<string, unknown>;
-            if (patch !== undefined && typeof patch === "object") {
-              if ("Geometry" in patch) {
-                const g = patch["Geometry"];
-                if (g !== undefined) {
-                  geometry = g as SimpleJson<resqml22.PointGeometry>;
-                }
-              }
-            }
-          }
-        }
-      }
-      if (geometry) {
-        const dataspaceUri = EtpUri.createDataSpaceUri(
-          new EtpUri(ReservoirDMSUrl).dataSpace
-        ).uri;
-        const { SpatialPoint, SpatialArea, FrameOfReferenceCRS } =
-          await ResqmlWorkProductComponent.createSpatialInfo(
-            client,
-            dataspaceUri,
-            [geometry],
-            context
-          );
-        this.data.SpatialPoint = SpatialPoint;
-        this.data.SpatialArea = SpatialArea;
-
-        this.meta = [FrameOfReferenceCRS];
-      }
-    } else {
-      const rep = osduRep as GenericRepresentation;
-      const d = osduRep.data;
-      if (d !== undefined) {
-        if (d.SpatialArea !== undefined) {
-          this.data.SpatialArea = d.SpatialArea;
-        }
-        if (d.SpatialPoint !== undefined) {
-          this.data.SpatialPoint = d.SpatialPoint;
-        }
-        if (rep.meta !== undefined) {
-          this.meta = rep.meta;
-        }
-      }
-    }
   }
 }
 

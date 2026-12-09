@@ -25,6 +25,23 @@ import {
 import { GenericPropertyOSDU } from "../lib/jsonTypes/GenericProperty";
 import { Data } from "../lib/jsonTypes/Generated/work-product-component/GenericProperty.1.0.0";
 import { OSDUContext } from "../lib/jsonTypes/OsduContext";
+import {
+  registerConverter,
+  registerConverters,
+  hasConverter,
+  getRegisteredTypes,
+  getTargetKind
+} from "../lib/jsonTypes/registerConverter";
+import { v5 as uuidNameSpace } from "uuid";
+import {
+  AbstractSpatialLocation,
+  AsIngestedCoordinatesType,
+  GeoJSONPointType,
+  StickyType,
+  Wgs84CoordinatesType
+} from "../lib/jsonTypes/Generated/work-product/WorkProduct.1.0.0";
+import { createSpatialLocationAggregator } from "../lib/jsonTypes/WorkProduct";
+
 
 describe("Manifest Conversion", () => {
   const xml: SimpleJson<AbstractValuesProperty> = {
@@ -136,15 +153,125 @@ describe("Manifest Conversion", () => {
   });
 });
 
-describe("R4: Converter Registry", () => {
-  const {
-    registerConverter,
-    registerConverters,
-    hasConverter,
-    getRegisteredTypes,
-    getTargetKind
-  } = require("../lib/jsonTypes/registerConverter");
+describe("WorkProduct spatial aggregation", () => {
+  const area = (
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number
+  ): AbstractSpatialLocation => ({
+    Wgs84Coordinates: {
+      type: Wgs84CoordinatesType.FeatureCollection,
+      features: [
+        {
+          type: StickyType.Feature,
+          properties: {},
+          geometry: {
+            type: GeoJSONPointType.Polygon,
+            coordinates: [
+              [
+                [minX, minY],
+                [maxX, minY],
+                [maxX, maxY],
+                [minX, maxY],
+                [minX, minY]
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  });
 
+  const point = (coordinates: number[]): AbstractSpatialLocation => ({
+    Wgs84Coordinates: {
+      type: Wgs84CoordinatesType.FeatureCollection,
+      features: [
+        {
+          type: StickyType.Feature,
+          properties: {},
+          geometry: { type: GeoJSONPointType.Point, coordinates }
+        }
+      ]
+    }
+  });
+
+  const emptySpatialLocation: AbstractSpatialLocation = {
+    Wgs84Coordinates: {
+      type: Wgs84CoordinatesType.FeatureCollection,
+      features: []
+    }
+  };
+
+  it("uses the combined area bounds and averages component points", () => {
+    const areaAggregator = createSpatialLocationAggregator("Polygon");
+    const pointAggregator = createSpatialLocationAggregator("Point");
+    const components = [
+      {
+        data: {
+          SpatialArea: area(1, 2, 4, 5),
+          SpatialPoint: point([2, 4, 10])
+        }
+      },
+      {
+        data: {
+          SpatialArea: emptySpatialLocation,
+          SpatialPoint: emptySpatialLocation
+        }
+      },
+      {
+        data: {
+          SpatialArea: area(-3, 0, 2, 9),
+          SpatialPoint: point([6, 8, 2])
+        }
+      }
+    ];
+    for (const component of components) {
+      if (component.data.SpatialArea) {
+        areaAggregator.add(component.data.SpatialArea);
+      }
+      if (component.data.SpatialPoint) {
+        pointAggregator.add(component.data.SpatialPoint);
+      }
+    }
+    const spatialArea = areaAggregator.result();
+    const spatialPoint = pointAggregator.result();
+
+    expect(spatialArea?.Wgs84Coordinates?.bbox).toEqual([-3, 0, 4, 9]);
+    expect(
+      spatialArea?.Wgs84Coordinates?.features[0]?.geometry?.coordinates
+    ).toEqual([
+      [
+        [-3, 0],
+        [4, 0],
+        [4, 9],
+        [-3, 9],
+        [-3, 0]
+      ]
+    ]);
+    expect(
+      spatialPoint?.Wgs84Coordinates?.features[0]?.geometry?.coordinates
+    ).toEqual([4, 6, 6]);
+  });
+
+  it("does not aggregate AsIngested-only spatial locations", () => {
+    const areaAggregator = createSpatialLocationAggregator("Polygon");
+    const pointAggregator = createSpatialLocationAggregator("Point");
+    const nativeOnly: AbstractSpatialLocation = {
+      AsIngestedCoordinates: {
+        type: AsIngestedCoordinatesType.AnyCRSFeatureCollection,
+        persistableReferenceCrs: "",
+        features: []
+      }
+    };
+    areaAggregator.add(nativeOnly);
+    pointAggregator.add(nativeOnly);
+    expect(areaAggregator.result()).toBeUndefined();
+    expect(pointAggregator.result()).toBeUndefined();
+  });
+});
+
+describe("R4: Converter Registry", () => {
   it("registerConverter registers a type", () => {
     const testType = "test.TestType_R4";
     const kind = () => "osdu:wks:work-product-component--TestType:1.0.0";
@@ -194,7 +321,6 @@ describe("R4: Converter Registry", () => {
 
 describe("S4: Auto-collaboration from dataspace", () => {
   it("derives deterministic UUID from dataspace name", () => {
-    const { v5: uuidNameSpace } = require("uuid");
     const RDDMS_COLLABORATION_NAMESPACE =
       "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
 
@@ -215,9 +341,9 @@ describe("S4: Auto-collaboration from dataspace", () => {
 
 describe("S3: MasterData BoundaryFeature dedup", () => {
   it("returns undefined when master-data already exists", async () => {
-    const { MasterDataBoundaryFeature22Manifest } = require(
-      "../lib/jsonTypes/MasterDataBoundaryFeature22"
-    );
+    const {
+      MasterDataBoundaryFeature22Manifest
+    } = require("../lib/jsonTypes/MasterDataBoundaryFeature22");
     const context = new OSDUContext("test", "test");
     // Simulate existing resource by mocking getOSDUResourceVersion
     context.getOSDUResourceVersion = async () => 1;
@@ -426,16 +552,10 @@ describe("A3: Auto-lineage Activity generation", () => {
     ];
 
     // Same logic as Manifest.ts
-    const activityUuid = uuidv5(
-      outputIds.sort().join("|"),
-      NAMESPACE
-    );
+    const activityUuid = uuidv5(outputIds.sort().join("|"), NAMESPACE);
 
     // Deterministic: same inputs → same UUID
-    const activityUuid2 = uuidv5(
-      outputIds.sort().join("|"),
-      NAMESPACE
-    );
+    const activityUuid2 = uuidv5(outputIds.sort().join("|"), NAMESPACE);
     expect(activityUuid).toBe(activityUuid2);
 
     // Different inputs → different UUID
@@ -563,14 +683,11 @@ describe("RESQML 2.2 Converter Registration", () => {
     }
   ];
 
-  it.each(resqml22Types)(
-    "has converter registered for $type",
-    ({ type }) => {
-      const entry = registry.get(type);
-      expect(entry).toBeDefined();
-      expect(entry.convert).toBeInstanceOf(Function);
-    }
-  );
+  it.each(resqml22Types)("has converter registered for $type", ({ type }) => {
+    const entry = registry.get(type);
+    expect(entry).toBeDefined();
+    expect(entry.convert).toBeInstanceOf(Function);
+  });
 
   it.each(resqml22Types)(
     "returns correct OSDU kind for $type",
@@ -588,7 +705,10 @@ describe("RESQML 2.2 Converter Registration", () => {
     const dualTypes = [
       ["resqml22.FaultInterpretation", "resqml20.obj_FaultInterpretation"],
       ["resqml22.HorizonInterpretation", "resqml20.obj_HorizonInterpretation"],
-      ["resqml22.EarthModelInterpretation", "resqml20.obj_EarthModelInterpretation"],
+      [
+        "resqml22.EarthModelInterpretation",
+        "resqml20.obj_EarthModelInterpretation"
+      ],
       ["resqml22.IjkGridRepresentation", "resqml20.obj_IjkGridRepresentation"]
     ];
 

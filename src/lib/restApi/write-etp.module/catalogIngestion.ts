@@ -214,11 +214,6 @@ export async function performCatalogIngestion(
         );
         context.bearer = bearer;
 
-        const collaboration = auth.collaboration;
-        if (collaboration) {
-            context.collaboration = collaboration;
-        }
-
         const dataspaceUri = `eml:///dataspace('${dataspaceId}')`;
         // Filter defaults preserve the lean auto-ingest preset, but now also
         // hard-exclude Activity/ActivityTemplate so canonical property filtering
