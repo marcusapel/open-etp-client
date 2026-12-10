@@ -3459,7 +3459,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"language\": \"cypher\",}",
+                  "raw": "{\n  \"language\": \"cypher\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3475,7 +3475,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "var ds = pm.collectionVariables.get(\"test_ds\");",
-                      "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"MATCH (c:LocalDepth3dCrs) RETURN c.name AS crs, c.type AS crsType ORDER BY crs LIMIT 100\" });"
+                      "pm.request.body.raw = JSON.stringify({ language: \"cypher\", dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"MATCH (c:LocalDepth3dCrs) RETURN c.name AS crs, c.type AS crsType ORDER BY crs LIMIT 100\" });"
                     ]
                   }
                 },
@@ -3528,7 +3528,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"language\": \"cypher\",}",
+                  "raw": "{\n  \"language\": \"cypher\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3544,7 +3544,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "var ds = pm.collectionVariables.get(\"test_ds\");",
-                      "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"CREATE (n:Grid) RETURN n\" });"
+                      "pm.request.body.raw = JSON.stringify({ language: \"cypher\", dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"CREATE (n:Grid) RETURN n\" });"
                     ]
                   }
                 },
@@ -3593,7 +3593,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"language\": \"sparql\",}",
+                  "raw": "{\n  \"language\": \"sparql\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3609,7 +3609,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "var ds = pm.collectionVariables.get(\"test_ds\");",
-                      "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"SELECT ?c ?n WHERE { ?c a rddmst:resqml20.LocalDepth3dCrs ; rdfs:label ?n } LIMIT 50\" });"
+                      "pm.request.body.raw = JSON.stringify({ language: \"sparql\", dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"SELECT ?c ?n WHERE { ?c a rddmst:resqml20.LocalDepth3dCrs ; rdfs:label ?n } LIMIT 50\" });"
                     ]
                   }
                 },
@@ -3663,7 +3663,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"language\": \"sparql\",}",
+                  "raw": "{\n  \"language\": \"sparql\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3679,7 +3679,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "var ds = pm.collectionVariables.get(\"test_ds\");",
-                      "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"ASK { ?s rddms:references ?o }\" });"
+                      "pm.request.body.raw = JSON.stringify({ language: \"sparql\", dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"ASK { ?s rddms:references ?o }\" });"
                     ]
                   }
                 },
@@ -3728,7 +3728,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"language\": \"sparql\",}",
+                  "raw": "{\n  \"language\": \"sparql\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -3744,7 +3744,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "var ds = pm.collectionVariables.get(\"test_ds\");",
-                      "pm.request.body.raw = JSON.stringify({ dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"SELECT ?s WHERE { ?s ?p ?o OPTIONAL { ?s ?p ?o } }\" });"
+                      "pm.request.body.raw = JSON.stringify({ language: \"sparql\", dataspaceUri: \"eml:///dataspace('\" + ds + \"')\", query: \"SELECT ?s WHERE { ?s ?p ?o OPTIONAL { ?s ?p ?o } }\" });"
                     ]
                   }
                 },
@@ -5882,7 +5882,7 @@
               }
             ],
             "url": {
-              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/eml20.obj_EpcExternalPartReference/{{ext_guid}}/arrays/{{scratch_array_path_encoded}}?arrayType=Float64Array&dimensions=4&dimensions=2&transactionId={{rb_txn_id}}",
+              "raw": "{{RDDMS_URL}}/dataspaces/{{test_ds_encoded}}/resources/arrays?dataObjectType=eml20.obj_EpcExternalPartReference&guid={{ext_guid}}&pathInResource={{scratch_array_path_encoded}}&arrayType=Float64Array&dimensions=4&dimensions=2&transactionId={{rb_txn_id}}",
               "host": [
                 "{{RDDMS_URL}}"
               ],
@@ -5890,12 +5890,21 @@
                 "dataspaces",
                 "{{test_ds_encoded}}",
                 "resources",
-                "eml20.obj_EpcExternalPartReference",
-                "{{ext_guid}}",
-                "arrays",
-                "{{scratch_array_path_encoded}}"
+                "arrays"
               ],
               "query": [
+                {
+                  "key": "dataObjectType",
+                  "value": "eml20.obj_EpcExternalPartReference"
+                },
+                {
+                  "key": "guid",
+                  "value": "{{ext_guid}}"
+                },
+                {
+                  "key": "pathInResource",
+                  "value": "{{scratch_array_path_encoded}}"
+                },
                 {
                   "key": "arrayType",
                   "value": "Float64Array"
