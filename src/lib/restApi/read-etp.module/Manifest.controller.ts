@@ -98,6 +98,13 @@ import {
 } from "../../jsonTypes/Manifest";
 import { JwtPayload } from "jsonwebtoken";
 import { bigIntToString } from "../../mlTypes/XmlJsonUtil";
+import {
+  CatalogIngestionResult,
+  IngestableManifest,
+  IngestOption,
+  ingestManifest,
+  parseIngestMode
+} from "../write-etp.module/catalogIngestion";
 import logging, { sanitizeErrorForLog } from "../../common/Logging";
 
 const logger = logging.getLogger("EtpClient");
@@ -121,6 +128,8 @@ export const MANIFEST_BUILD_JOB_TYPE = "manifest-build";
 interface ManifestBuildJobResult {
   manifest: unknown;
   diagnostics?: unknown;
+  /** Present when the job was submitted with `ingest`. */
+  catalogIngestion?: CatalogIngestionResult;
   partition: string;
   requestedBy?: string;
   uris?: string[];
@@ -533,6 +542,26 @@ export class ManifestInputDto {
   @IsOptional()
   @IsBoolean()
   async?: boolean;
+
+  @ApiPropertyOptional({
+    name: "ingest",
+    description: `Build AND ingest in one call (the \`autoIngest\` option of \`PUT /dataspaces/{id}/epc\`, applied to this exact manifest - uris, filters, tags, technical assurances included). \`true\` or \`"workflow"\` submits the manifest to the OSDU ingestion workflow (\`Osdu_ingest\`: schema + referential-integrity + entitlement QC; the response carries the \`workflowRunId\` to poll on the Workflow Service). \`"records"\` writes the records straight to the Storage Service (schema-only QC, synchronous, per-record failures reported). Omit or \`false\` (default) to only return the manifest. Before pushing, kinds with no schema registered on the target instance are remapped by the same rule as \`schemaCompat\` (nearest registered version, then a registered generic sibling) and the rest are reported in \`catalogIngestion.unsupportedKinds\`. The outcome is returned as a top-level \`catalogIngestion\` object next to the manifest (in \`result.catalogIngestion\` for async jobs). Requires a connected OSDU (otherwise \`status: skipped\`).`,
+    oneOf: [{ type: "boolean" }, { type: "string", enum: ["records", "workflow"] }],
+    example: "workflow"
+  })
+  @IsOptional()
+  @IsIn([true, false, "records", "workflow"])
+  ingest?: IngestOption;
+
+  @ApiPropertyOptional({
+    name: "registerMissingSchemas",
+    description: `Only with \`ingest\`. When true, a record kind that has no schema on the target instance is first registered from the bundled OSDU schema set (\`RDMS_SCHEMA_DIR\`) before the kind-fallback rule is applied; registered kinds are reported in \`catalogIngestion.registeredSchemas\`. Same semantics as the \`registerMissingSchemas\` option of \`PUT /dataspaces/{id}/epc\`.`,
+    type: Boolean,
+    example: false
+  })
+  @IsOptional()
+  @IsBoolean()
+  registerMissingSchemas?: boolean;
 }
 
 /**
@@ -719,15 +748,14 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
         total: 1,
         run: async (_signal, onProgress) => {
           const t0 = Date.now();
-          const { manifest, diagnostics } = await this.buildManifestFromBody(
-            body,
-            request
-          );
+          const { manifest, diagnostics, catalogIngestion } =
+            await this.buildManifestFromBody(body, request);
           onProgress(1);
           logger.info(`[manifest-async] job ${job.id} completed.`);
           const result: ManifestBuildJobResult = {
             manifest,
             diagnostics,
+            catalogIngestion,
             partition: partitionStr,
             requestedBy,
             uris: body.uris,
@@ -746,10 +774,8 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
     }
 
     try {
-      const { manifest, diagnostics } = await this.buildManifestFromBody(
-        body,
-        request
-      );
+      const { manifest, diagnostics, catalogIngestion } =
+        await this.buildManifestFromBody(body, request);
       // Echo build diagnostics (non-enumerable, so absent from the body) in a
       // response header. This makes an empty/degraded manifest self-explaining
       // even when server logs are unreachable (e.g. cimpl pods) - the header
@@ -762,7 +788,15 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
           // Never let header serialization break the response.
         }
       }
-      res.send(JSON.stringify(manifest, bigIntToString, 2));
+      res.send(
+        JSON.stringify(
+          catalogIngestion
+            ? { ...(manifest as object), catalogIngestion }
+            : manifest,
+          bigIntToString,
+          2
+        )
+      );
     } catch (err) {
       logger.error({
         message: "Error occurred during manifest creation.",
@@ -777,11 +811,17 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
    * and its asynchronous mode (`POST /manifests/build` with `async: true`).
    * Owns the ETP session lifecycle (always closed via `finally`) and returns
    * the built manifest together with its non-enumerable build diagnostics.
+   * When `body.ingest` is set the manifest is pushed to the catalog through
+   * the shared ingestion engine and the outcome is returned alongside.
    */
   private async buildManifestFromBody(
     body: ManifestInputDto,
     request: express.Request
-  ): Promise<{ manifest: unknown; diagnostics: unknown }> {
+  ): Promise<{
+    manifest: unknown;
+    diagnostics: unknown;
+    catalogIngestion?: CatalogIngestionResult;
+  }> {
     logger.info("Initializing manifest creation process.");
     let maxManifestSize = 1000;
 
@@ -845,9 +885,19 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
         body.followReferences ?? false
       );
       logger.info("Manifest creation successful.");
+      const ingestMode = parseIngestMode(body.ingest);
+      const catalogIngestion = ingestMode
+        ? await ingestManifest(
+            b as IngestableManifest,
+            ingestMode,
+            context,
+            body.registerMissingSchemas === true
+          )
+        : undefined;
       return {
         manifest: b,
-        diagnostics: (b as { __buildDiagnostics?: unknown }).__buildDiagnostics
+        diagnostics: (b as { __buildDiagnostics?: unknown }).__buildDiagnostics,
+        catalogIngestion
       };
     } finally {
       await c.closeSession();

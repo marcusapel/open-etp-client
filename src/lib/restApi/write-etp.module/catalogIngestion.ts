@@ -62,6 +62,18 @@ const STORAGE_BATCH_SIZE = 500;
 /** Valid values for the autoIngest / reingest query parameter */
 export type IngestMode = "records" | "workflow";
 
+/**
+ * Mode used when ingestion is requested without naming one (`autoIngest=true`,
+ * `ingest: true`). The OSDU ingestion workflow is the platform's QC gate
+ * (schema + referential integrity + entitlements), so it is the default; the
+ * direct Storage PUT (`records`) is the schema-only fast path for callers that
+ * opt in explicitly.
+ */
+export const DEFAULT_INGEST_MODE: IngestMode = "workflow";
+
+/** Request-level ingestion switch accepted by routes that build a manifest. */
+export type IngestOption = boolean | IngestMode;
+
 /** Optional directory holding OSDU schema JSON files for auto-registration. */
 const SCHEMA_DIR = process.env.RDMS_SCHEMA_DIR;
 
@@ -121,10 +133,13 @@ export function isOsduConnected(): boolean {
 }
 
 /** Parse the autoIngest / reingest query value into an ingest mode. */
-export function parseIngestMode(autoIngest?: string): IngestMode | undefined {
-    if (!autoIngest || autoIngest === "false") return undefined;
-    if (autoIngest === "true" || autoIngest === "records") return "records";
-    if (autoIngest === "workflow") return "workflow";
+export function parseIngestMode(
+    autoIngest?: IngestOption | string
+): IngestMode | undefined {
+    if (autoIngest === undefined || autoIngest === false) return undefined;
+    if (autoIngest === true) return DEFAULT_INGEST_MODE;
+    if (autoIngest === "records" || autoIngest === "workflow") return autoIngest;
+    if (autoIngest === "true" || autoIngest === "1") return DEFAULT_INGEST_MODE;
     return undefined;
 }
 
@@ -214,6 +229,50 @@ export async function performCatalogIngestion(
         );
         await manifestClient.closeSession();
 
+        return await ingestManifest(manifest, mode, context, registerMissing);
+    } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        logger.error(`[autoIngest] Failed: ${msg}`);
+        return { status: "failed", mode, error: msg };
+    }
+}
+
+/** Minimal manifest shape consumed by {@link ingestManifest}. */
+export interface IngestableManifest {
+    Data?: {
+        Datasets?: unknown[];
+        WorkProduct?: unknown;
+        WorkProductComponents?: unknown[];
+    };
+    MasterData?: unknown[];
+    ReferenceData?: unknown[];
+}
+
+/**
+ * Push an ALREADY BUILT manifest to the catalog. Shared by every route that
+ * ends in an ingest (EPC upload auto-ingest, dataspace re-ingest and
+ * `POST /manifests/build` with `ingest`), so the schema guard, kind fallback
+ * and the records/workflow transports are defined exactly once.
+ *
+ * `context` must carry the caller's bearer/partition (and collaboration, if
+ * any) - the same context the manifest was built with.
+ */
+export async function ingestManifest(
+    manifest: IngestableManifest,
+    mode: IngestMode,
+    context: OSDUContext,
+    registerMissing = false
+): Promise<CatalogIngestionResult> {
+    if (!isOsduConnected()) {
+        return {
+            status: "skipped",
+            mode,
+            error: "RDMS_OSDU_URL not configured - cannot push to catalog"
+        };
+    }
+    const bearer = context.bearer;
+    const partitionStr = context.partition ?? "osdu";
+    try {
         // Collect all records from manifest
         const records = [
             ...(manifest.Data?.Datasets ?? []),

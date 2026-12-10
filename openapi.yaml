@@ -8484,11 +8484,14 @@ paths:
           in: query
           description: >-
             When set, automatically builds an OSDU manifest after EPC ingest and
-            pushes it to the OSDU catalog. Values: 'records' (default if set to
-            'true') pushes records directly via Storage Service; 'workflow'
-            submits the manifest to the OSDU ingestion workflow (Airflow DAG)
-            for processing. Omit or set to 'false' to skip catalog registration
-            (current default behavior).
+            pushes it to the OSDU catalog. Values: 'workflow' (default if set to
+            'true') submits the manifest to the OSDU ingestion workflow
+            (`Osdu_ingest` Airflow DAG: schema + referential-integrity +
+            entitlement QC; poll `catalogIngestion.workflowRunId` on the
+            Workflow Service); 'records' pushes records directly via Storage
+            Service (schema-only QC, synchronous). Omit or set to 'false' to
+            skip catalog registration (current default behavior). Same option as
+            `ingest` on `POST /manifests/build`.
           schema:
             type: string
             enum:
@@ -17513,6 +17516,41 @@ components:
             large dataspace would only guarantee a timeout, so `false` behaves
             the same as omitted. Use `true` when you always want a job handle
             regardless of size.
+          example: false
+        ingest:
+          description: >-
+            Build AND ingest in one call (the `autoIngest` option of `PUT
+            /dataspaces/{id}/epc`, applied to this exact manifest - uris,
+            filters, tags, technical assurances included). `true` or
+            `"workflow"` submits the manifest to the OSDU ingestion workflow
+            (`Osdu_ingest`: schema + referential-integrity + entitlement QC; the
+            response carries the `workflowRunId` to poll on the Workflow
+            Service). `"records"` writes the records straight to the Storage
+            Service (schema-only QC, synchronous, per-record failures reported).
+            Omit or `false` (default) to only return the manifest. Before
+            pushing, kinds with no schema registered on the target instance are
+            remapped by the same rule as `schemaCompat` (nearest registered
+            version, then a registered generic sibling) and the rest are
+            reported in `catalogIngestion.unsupportedKinds`. The outcome is
+            returned as a top-level `catalogIngestion` object next to the
+            manifest (in `result.catalogIngestion` for async jobs). Requires a
+            connected OSDU (otherwise `status: skipped`).
+          oneOf:
+            - type: boolean
+            - type: string
+              enum:
+                - records
+                - workflow
+          example: workflow
+        registerMissingSchemas:
+          type: boolean
+          description: >-
+            Only with `ingest`. When true, a record kind that has no schema on
+            the target instance is first registered from the bundled OSDU schema
+            set (`RDMS_SCHEMA_DIR`) before the kind-fallback rule is applied;
+            registered kinds are reported in
+            `catalogIngestion.registeredSchemas`. Same semantics as the
+            `registerMissingSchemas` option of `PUT /dataspaces/{id}/epc`.
           example: false
       required:
         - uris

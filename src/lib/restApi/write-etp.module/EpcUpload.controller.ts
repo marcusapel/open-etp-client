@@ -526,9 +526,11 @@ export default class EpcUploadAPI {
     required: false,
     description:
       "When set, automatically builds an OSDU manifest after EPC ingest and pushes it to the OSDU catalog. " +
-      "Values: 'records' (default if set to 'true') pushes records directly via Storage Service; " +
-      "'workflow' submits the manifest to the OSDU ingestion workflow (Airflow DAG) for processing. " +
-      "Omit or set to 'false' to skip catalog registration (current default behavior).",
+      "Values: 'workflow' (default if set to 'true') submits the manifest to the OSDU ingestion workflow " +
+      "(`Osdu_ingest` Airflow DAG: schema + referential-integrity + entitlement QC; poll `catalogIngestion.workflowRunId` " +
+      "on the Workflow Service); 'records' pushes records directly via Storage Service (schema-only QC, synchronous). " +
+      "Omit or set to 'false' to skip catalog registration (current default behavior). " +
+      "Same option as `ingest` on `POST /manifests/build`.",
     schema: {
       type: "string",
       enum: ["false", "true", "records", "workflow"],
