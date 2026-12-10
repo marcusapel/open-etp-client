@@ -16,6 +16,7 @@ import type { SimpleJson } from "../mlTypes/XmlJsonUtil";
 
 import { OSDUContext } from "./OsduContext";
 import { ResqmlWorkProductComponent, ResqmlResource, visitDoubleValues } from "./WorkProductComponent";
+import { wellboreMasterSrnFromDor } from "./MasterDataWellbore";
 import { isKnownPwlsProperty, getPropertyFromMnemonic } from "./PwlsCurveCatalog";
 
 import { Data, WellLog, Curves } from "./Generated/work-product-component/WellLog.1.3.0";
@@ -50,15 +51,12 @@ export class WellboreFrameToWellLogOSDU
     }
 
     // Resolve wellbore reference
-    let wellboreSrn: string | undefined;
-    if (xml.RepresentedInterpretation) {
-      wellboreSrn = await ResqmlResource.dorToSrn(
-        ReservoirDMSUrl,
-        xml.RepresentedInterpretation,
-        client,
-        context
-      );
-    }
+    const wellboreSrn = await wellboreMasterSrnFromDor(
+      ReservoirDMSUrl,
+      xml.RepresentedInterpretation,
+      client,
+      context
+    );
 
     // Get the nodeCount for frame
     const nodeCount =

@@ -48,7 +48,9 @@ import {
     isSchemaRegistered,
     setSchemaRegistered,
     parseKindIdentity,
-    listRegisteredVersions
+    resolveRegisteredKind,
+    applyKindRemap,
+    KindResolution
 } from "../../jsonTypes/MilestoneKinds";
 
 import logging from "../../common/Logging";
@@ -62,41 +64,6 @@ export type IngestMode = "records" | "workflow";
 
 /** Optional directory holding OSDU schema JSON files for auto-registration. */
 const SCHEMA_DIR = process.env.RDMS_SCHEMA_DIR;
-
-/**
- * When a kind is not registered at any version, remap it to a registered generic
- * work-product-component sibling (GenericRepresentation / GenericInterpretation /
- * GenericFeature / GenericProperty) instead of dropping the record. Lossy but
- * keeps the object; the original type is preserved in `data.Type`.
- * Opt out with RDMS_INGEST_GENERIC_FALLBACK=false. Default on.
- */
-const GENERIC_FALLBACK = (process.env.RDMS_INGEST_GENERIC_FALLBACK ?? "true") !== "false";
-
-/**
- * Map a work-product-component entityType to an ordered list of candidate
- * generic sibling entityTypes, classified by role and (for representations)
- * geometry. Mirrors the converter's routing preference in the RESQML→OSDU guide:
- * grid-derived representations prefer GenericBinGrid (preserves grid geometry:
- * origin, bin widths, node counts) and fall back to GenericRepresentation.
- * Returns [] for non-WPC groups or kinds that are already generic.
- */
-function genericSiblingsFor(entityType: string): string[] {
-    const m = entityType.match(/^work-product-component--(.+)$/);
-    if (!m) return [];                   // only WPCs have generic siblings
-    const name = m[1];
-    if (name.startsWith("Generic")) return [];
-    if (name.endsWith("Interpretation")) return ["work-product-component--GenericInterpretation"];
-    if (name.endsWith("Feature")) return ["work-product-component--GenericFeature"];
-    if (name.endsWith("Property")) return ["work-product-component--GenericProperty"];
-    // Representation family. Grid-derived types keep grid geometry in GenericBinGrid.
-    if (/BinGrid|Grid2d|StructureMap|SeismicHorizon/i.test(name)) {
-        return [
-            "work-product-component--GenericBinGrid",
-            "work-product-component--GenericRepresentation"
-        ];
-    }
-    return ["work-product-component--GenericRepresentation"];
-}
 
 /** Result of an auto-ingest attempt (returned in the upload / re-ingest response). */
 export interface CatalogIngestionResult {
@@ -316,9 +283,10 @@ export async function performCatalogIngestion(
  * Partition manifest records into those whose OSDU `kind` can be ingested on
  * the target Schema Service (pushable) and those that cannot (unsupported).
  *
- * For each unregistered kind, before giving up, it is resolved via
- * {@link resolveKindFallback} (nearest registered version, then a registered
- * generic sibling). When `registerMissing` is set, an unregistered kind is
+ * For each unregistered kind, before giving up, it is resolved via the shared
+ * {@link resolveRegisteredKind} rule (nearest registered version, then a
+ * registered generic sibling) - the same rule the manifest builder applies
+ * under `schemaCompat`. When `registerMissing` is set, an unregistered kind is
  * first offered to {@link tryRegisterSchema}. Records whose kind is remapped
  * have their `kind` rewritten in place (and `data.Type` stamped for generic
  * substitutions) so the object is ingested rather than skipped.
@@ -338,11 +306,7 @@ async function partitionBySchema(
         records.map((r: any) => r?.kind).filter((k): k is string => typeof k === "string")
     )];
 
-    type Resolution =
-        | { action: "ok" }
-        | { action: "remap"; newKind: string; genericType?: string }
-        | { action: "unsupported" };
-    const resolution = new Map<string, Resolution>();
+    const resolution = new Map<string, KindResolution>();
     const registeredSchemas: string[] = [];
     const remappedKinds: Record<string, string> = {};
 
@@ -359,14 +323,14 @@ async function partitionBySchema(
             resolution.set(kind, { action: "ok" });
             continue;
         }
-        // 3) fall back to a registered kind (nearest version, then generic sibling)
-        const fb = await resolveKindFallback(kind, bearer, partition);
-        if (fb) {
-            resolution.set(kind, { action: "remap", newKind: fb.newKind, genericType: fb.genericType });
-            remappedKinds[kind] = fb.newKind;
-            continue;
+        // 3) shared compatibility rule (nearest version, then generic sibling)
+        const res = await resolveRegisteredKind(kind, osduUrl, bearer, partition);
+        if (res.action === "remap") {
+            remappedKinds[kind] = res.newKind;
+            logger.info(`[autoIngest] Kind fallback: '${kind}' → '${res.newKind}'`
+                + (res.genericType ? ` (Type='${res.genericType}')` : ""));
         }
-        resolution.set(kind, { action: "unsupported" });
+        resolution.set(kind, res);
     }
 
     const pushable: unknown[] = [];
@@ -379,64 +343,10 @@ async function partitionBySchema(
             unsupportedKinds[kind] = (unsupportedKinds[kind] ?? 0) + 1;
             continue;
         }
-        if (res.action === "remap") {
-            r.kind = res.newKind;
-            // Preserve the original type on the generic record so it stays identifiable.
-            if (res.genericType && r.data && typeof r.data === "object" && r.data.Type == null) {
-                r.data.Type = res.genericType;
-            }
-        }
+        if (res.action === "remap") applyKindRemap(r, res);
         pushable.push(r);
     }
     return { pushable, unsupportedKinds, registeredSchemas, remappedKinds };
-}
-
-/**
- * Resolve an unregistered kind to a registered substitute so the record is
- * not dropped. Tries, in order:
- *   1. the nearest registered version of the SAME entityType (same major
- *      first, then highest available) - safe, backward-compatible;
- *   2. a registered generic sibling of the same WPC role (Representation /
- *      Interpretation / Feature / Property) - lossy but keeps the object,
- *      recording the original type in `data.Type` (only when generic fallback
- *      is enabled via RDMS_INGEST_GENERIC_FALLBACK, default on).
- * Returns the substitute kind (and generic short-type, if any), or undefined.
- */
-async function resolveKindFallback(
-    kind: string,
-    bearer: string | undefined,
-    partition: string
-): Promise<{ newKind: string; genericType?: string } | undefined> {
-    const id = parseKindIdentity(kind);
-    if (!id) return undefined;
-
-    // 1) nearest registered version of the same entityType
-    const versions = await listRegisteredVersions(
-        id.entityType, id.authority, id.source, osduUrl, bearer, partition
-    );
-    if (versions.length > 0) {
-        const sameMajor = versions.find((v) => parseInt(v.split(".")[0], 10) === id.schemaVersionMajor);
-        const target = sameMajor ?? versions[0];
-        const newKind = `${id.authority}:${id.source}:${id.entityType}:${target}`;
-        if (newKind !== kind) {
-            logger.info(`[autoIngest] Version fallback: '${kind}' → '${newKind}'`);
-            return { newKind };
-        }
-    }
-
-    // 2) generic sibling (opt out via RDMS_INGEST_GENERIC_FALLBACK=false)
-    if (!GENERIC_FALLBACK) return undefined;
-    for (const genericEntity of genericSiblingsFor(id.entityType)) {
-        const gVersions = await listRegisteredVersions(
-            genericEntity, id.authority, id.source, osduUrl, bearer, partition
-        );
-        if (gVersions.length === 0) continue;
-        const genericType = id.entityType.split("--").pop();
-        const newKind = `${id.authority}:${id.source}:${genericEntity}:${gVersions[0]}`;
-        logger.info(`[autoIngest] Generic fallback: '${kind}' → '${newKind}' (Type='${genericType}')`);
-        return { newKind, genericType };
-    }
-    return undefined;
 }
 
 /**
@@ -704,8 +614,15 @@ async function pushViaWorkflow(
     manifest: unknown,
     context: OSDUContext
 ): Promise<CatalogIngestionResult> {
+    // The reference Osdu_ingest DAG reads executionContext.Payload
+    // (AppKey + data-partition-id) in its validate step and fails the run
+    // outright when it is absent - same envelope our rddms_pipeline DAG sends.
     const workflowBody = JSON.stringify({
         executionContext: {
+            Payload: {
+                AppKey: "rddms",
+                "data-partition-id": context.partition
+            },
             manifest
         }
     }, bigIntToString);

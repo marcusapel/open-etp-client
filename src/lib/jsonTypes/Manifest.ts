@@ -12,7 +12,10 @@ import {
   ensureSchemaVersions,
   getKind,
   getKindOrFallback,
-  isSchemaRegistered
+  isSchemaRegistered,
+  resolveRegisteredKind,
+  applyKindRemap,
+  KindResolution
 } from "./MilestoneKinds";
 import {
   DataspaceLegalACL,
@@ -527,9 +530,13 @@ export const createManifest = async (
   typePatterns?: string[],
   maxManifestSize: number = 1000,
   propertyFilter: PropertyFilter = "canonical",
-  excludePatterns?: string[],
+  rawExcludePatterns?: string[],
   followReferences: boolean = false
 ): Promise<Manifest> => {
+  // Normalise once: every consumer below (discovery filter, reference waves,
+  // support-object suppression, cascade removal) works on expanded patterns,
+  // so friendly aliases such as "wells" bind consistently across all stages.
+  const excludePatterns = expandExcludeAliases(rawExcludePatterns);
   let stage = "validating URIs";
   try {
     if (uris.length === 0) {
@@ -1744,48 +1751,17 @@ export const createManifest = async (
     } else if (osduUrl && osduUrl !== "http://localhost") {
       const bearer = context.bearer;
       const partition = context.partition;
-      const categoryOf = (kind: string): string =>
-        (kind.split(":")[2] ?? "").split("--")[0];
-      const entityOf = (kind: string): string =>
-        (kind.split(":")[2] ?? "").split("--")[1] ?? "";
-      const rewriteKindAndId = (rec: any, newKind: string): void => {
-        rec.kind = newKind;
-        const typeSeg = newKind.split(":")[2];
-        if (typeSeg && typeof rec.id === "string") {
-          const idParts = rec.id.split(":");
-          if (idParts.length >= 3) {
-            idParts[1] = typeSeg;
-            rec.id = idParts.join(":");
-          }
+      // One verdict per DISTINCT kind via the shared compatibility rule (the
+      // same one the catalog-ingestion guard applies), memoized for this build
+      // so the per-array passes below never re-probe the schema service.
+      const kindVerdicts = new Map<string, Promise<KindResolution>>();
+      const resolveKind = (kind: string): Promise<KindResolution> => {
+        let p = kindVerdicts.get(kind);
+        if (!p) {
+          p = resolveRegisteredKind(kind, osduUrl, bearer, partition);
+          kindVerdicts.set(kind, p);
         }
-      };
-      const resolveKind = async (kind: string): Promise<string | undefined> => {
-        if (await isSchemaRegistered(kind, osduUrl, bearer, partition)) {
-          return kind;
-        }
-        const cat = categoryOf(kind);
-        // 1) version drift: registered version for the same entity type
-        const byEntity = getKind(entityOf(kind));
-        if (
-          byEntity &&
-          byEntity !== kind &&
-          categoryOf(byEntity) === cat &&
-          (await isSchemaRegistered(byEntity, osduUrl, bearer, partition))
-        ) {
-          return byEntity;
-        }
-        // 2) absent work-product-component -> GenericRepresentation
-        if (cat === "work-product-component") {
-          const generic = getKind("GenericRepresentation");
-          if (
-            generic &&
-            (await isSchemaRegistered(generic, osduUrl, bearer, partition))
-          ) {
-            return generic;
-          }
-        }
-        // 3) absent reference-data / master-data -> drop
-        return undefined;
+        return p;
       };
       const normalizeArray = async (
         arr: any[] | undefined
@@ -1798,13 +1774,13 @@ export const createManifest = async (
             kept.push(rec);
             continue;
           }
-          const target = await resolveKind(rec.kind);
-          if (target === undefined) {
+          const verdict = await resolveKind(rec.kind);
+          if (verdict.action === "unsupported") {
             dropped++;
             continue;
           }
-          if (target !== rec.kind) {
-            rewriteKindAndId(rec, target);
+          if (verdict.action === "remap") {
+            applyKindRemap(rec, verdict);
             remapped++;
           }
           kept.push(rec);
@@ -1812,11 +1788,9 @@ export const createManifest = async (
         return { kept, remapped, dropped };
       };
 
-      // Pre-warm the schema-existence cache concurrently. isSchemaRegistered
-      // memoizes per kind, but normalizeArray would otherwise trigger the first
-      // lookup for each distinct kind SERIALLY (hundreds of records => one slow
-      // OSDU schema GET each). Collect every kind resolveKind might query and
-      // warm them in parallel so the normalizeArray passes are all cache hits.
+      // Resolve every DISTINCT kind concurrently up front so the normalizeArray
+      // passes below are pure memo hits (hundreds of records => a handful of
+      // schema-service round-trips, all in parallel).
       const warmKinds = new Set<string>();
       for (const arr of [
         manifests.MasterData,
@@ -1825,14 +1799,7 @@ export const createManifest = async (
       ]) {
         for (const rec of arr ?? []) {
           const k = (rec as { kind?: string } | undefined)?.kind;
-          if (!k) continue;
-          warmKinds.add(k);
-          const byEntity = getKind(entityOf(k));
-          if (byEntity) warmKinds.add(byEntity);
-          if (categoryOf(k) === "work-product-component") {
-            const g = getKind("GenericRepresentation");
-            if (g) warmKinds.add(g);
-          }
+          if (k) warmKinds.add(k);
         }
       }
       const warmResults = await Promise.all(
@@ -1840,6 +1807,7 @@ export const createManifest = async (
           isSchemaRegistered(k, osduUrl, bearer, partition)
         )
       );
+      await Promise.all(Array.from(warmKinds).map(k => resolveKind(k)));
 
       // Short-circuit: if EVERY distinct kind got a definitive 404 from the
       // schema service, the service is reachable but has NOTHING registered for

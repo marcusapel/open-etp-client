@@ -74,6 +74,48 @@ export class MasterDataWellboreOSDU
 }
 
 /**
+ * OSDU `WellboreID` for a WPC (WellboreTrajectory / WellLog / WellboreMarkerSet)
+ * whose RESQML parent is a WellboreInterpretation DOR
+ * (`RepresentedInterpretation` in 2.0.1, `RepresentedObject` in 2.2).
+ *
+ * The OSDU schemas constrain `WellboreID` to `master-data--Wellbore`; the
+ * interpretation itself is emitted as a `work-product-component--
+ * WellboreInterpretation` and must NOT be used as the wellbore reference. The
+ * master-data record is synthesized by {@link MasterDataWellboreManifest} with
+ * the interpretation's UUID, so its SRN is deterministic from the DOR target.
+ *
+ * The interpretation DOR is still registered through `dorToSrn` so the
+ * reference-resolution wave pulls the interpretation (and, as a side effect,
+ * the master-data Wellbore/Well) into partial builds.
+ *
+ * @return the `master-data--Wellbore` SRN (with trailing `:`), or undefined
+ *   when the DOR is absent or cannot be resolved.
+ */
+export const wellboreMasterSrnFromDor = async (
+    uri: string,
+    dor: Parameters<typeof ResqmlWorkProductComponent.dorToSrn>[1],
+    client: ResqmlClient,
+    context: OSDUContext
+): Promise<string | undefined> => {
+    if (!dor) return undefined;
+    const interpretationSrn = await ResqmlWorkProductComponent.dorToSrn(
+        uri,
+        dor,
+        client,
+        context
+    );
+    if (interpretationSrn === undefined) return undefined;
+    const xml = await ResqmlWorkProductComponent.getObjectFromDor(
+        client,
+        uri,
+        dor,
+        context
+    ) as WellboreSourceData | undefined;
+    if (!xml) return undefined;
+    return new MasterDataWellboreOSDU(xml, context).id + ":";
+};
+
+/**
  * Create master-data--Wellbore (and parent Well) from a RESQML WellboreInterpretation.
  *
  * 1. Resolves InterpretedFeature → WellboreFeature to get the well identity

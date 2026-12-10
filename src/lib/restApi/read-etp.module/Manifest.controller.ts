@@ -78,7 +78,8 @@ import {
   IsObject,
   ValidateNested,
   Matches,
-  IsIn
+  IsIn,
+  IsDateString
 } from "class-validator";
 import { Type } from "class-transformer";
 
@@ -188,6 +189,8 @@ export class ContactDto implements IContact {
     example: "alfred.wegener@senecaoil.example",
     pattern: patternString(emailPattern)
   })
+  @IsOptional()
+  @IsString()
   EmailAddress?: string;
 
   @ApiPropertyOptional({
@@ -199,6 +202,8 @@ export class ContactDto implements IContact {
     example: "1-555-281-5555",
     pattern: patternString(/[0-9-]+/)
   })
+  @IsOptional()
+  @IsString()
   PhoneNumber?: string;
 
   @ApiPropertyOptional({
@@ -212,6 +217,8 @@ export class ContactDto implements IContact {
       /^[\\w\\-\\.]+:reference-data\\-\\-ContactRoleType:[\\w\\-\\.\\:\\%]+:[0-9]*$/
     )
   })
+  @IsOptional()
+  @IsString()
   RoleTypeID?: string;
 
   @ApiPropertyOptional({
@@ -225,6 +232,8 @@ export class ContactDto implements IContact {
       /^[\\w\\-\\.]+:reference-data\\-\\-DataGovernanceRoleType:[\\w\\-\\.\\:\\%]+:[0-9]*$/
     )
   })
+  @IsOptional()
+  @IsString()
   DataGovernanceRoleTypeID?: string;
 
   @ApiPropertyOptional({
@@ -238,6 +247,8 @@ export class ContactDto implements IContact {
       /^[\\w\\-\\.]+:reference-data\\-\\-WorkflowPersonaType:[\\w\\-\\.\\:\\%]+:[0-9]*$/
     )
   })
+  @IsOptional()
+  @IsString()
   WorkflowPersonaTypeID?: string;
 
   @ApiPropertyOptional({
@@ -250,6 +261,8 @@ export class ContactDto implements IContact {
       /^[\\w\\-\\.]+:master-data\\-\\-Organisation:[\\w\\-\\.\\:\\%]+:[0-9]*$/
     )
   })
+  @IsOptional()
+  @IsString()
   OrganisationID?: string;
 
   @ApiPropertyOptional({
@@ -261,6 +274,8 @@ export class ContactDto implements IContact {
     example: "Alfred Wegener",
     pattern: patternString(/^[a-zA-Z ]*$/)
   })
+  @IsOptional()
+  @IsString()
   Name?: string;
 }
 
@@ -275,6 +290,8 @@ export class AcceptableUsageDto implements IAcceptableUsage {
       /^[\\w\\-\\.]+:reference-data\\-\\-WorkflowUsageType:[\\w\\-\\.\\:\\%]+:[0-9]*$/
     )
   })
+  @IsOptional()
+  @IsString()
   WorkflowUsage?: string;
 
   @ApiPropertyOptional({
@@ -287,6 +304,8 @@ export class AcceptableUsageDto implements IAcceptableUsage {
       /^[\\w\\-\\.]+:reference-data\\-\\-WorkflowPersonaType:[\\w\\-\\.\\:\\%]+:[0-9]*$/
     )
   })
+  @IsOptional()
+  @IsString()
   WorkflowPersona?: string;
 }
 
@@ -314,6 +333,8 @@ export class TechnicalAssuranceDto implements ITechnicalAssurance {
     ),
     maxLength: 2048
   })
+  @IsOptional()
+  @IsString()
   Comment?: string;
 
   @ApiPropertyOptional({
@@ -324,6 +345,8 @@ export class TechnicalAssuranceDto implements ITechnicalAssurance {
     description:
       "Date when the technical assurance determination for this record has taken place"
   })
+  @IsOptional()
+  @IsDateString()
   EffectiveDate?: Date;
 
   @ApiPropertyOptional({
@@ -347,6 +370,8 @@ export class TechnicalAssuranceDto implements ITechnicalAssurance {
     pattern: patternString(/^[0-9a-zA-Z /(),.]+$/),
     maxLength: 2048
   })
+  @IsString()
+  @IsNotEmpty()
   TechnicalAssuranceTypeID!: string;
 
   @ApiPropertyOptional({
@@ -552,21 +577,24 @@ export class ManifestDto {
 
   @ApiPropertyOptional({
     name: "Data",
-    description: "Container for Datasets, WorkProduct, and WorkProductComponents.",
+    description:
+      "Container for Datasets, WorkProduct, and WorkProductComponents.",
     type: ManifestDataDto
   })
   Data?: ManifestDataDto;
 
   @ApiPropertyOptional({
     name: "MasterData",
-    description: "Array of master-data records (Well, Wellbore, BoundaryFeature, etc.).",
+    description:
+      "Array of master-data records (Well, Wellbore, BoundaryFeature, etc.).",
     type: [Object]
   })
   MasterData?: object[];
 
   @ApiPropertyOptional({
     name: "ReferenceData",
-    description: "Array of reference-data records (PropertyType, CRS, UOM, etc.).",
+    description:
+      "Array of reference-data records (PropertyType, CRS, UOM, etc.).",
     type: [Object]
   })
   ReferenceData?: object[];
@@ -662,12 +690,14 @@ To reproduce the M27 "everything" build, pass \`typePatterns: ["*"]\` and \`prop
         const estimated = await this.estimateInputSize(body, request);
         useAsync = estimated >= MANIFEST_ASYNC_AUTO_MIN_RESOURCES;
         logger.info(
-          `[manifest] auto-mode: ${estimated} filtered resources -> ${useAsync ? "async" : "sync"
+          `[manifest] auto-mode: ${estimated} filtered resources -> ${
+            useAsync ? "async" : "sync"
           } (threshold ${MANIFEST_ASYNC_AUTO_MIN_RESOURCES})`
         );
       } catch (err) {
         logger.warn(
-          `[manifest] auto-mode pre-count failed, defaulting to sync: ${(err as { message?: string })?.message ?? String(err)
+          `[manifest] auto-mode pre-count failed, defaulting to sync: ${
+            (err as { message?: string })?.message ?? String(err)
           }`
         );
       }
